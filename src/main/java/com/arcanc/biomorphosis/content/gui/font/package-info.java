@@ -1,4 +1,3 @@
-
 /**
  * @author ArcAnc
  * Created at: 18.03.2026

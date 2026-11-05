@@ -52,6 +52,7 @@ public class NetworkEngine
 		registerMessage(registrar, S2CSpikeImpact.STREAM_CODEC, S2CSpikeImpact.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CSpikeBarrageCast.STREAM_CODEC, S2CSpikeBarrageCast.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CAbilityCast.STREAM_CODEC, S2CAbilityCast.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CMorpherContents.STREAM_CODEC, S2CMorpherContents.TYPE, PacketFlow.CLIENTBOUND);
     }
 
     private <T extends IPacket> void registerMessage(

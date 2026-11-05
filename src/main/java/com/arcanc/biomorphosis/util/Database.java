@@ -452,7 +452,10 @@ public class Database
 	{
 		public static final String CATEGORY = Database.rl("key.categories").toLanguageKey();
 		public static final String WINGS = Database.rl("key.wings").toLanguageKey();
-		public static final String ABILITY_WHEEL = Database.rl("key.ability_wheel").toLanguageKey();
+		public static String abilitySlot(int slot)
+		{
+			return Database.rl("key.ability_slot_" + (slot + 1)).toLanguageKey();
+		}
 	}
 
     public static ResourceLocation rl(String name)

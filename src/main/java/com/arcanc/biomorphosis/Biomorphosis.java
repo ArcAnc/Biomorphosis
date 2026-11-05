@@ -14,14 +14,13 @@ import com.arcanc.biomorphosis.content.event.CommonEvents;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLLoader;
 
 @Mod(Database.MOD_ID)
 public class Biomorphosis
 {
-    public Biomorphosis(IEventBus modEventBus, ModContainer modContainer)
+    public Biomorphosis(IEventBus modEventBus)
     {
         Registration.init(modEventBus);
 

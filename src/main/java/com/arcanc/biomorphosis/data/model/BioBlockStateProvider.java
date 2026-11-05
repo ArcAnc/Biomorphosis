@@ -32,7 +32,6 @@ import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.neoforged.neoforge.client.model.generators.*;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
-import java.util.Arrays;
 import java.util.EnumSet;
 
 public class BioBlockStateProvider extends BlockStateProvider
@@ -5473,91 +5472,64 @@ public class BioBlockStateProvider extends BlockStateProvider
 	private void createNorphOverlay()
 	{
 		NorphOverlay block = Registration.BlockReg.NORPH_OVERLAY.get();
-		
-		ModelFile[] models = new ModelFile[8];
-		ResourceLocation texture = blockTexture(block);
-		
-		for (int q = 0; q < 8; q++)
-		{
-			ResourceLocation localTexture = texture.withSuffix("_" + q);
-			
-			ModelFile model = models().withExistingParent(blockPrefix(name(block)) + "_" + q, mcLoc(blockPrefix("block"))).
-					texture("all", localTexture).
-					texture("particle", localTexture).
-					renderType(RenderType.translucent().name).
-					guiLight(BlockModel.GuiLight.SIDE).
-					element().
-							from(0f,0f,0.1f).
-							to(16f,16f,0.1f).
-							face(Direction.NORTH).
-									uvs(16f, 0f, 0f, 16f).
-							end().
-							face(Direction.SOUTH).
-									uvs(0f,0f, 16f, 16f).
-							end().
-							texture("#all").
-					end();
-			
-			models[q] = model;
-		}
+		NorphBlock norph = Registration.BlockReg.NORPH.get();
+		ResourceLocation texture = blockTexture(norph);
+		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
+				texture("all", texture).
+				texture("particle", texture).
+				guiLight(BlockModel.GuiLight.SIDE).
+				customLoader(AnimatedTerrainModelBuilder :: begin).end().
+				element().
+						from(0f, 0f, 0.1f).
+						to(16f, 16f, 0.1f).
+						face(Direction.NORTH).
+								uvs(16f, 0f, 0f, 16f).
+						end().
+						face(Direction.SOUTH).
+								uvs(0f, 0f, 16f, 16f).
+						end().
+						texture("#all").
+				end();
 		MultiPartBlockStateBuilder builder = getMultipartBuilder(block);
 		
 		PipeBlock.PROPERTY_BY_DIRECTION.
 				forEach((dir, value) ->
 				{
-					ConfiguredModel.Builder<MultiPartBlockStateBuilder.PartBuilder> modelBuilder = builder.part();
-					for (int q = 0; q < 8; q++)
-					{
-						modelBuilder.
-								modelFile(models[q]).
-								rotationX(dir == Direction.DOWN ? 90 : dir == Direction.UP ? 270 : 0).
-								rotationY(dir.getAxis().isVertical() ? 0 : ((int)dir.toYRot() + 180)  % 360).
-								uvLock(dir != Direction.NORTH);
-						if (q != 7)
-							modelBuilder = modelBuilder.nextModel();
-					}
-					modelBuilder.addModel().condition(value, true);
+					builder.part().
+							modelFile(model).
+							rotationX(dir == Direction.DOWN ? 90 : dir == Direction.UP ? 270 : 0).
+							rotationY(dir.getAxis().isVertical() ? 0 : ((int)dir.toYRot() + 180) % 360).
+							uvLock(dir != Direction.NORTH).
+							addModel().condition(value, true);
 				});
 		
-		itemModels().getBuilder(itemPrefix(name(block))).
-				parent(models[0]);
+		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc(itemPrefix("generated"))).
+				texture("layer0", itemTexture(norph));
 	}
 	
 	private void createNorphBlock()
 	{
 		NorphBlock block = Registration.BlockReg.NORPH.get();
-		
-		int variations = 8;
-		
-		ModelFile[] models = new ModelFile[variations];
 		ResourceLocation texture = blockTexture(block);
-		for (int q = 0; q < variations; q++)
-		{
-			ResourceLocation localTexture = texture.withSuffix("_" + q);
-			
-			ModelFile model = models().withExistingParent(blockPrefix(name(block)) + "_" + q, mcLoc(blockPrefix("block"))).
-					texture("all", localTexture).
-					texture("particle", localTexture).
-					renderType(RenderType.solid().name).
-					guiLight(BlockModel.GuiLight.SIDE).
-					element().
-							from(0, 0, 0).
-							to(16, 16, 16).
-					allFaces((direction, faceBuilder) ->
-							faceBuilder.
-									uvs(0, 0, 16, 16).
-									cullface(direction)).
-					texture("#all").
-					end();
-			
-			models[q] = model;
-		}
-		
-		getVariantBuilder(block).partialState().
-				addModels(Arrays.stream(models).map(ConfiguredModel :: new).toArray(ConfiguredModel[] :: new));
-		
-		itemModels().getBuilder(itemPrefix(name(block))).
-				parent(models[0]);
+		ResourceLocation item = itemTexture(block);
+		BlockModelBuilder model = models().
+				withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
+				texture("all", texture).
+				texture("particle", texture).
+				guiLight(BlockModel.GuiLight.SIDE).
+				customLoader(AnimatedTerrainModelBuilder :: begin).end().
+		element().
+				from(0, 0, 0).
+				to(16, 16, 16).
+				allFaces((direction, faceBuilder) -> faceBuilder.
+						uvs(0, 0, 16, 16).
+						cullface(direction)).
+				texture("#all").
+				end();
+		simpleBlock(block, model);
+
+		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc(blockPrefix("cube_all"))).
+				texture("all", item);
 	}
 	
 	private void createNorphSource()
@@ -6159,6 +6131,12 @@ public class BioBlockStateProvider extends BlockStateProvider
 				parent(model);
 	}
 	
+	protected ResourceLocation itemTexture(Block block)
+	{
+		ResourceLocation name = key(block);
+		return ResourceLocation.fromNamespaceAndPath(name.getNamespace(), ModelProvider.ITEM_FOLDER + "/" + name.getPath());
+	}
+	
 	private String itemPrefix(String str)
 	{
 		return ModelProvider.ITEM_FOLDER + "/" + str;
@@ -6172,6 +6150,11 @@ public class BioBlockStateProvider extends BlockStateProvider
 	private String name(Block block)
 	{
 		return BlockHelper.getRegistryName(block).getPath();
+	}
+	
+	protected ResourceLocation key(Block block)
+	{
+		return BuiltInRegistries.BLOCK.getKey(block);
 	}
 	
 	@Override

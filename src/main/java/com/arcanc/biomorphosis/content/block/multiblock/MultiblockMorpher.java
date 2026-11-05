@@ -68,7 +68,7 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 	
 	private static final int PREPARATION_TIME_TICKS = 20 * 10;
 	private static final int MORPH_TIME_TICKS = 20 * 15;
-	private static final int INPUT_SLOTS = 12;
+	public static final int INPUT_SLOTS = 12;
 	private static final AABB INGREDIENTS_ZONE = new AABB(1 / 16f, 1 / 16f, 1 / 16f, 15 / 16f, 15 / 16f, 15 / 16f);
 	
 	private int morphProgress = 0;

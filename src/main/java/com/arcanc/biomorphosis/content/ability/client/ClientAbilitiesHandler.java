@@ -19,7 +19,8 @@ public class ClientAbilitiesHandler
 {
 	public static void register(final IEventBus modEventBus)
 	{
-		AbilityWheelClient.init(modEventBus);
+		AbilityHotkeysClient.init(modEventBus);
+		AbilityHudShader.register(modEventBus);
 		
 		WaveClientHandler.init(modEventBus);
 		HookClientHandler.init(modEventBus);

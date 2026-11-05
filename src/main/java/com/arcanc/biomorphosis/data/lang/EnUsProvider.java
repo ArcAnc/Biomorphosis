@@ -236,7 +236,7 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.GuideBook.Pages.ORGANIC_ARMOR.textLangKey(), "Flesh alone is soft, little one. To endure, you must give it a shell. Grow Lifeless Armor in the Chamber, wear each piece, then bring it to the Chrysalis. There, in the Armor tab, let the Chrysalis draw it beneath your skin. It will no longer hang from you like dead leather. It will become part of you. But living armor hungers. Each piece holds a small reservoir; feed it with a Fluid Capsule, and the fluid will teach the flesh how to answer danger. Acid punishes those who strike you with poison and sluggishness. Adrenaline makes your limbs faster. Biomass hardens the shell, turning blows and resisting the force that would throw you aside. Let it run dry, and the armor weakens. Feed it - and it will protect you as the Swarm protects its own");
 
 	    this.add(Database.GUI.GuideBook.Pages.ABILITIES.titleLangKey(), "</item;biomorphosis:infestor_sting/>Abilities");
-	    this.add(Database.GUI.GuideBook.Pages.ABILITIES.textLangKey(), "Some creatures carry more than flesh. They carry instincts sharpened into weapons. Kill such a creature yourself, and the Swarm may preserve its gift within you. Return to the Chrysalis and open the Abilities tab. There you may place each stolen instinct into one of six living slots. Hold the Ability Wheel key, choose a slot, then release it. Your body will remember what to do. The Queen's Wave tears forward, crushing and hurling those in its path. The Guard's Hook binds to prey or stone, dragging the two of you together. The Infestor's Spike Barrage sends a storm of barbs toward whatever dares stand before you. Every gift needs time to grow back after use. Do not waste them on weak prey");
+	    this.add(Database.GUI.GuideBook.Pages.ABILITIES.textLangKey(), "Some creatures carry more than flesh. They carry instincts sharpened into weapons. Kill such a creature yourself, and the Swarm may preserve its gift within you. Return to the Chrysalis and open the Abilities tab. There you may place each stolen instinct into one of six living slots. Your six instincts are always visible on the left. Hold Alt to awaken their colours and use the ability hotkeys shown on their sockets. You can change every binding in Controls. Your body will remember what to do. The Queen's Wave tears forward, crushing and hurling those in its path. The Guard's Hook binds to prey or stone, dragging the two of you together. The Infestor's Spike Barrage sends a storm of barbs toward whatever dares stand before you. Every gift needs time to grow back after use. Do not waste them on weak prey");
 	    
 	    
 	    this.add(Database.GUI.GuideBook.Pages.Components.SHAPED, "Shaped");
@@ -339,7 +339,8 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.WINGS.id()), "Wings");
 		this.add(Database.HotKeys.CATEGORY, "Biomorphosis");
 	    this.add(Database.HotKeys.WINGS, "Enable/Disable Flight");
-		this.add(Database.HotKeys.ABILITY_WHEEL, "Ability Wheel");
+		for (int slot = 0; slot < 6; slot++)
+			this.add(Database.HotKeys.abilitySlot(slot), "Activate Ability " + (slot + 1));
 	    this.add(Database.GUI.OrganicArmor.NAME.apply(Database.rl("organic"), EquipmentSlot.HEAD), "Organic Helmet");
 	    this.add(Database.GUI.OrganicArmor.NAME.apply(Database.rl("organic"), EquipmentSlot.CHEST), "Organic Chestplate");
 	    this.add(Database.GUI.OrganicArmor.NAME.apply(Database.rl("organic"), EquipmentSlot.LEGS), "Organic Leggings");

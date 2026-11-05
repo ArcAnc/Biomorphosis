@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.gui.screen.container;
 
 import com.arcanc.biomorphosis.content.ability.AbilityLoadout;
 import com.arcanc.biomorphosis.content.ability.IAbility;
+import com.arcanc.biomorphosis.content.ability.client.AbilityHotkeysClient;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChrysalis;
 import com.arcanc.biomorphosis.content.gui.component.*;
 import com.arcanc.biomorphosis.content.gui.component.info.ErrorInfoArea;
@@ -220,11 +221,13 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 		for (int slot = 0; slot < AbilityLoadout.SLOT_COUNT; slot++)
 		{
 			final int abilitySlot = slot;
-			addRenderableWidget(Button.builder(getAbilitySlotLabel(abilitySlot), button ->
+			addRenderableWidget(Button.builder(Component.empty(), button ->
 			{
 				this.selectedAbilitySlot = this.selectedAbilitySlot == abilitySlot ? -1 : abilitySlot;
 				this.rebuildWidgets();
-			}).bounds(left + 10, top + 20 + slot * 22, 112, 20).build());
+			}).bounds(left + 10, top + 20 + slot * 22, 112, 20).
+					tooltip(Tooltip.create(getAbilitySlotLabel(slot).copy().append(" — ").
+							append(AbilityHotkeysClient.getKeyLabel(slot)))).build());
 		}
 
 	}
@@ -418,7 +421,19 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 					flatMap(IAbility :: getIcon).
 					ifPresent(icon -> RenderHelper.blit(guiGraphics, icon,
 							left + 12, iconY, 0, 0, 16, 16, 0, 16, 16, 16, 16));
+			drawAbilitySlotText(guiGraphics, getAbilitySlotLabel(slot), left + 31, iconY, 0xFFFFFFFF);
+			drawAbilitySlotText(guiGraphics, AbilityHotkeysClient.getKeyLabel(slot), left + 31, iconY + 9, 0xFFCFABAE);
 		}
+	}
+
+	private void drawAbilitySlotText(GuiGraphics graphics, Component text, int x, int y, int color)
+	{
+		float scale = Math.min(0.7F, 88F / Math.max(1, this.minecraft.font.width(text)));
+		graphics.pose().pushPose();
+		graphics.pose().translate(x, y, 1);
+		graphics.pose().scale(scale, scale, 1);
+		graphics.drawString(this.minecraft.font, text, 0, 0, color, false);
+		graphics.pose().popPose();
 	}
 	
 	@Override

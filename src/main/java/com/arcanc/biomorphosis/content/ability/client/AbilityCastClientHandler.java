@@ -12,10 +12,11 @@ package com.arcanc.biomorphosis.content.ability.client;
 import com.arcanc.biomorphosis.util.Database;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class AbilityCastClientHandler
@@ -27,9 +28,14 @@ public final class AbilityCastClientHandler
 	{
 	}
 
-	public static void start(UUID playerId, ResourceLocation animationId, long startedAt, int castTimeTicks)
+	public static void start(UUID playerId, ResourceLocation abilityId, ResourceLocation animationId, long startedAt, int castTimeTicks)
 	{
-		ACTIVE_CASTS.put(playerId, new ClientCast(animationId, startedAt, castTimeTicks));
+		ACTIVE_CASTS.put(playerId, new ClientCast(abilityId, animationId, startedAt, castTimeTicks));
+	}
+
+	public static void clear()
+	{
+		ACTIVE_CASTS.clear();
 	}
 
 	public static void stop(UUID playerId)
@@ -39,24 +45,36 @@ public final class AbilityCastClientHandler
 
 	public static boolean isCasting(Player player, ResourceLocation animationId)
 	{
-		ClientCast cast = ACTIVE_CASTS.get(player.getUUID());
-		if (cast == null || !cast.animationId.equals(animationId))
-			return false;
+		return getCast(player).filter(cast -> cast.animationId.equals(animationId)).isPresent();
+	}
 
-		if (player.level().getGameTime() < cast.startedAt + cast.castTimeTicks)
-			return true;
+	public static Optional<ClientCast> getCast(Player player)
+	{
+		return getCast(player.getUUID(), player.level().getGameTime());
+	}
 
-		ACTIVE_CASTS.remove(player.getUUID(), cast);
-		return false;
+	static Optional<ClientCast> getCast(UUID playerId, long gameTime)
+	{
+		ClientCast cast = ACTIVE_CASTS.get(playerId);
+		if (cast != null && gameTime >= cast.startedAt + cast.castTimeTicks)
+		{
+			ACTIVE_CASTS.remove(playerId, cast);
+			return Optional.empty();
+		}
+		return Optional.ofNullable(cast);
 	}
 
 	public static long castStartedAt(Player player, ResourceLocation animationId)
 	{
-		ClientCast cast = ACTIVE_CASTS.get(player.getUUID());
+		ClientCast cast = getCast(player).orElse(null);
 		return cast != null && cast.animationId.equals(animationId) ? cast.startedAt : -1L;
 	}
 
-	private record ClientCast(ResourceLocation animationId, long startedAt, int castTimeTicks)
+	public record ClientCast(ResourceLocation abilityId, ResourceLocation animationId, long startedAt, int castTimeTicks)
 	{
+		public float progress(long gameTime, float partialTick)
+		{
+			return Mth.clamp((gameTime - this.startedAt + partialTick) / Math.max(1, this.castTimeTicks), 0F, 1F);
+		}
 	}
 }

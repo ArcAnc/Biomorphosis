@@ -44,7 +44,7 @@ public record S2CAbilityCast(UUID playerId, ResourceLocation abilityId, Resource
 		context.enqueueWork(() ->
 		{
 			if (this.active)
-				AbilityCastClientHandler.start(this.playerId, this.animationId, this.startedAt, this.castTimeTicks);
+				AbilityCastClientHandler.start(this.playerId, this.abilityId, this.animationId, this.startedAt, this.castTimeTicks);
 			else
 				AbilityCastClientHandler.stop(this.playerId);
 		});

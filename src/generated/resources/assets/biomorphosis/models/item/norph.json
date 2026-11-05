@@ -1,3 +1,6 @@
 {
-  "parent": "biomorphosis:block/norph_0"
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "biomorphosis:item/norph"
+  }
 }

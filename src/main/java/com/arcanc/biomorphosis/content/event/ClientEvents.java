@@ -34,6 +34,7 @@ import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorRenderHandler;
 import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
+import com.arcanc.biomorphosis.content.terrain.AnimatedTerrainShader;
 import com.arcanc.biomorphosis.data.*;
 import com.arcanc.biomorphosis.data.lang.EnUsProvider;
 import com.arcanc.biomorphosis.data.loot.*;
@@ -45,6 +46,7 @@ import com.arcanc.biomorphosis.data.tags.*;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.biomorphosis.util.model.AnimatedTerrainModelLoader;
 import com.arcanc.biomorphosis.util.model.BioFluidStorageBakedModel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
@@ -92,6 +94,8 @@ public final class ClientEvents
 
 	    BioGlyphRenderTypes.register(modEventBus);
         BioFluidTransmitterRenderTypes.register(modEventBus);
+        AnimatedTerrainShader.register(modEventBus);
+        modEventBus.addListener(AnimatedTerrainModelLoader::register);
 
         TooltipBorderHandler.registerHandler();
         RecipeRenderHandler.registerRenderers();
