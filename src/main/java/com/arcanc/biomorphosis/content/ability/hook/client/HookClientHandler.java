@@ -16,8 +16,9 @@ import com.arcanc.biomorphosis.content.ability.hook.HookGeometry;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
+import com.arcanc.pulselib.api.registration.PPlayerAnimationRegistrar;
 import com.arcanc.pulselib.content.animatable.ControllerState;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
 import com.arcanc.pulselib.content.model.animation.PRawAnimation;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationAnchors;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationBlendMode;
@@ -47,11 +48,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public final class HookClientHandler
 {
@@ -81,13 +78,11 @@ public final class HookClientHandler
 	{
 		NeoForge.EVENT_BUS.addListener(HookClientHandler :: playerTick);
 		NeoForge.EVENT_BUS.addListener(HookClientHandler :: renderHooks);
-		modEventBus.addListener(HookClientHandler :: registerResources);
-		modEventBus.addListener(HookClientHandler :: registerAnimation);
 	}
 
-	private static void registerResources(PulseLibEvents.RegisterResourceEvent event)
+	public static void registerResources(PModelRegistrar registrar)
 	{
-		event.model(CAST_MODEL).
+		registrar.model(CAST_MODEL).
 			texture("0", AbilityCastClientHandler.PLAYER_MODEL_DUMMY_TEXTURE);
 	}
 
@@ -132,9 +127,9 @@ public final class HookClientHandler
 		poseStack.popPose();
 	}
 
-	public static void registerAnimation(PulseLibEvents.PlayerAnimationRegistrationEvent event)
+	public static void registerAnimation(PPlayerAnimationRegistrar registrar)
 	{
-		event.registration().register(AbilityCastAnimations.HOOK,
+		registrar.register(AbilityCastAnimations.HOOK,
 				PPlayerAnimationDefinition.builder(CAST_MODEL).
 				when(HookClientHandler :: keepsCastPose).
 						bind(PPlayerPart.RIGHT_ARM, "right_arm").
@@ -142,7 +137,7 @@ public final class HookClientHandler
 						mask(PPlayerPart.RIGHT_ARM).
 						blendMode(PPlayerAnimationBlendMode.OVERRIDE).
 						firstPerson(new PPlayerFirstPersonSettings(true, 0.0F, 0.0F, PFirstPersonCameraMode.VANILLA)).
-						controllers(registrar -> registrar.add(CAST_CONTROLLER, () -> state ->
+						controllers(controllers -> controllers.add(CAST_CONTROLLER, () -> state ->
 						{
 							Player player = state.animatable().player();
 							if (!keepsCastPose(player))

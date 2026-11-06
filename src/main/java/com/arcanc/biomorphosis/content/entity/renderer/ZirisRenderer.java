@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.entity.renderer;
 
 import com.arcanc.biomorphosis.content.entity.Ziris;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
 import com.arcanc.pulselib.content.model.textures.PAlphaMode;
@@ -32,11 +32,11 @@ public class ZirisRenderer extends PEntityRenderer<Ziris>
                 PRenderTypes.RenderTypeProvider :: trianglesSolid);
     }
     
-    public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(MODEL_DATA).
-		        texture("0", TEXTURE);
-    }
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(MODEL_DATA).
+				texture("0", TEXTURE);
+	}
 	
 	@Override
 	protected PMeshRenderContext resolveBoneRender(Ziris animatable, PBakedBone bone, PMeshRenderContext inherited, float partialTick)

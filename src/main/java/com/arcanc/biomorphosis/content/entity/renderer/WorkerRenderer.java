@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.entity.renderer;
 
 import com.arcanc.biomorphosis.content.entity.Worker;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.renderer.PEntityRenderer;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
 import com.arcanc.pulselib.util.PRenderTypes;
@@ -30,9 +30,9 @@ public class WorkerRenderer extends PEntityRenderer<Worker>
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
+	public static void registerTextures(final PModelRegistrar registrar)
 	{
-		event.model(MODEL_DATA).
+		registrar.model(MODEL_DATA).
 				texture("0", TEXTURE);
 	}
 }

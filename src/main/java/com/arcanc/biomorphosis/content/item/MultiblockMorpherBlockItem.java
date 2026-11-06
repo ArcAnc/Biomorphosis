@@ -23,7 +23,6 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.level.block.Block;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PItemAnimatable<MultiblockMorpherBlockItem>
 {
@@ -35,23 +34,13 @@ public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PIte
 	}
 	
 	@Override
-	public IClientItemExtensions registerClientExtension()
+	public BlockEntityWithoutLevelRenderer getPulseItemRenderer()
 	{
-		return new IClientItemExtensions()
-		{
-			private final MultiblockMorpherBlockItem.Renderer renderer = new MultiblockMorpherBlockItem.Renderer(
-					RenderHelper.mc().getBlockEntityRenderDispatcher(),
-					RenderHelper.mc().getEntityModels()
-			);
-			
-			@Override
-			public BlockEntityWithoutLevelRenderer getCustomRenderer()
-			{
-				return this.renderer;
-			}
-		};
+		return new Renderer(
+				RenderHelper.mc().getBlockEntityRenderDispatcher(),
+				RenderHelper.mc().getEntityModels());
 	}
-	
+
 	@Override
 	public PAnimationManager<MultiblockMorpherBlockItem> getAnimationManager(AnimManagerKey key)
 	{

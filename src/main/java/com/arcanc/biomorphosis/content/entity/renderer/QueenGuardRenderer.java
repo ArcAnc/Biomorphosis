@@ -13,7 +13,7 @@ package com.arcanc.biomorphosis.content.entity.renderer;
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedMesh;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
@@ -47,9 +47,9 @@ public class QueenGuardRenderer extends PEntityRenderer<QueenGuard>
 						inherited.packedOverlay());
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
+	public static void registerTextures(final PModelRegistrar registrar)
 	{
-		event.model(MODEL_DATA).
+		registrar.model(MODEL_DATA).
 				texture("0", TEXTURE);
 	}
 }

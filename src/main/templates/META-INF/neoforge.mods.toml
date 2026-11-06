@@ -40,7 +40,7 @@ file="META-INF/accesstransformer.cfg"
 [[dependencies.${ mod_id }]]
     modId="pulselib"
     type="required"
-    versionRange = "${pulselib_version}"
+    versionRange = "${pulselib_version_range}"
     ordering = "AFTER"
     side = "BOTH"
 [[dependencies.${ mod_id }]]

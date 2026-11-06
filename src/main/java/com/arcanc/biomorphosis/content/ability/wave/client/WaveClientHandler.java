@@ -16,8 +16,9 @@ import com.arcanc.biomorphosis.content.ability.wave.WaveGeometry;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
+import com.arcanc.pulselib.api.registration.PPlayerAnimationRegistrar;
 import com.arcanc.pulselib.content.animatable.ControllerState;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
 import com.arcanc.pulselib.content.model.animation.PRawAnimation;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationAnchors;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationBlendMode;
@@ -62,14 +63,12 @@ public final class WaveClientHandler
 	{
 		NeoForge.EVENT_BUS.addListener(WaveClientHandler :: playerTick);
 		NeoForge.EVENT_BUS.addListener(WaveClientHandler :: renderWaves);
-		modEventBus.addListener(WaveClientHandler :: registerResources);
-		modEventBus.addListener(WaveClientHandler :: registerAnimation);
 		WaveRenderTypes.register(modEventBus);
 	}
 
-	private static void registerResources(PulseLibEvents.RegisterResourceEvent event)
+	public static void registerResources(PModelRegistrar registrar)
 	{
-		event.model(CAST_MODEL).
+		registrar.model(CAST_MODEL).
 			texture("0", AbilityCastClientHandler.PLAYER_MODEL_DUMMY_TEXTURE);
 	}
 
@@ -125,9 +124,9 @@ public final class WaveClientHandler
 		poseStack.popPose();
 	}
 	
-	public static void registerAnimation(PulseLibEvents.PlayerAnimationRegistrationEvent event)
+	public static void registerAnimation(PPlayerAnimationRegistrar registrar)
 	{
-		event.registration().register(AbilityCastAnimations.WAVE,
+		registrar.register(AbilityCastAnimations.WAVE,
 				PPlayerAnimationDefinition.builder(CAST_MODEL).
 				when(player -> AbilityCastClientHandler.isCasting(player, AbilityCastAnimations.WAVE)).
 						bind(PPlayerPart.LEFT_ARM, "left_arm").
@@ -136,7 +135,7 @@ public final class WaveClientHandler
 						mask(PPlayerPart.LEFT_ARM, PPlayerPart.RIGHT_ARM).
 						blendMode(PPlayerAnimationBlendMode.OVERRIDE).
 						firstPerson(new PPlayerFirstPersonSettings(true, 0.0F, 0.0F, PFirstPersonCameraMode.VANILLA)).
-						controllers(registrar -> registrar.
+						controllers(controllers -> controllers.
 						add(CAST_CONTROLLER, () -> state ->
 						{
 							if (!AbilityCastClientHandler.isCasting(state.animatable().player(), AbilityCastAnimations.WAVE))

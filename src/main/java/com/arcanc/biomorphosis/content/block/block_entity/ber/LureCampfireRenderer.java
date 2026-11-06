@@ -13,8 +13,8 @@ import com.arcanc.biomorphosis.content.block.block_entity.LureCampfireBE;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
 import com.arcanc.pulselib.content.model.animation.PPose;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedMesh;
@@ -102,10 +102,10 @@ public class LureCampfireRenderer extends PBlockRenderer<LureCampfireBE>
 				PAlphaMode.TRANSLUCENT);
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(MODEL_DATA).
-		        texture("main", MAIN).
-		        texture("fire", FIRE);
-    }
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(MODEL_DATA).
+				texture("main", MAIN).
+				texture("fire", FIRE);
+	}
 }

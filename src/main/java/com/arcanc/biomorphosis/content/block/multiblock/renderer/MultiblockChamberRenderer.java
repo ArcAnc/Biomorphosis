@@ -16,7 +16,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDe
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.biomorphosis.util.inventory.item.ItemStackSidedStorage;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedMesh;
 import com.arcanc.pulselib.content.model.baked.PBakedModel;
@@ -166,13 +166,13 @@ public class MultiblockChamberRenderer extends PBlockRenderer<MultiblockChamber>
         return blockEntity.isMaster() && blockEntity.getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED && super.shouldRender(blockEntity, cameraPos);
     }
     
-    public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(MORPHED).
-		        texture("0", TEXTURE);
-        event.model(SPHERE_MODEL).
-		        texture("0", SPHERE_TEXTURE);
-    }
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(MORPHED).
+				texture("0", TEXTURE);
+		registrar.model(SPHERE_MODEL).
+				texture("0", SPHERE_TEXTURE);
+	}
 
     private static float pulse(float time)
     {

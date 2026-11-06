@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.entity.renderer;
 
 import com.arcanc.biomorphosis.content.entity.ZirisProjectile;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedMesh;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
@@ -43,7 +43,7 @@ public class ZirisProjectileRenderer extends PEntityRenderer<ZirisProjectile>
 				inherited.alphaModeOverride());
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
+	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		//event.addTextureLocation(TEXTURE);
 	}

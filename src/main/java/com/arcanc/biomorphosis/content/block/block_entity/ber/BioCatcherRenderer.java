@@ -14,7 +14,7 @@ import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidSidedStorage;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.renderer.PBlockRenderer;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
 import com.arcanc.pulselib.util.PRenderTypes;
@@ -115,9 +115,9 @@ public class BioCatcherRenderer extends PBlockRenderer<BioCatcher>
         builder.addVertex(pose, maxX, y, maxZ).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
     }
     
-    public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(MODEL_DATA).
-		        texture("0", TEXTURE);
-    }
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(MODEL_DATA).
+				texture("0", TEXTURE);
+	}
 }

@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block.block_entity.ber;
 
 import com.arcanc.biomorphosis.content.block.norph.source.NorphSource;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedMesh;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
@@ -51,10 +51,10 @@ public class NorphSourceRenderer extends PBlockRenderer<NorphSource>
 				PAlphaMode.TRANSLUCENT);
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(MODEL_DATA).
-		        texture("main", MAIN).
-                texture("fluid", FLUID);
-    }
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(MODEL_DATA).
+				texture("main", MAIN).
+				texture("fluid", FLUID);
+	}
 }

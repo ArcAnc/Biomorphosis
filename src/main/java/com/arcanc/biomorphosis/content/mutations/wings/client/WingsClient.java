@@ -16,8 +16,9 @@ import com.arcanc.biomorphosis.content.network.packets.C2SWingsFlightInput;
 import com.arcanc.biomorphosis.mixin.client.ItemInHandRendererAccessor;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
+import com.arcanc.pulselib.api.registration.PPlayerAnimationRegistrar;
 import com.arcanc.pulselib.content.animatable.ControllerState;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
 import com.arcanc.pulselib.content.model.animation.PRawAnimation;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationBlendMode;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationDefinition;
@@ -67,8 +68,6 @@ public final class WingsClient
 	public static void init (final IEventBus modEventBus)
 	{
 		modEventBus.addListener(WingsClient :: registerKeyMapping);
-		modEventBus.addListener(WingsClient :: registerResources);
-		modEventBus.addListener(WingsClient :: registerFlightAnimation);
 		NeoForge.EVENT_BUS.addListener(WingsClient :: clientPlayerTick);
 		NeoForge.EVENT_BUS.addListener(WingsClient :: computeCameraAngles);
 		NeoForge.EVENT_BUS.addListener(WingsClient :: renderFlyingOffHand);
@@ -77,9 +76,9 @@ public final class WingsClient
 		modEventBus.addListener(WingsAttachmentRenderHandler :: addLayers);
 	}
 
-	private static void registerResources(PulseLibEvents.RegisterResourceEvent event)
+	public static void registerResources(PModelRegistrar registrar)
 	{
-		event.model(FLIGHT_MODEL);
+		registrar.model(FLIGHT_MODEL);
 	}
 	
 	private static void registerKeyMapping(RegisterKeyMappingsEvent event)
@@ -87,9 +86,9 @@ public final class WingsClient
 		event.register(TOGGLE_FLIGHT);
 	}
 
-	private static void registerFlightAnimation(PulseLibEvents.PlayerAnimationRegistrationEvent event)
+	public static void registerFlightAnimation(PPlayerAnimationRegistrar registrar)
 	{
-		event.registration().register(Database.rl("wings_flight"),
+		registrar.register(Database.rl("wings_flight"),
 				PPlayerAnimationDefinition.builder(FLIGHT_MODEL).
 						when(WingsClient :: shouldApplyFlightAnimation).
 						weight(WingsClient :: getFlightPoseAmount).
@@ -100,7 +99,7 @@ public final class WingsClient
 						mask(PPlayerPart.LEFT_ARM, PPlayerPart.RIGHT_ARM, PPlayerPart.LEFT_LEG, PPlayerPart.RIGHT_LEG).
 						blendMode(PPlayerAnimationBlendMode.OVERRIDE).
 						priority(-100).
-						controllers(registrar -> registrar.add(FLIGHT_CONTROLLER, () -> state ->
+						controllers(controllers -> controllers.add(FLIGHT_CONTROLLER, () -> state ->
 						{
 							if (getFlightPoseAmount(state.animatable().player(), 1.0F) <= 0.0F)
 								return ControllerState.STOP;

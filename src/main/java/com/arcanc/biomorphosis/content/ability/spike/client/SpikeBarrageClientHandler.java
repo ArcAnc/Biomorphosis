@@ -14,8 +14,9 @@ import com.arcanc.biomorphosis.content.ability.client.AbilityCastClientHandler;
 import com.arcanc.biomorphosis.content.ability.spike.SpikeGeometry;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
+import com.arcanc.pulselib.api.registration.PPlayerAnimationRegistrar;
 import com.arcanc.pulselib.content.animatable.ControllerState;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
 import com.arcanc.pulselib.content.model.animation.PRawAnimation;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationAnchors;
 import com.arcanc.pulselib.content.player.animation.PPlayerAnimationBlendMode;
@@ -55,13 +56,11 @@ public final class SpikeBarrageClientHandler
 	{
 		NeoForge.EVENT_BUS.addListener(SpikeBarrageClientHandler :: clientTick);
 		NeoForge.EVENT_BUS.addListener(SpikeBarrageClientHandler :: renderSpikes);
-		modEventBus.addListener(SpikeBarrageClientHandler :: registerResources);
-		modEventBus.addListener(SpikeBarrageClientHandler :: registerAnimation);
 	}
 
-	private static void registerResources(PulseLibEvents.RegisterResourceEvent event)
+	public static void registerResources(PModelRegistrar registrar)
 	{
-		event.model(CAST_MODEL).
+		registrar.model(CAST_MODEL).
 				texture("0", AbilityCastClientHandler.PLAYER_MODEL_DUMMY_TEXTURE);
 	}
 
@@ -94,9 +93,9 @@ public final class SpikeBarrageClientHandler
 			HANDS_FORWARD_UNTIL.put(playerId, level.getGameTime() + durationTicks);
 	}
 
-	public static void registerAnimation(PulseLibEvents.PlayerAnimationRegistrationEvent event)
+	public static void registerAnimation(PPlayerAnimationRegistrar registrar)
 	{
-		event.registration().register(AbilityCastAnimations.SPIKE_BARRAGE,
+		registrar.register(AbilityCastAnimations.SPIKE_BARRAGE,
 				PPlayerAnimationDefinition.builder(CAST_MODEL).
 				when(SpikeBarrageClientHandler :: isHandsForward).
 						bind(PPlayerPart.LEFT_ARM, "left_arm").
@@ -105,7 +104,7 @@ public final class SpikeBarrageClientHandler
 						mask(PPlayerPart.LEFT_ARM, PPlayerPart.RIGHT_ARM).
 						blendMode(PPlayerAnimationBlendMode.OVERRIDE).
 						firstPerson(new PPlayerFirstPersonSettings(true, 0.0F, 0.0F, PFirstPersonCameraMode.VANILLA)).
-						controllers(registrar -> registrar.add(CAST_CONTROLLER, () -> state ->
+						controllers(controllers -> controllers.add(CAST_CONTROLLER, () -> state ->
 						{
 							if (!isHandsForward(state.animatable().player()))
 								return ControllerState.STOP;

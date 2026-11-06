@@ -16,7 +16,7 @@ import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedModel;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
@@ -235,11 +235,11 @@ public class RenderHelper
 		private static final PModelData GENE_MODEL = PModelData.direct(
 				Database.rl("gui/gene"));
 
-		public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-		{
-			event.model(GENE_MODEL).
-					texture("0", GENE_TEXTURE);
-		}
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(GENE_MODEL).
+				texture("0", GENE_TEXTURE);
+	}
 		
 		public static void renderGeneInGui(GeneInstance gene, GuiGraphics guiGraphics, Rect2d bounds)
 		{

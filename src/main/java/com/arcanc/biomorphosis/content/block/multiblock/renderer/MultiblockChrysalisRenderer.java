@@ -15,7 +15,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDefinition;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PBakedModel;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
@@ -84,9 +84,9 @@ public class MultiblockChrysalisRenderer extends PBlockRenderer<MultiblockChrysa
 		return blockEntity.isMaster() && blockEntity.getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED && super.shouldRender(blockEntity, cameraPos);
 	}
 	
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
+	public static void registerTextures(final PModelRegistrar registrar)
 	{
-		event.model(MORPHED).
+		registrar.model(MORPHED).
 				texture("0", TEXTURE);
 	}
 }

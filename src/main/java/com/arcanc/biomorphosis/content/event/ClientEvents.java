@@ -11,14 +11,9 @@ package com.arcanc.biomorphosis.content.event;
 
 import com.arcanc.biomorphosis.content.ability.client.ClientAbilitiesHandler;
 import com.arcanc.biomorphosis.content.block.BioStemBlock;
-import com.arcanc.biomorphosis.content.block.block_entity.ber.*;
-import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockChamberRenderer;
-import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockChrysalisRenderer;
-import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockMorpherRenderer;
-import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockTurretRenderer;
+import com.arcanc.biomorphosis.content.block.block_entity.ber.BioFluidTransmitterRenderTypes;
 import com.arcanc.biomorphosis.content.book_data.page.component.recipes.RecipeRenderHandler;
 import com.arcanc.biomorphosis.content.entity.BioEntityType;
-import com.arcanc.biomorphosis.content.entity.renderer.*;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.model.BlacksmithModel;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.model.CaptainModel;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.model.SergeantModel;
@@ -30,7 +25,6 @@ import com.arcanc.biomorphosis.content.gui.font.BioGlyphRenderTypes;
 import com.arcanc.biomorphosis.content.gui.screen.container.OrganicArmorInventoryScreen;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.mutations.wings.client.WingsClient;
-import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorRenderHandler;
 import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
@@ -45,7 +39,6 @@ import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
 import com.arcanc.biomorphosis.data.tags.*;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
-import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.biomorphosis.util.model.AnimatedTerrainModelLoader;
 import com.arcanc.biomorphosis.util.model.BioFluidStorageBakedModel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
@@ -80,7 +73,6 @@ public final class ClientEvents
     public static void registerClientEvents(final IEventBus modEventBus)
     {
 		modEventBus.addListener(ClientEvents :: clientSetup);
-	    registerPulseLibClientData(modEventBus);
 	    modEventBus.addListener(ClientEvents :: gatherData);
         modEventBus.addListener(ClientEvents :: registerRenderers);
 		modEventBus.addListener(ClientEvents :: registerItemColors);
@@ -105,8 +97,6 @@ public final class ClientEvents
 	    
 		WingsClient.init(modEventBus);
 	    ClientAbilitiesHandler.register(modEventBus);
-		
-		registerCustomTextures(modEventBus);
     }
 	
 	private static void receiveRecipesEvent(final RecipesUpdatedEvent event)
@@ -289,43 +279,4 @@ public final class ClientEvents
                 BlockModelShaper.stateToModelLocation(Registration.BlockReg.FLUID_STORAGE.get().defaultBlockState()),
                 (location, bakedModel) -> new BioFluidStorageBakedModel(bakedModel));
     }
-	
-	private static void registerCustomTextures(final IEventBus modEventBus)
-	{
-		modEventBus.addListener(RenderHelper.GenomeRenderer :: registerTextures);
-		// BLOCK_ENTITIES
-		modEventBus.addListener(BioCatcherRenderer :: registerTextures);
-		modEventBus.addListener(BioChestRenderer :: registerTextures);
-		modEventBus.addListener(BioCrusherRenderer :: registerTextures);
-		modEventBus.addListener(BioForgeRenderer :: registerTextures);
-		modEventBus.addListener(BioSqueezerRenderer :: registerTextures);
-		modEventBus.addListener(BioStomachRenderer :: registerTextures);
-		modEventBus.addListener(EggsDecoRenderer :: registerTextures);
-		modEventBus.addListener(LureCampfireRenderer :: registerTextures);
-		modEventBus.addListener(NorphSourceRenderer ::  registerTextures);
-		// MULTIBLOCKS
-		modEventBus.addListener(MultiblockChamberRenderer :: registerTextures);
-		modEventBus.addListener(MultiblockChrysalisRenderer :: registerTextures);
-		modEventBus.addListener(MultiblockMorpherRenderer :: registerTextures);
-		modEventBus.addListener(MultiblockTurretRenderer :: registerTextures);
-		// ENTITIES
-		modEventBus.addListener(InfestorRenderer :: registerTextures);
-		modEventBus.addListener(KsiggRenderer :: registerTextures);
-		modEventBus.addListener(LarvaRenderer :: registerTextures);
-		modEventBus.addListener(QueenGuardRenderer :: registerTextures);
-		modEventBus.addListener(QueenRenderer :: registerTextures);
-		modEventBus.addListener(SwarmlingRenderer :: registerTextures);
-		modEventBus.addListener(TurretProjectileRenderer :: registerTextures);
-		modEventBus.addListener(ZirisProjectileRenderer :: registerTextures);
-		modEventBus.addListener(WorkerRenderer :: registerTextures);
-		modEventBus.addListener(ZirisRenderer :: registerTextures);
-		modEventBus.addListener(MelonMawRenderer :: registerTextures);
-		modEventBus.addListener(OrganicArmorRenderHandler :: registerTextures);
-	}
-
-	private static void registerPulseLibClientData(final IEventBus modEventBus)
-	{
-		modEventBus.addListener(OrganicArmorRenderHandler :: registerLifelessArmor);
-		modEventBus.addListener(OrganicArmorRenderHandler :: registerOrganicArmor);
-	}
 }

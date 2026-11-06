@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.block.block_entity.ber;
 import com.arcanc.biomorphosis.content.block.BioForgeBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.BioForge;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.renderer.PBlockRenderer;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
 import com.arcanc.pulselib.util.PRenderTypes;
@@ -38,11 +38,11 @@ public class BioForgeRenderer extends PBlockRenderer<BioForge>
         return animatable.getBlockState().getValue(BioForgeBlock.DOUBLE) ? DOUBLE_FORGE : FORGE;
     }
     
-    public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
-    {
-        event.model(FORGE).
-		        texture("0", TEXTURE);
-		event.model(DOUBLE_FORGE).
+	public static void registerTextures(final PModelRegistrar registrar)
+	{
+		registrar.model(FORGE).
 				texture("0", TEXTURE);
-    }
+		registrar.model(DOUBLE_FORGE).
+				texture("0", TEXTURE);
+	}
 }

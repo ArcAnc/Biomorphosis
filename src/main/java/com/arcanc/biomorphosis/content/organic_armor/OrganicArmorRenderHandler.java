@@ -13,7 +13,8 @@ package com.arcanc.biomorphosis.content.organic_armor;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
-import com.arcanc.pulselib.content.event.PulseLibEvents;
+import com.arcanc.pulselib.api.registration.PAttachmentRegistrar;
+import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
@@ -34,36 +35,36 @@ public class OrganicArmorRenderHandler
 	private static final ResourceLocation ORGANIC_TEXTURE = Database.rl("entity/armor/organic/0");
 	private static final PModelData ORGANIC_MODEL = PModelData.entity(Database.rl("armor/organic"));
 
-	public static void registerOrganicArmor(final PulseLibEvents.AttachmentRegistrationEvent event)
+	public static void registerOrganicArmor(final PAttachmentRegistrar registrar)
 	{
-		event.registration().registerGlobalLiving(
+		registrar.registerGlobalLiving(
 				organicDefinition(EquipmentSlot.HEAD, List.of(
 						PHumanoidBindings.head("head"))));
-		event.registration().registerGlobalLiving(
+		registrar.registerGlobalLiving(
 				organicDefinition(EquipmentSlot.CHEST, List.of(
 						PHumanoidBindings.body("body"),
 						PHumanoidBindings.rightArm("right_arm"),
 						PHumanoidBindings.leftArm("left_arm"))));
-		event.registration().registerGlobalLiving(
+		registrar.registerGlobalLiving(
 				organicDefinition(EquipmentSlot.LEGS, List.of(
 						PHumanoidBindings.rightLeg("right_pants"),
 						PHumanoidBindings.leftLeg("left_pants"))));
-		event.registration().registerGlobalLiving(
+		registrar.registerGlobalLiving(
 				organicDefinition(EquipmentSlot.FEET, List.of(
 						PHumanoidBindings.rightLeg("right_boot"),
 						PHumanoidBindings.leftLeg("left_boot"))));
 	}
 
-	public static void registerLifelessArmor(final PulseLibEvents.AttachmentRegistrationEvent event)
+	public static void registerLifelessArmor(final PAttachmentRegistrar registrar)
 	{
-		event.registration().registerLiving(Registration.ItemReg.LIFELESS_HELMET.get(),
+		registrar.registerLiving(Registration.ItemReg.LIFELESS_HELMET.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.HEAD),
 						List.of(PHumanoidBindings.head("head")),
 						PLivingMeshRenderResolvers.inherited(),
 						true));
-		event.registration().registerLiving(Registration.ItemReg.LIFELESS_CHESTPLATE.get(),
+		registrar.registerLiving(Registration.ItemReg.LIFELESS_CHESTPLATE.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.CHEST),
@@ -74,7 +75,7 @@ public class OrganicArmorRenderHandler
 						PLivingMeshRenderResolvers.inherited(),
 						true));
 
-		event.registration().registerLiving(Registration.ItemReg.LIFELESS_LEGGINGS.get(),
+		registrar.registerLiving(Registration.ItemReg.LIFELESS_LEGGINGS.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.LEGS),
@@ -84,7 +85,7 @@ public class OrganicArmorRenderHandler
 						PLivingMeshRenderResolvers.inherited(),
 						true));
 
-		event.registration().registerLiving(Registration.ItemReg.LIFELESS_BOOTS.get(),
+		registrar.registerLiving(Registration.ItemReg.LIFELESS_BOOTS.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.FEET),
@@ -95,11 +96,11 @@ public class OrganicArmorRenderHandler
 						true));
 	}
 
-	public static void registerTextures(final PulseLibEvents.RegisterResourceEvent event)
+	public static void registerTextures(final PModelRegistrar registrar)
 	{
-		event.model(ORGANIC_MODEL).
+		registrar.model(ORGANIC_MODEL).
 				texture("0", ORGANIC_TEXTURE);
-		event.model(LIFELESS_MODEL).
+		registrar.model(LIFELESS_MODEL).
 				texture("0", LIFELESS_TEXTURE);
 	}
 
