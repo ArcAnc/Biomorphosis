@@ -11,6 +11,9 @@ package com.arcanc.biomorphosis.content.block.multiblock.base.role;
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.BioMultiblockPart;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock;
+import com.arcanc.biomorphosis.content.block.multiblock.base.type.DynamicMultiblockPart;
+import com.arcanc.biomorphosis.content.block.multiblock.definition.DynamicMultiblockDefinition;
+import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.DirectionHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -70,12 +73,18 @@ public class SlaveRoleBehavior implements IMultiblockRoleBehavior
         });
     }
 
-    @Override
-    public <T, C> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context)
-    {
-        Level level = this.part.getLevel();
-        if (level == null)
-            return null;
-        return getMasterPos().map(pos -> level.getCapability(capability, pos, context)).orElse(null);
-    }
+	@Override
+	public <T, C> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context)
+	{
+		Level level = this.part.getLevel();
+		if (level == null)
+			return null;
+		if (this.part instanceof DynamicMultiblockPart dynamicPart)
+			return getMasterPos().filter(pos -> BlockHelper.isBlockAvailable(level, pos)).
+					filter(pos -> !(dynamicPart.getDefinition().orElse(null) instanceof DynamicMultiblockDefinition definition) ||
+							definition.getMode() != DynamicMultiblockDefinition.Mode.PATTERN ||
+							level.getBlockEntity(pos) instanceof DynamicMultiblockPart master && master.hasPatternMember(this.part.getBlockPos())).
+					map(pos -> level.getCapability(capability, pos, context)).orElse(null);
+		return getMasterPos().map(pos -> level.getCapability(capability, pos, context)).orElse(null);
+	}
 }

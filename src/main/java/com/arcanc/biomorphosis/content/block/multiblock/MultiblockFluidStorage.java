@@ -38,140 +38,181 @@ import java.util.List;
 
 public class MultiblockFluidStorage extends DynamicMultiblockPart implements BlockInterfaces.IWrencheable
 {
-    private final FluidSidedStorage handler;
+	private static final int CAPACITY_PER_PART = 10000;
+	private final FluidSidedStorage handler;
 
-    public MultiblockFluidStorage(BlockPos pos, BlockState blockState)
-    {
-        super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), pos, blockState);
+	public MultiblockFluidStorage(BlockPos pos, BlockState blockState)
+	{
+		super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), pos, blockState);
 
-        this.handler = new FluidSidedStorage().
-                addHolder(FluidStackHolder.newBuilder().
-                                setCallback(hold -> this.markDirty()).
-                                setValidator(stack -> true).
-                                setCapacity(10000).
-                                build(),
-                        BasicSidedStorage.FaceMode.ALL);
-    }
+		this.handler = new FluidSidedStorage().
+				addHolder(FluidStackHolder.newBuilder().
+								setCallback(hold -> this.markDirty()).
+								setValidator(stack -> true).
+								setCapacity(CAPACITY_PER_PART).
+								build(),
+						BasicSidedStorage.FaceMode.ALL);
+	}
 
-    public static @Nullable FluidSidedStorage getHandler(MultiblockFluidStorage be, Direction ctx)
-    {
-		return be.isMaster() ? be.handler : be.getMasterPos().
-                flatMap(pos -> BlockHelper.
-                        castTileEntity(be.getLevel(), pos, MultiblockFluidStorage.class).
-                        map(master -> master.handler)).
-                orElse(null);
-    }
+	public static @Nullable FluidSidedStorage getHandler(MultiblockFluidStorage be, @Nullable Direction ctx)
+	{
+		Level level = be.getLevel();
+		if (level == null)
+			return null;
+		if (be.isMaster())
+			return be.handler;
+		return be.getMasterPos().filter(pos -> BlockHelper.isBlockAvailable(level, pos)).
+				flatMap(pos -> BlockHelper.castTileEntity(level, pos, MultiblockFluidStorage.class)).
+				filter(MultiblockFluidStorage :: isMaster).
+				map(master -> master.handler).
+				orElse(null);
+	}
 
-    @Override
-    protected void transferRequiredData(DynamicMultiblockPart target)
-    {
-        if (!(target instanceof MultiblockFluidStorage storage))
-            return;
+	@Override
+	protected boolean canMergeConnectedData(List<DynamicMultiblockPart> sources)
+	{
+		FluidStack fluid = this.handler.getFluidInTank(0);
+		long amount = fluid.getAmount();
+		for (DynamicMultiblockPart source : sources)
+			if (source != this && source instanceof MultiblockFluidStorage storage)
+			{
+				FluidStack other = storage.handler.getFluidInTank(0);
+				if (other.isEmpty())
+					continue;
+				if (!fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(fluid, other))
+					return false;
+				fluid = other;
+				amount += other.getAmount();
+			}
+		return amount <= Integer.MAX_VALUE;
+	}
 
-        FluidStack fluid = this.handler.getFluidInTank(0);
-        if (!fluid.isEmpty())
-            storage.handler.fill(fluid, IFluidHandler.FluidAction.EXECUTE);
-    }
+	@Override
+	protected void transferRequiredData(DynamicMultiblockPart target)
+	{
+		if (target == this || !(target instanceof MultiblockFluidStorage storage))
+			return;
 
-    @Override
-    protected void distributeRequiredData(List<DynamicMultiblockPart> targets)
-    {
-        FluidStack fluid = this.handler.getFluidInTank(0);
-        if (fluid.isEmpty())
-            return;
+		FluidStack fluid = this.handler.getFluidInTank(0);
+		if (!fluid.isEmpty())
+		{
+			storage.fillPreservingOverflow(fluid);
+			this.handler.drain(fluid, IFluidHandler.FluidAction.EXECUTE);
+		}
+	}
 
-        List<MultiblockFluidStorage> storages = targets.stream().
-                filter(MultiblockFluidStorage.class :: isInstance).
-                map(MultiblockFluidStorage.class :: cast).
-                toList();
-        int totalCapacity = storages.stream().mapToInt(storage -> storage.handler.getTankCapacity(0)).sum();
-        if (totalCapacity == 0)
-            return;
+	@Override
+	protected void distributeRequiredData(List<DynamicMultiblockPart> targets)
+	{
+		FluidStack fluid = this.handler.getFluidInTank(0);
+		if (fluid.isEmpty())
+			return;
 
-        int remaining = fluid.getAmount();
-        for (MultiblockFluidStorage storage : storages)
-        {
-            int share = (int)((long)fluid.getAmount() * storage.handler.getTankCapacity(0) / totalCapacity);
-            FluidStack part = fluid.copy();
-            part.setAmount(share);
-            remaining -= storage.handler.fill(part, IFluidHandler.FluidAction.EXECUTE);
-        }
-        for (MultiblockFluidStorage storage : storages)
-        {
-            if (remaining == 0)
-                break;
-            FluidStack part = fluid.copy();
-            part.setAmount(remaining);
-            remaining -= storage.handler.fill(part, IFluidHandler.FluidAction.EXECUTE);
-        }
-    }
+		List<MultiblockFluidStorage> storages = targets.stream().
+				filter(MultiblockFluidStorage.class :: isInstance).
+				map(MultiblockFluidStorage.class :: cast).
+				toList();
+		int totalCapacity = storages.stream().mapToInt(storage -> storage.handler.getTankCapacity(0)).sum();
+		if (totalCapacity == 0)
+			return;
 
-    @Override
-    protected void updateCapabilities()
-    {
-        this.handler.setTankCapacity(0, 10000 * this.definition.getStructure(getLevel(), getBlockPos()).getParts().size());
-    }
+		this.handler.drain(fluid, IFluidHandler.FluidAction.EXECUTE);
+		int remaining = fluid.getAmount();
+		for (MultiblockFluidStorage storage : storages)
+		{
+			int share = (int)((long)fluid.getAmount() * storage.handler.getTankCapacity(0) / totalCapacity);
+			remaining -= storage.handler.fill(fluid.copyWithAmount(share), IFluidHandler.FluidAction.EXECUTE);
+		}
+		for (MultiblockFluidStorage storage : storages)
+		{
+			if (remaining == 0)
+				break;
+			remaining -= storage.handler.fill(fluid.copyWithAmount(remaining), IFluidHandler.FluidAction.EXECUTE);
+		}
+		if (remaining > 0)
+			storages.getFirst().fillPreservingOverflow(fluid.copyWithAmount(remaining));
+	}
 
-    @Override
-    protected void firstTick()
-    {
-        if (this.level != null && this.level.isClientSide())
-            FluidLevelAnimator.registerBlockEntity(this.level, getBlockPos());
-    }
+	private void fillPreservingOverflow(FluidStack fluid)
+	{
+		int capacity = this.handler.getTankCapacity(0);
+		int required = this.handler.getFluidInTank(0).getAmount() + fluid.getAmount();
+		if (required > capacity)
+		{
+			this.handler.setTankCapacity(0, required, true);
+			this.handler.fill(fluid, IFluidHandler.FluidAction.EXECUTE);
+			this.handler.setTankCapacity(0, capacity, true);
+		}
+		else
+			this.handler.fill(fluid, IFluidHandler.FluidAction.EXECUTE);
+	}
 
-    @Override
-    public void setRemoved()
-    {
-        if (this.level != null && this.level.isClientSide())
-            FluidLevelAnimator.removeBlockEntity(this.level, getBlockPos());
-        super.setRemoved();
-    }
+	@Override
+	protected void updateCapabilities()
+	{
+		this.handler.setTankCapacity(0, CAPACITY_PER_PART * getFormedParts().size(), true);
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.readCustomTag(tag, registries, descrPacket);
-        if (this.isMaster())
-            this.handler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Fluids.HANDLER));
-    }
+	@Override
+	protected void firstTick()
+	{
+		if (this.level != null && this.level.isClientSide())
+			FluidLevelAnimator.registerBlockEntity(this.level, getBlockPos());
+	}
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.writeCustomTag(tag, registries, descrPacket);
-        if (this.isMaster())
-            tag.put(Database.Capabilities.Fluids.HANDLER, this.handler.serializeNBT(registries));
-    }
+	@Override
+	public void setRemoved()
+	{
+		if (this.level != null && this.level.isClientSide())
+			FluidLevelAnimator.removeBlockEntity(this.level, getBlockPos());
+		super.setRemoved();
+	}
 
-    @Override
-    public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-    {
-        Player player = ctx.getPlayer();
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.readCustomTag(tag, registries, descrPacket);
+		if (tag.contains(Database.Capabilities.Fluids.HANDLER))
+			this.handler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Fluids.HANDLER));
+	}
 
-        if (player != null)
-        {
-            if (player.isCrouching())
-            {
-                Level level = ctx.getLevel();
-                if (level.isClientSide())
-                    return InteractionResult.SUCCESS;
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.writeCustomTag(tag, registries, descrPacket);
+		if (this.isMaster() || !this.handler.getFluidInTank(0).isEmpty())
+			tag.put(Database.Capabilities.Fluids.HANDLER, this.handler.serializeNBT(registries));
+	}
 
-                List<Vec3> positions = stack.has(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-                        ? stack.get(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-                        : new ArrayList<>();
-                if (positions == null)
-                    positions = new ArrayList<>();
-                while (positions.size() <= 1)
-                    positions.add(Vec3.ZERO);
+	@Override
+	public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
+	{
+		Player player = ctx.getPlayer();
 
-                if (positions.getFirst() == Vec3.ZERO)
-                    positions.set(0, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
-                else
-                    positions.set(1, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
-                stack.set(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA, positions);
-                return InteractionResult.SUCCESS;
-            }
-        }
-        return InteractionResult.PASS;
-    }
+		if (player != null)
+		{
+			if (player.isCrouching())
+			{
+				Level level = ctx.getLevel();
+				if (level.isClientSide())
+					return InteractionResult.SUCCESS;
+
+				List<Vec3> positions = stack.has(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
+						? stack.get(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
+						: new ArrayList<>();
+				if (positions == null)
+					positions = new ArrayList<>();
+				while (positions.size() <= 1)
+					positions.add(Vec3.ZERO);
+
+				if (positions.getFirst() == Vec3.ZERO)
+					positions.set(0, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
+				else
+					positions.set(1, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
+				stack.set(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA, positions);
+				return InteractionResult.SUCCESS;
+			}
+		}
+		return InteractionResult.PASS;
+	}
 }

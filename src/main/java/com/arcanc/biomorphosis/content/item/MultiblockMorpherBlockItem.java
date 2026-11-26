@@ -23,6 +23,8 @@ import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
 
 public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PItemAnimatable<MultiblockMorpherBlockItem>
 {
@@ -33,6 +35,7 @@ public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PIte
 		super(block, properties, addToCreative);
 	}
 	
+	@OnlyIn(Dist.CLIENT)
 	@Override
 	public BlockEntityWithoutLevelRenderer getPulseItemRenderer()
 	{

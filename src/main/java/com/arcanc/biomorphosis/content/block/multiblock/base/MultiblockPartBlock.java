@@ -95,23 +95,19 @@ public abstract class MultiblockPartBlock<T extends BioMultiblockPart> extends B
         return BlockHelper.nextHorizontalDirection(state);
     }
     
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                  BlockGetter level,
-                                  BlockPos pos,
-                                  CollisionContext context)
-    {
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
+	{
 		BioMultiblockPart part = BlockHelper.castTileEntity(level, pos, BioMultiblockPart.class).orElse(null);
-	    return switch (part)
-	    {
-		    //FIXME: Это временная заплатка, для динамики нужно придумать другую форму. Если она вообще имеет смысл
-		    case DynamicMultiblockPart dynamicMultiblockPart -> Shapes.block();
-		    case StaticMultiblockPart staticPart ->
-				    staticPart.getVoxelShape(state.hasProperty(HORIZONTAL_FACING) ? state.getValue(HORIZONTAL_FACING) : Direction.NORTH);
-		    case null, default -> Shapes.block();
-	    };
-    }
-    
+		return switch (part)
+		{
+			case DynamicMultiblockPart dynamicPart -> dynamicPart.getVoxelShape(state);
+			case StaticMultiblockPart staticPart ->
+					staticPart.getVoxelShape(state.hasProperty(HORIZONTAL_FACING) ? state.getValue(HORIZONTAL_FACING) : Direction.NORTH);
+			case null, default -> Shapes.block();
+		};
+	}
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.@NotNull Builder<Block, BlockState> builder)
     {

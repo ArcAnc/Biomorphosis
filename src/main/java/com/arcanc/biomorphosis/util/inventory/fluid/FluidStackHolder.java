@@ -30,7 +30,7 @@ public class FluidStackHolder implements IFluidTank
     protected HolderCallback callback;
 
     @OnlyIn(Dist.CLIENT)
-    private int clientFluidAmount = 0;
+    private int clientFluidAmount;
 
     public FluidStackHolder(FluidStack stack, int capacity, Predicate<FluidStack> validator, HolderCallback callback)
     {
@@ -59,13 +59,18 @@ public class FluidStackHolder implements IFluidTank
         update();
     }
 
-    public void setCapacity (int value)
-    {
-        this.capacity = Math.clamp(value, 0, Integer.MAX_VALUE);
-        if (this.fluid.getAmount() > this.capacity)
-            this.fluid.setAmount(this.capacity);
-        update();
-    }
+	public void setCapacity (int value)
+	{
+		setCapacity(value, false);
+	}
+
+	public void setCapacity(int value, boolean preserveContents)
+	{
+		this.capacity = Math.max(value, 0);
+		if (!preserveContents && this.fluid.getAmount() > this.capacity)
+			this.fluid.setAmount(this.capacity);
+		update();
+	}
 
     @Override
     public int getFluidAmount()
@@ -90,29 +95,31 @@ public class FluidStackHolder implements IFluidTank
         this.callback.update(this);
     }
 
-    @Override
-    public int fill(FluidStack stack, IFluidHandler.FluidAction action)
-    {
-        if (stack.isEmpty() || !isFluidValid(stack))
-            return 0;
-        if (!this.fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(this.fluid, stack))
-            return 0;
+	@Override
+	public int fill(FluidStack stack, IFluidHandler.FluidAction action)
+	{
+		if (stack.isEmpty() || !isFluidValid(stack))
+			return 0;
+		if (!this.fluid.isEmpty() && !FluidStack.isSameFluidSameComponents(this.fluid, stack))
+			return 0;
 
-        int fillAmount = Math.min(this.capacity - this.fluid.getAmount(), stack.getAmount());
+		int fillAmount = Math.min(this.capacity - this.fluid.getAmount(), stack.getAmount());
 
-        if (action.execute())
-        {
-            if (this.fluid.isEmpty())
-            {
-                FluidStack filled = stack.copy();
-                filled.setAmount(fillAmount);
-                setFluid(filled);
-            }
-            else
-                setAmount(this.fluid.getAmount() + fillAmount);
-        }
-        return fillAmount;
-    }
+		if (fillAmount <= 0)
+			return 0;
+		if (action.execute())
+		{
+			if (this.fluid.isEmpty())
+			{
+				FluidStack filled = stack.copy();
+				filled.setAmount(fillAmount);
+				setFluid(filled);
+			}
+			else
+				setAmount(this.fluid.getAmount() + fillAmount);
+		}
+		return fillAmount;
+	}
 
     @Override
     public FluidStack drain(int amount, IFluidHandler.FluidAction action)

@@ -14,6 +14,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -24,7 +25,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -61,6 +64,26 @@ public class BlockHelper
         }
         return Optional.empty();
     }
+
+	public static boolean isBlockAvailable(BlockGetter world, BlockPos pos)
+	{
+		if (world.isOutsideBuildHeight(pos))
+			return true;
+		if (world instanceof ServerLevel server)
+			return getLoadedChunk(server, pos) != null;
+		return !(world instanceof Level level) || level.hasChunkAt(pos);
+	}
+
+	public static @Nullable BlockEntity getLoadedBlockEntity(ServerLevel level, BlockPos pos)
+	{
+		LevelChunk chunk = getLoadedChunk(level, pos);
+		return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.CHECK);
+	}
+
+	private static @Nullable LevelChunk getLoadedChunk(ServerLevel level, BlockPos pos)
+	{
+		return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+	}
 
     @SuppressWarnings("unchecked")
     public static <T> Optional<T> castTileEntity(BlockEntity tile, Class<T> to)

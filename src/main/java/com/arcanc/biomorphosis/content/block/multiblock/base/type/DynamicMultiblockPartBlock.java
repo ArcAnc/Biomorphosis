@@ -15,6 +15,7 @@ import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -22,31 +23,30 @@ import java.util.function.Supplier;
 
 public class DynamicMultiblockPartBlock<T extends DynamicMultiblockPart> extends MultiblockPartBlock<T>
 {
-    public DynamicMultiblockPartBlock(Supplier<BlockEntityType<T>> tileType, Properties props)
-    {
-        super(MultiblockType.DYNAMIC, tileType, props);
-    }
+	public DynamicMultiblockPartBlock(Supplier<BlockEntityType<T>> tileType, Properties props)
+	{
+		super(MultiblockType.DYNAMIC, tileType, props);
+	}
 
-    @Override
-    protected void onPlace(BlockState state,
-                           Level level,
-                           BlockPos pos,
-                           BlockState oldState,
-                           boolean movedByPiston)
-    {
-        if (level instanceof ServerLevel serverLevel)
-            BlockHelper.castTileEntity(level, pos, DynamicMultiblockPart.class).ifPresent(part -> part.onPlace(serverLevel, pos, state));
-    }
+	@Override
+	protected void neighborChanged(BlockState state, Level level, BlockPos pos,
+								   Block neighborBlock, BlockPos neighborPos, boolean movedByPiston)
+	{
+		super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+		if (level instanceof ServerLevel server && BlockHelper.getLoadedBlockEntity(server, pos) instanceof DynamicMultiblockPart part)
+			part.onNeighborChanged(server);
+	}
 
-    @Override
-    protected void onRemove(BlockState state,
-                            Level level,
-                            BlockPos pos,
-                            BlockState newState,
-                            boolean movedByPiston)
-    {
-        if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel)
-            BlockHelper.castTileEntity(level, pos, DynamicMultiblockPart.class).ifPresent(part -> part.onRemove(serverLevel, pos, state));
-        super.onRemove(state, level, pos, newState, movedByPiston);
-    }
+	@Override
+	protected void onRemove(BlockState state,
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
+	{
+		if (!state.is(newState.getBlock()) && level instanceof ServerLevel server &&
+			BlockHelper.getLoadedBlockEntity(server, pos) instanceof DynamicMultiblockPart part)
+			part.onRemove(server, pos, state);
+		super.onRemove(state, level, pos, newState, movedByPiston);
+	}
 }

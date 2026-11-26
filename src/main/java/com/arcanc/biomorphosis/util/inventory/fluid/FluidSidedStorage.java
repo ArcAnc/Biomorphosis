@@ -145,10 +145,15 @@ public class FluidSidedStorage extends BasicSidedStorage<FluidSidedStorage, Flui
         return getHolderCapacity(null, tank);
     }
 
-    public void setTankCapacity(int tank, int value)
-    {
-        getHolderAt(null, tank).ifPresent(holder -> holder.setCapacity(value));
-    }
+	public void setTankCapacity(int tank, int value)
+	{
+		setTankCapacity(tank, value, false);
+	}
+
+	public void setTankCapacity(int tank, int value, boolean preserveContents)
+	{
+		getHolderAt(null, tank).ifPresent(holder -> holder.setCapacity(value, preserveContents));
+	}
 
     @Override
     public boolean isFluidValid(int tank, FluidStack stack)
