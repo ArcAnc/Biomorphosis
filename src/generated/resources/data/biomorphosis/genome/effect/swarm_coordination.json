@@ -1,0 +1,146 @@
+{
+  "id": "biomorphosis:swarm_coordination",
+  "image": "biomorphosis:textures/genome/speed.png",
+  "rarity_data": {
+    "grath": {
+      "destabilization_amount": 8,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_speed",
+          "params": {
+            "amount": 9
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_cooldown",
+          "params": {
+            "amount": 12
+          }
+        }
+      ],
+      "incompatibilities": [],
+      "main_color": {
+        "blue": 193,
+        "green": 144,
+        "red": 76
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "slyth": {
+      "destabilization_amount": 5,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_speed",
+          "params": {
+            "amount": 6
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_cooldown",
+          "params": {
+            "amount": 8
+          }
+        }
+      ],
+      "incompatibilities": [],
+      "main_color": {
+        "blue": 193,
+        "green": 144,
+        "red": 76
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "thrynn": {
+      "destabilization_amount": 14,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_speed",
+          "params": {
+            "amount": 15
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_cooldown",
+          "params": {
+            "amount": 20
+          }
+        }
+      ],
+      "incompatibilities": [],
+      "main_color": {
+        "blue": 193,
+        "green": 144,
+        "red": 76
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "vorrath": {
+      "destabilization_amount": 17,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_speed",
+          "params": {
+            "amount": 18
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_cooldown",
+          "params": {
+            "amount": 24
+          }
+        }
+      ],
+      "incompatibilities": [],
+      "main_color": {
+        "blue": 193,
+        "green": 144,
+        "red": 76
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "xyrr": {
+      "destabilization_amount": 11,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_speed",
+          "params": {
+            "amount": 12
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_cooldown",
+          "params": {
+            "amount": 16
+          }
+        }
+      ],
+      "incompatibilities": [],
+      "main_color": {
+        "blue": 193,
+        "green": 144,
+        "red": 76
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    }
+  }
+}

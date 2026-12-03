@@ -1,0 +1,18 @@
+{
+  "duration": 200,
+  "ingredients": [
+    {
+      "amount": 8,
+      "ingredient": {
+        "item": "biomorphosis:flesh_piece"
+      }
+    },
+    {
+      "amount": 4,
+      "ingredient": {
+        "item": "minecraft:bone_meal"
+      }
+    }
+  ],
+  "result": "biomorphosis:swarmling"
+}

@@ -1,0 +1,60 @@
+{
+  "type": "biomorphosis:swarmling",
+  "genomes": [
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "slyth",
+            "id": "biomorphosis:synaptic_capacity"
+          }
+        ]
+      },
+      "weight": 67
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "grath",
+            "id": "biomorphosis:synaptic_capacity"
+          }
+        ]
+      },
+      "weight": 20
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "xyrr",
+            "id": "biomorphosis:synaptic_capacity"
+          }
+        ]
+      },
+      "weight": 9
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "thrynn",
+            "id": "biomorphosis:synaptic_capacity"
+          }
+        ]
+      },
+      "weight": 3
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "vorrath",
+            "id": "biomorphosis:synaptic_capacity"
+          }
+        ]
+      },
+      "weight": 1
+    }
+  ]
+}

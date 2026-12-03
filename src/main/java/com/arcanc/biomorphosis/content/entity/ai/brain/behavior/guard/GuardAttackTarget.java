@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard;
 
 import com.arcanc.biomorphosis.content.ability.MobAbilityCaster;
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
+import com.arcanc.biomorphosis.content.entity.squad.SquadOrders;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -28,7 +29,6 @@ public class GuardAttackTarget extends Behavior<QueenGuard>
 	private final float speedModifier;
 	private final int attackInterval;
 	private long nextAttackTick;
-	private final MobAbilityCaster abilityCaster = new MobAbilityCaster();
 
 	public GuardAttackTarget(float speedModifier, int attackInterval)
 	{
@@ -44,14 +44,14 @@ public class GuardAttackTarget extends Behavior<QueenGuard>
 	@Override
 	protected boolean canStillUse(ServerLevel level, QueenGuard entity, long gameTime)
 	{
-		return getTarget(entity).filter(entity :: canAttackInCurrentMode).isPresent();
+		return getTarget(entity).filter(target -> canAttack(level, entity, target)).isPresent();
 	}
 
 	@Override
 	protected void tick(ServerLevel level, QueenGuard owner, long gameTime)
 	{
 		Optional<LivingEntity> optional = getTarget(owner);
-		if (optional.isEmpty() || !owner.canAttackInCurrentMode(optional.get()))
+		if (optional.isEmpty() || !canAttack(level, owner, optional.get()))
 		{
 			stopAttack(owner);
 			return;
@@ -59,7 +59,7 @@ public class GuardAttackTarget extends Behavior<QueenGuard>
 
 		LivingEntity target = optional.get();
 		owner.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
-		if (this.abilityCaster.tryCast(owner, target, Registration.AbilityReg.HOOK.getId()))
+		if (MobAbilityCaster.of(owner).tryCast(owner, target, Registration.AbilityReg.HOOK.getId()))
 		{
 			owner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;
@@ -81,8 +81,16 @@ public class GuardAttackTarget extends Behavior<QueenGuard>
 	@Override
 	protected void stop(ServerLevel level, QueenGuard entity, long gameTime)
 	{
-		if (getTarget(entity).filter(entity :: canAttackInCurrentMode).isEmpty())
+		if (getTarget(entity).filter(target -> canAttack(level, entity, target)).isEmpty())
 			stopAttack(entity);
+	}
+
+	private static boolean canAttack(ServerLevel level, QueenGuard guard, LivingEntity target)
+	{
+		if (guard.canAttackInCurrentMode(target))
+			return true;
+		SquadOrders.Order order = SquadOrders.resolve(level, guard);
+		return order != null && order.attackTarget(level) == target && guard.canAttack(target) && !guard.isAlliedTo(target);
 	}
 
 	private Optional<LivingEntity> getTarget(QueenGuard guard)

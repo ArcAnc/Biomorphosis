@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.effect.AcidEffect;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -62,6 +63,12 @@ public class ZirisProjectile extends ThrowableProjectile implements PAnimatable<
 	}
 
 	@Override
+	protected boolean canHitEntity(Entity target)
+	{
+		return !SwarmOwnership.protects(getOwner(), target) && super.canHitEntity(target);
+	}
+
+	@Override
 	protected void onHitEntity(EntityHitResult result)
 	{
 		if (!(this.level() instanceof ServerLevel))
@@ -70,7 +77,7 @@ public class ZirisProjectile extends ThrowableProjectile implements PAnimatable<
 		Entity hit = result.getEntity();
 		if (hit instanceof LivingEntity living)
 		{
-			DamageHelper.acidDamage(IMPACT_DAMAGE, living);
+			DamageHelper.acidDamage(SwarmArmy.scaleDamage(getOwner(), IMPACT_DAMAGE), living);
 			AcidEffect.applyTo(living);
 		}
 		this.discard();

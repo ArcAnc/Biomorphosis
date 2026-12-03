@@ -22,7 +22,11 @@
     "OrientedProjectileMixin",
     "OrientedPlayerMixin",
     "OrientedMobMixin",
+    "SquadMobAiMixin",
+    "SquadEntityPushMixin",
+    "SwarmArmyEntityMixin",
     "OrientedLivingEntityMixin",
+    "OrientedBodyRotationMixin",
     "OrientedLevelMixin"
   ],
   "minVersion": "0.8",

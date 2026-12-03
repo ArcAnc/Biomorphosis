@@ -27,6 +27,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
@@ -53,12 +54,25 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	}
 
 	@Override
+	public void aiStep()
+	{
+		this.updateSwingTime();
+		super.aiStep();
+	}
+
+	@Override
 	public OBB getOrientedHitbox()
 	{
 		return OBB.at(position(), new Vec3(0.0, getBbHeight() / 2.0, 0.0),
 				getBbWidth() * 0.5, getBbHeight(), getBbWidth() * 1.5f, this.yBodyRot);
 	}
 	
+	@Override
+	public boolean canAttack(LivingEntity target)
+	{
+		return !SwarmOwnership.protects(this, target) && super.canAttack(target);
+	}
+
 	@Override
 	protected void registerGoals()
 	{
@@ -112,7 +126,13 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	@Override
 	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
 	{
-		return Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get().create(level);
+		Swarmling offspring = Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get().create(level);
+		if (offspring == null || otherParent == this)
+			return offspring;
+		var owner = SwarmOwnership.getOwner(this).filter(id -> SwarmOwnership.isOwnedBy(otherParent, id));
+		if (owner.isPresent() && !SwarmOwnership.assignOwner(offspring, owner.get()))
+			return null;
+		return offspring;
 	}
 	
 	@Override

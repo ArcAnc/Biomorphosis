@@ -163,6 +163,13 @@ public class BioRecipeProvider extends RecipeProvider
 			    unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
 			    save(output);
 		
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, Registration.ItemReg.SQUAD_COMMANDER).
+				requires(Registration.ItemReg.ANTENNAS).
+				requires(Registration.ItemReg.FLESH_PIECE).
+				requires(Items.COPPER_INGOT).
+				unlockedBy(getHasName(Registration.ItemReg.ANTENNAS), has(Registration.ItemReg.ANTENNAS)).
+				save(output);
+
 		generateCrusherRecipes(output);
 		generateChamberRecipes(output);
         generateBioForgeVanillaEnhancedRecipes(output);

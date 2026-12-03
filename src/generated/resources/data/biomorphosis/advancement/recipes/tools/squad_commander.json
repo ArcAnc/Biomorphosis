@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_antennas": {
+      "conditions": {
+        "items": [
+          {
+            "items": "biomorphosis:antennas"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "biomorphosis:squad_commander"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_antennas"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "biomorphosis:squad_commander"
+    ]
+  }
+}

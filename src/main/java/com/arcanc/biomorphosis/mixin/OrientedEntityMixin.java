@@ -81,4 +81,11 @@ public abstract class OrientedEntityMixin
         if (!OrientedHitboxes.intersects((Entity)(Object)this, other))
 			ci.cancel();
     }
+
+	@Inject(method = "isInWall", at = @At("HEAD"), cancellable = true)
+	private void biomorphosis$useOrientedSuffocationCheck(CallbackInfoReturnable<Boolean> callback)
+	{
+		if ((Object) this instanceof IOrientedHitbox oriented)
+			callback.setReturnValue(OBBHelper.isEyeInWall((Entity) (Object) this, oriented.getOrientedHitbox()));
+	}
 }

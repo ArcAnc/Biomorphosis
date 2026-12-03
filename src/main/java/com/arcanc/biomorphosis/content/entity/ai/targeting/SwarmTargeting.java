@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity.ai.targeting;
 
+import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Creeper;
@@ -26,7 +27,7 @@ public class SwarmTargeting
 	{
 		if (target == null || target == owner || !target.isAlive())
 			return false;
-		if (target.getType().is(BioEntityTags.SWARM))
+		if (target.getType().is(BioEntityTags.SWARM) || SwarmOwnership.protects(owner, target))
 			return false;
 		if (target instanceof Creeper)
 			return false;

@@ -128,6 +128,27 @@ public class Database
 		    public static final String PROGRESS_BAR = rl(GUI + ".label.chrysalis.progress_bar").toLanguageKey();
 	    }
 
+		public static final class LarvaMorph
+		{
+			private static final String PREFIX = "larva";
+
+			public static final String FED = rl(PREFIX + ".fed").toLanguageKey();
+			public static final String FEED = rl(PREFIX + ".gui.feed").toLanguageKey();
+			public static final String NO_RECIPES = rl(PREFIX + ".gui.no_recipes").toLanguageKey();
+			public static final String REFUND = rl(PREFIX + ".gui.refund").toLanguageKey();
+			public static final String RESULT = rl(PREFIX + ".gui.result").toLanguageKey();
+			public static final String START = rl(PREFIX + ".gui.start").toLanguageKey();
+			public static final String TITLE = rl(PREFIX + ".gui.title").toLanguageKey();
+			public static final String MORPHING = rl(PREFIX + ".morphing").toLanguageKey();
+			public static final String READY = rl(PREFIX + ".ready").toLanguageKey();
+			public static final String REFUNDED = rl(PREFIX + ".refunded").toLanguageKey();
+			public static final String REJECTED = rl(PREFIX + ".rejected").toLanguageKey();
+			public static final String RESERVED = rl(PREFIX + ".reserved").toLanguageKey();
+			public static final String STARTED = rl(PREFIX + ".started").toLanguageKey();
+			public static final String WAITING = rl(PREFIX + ".waiting").toLanguageKey();
+			public static final String WAITING_FOR_CONTROL = rl(PREFIX + ".waiting_for_control").toLanguageKey();
+		}
+
 		public static final class OrganicArmor
 		{
 			public static final BiFunction<ResourceLocation, EquipmentSlot, String> NAME =
@@ -222,6 +243,9 @@ public class Database
 			public static final GeneInfo SPEED = new GeneInfo(Database.rl("speed"));
 			public static final GeneInfo VAMPIRISM = new GeneInfo(Database.rl("vampirism"));
 			public static final GeneInfo WINGS = new GeneInfo(Database.rl("wings"));
+			public static final GeneInfo SYNAPTIC_CAPACITY = new GeneInfo(Database.rl("synaptic_capacity"), BALANCE.image());
+			public static final GeneInfo SWARM_VIGOR = new GeneInfo(Database.rl("swarm_vigor"), HEALTH.image());
+			public static final GeneInfo SWARM_COORDINATION = new GeneInfo(Database.rl("swarm_coordination"), SPEED.image());
 
 			public static final class Translations
 			{
@@ -448,6 +472,37 @@ public class Database
         }
     }
 	
+	public static final class SquadControl
+	{
+		private static final String PREFIX = "gui.squad_control";
+
+		public static final String ABILITIES = rl(PREFIX + ".abilities").toLanguageKey();
+		public static final String ABILITIES_CAST = rl(PREFIX + ".abilities_cast").toLanguageKey();
+		public static final String CONTROL = rl(PREFIX + ".control").toLanguageKey();
+		public static final String CONTROL_FULL = rl(PREFIX + ".control_full").toLanguageKey();
+		public static final String CONTROL_OVER_LIMIT = rl(PREFIX + ".control_over_limit").toLanguageKey();
+		public static final String NO_ABILITY_READY = rl(PREFIX + ".no_ability_ready").toLanguageKey();
+		public static final String BLOCK = rl(PREFIX + ".block").toLanguageKey();
+		public static final String LINE = rl(PREFIX + ".line").toLanguageKey();
+		public static final String COLUMN = rl(PREFIX + ".column").toLanguageKey();
+		public static final String ASSIGNED = rl(PREFIX + ".assigned").toLanguageKey();
+		public static final String ATTACK = rl(PREFIX + ".attack").toLanguageKey();
+		public static final String ATTACK_HINT = rl(PREFIX + ".attack_hint").toLanguageKey();
+		public static final String EMPTY = rl(PREFIX + ".empty").toLanguageKey();
+		public static final String FOLLOW = rl(PREFIX + ".follow").toLanguageKey();
+		public static final String FREE = rl(PREFIX + ".free").toLanguageKey();
+		public static final String HOLD = rl(PREFIX + ".hold").toLanguageKey();
+		public static final String MOVE = rl(PREFIX + ".move").toLanguageKey();
+		public static final String NO_ATTACK_TARGET = rl(PREFIX + ".no_attack_target").toLanguageKey();
+		public static final String NO_SQUAD = rl(PREFIX + ".no_squad").toLanguageKey();
+		public static final String NO_TARGET = rl(PREFIX + ".no_target").toLanguageKey();
+		public static final String STATUS = rl(PREFIX + ".status").toLanguageKey();
+		public static final String TITLE = rl(PREFIX + ".title").toLanguageKey();
+		public static final String OTHER_OWNER = rl(PREFIX + ".other_owner").toLanguageKey();
+		public static final String UNOWNED = rl(PREFIX + ".unowned").toLanguageKey();
+		public static final String UNASSIGNED = rl(PREFIX + ".unassigned").toLanguageKey();
+	}
+
 	public static final class HotKeys
 	{
 		public static final String CATEGORY = Database.rl("key.categories").toLanguageKey();

@@ -15,8 +15,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -26,10 +29,13 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.function.Predicate;
 
 public class BlockHelper
 {
@@ -72,6 +78,39 @@ public class BlockHelper
 		if (world instanceof ServerLevel server)
 			return getLoadedChunk(server, pos) != null;
 		return !(world instanceof Level level) || level.hasChunkAt(pos);
+	}
+
+	public static BlockHitResult clipLoadedBlocks(ServerLevel level, ClipContext context)
+	{
+		Vec3 start = context.getFrom();
+		Vec3 end = context.getTo();
+		Vec3 direction = start.subtract(end);
+		BlockHitResult miss = BlockHitResult.miss(end, Direction.getNearest(direction.x, direction.y, direction.z), BlockPos.containing(end));
+		return BlockGetter.traverseBlocks(start, end, context, (clip, pos) ->
+		{
+			if (!isBlockAvailable(level, pos))
+				return miss;
+			BlockState state = level.getBlockState(pos);
+			return level.clipWithInteractionOverride(start, end, pos, clip.getBlockShape(state, level, pos), state);
+		}, clip -> miss);
+	}
+
+	public static boolean canFitMob(ServerLevel level, @Nullable Entity except, AABB bounds)
+	{
+		return canFitMob(level, except, bounds, entity -> true);
+	}
+
+	public static boolean canFitMob(ServerLevel level, @Nullable Entity except, AABB bounds, Predicate<Entity> obstructs)
+	{
+		return bounds.minY >= level.getMinBuildHeight() && bounds.maxY <= level.getMaxBuildHeight() &&
+				level.hasChunksAt(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+						BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)) &&
+				level.getWorldBorder().isWithinBounds(bounds) &&
+				level.noBlockCollision(except, bounds) && !level.containsAnyLiquid(bounds) &&
+				level.getEntities(except, bounds.inflate(1.0E-7), entity -> obstructs.test(entity) &&
+						(entity instanceof LivingEntity && entity.isAlive() && bounds.intersects(entity.getBoundingBox()) ||
+								!entity.isSpectator() && (except == null ? entity.canBeCollidedWith() : except.canCollideWith(entity)))).
+						isEmpty();
 	}
 
 	public static @Nullable BlockEntity getLoadedBlockEntity(ServerLevel level, BlockPos pos)

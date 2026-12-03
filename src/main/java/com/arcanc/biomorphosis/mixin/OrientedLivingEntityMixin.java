@@ -11,10 +11,14 @@ package com.arcanc.biomorphosis.mixin;
 
 import com.arcanc.biomorphosis.content.entity.hitbox.IOrientedHitbox;
 import com.arcanc.biomorphosis.content.entity.hitbox.OrientedHitboxes;
+import com.arcanc.biomorphosis.util.helper.OBBHelper;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
+import org.objectweb.asm.Opcodes;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -25,7 +29,16 @@ import java.util.List;
 @Mixin(LivingEntity.class)
 public abstract class OrientedLivingEntityMixin
 {
-    @Inject(method = {"tick", "setYBodyRot"}, at = @At("TAIL"), require = 2)
+	@WrapOperation(method = {"setYBodyRot", "lookAt", "tickHeadTurn"}, at = @At(value = "FIELD",
+			target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F", opcode = Opcodes.PUTFIELD), require = 4)
+	private void biomorphosis$limitBodyTurn(LivingEntity entity, float yaw, Operation<Void> original)
+	{
+		if (entity instanceof IOrientedHitbox oriented)
+			yaw = OBBHelper.limitYaw(entity, oriented.getOrientedHitbox(), yaw);
+		original.call(entity, yaw);
+	}
+
+    @Inject(method = {"tick", "setYBodyRot", "lookAt"}, at = @At("TAIL"), require = 3)
     private void biomorphosis$updateBodyBounds(CallbackInfo ci)
     {
         if ((Object)this instanceof IOrientedHitbox oriented)

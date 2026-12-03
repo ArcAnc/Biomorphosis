@@ -13,6 +13,7 @@ import com.arcanc.biomorphosis.content.block.BlockInterfaces;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
+import com.arcanc.biomorphosis.content.entity.Larva;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.ChamberRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
@@ -32,20 +33,33 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class MultiblockChamber extends StaticMultiblockPart implements PAnimatable<MultiblockChamber>, BlockInterfaces.IInteractionObject<MultiblockChamber>
 {
     public static final int MAX_SLOT_AMOUNT = 12;
+
+	private static final int LARVA_SPAWN_INTERVAL = 600;
+	private static final int MAX_BROOD = 3;
+	private static final int LARVA_SPAWN_RADIUS = 3;
+
+	// Anchors stay in the master's chunk so UUIDs can be checked after its entity data has loaded.
+	private final Set<UUID> brood = new HashSet<>();
+	private int larvaSpawnTicks;
 
     private final PAnimationManager<MultiblockChamber> manager = PLibHelper.createManager(this);
     private final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
@@ -104,37 +118,142 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
         return this.workedTime;
     }
 
-    @Override
-    protected void multiblockServerTick()
-    {
-        Level level = getLevel();
-        if (level == null)
-            return;
+	@Override
+	public void tickServer()
+	{
+		// A Chamber can straddle a chunk boundary. Delay structure validation while its parts are unloaded.
+		if (this.level != null && isMaster() &&
+				!this.level.hasChunksAt(getBlockPos().offset(-1, 0, -1), getBlockPos().offset(1, 0, 1)))
+			return;
+		super.tickServer();
+	}
 
-        if (!isMaster())
-            return;
-        if (!this.canWork)
-            return;
+	@Override
+	protected void multiblockServerTick()
+	{
+		if (!(getLevel() instanceof ServerLevel level) || !isMaster())
+			return;
+		if (getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED)
+			tickBrood(level);
+		if (!this.canWork)
+			return;
 
-        List<ItemStack> input = findInput();
+		List<ItemStack> input = findInput();
 
-        int lastWorkedTime = this.workedTime;
-        this.canWork = this.quickCheck.getRecipeFor(new ChamberRecipeInput(input), (ServerLevel) level).
-                map(holder ->
-                {
-                    this.workedTime++;
-                    this.maxWorkedTime = holder.value().getResources().time();
-                    return tryCraft(holder.value());
-                }).orElseGet(() ->
-                {
-                    this.workedTime = 0;
-                    this.maxWorkedTime = 0;
-                    return false;
-                });
+		int lastWorkedTime = this.workedTime;
+		this.canWork = this.quickCheck.getRecipeFor(new ChamberRecipeInput(input), level).
+				map(holder ->
+				{
+					this.workedTime++;
+					this.maxWorkedTime = holder.value().getResources().time();
+					return tryCraft(holder.value());
+				}).
+				orElseGet(() ->
+				{
+					this.workedTime = 0;
+					this.maxWorkedTime = 0;
+					return false;
+				});
 
-        if (lastWorkedTime != this.workedTime)
-            this.markDirty();
-    }
+		if (lastWorkedTime != this.workedTime)
+			this.markDirty();
+	}
+
+	private void tickBrood(ServerLevel level)
+	{
+		long chunk = ChunkPos.asLong(getBlockPos());
+		if (!level.areEntitiesLoaded(chunk) || !level.isPositionEntityTicking(getBlockPos()))
+			return;
+
+		level.getChunkAt(getBlockPos()).setUnsaved(true);
+		if (++this.larvaSpawnTicks < LARVA_SPAWN_INTERVAL)
+			return;
+		this.larvaSpawnTicks = 0;
+
+		this.brood.removeIf(id -> !(level.getEntity(id) instanceof Larva larva && larva.isFromChamber(getBlockPos())));
+		if (this.brood.size() < MAX_BROOD)
+			trySpawnLarva(level, chunk);
+	}
+
+	private void trySpawnLarva(ServerLevel level, long chunk)
+	{
+		EntityType<Larva> type = Registration.EntityReg.MOB_LARVA.getEntityHolder().get();
+		BlockPos origin = getBlockPos();
+		Set<BlockPos> occupiedAnchors = new HashSet<>();
+		for (UUID id : this.brood)
+			if (level.getEntity(id) instanceof Larva larva)
+				larva.getChamberAnchor().ifPresent(occupiedAnchors :: add);
+
+		for (BlockPos candidate : BlockPos.spiralAround(origin, LARVA_SPAWN_RADIUS, Direction.EAST, Direction.SOUTH))
+		{
+			if (Math.max(Math.abs(candidate.getX() - origin.getX()), Math.abs(candidate.getZ() - origin.getZ())) < 2 ||
+					ChunkPos.asLong(candidate) != chunk ||
+					occupiedAnchors.contains(candidate) ||
+					!level.getBlockState(candidate.below()).isFaceSturdy(level, candidate.below(), Direction.UP))
+				continue;
+
+			Vec3 center = Vec3.atBottomCenterOf(candidate);
+			if (!BlockHelper.canFitMob(level, null, type.getDimensions().makeBoundingBox(center)))
+				continue;
+
+			Larva larva = type.create(level, null, candidate, MobSpawnType.MOB_SUMMONED, false, false);
+			if (larva == null)
+				return;
+			larva.initializeGrowth(origin, candidate);
+			if (level.addFreshEntity(larva))
+				this.brood.add(larva.getUUID());
+			return;
+		}
+	}
+
+	public void releaseLarva(UUID id)
+	{
+		if (this.brood.remove(id) && this.level instanceof ServerLevel serverLevel)
+			serverLevel.getChunkAt(getBlockPos()).setUnsaved(true);
+	}
+
+	public boolean hasBroodMember(UUID id)
+	{
+		return isMaster() && getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED && this.brood.contains(id);
+	}
+
+	public AABB hatchExclusionBounds(ServerLevel level)
+	{
+		AABB bounds = new AABB(getBlockPos());
+		if (this.definition != null)
+			for (BlockPos part : this.definition.getStructure(level, getBlockPos()).getParts().keySet())
+				bounds = bounds.minmax(new AABB(getBlockPos().offset(part)));
+		return bounds;
+	}
+
+	@Override
+	public void onDisassemble()
+	{
+		if (this.level instanceof ServerLevel serverLevel)
+		{
+			if (isMaster())
+				killBrood(serverLevel);
+			else
+				getMasterPos().ifPresent(pos ->
+				{
+					if (BlockHelper.getLoadedBlockEntity(serverLevel, pos) instanceof MultiblockChamber master)
+						master.killBrood(serverLevel);
+				});
+		}
+		super.onDisassemble();
+	}
+
+	private void killBrood(ServerLevel level)
+	{
+		if (this.brood.isEmpty())
+			return;
+		List<UUID> ids = List.copyOf(this.brood);
+		this.brood.clear();
+		level.getChunkAt(getBlockPos()).setUnsaved(true);
+		for (UUID id : ids)
+			if (level.getEntity(id) instanceof Larva larva && larva.isAlive() && larva.isFromChamber(getBlockPos()))
+				larva.kill();
+	}
 
     private boolean tryCraft(ChamberRecipe recipe)
     {
@@ -198,29 +317,49 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
     protected void firstTick()
     { }
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.writeCustomTag(tag, registries, descrPacket);
-        if (!this.isMaster())
-            return;
-        tag.put(Database.Capabilities.Items.HANDLER, this.itemHandler.serializeNBT(registries));
-        tag.putBoolean("can_work", this.canWork);
-        tag.putInt("worked_time", this.workedTime);
-        tag.putInt("max_worked_time", this.maxWorkedTime);
-    }
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.writeCustomTag(tag, registries, descrPacket);
+		if (!this.isMaster())
+			return;
+		tag.put(Database.Capabilities.Items.HANDLER, this.itemHandler.serializeNBT(registries));
+		tag.putBoolean("can_work", this.canWork);
+		tag.putInt("worked_time", this.workedTime);
+		tag.putInt("max_worked_time", this.maxWorkedTime);
+		if (!descrPacket)
+		{
+			tag.putInt("larva_spawn_ticks", this.larvaSpawnTicks);
+			ListTag slots = new ListTag();
+			for (UUID id : this.brood)
+			{
+				CompoundTag slot = new CompoundTag();
+				slot.putUUID("id", id);
+				slots.add(slot);
+			}
+			tag.put("brood", slots);
+		}
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.readCustomTag(tag, registries, descrPacket);
-        if (!this.isMaster())
-            return;
-        this.itemHandler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Items.HANDLER));
-        this.canWork = tag.getBoolean("can_work");
-        this.workedTime = tag.getInt("worked_time");
-        this.maxWorkedTime = tag.getInt("max_worked_time");
-    }
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.readCustomTag(tag, registries, descrPacket);
+		if (!this.isMaster())
+			return;
+		this.itemHandler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Items.HANDLER));
+		this.canWork = tag.getBoolean("can_work");
+		this.workedTime = tag.getInt("worked_time");
+		this.maxWorkedTime = tag.getInt("max_worked_time");
+		if (!descrPacket)
+		{
+			this.larvaSpawnTicks = Math.clamp(tag.getInt("larva_spawn_ticks"), 0, LARVA_SPAWN_INTERVAL - 1);
+			this.brood.clear();
+			for (Tag slot : tag.getList("brood", Tag.TAG_COMPOUND))
+				if (slot instanceof CompoundTag entry && entry.hasUUID("id"))
+					this.brood.add(entry.getUUID("id"));
+		}
+	}
     
     @Override
     public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockChamber> registrar)

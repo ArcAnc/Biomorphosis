@@ -15,9 +15,15 @@ import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChrysalis;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockFluidStorage;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
-import com.arcanc.biomorphosis.content.entity.BioEntityType;
-import com.arcanc.biomorphosis.content.entity.trades.Trades;
+import com.arcanc.biomorphosis.content.config.BioConfig;
 import com.arcanc.biomorphosis.content.effect.InfestationHandler;
+import com.arcanc.biomorphosis.content.entity.BioEntityType;
+import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
+import com.arcanc.biomorphosis.content.entity.squad.SquadOrders;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmSquadCommands;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmSquads;
+import com.arcanc.biomorphosis.content.entity.trades.Trades;
 import com.arcanc.biomorphosis.content.gui.container_menu.ChestMenu;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
@@ -27,12 +33,19 @@ import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.worldgen.biome.OverworldRegion;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSurfaceRuleData;
 import com.arcanc.biomorphosis.util.Database;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import terrablender.api.Regions;
@@ -50,11 +63,38 @@ public class CommonEvents
 	    InfestationHandler.register(modEventBus);
 		CommonAbilitiesHandler.register(modEventBus);
 		ChestMenu.registerEvents();
+		BioConfig.register(modEventBus);
+		NeoForge.EVENT_BUS.addListener(SwarmSquadCommands :: register);
+		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> SquadOrders.clear(event.getServer()));
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: validateSwarmSpawn);
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: removeDeadSwarmMember);
 	    Trades.register(modEventBus);
 		
         modEventBus.addListener(CommonEvents :: commonSetupEvent);
    }
     
+	private static void removeDeadSwarmMember(LivingDeathEvent event)
+	{
+		LivingEntity entity = event.getEntity();
+		if (entity.level() instanceof ServerLevel level)
+			SwarmOwnership.getOwner(entity).ifPresent(owner ->
+			{
+				SwarmArmy.get(level).release(owner, entity.getUUID());
+				SwarmSquads.removeFromExistingData(level, owner, entity.getUUID());
+			});
+	}
+
+	private static void validateSwarmSpawn(EntityJoinLevelEvent event)
+	{
+		if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob))
+			return;
+		SwarmOwnership.getOwner(mob).ifPresent(owner ->
+		{
+			if (!SwarmArmy.get(level).canAcquire(owner, mob))
+				event.setCanceled(true);
+		});
+	}
+
     private static void commonSetupEvent(FMLCommonSetupEvent event)
     {
         event.enqueueWork(() ->

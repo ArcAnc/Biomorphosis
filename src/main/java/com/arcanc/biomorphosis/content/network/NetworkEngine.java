@@ -31,12 +31,16 @@ public class NetworkEngine
     {
         final PayloadRegistrar registrar = event.registrar(Database.MOD_ID);
 
+		registerMessage(registrar, C2SSquadAbility.STREAM_CODEC, C2SSquadAbility.TYPE, PacketFlow.SERVERBOUND);
+		registerMessage(registrar, C2SSquadControl.STREAM_CODEC, C2SSquadControl.TYPE, PacketFlow.SERVERBOUND);
+		registerMessage(registrar, S2CSquadControl.STREAM_CODEC, S2CSquadControl.TYPE, PacketFlow.CLIENTBOUND);
         registerMessage(registrar, C2SRecipeRequest.STREAM_CODEC, C2SRecipeRequest.TYPE, PacketFlow.SERVERBOUND);
         registerMessage(registrar, C2SGuiData.STREAM_CODEC, C2SGuiData.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SAddUnlockedGenes.STREAM_CODEC, C2SAddUnlockedGenes.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SOpenOrganicArmorInventory.STREAM_CODEC, C2SOpenOrganicArmorInventory.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SWings.STREAM_CODEC, C2SWings.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SWingsFlightInput.STREAM_CODEC, C2SWingsFlightInput.TYPE, PacketFlow.SERVERBOUND);
+		registerMessage(registrar, C2SLarvaMorphAction.STREAM_CODEC, C2SLarvaMorphAction.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SActivateAbility.STREAM_CODEC, C2SActivateAbility.TYPE, PacketFlow.SERVERBOUND);
 		
 		registerMessage(registrar, S2CRecipeResponse.STREAM_CODEC, S2CRecipeResponse.TYPE, PacketFlow.CLIENTBOUND);
@@ -52,6 +56,7 @@ public class NetworkEngine
 		registerMessage(registrar, S2CSpikeImpact.STREAM_CODEC, S2CSpikeImpact.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CSpikeBarrageCast.STREAM_CODEC, S2CSpikeBarrageCast.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CAbilityCast.STREAM_CODEC, S2CAbilityCast.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CLarvaMorphView.STREAM_CODEC, S2CLarvaMorphView.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CMorpherContents.STREAM_CODEC, S2CMorpherContents.TYPE, PacketFlow.CLIENTBOUND);
     }
 

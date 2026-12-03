@@ -1,0 +1,60 @@
+{
+  "type": "biomorphosis:infestor",
+  "genomes": [
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "slyth",
+            "id": "biomorphosis:swarm_coordination"
+          }
+        ]
+      },
+      "weight": 67
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "grath",
+            "id": "biomorphosis:swarm_coordination"
+          }
+        ]
+      },
+      "weight": 20
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "xyrr",
+            "id": "biomorphosis:swarm_coordination"
+          }
+        ]
+      },
+      "weight": 9
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "thrynn",
+            "id": "biomorphosis:swarm_coordination"
+          }
+        ]
+      },
+      "weight": 3
+    },
+    {
+      "genome_data": {
+        "genes": [
+          {
+            "gene_rarity": "vorrath",
+            "id": "biomorphosis:swarm_coordination"
+          }
+        ]
+      },
+      "weight": 1
+    }
+  ]
+}

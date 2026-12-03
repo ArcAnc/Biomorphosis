@@ -62,6 +62,19 @@ public class Ziris extends FlyingMob implements PAnimatable<Ziris>, Enemy
         this.navigation = new FlyingPathNavigation(this, level);
     }
 
+	@Override
+	public void aiStep()
+	{
+		this.updateSwingTime();
+		super.aiStep();
+	}
+
+	@Override
+	public boolean canAttack(LivingEntity target)
+	{
+		return !SwarmOwnership.protects(this, target) && super.canAttack(target);
+	}
+
     @Override
     protected void registerGoals()
     {

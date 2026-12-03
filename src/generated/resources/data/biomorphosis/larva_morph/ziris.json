@@ -1,0 +1,18 @@
+{
+  "duration": 300,
+  "ingredients": [
+    {
+      "amount": 12,
+      "ingredient": {
+        "item": "biomorphosis:flesh_piece"
+      }
+    },
+    {
+      "amount": 8,
+      "ingredient": {
+        "item": "minecraft:feather"
+      }
+    }
+  ],
+  "result": "biomorphosis:ziris"
+}

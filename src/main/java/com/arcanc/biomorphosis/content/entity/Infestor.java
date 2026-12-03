@@ -53,6 +53,12 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	}
 
 	@Override
+	protected boolean shouldDespawnInPeaceful()
+	{
+		return SwarmOwnership.getOwner(this).isEmpty() && super.shouldDespawnInPeaceful();
+	}
+
+	@Override
 	protected void registerGoals()
 	{
 	}

@@ -42,6 +42,10 @@ public class BioGenomeTemplatesProvider
 	
 	public void addTemplates()
 	{
+		addSwarmTemplate(Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get(), Database.GUI.Genome.SYNAPTIC_CAPACITY);
+		addSwarmTemplate(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), Database.GUI.Genome.SWARM_VIGOR);
+		addSwarmTemplate(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), Database.GUI.Genome.SWARM_COORDINATION);
+
 		addTemplate(new GenomeTemplate(
 				EntityType.ARMADILLO,
 				WeightedRandomList.create(
@@ -1619,6 +1623,16 @@ public class BioGenomeTemplatesProvider
 
 	}
 	
+	private void addSwarmTemplate(EntityType<?> type, Database.GUI.Genome.GeneInfo gene)
+	{
+		List<GenomeDataDefinition> variants = new ArrayList<>();
+		int[] weights = {67, 20, 9, 3, 1};
+		for (GeneRarity rarity : GeneRarity.values())
+			variants.add(new GenomeDataDefinition(weights[rarity.ordinal()],
+					new GenomeInstance(List.of(new GeneInstance(gene.id(), rarity)))));
+		addTemplate(new GenomeTemplate(type, WeightedRandomList.create(variants)));
+	}
+
 	private void addTemplate(GenomeTemplate builder)
 	{
 		ResourceLocation id = EntityType.getKey(builder.entityType());

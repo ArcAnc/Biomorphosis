@@ -14,9 +14,12 @@ import com.arcanc.biomorphosis.content.entity.hitbox.IOrientedHitbox;
 import com.arcanc.biomorphosis.content.entity.hitbox.IOrientedQueryBounds;
 import com.arcanc.biomorphosis.content.entity.hitbox.OBB;
 import com.arcanc.biomorphosis.content.entity.hitbox.OrientedHitboxes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -29,6 +32,8 @@ public class OBBHelper
 	public static final double CONTACT_EPSILON = 1.0e-7;
 	public static final double VELOCITY_EPSILON = 1.0e-12;
 	private static final Vec3 UP = new Vec3(0, 1, 0);
+	private static final double MAX_TURN_STEP = 1.0;
+	private static final double MAX_CORNER_STEP = 0.02;
 	
 	private static Vec3[] axes(OBB a, OBB b)
 	{
@@ -49,6 +54,90 @@ public class OBBHelper
 	        if (Math.abs(delta.dot(axis)) >= a.radius(axis) + b.radius(axis) - CONTACT_EPSILON)
 	            return false;
 	    return true;
+	}
+
+	public static float limitYaw(Entity entity, OBB current, float requested)
+	{
+		if (!Float.isFinite(requested))
+			return current.yaw();
+		float turn = Mth.wrapDegrees(requested - current.yaw());
+		if (turn == 0 || entity.noPhysics)
+			return requested;
+
+		Vec3 center = current.center();
+		double radius = Math.hypot(current.halfWidth(), current.halfLength());
+		AABB clearance = new AABB(center.x - radius, center.y - current.halfHeight(), center.z - radius,
+				center.x + radius, center.y + current.halfHeight(), center.z + radius);
+		Level level = entity.level();
+		List<OBB> obstacles = new ArrayList<>();
+		for (VoxelShape shape : level.getBlockCollisions(entity, clearance))
+			addShape(obstacles, shape, clearance);
+		if (level.getWorldBorder().isInsideCloseToBorder(entity, clearance))
+			addShape(obstacles, level.getWorldBorder().getCollisionShape(), clearance);
+		if (obstacles.isEmpty())
+			return requested;
+
+		// Recover if a teleport or a newly placed block put the body in a wall.
+		if (overlaps(current, obstacles))
+			return overlaps(withYaw(current, requested), obstacles) ? current.yaw() : requested;
+
+		int steps = (int) Math.ceil(Math.max(Math.abs(turn) / MAX_TURN_STEP,
+				radius * Math.toRadians(Math.abs(turn)) / MAX_CORNER_STEP));
+		float safe = current.yaw();
+		for (int step = 1; step <= steps; step++)
+		{
+			float candidate = current.yaw() + turn * step / steps;
+			if (overlaps(withYaw(current, candidate), obstacles))
+			{
+				for (int iteration = 0; iteration < 8; iteration++)
+				{
+					float middle = safe + (candidate - safe) * 0.5f;
+					if (overlaps(withYaw(current, middle), obstacles))
+						candidate = middle;
+					else
+						safe = middle;
+				}
+				return safe;
+			}
+			safe = candidate;
+		}
+		return requested;
+	}
+
+	private static OBB withYaw(OBB box, float yaw)
+	{
+		return new OBB(box.center(), box.halfWidth(), box.halfHeight(), box.halfLength(), yaw);
+	}
+
+	private static boolean overlaps(OBB box, List<OBB> obstacles)
+	{
+		for (OBB obstacle : obstacles)
+			if (intersects(box, obstacle))
+				return true;
+		return false;
+	}
+
+	public static boolean isEyeInWall(Entity entity, OBB body)
+	{
+		if (entity.noPhysics)
+			return false;
+		OBB eye = new OBB(new Vec3(body.center().x, entity.getEyeY(), body.center().z),
+				body.halfWidth(), 0.5E-6, body.halfLength(), body.yaw());
+		Level level = entity.level();
+		AABB bounds = eye.enclosingAABB();
+		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
+		{
+			if (!BlockHelper.isBlockAvailable(level, pos))
+				continue;
+			BlockState state = level.getBlockState(pos);
+			if (state.isAir() || !state.isSuffocating(level, pos))
+				continue;
+			for (AABB shape : state.getCollisionShape(level, pos).toAabbs())
+				if (eye.intersects(shape.move(pos)))
+					return true;
+		}
+		return false;
 	}
 	
 	public static double sweep(

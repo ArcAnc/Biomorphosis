@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.data.lang;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
+import com.arcanc.biomorphosis.content.mutations.types.SwarmGeneEffectType;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import com.google.common.base.Preconditions;
@@ -35,6 +36,7 @@ public class EnUsProvider extends LanguageProvider
     @Override
     protected void addTranslations()
     {
+
         this.addItem(Registration.ItemReg.FLESH_PIECE, "Piece Of Flesh");
         this.addBlock(Registration.BlockReg.FLESH, "Flesh Block");
         this.addItem(Registration.ItemReg.BOOK, "Guide");
@@ -45,6 +47,7 @@ public class EnUsProvider extends LanguageProvider
 	    this.addItem(Registration.ItemReg.SWARMLING_HEAD, "Swarmling Head");
 	    this.addItem(Registration.ItemReg.ZIRIS_WING, "Ziris Wing");
 	    this.addItem(Registration.ItemReg.WRENCH, "Manipulator");
+		this.addItem(Registration.ItemReg.SQUAD_COMMANDER, "Synaptic Relay");
         this.addItem(Registration.ItemReg.FORGE_UPGRADE, "Gene Optimizer");
 	    this.addItem(Registration.ItemReg.FLUID_CAPSULE, "Fluid Capsule");
 		this.addItem(Registration.ItemReg.INJECTOR, "Injector");
@@ -56,6 +59,49 @@ public class EnUsProvider extends LanguageProvider
 		this.addItem(Registration.ItemReg.LIFELESS_LEGGINGS, "Lifeless Leggings");
 	    this.add("item.biomorphosis.fluid_capsule.empty", "Empty");
 	    this.add("item.biomorphosis.fluid_capsule.amount", "%s / %s mB");
+
+		this.add(Database.SquadControl.ABILITIES, "Squad abilities");
+		this.add(Database.SquadControl.ABILITIES_CAST, "Squad %s: %s units used their ability.");
+		this.add(Database.SquadControl.CONTROL, "Synaptic control: %s/%s");
+		this.add(Database.SquadControl.CONTROL_FULL, "Not enough synaptic control for this creature (%s/%s).");
+		this.add(Database.SquadControl.CONTROL_OVER_LIMIT, "Synaptic control: %s/%s. New units are blocked and abilities take longer to recharge.");
+		this.add(Database.SquadControl.NO_ABILITY_READY, "No units in range can use their ability now.");
+		this.add(Database.SquadControl.BLOCK, "Block");
+		this.add(Database.SquadControl.LINE, "Line");
+		this.add(Database.SquadControl.COLUMN, "Column");
+		this.add(Database.SquadControl.ASSIGNED, "%s joined squad %s.");
+		this.add(Database.SquadControl.ATTACK, "Attack");
+		this.add(Database.SquadControl.ATTACK_HINT, "Aim at an enemy before opening this menu.");
+		this.add(Database.SquadControl.EMPTY, "The active squad has no members.");
+		this.add(Database.SquadControl.FOLLOW, "Follow");
+		this.add(Database.SquadControl.FREE, "Free");
+		this.add(Database.SquadControl.HOLD, "Hold");
+		this.add(Database.SquadControl.MOVE, "Move");
+		this.add(Database.SquadControl.NO_ATTACK_TARGET, "Aim at a nearby enemy to order an attack.");
+		this.add(Database.SquadControl.NO_SQUAD, "Choose a squad slot.");
+		this.add(Database.SquadControl.NO_TARGET, "Aim at a nearby block to set the destination.");
+		this.add(Database.SquadControl.STATUS, "Squad %s | %s members | %s");
+		this.add(Database.SquadControl.TITLE, "Swarm Orders");
+		this.add(Database.SquadControl.OTHER_OWNER, "%s belongs to another player.");
+		this.add(Database.SquadControl.UNOWNED, "%s has no owner.");
+		this.add(Database.SquadControl.UNASSIGNED, "%s left squad %s.");
+
+
+		this.add(Database.GUI.LarvaMorph.FED, "Deposited %s. Right-click with an empty main hand to view recipes.");
+		this.add(Database.GUI.LarvaMorph.FEED, "Feed with right-click");
+		this.add(Database.GUI.LarvaMorph.NO_RECIPES, "No recipes fit these ingredients.");
+		this.add(Database.GUI.LarvaMorph.REFUND, "Return ingredients");
+		this.add(Database.GUI.LarvaMorph.RESULT, "%s · %ss");
+		this.add(Database.GUI.LarvaMorph.START, "Start morph");
+		this.add(Database.GUI.LarvaMorph.TITLE, "Larva morphing");
+		this.add(Database.GUI.LarvaMorph.MORPHING, "Morphing: %s s remaining.");
+		this.add(Database.GUI.LarvaMorph.READY, "Deposited %s. Right-click with an empty main hand to choose a ready recipe.");
+		this.add(Database.GUI.LarvaMorph.REFUNDED, "Ingredients returned.");
+		this.add(Database.GUI.LarvaMorph.REJECTED, "This item does not fit the current ingredients.");
+		this.add(Database.GUI.LarvaMorph.RESERVED, "Another player is preparing this larva.");
+		this.add(Database.GUI.LarvaMorph.STARTED, "Morphing into %s.");
+		this.add(Database.GUI.LarvaMorph.WAITING, "Morphing is complete. Clear space around the larva.");
+		this.add(Database.GUI.LarvaMorph.WAITING_FOR_CONTROL, "Waiting for control capacity");
 
 		this.add(Database.GUI.OrganicArmorInventory.TITLE, "Inventory");
 		this.add(Database.GUI.OrganicArmorInventory.BUTTON, "Organic armor");
@@ -337,6 +383,15 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.JUMP_STRENGTH.id()), "Jump Height");
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.VAMPIRISM.id()), "Vampirism");
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.WINGS.id()), "Wings");
+		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SYNAPTIC_CAPACITY.id()), "Synaptic Capacity");
+		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SWARM_VIGOR.id()), "Swarm Vigor");
+		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SWARM_COORDINATION.id()), "Swarm Coordination");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.CONTROL.getId()), "Army control capacity +%s");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.DAMAGE.getId()), "Owned creatures' direct damage +%s%%");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.HEALTH.getId()), "Owned creatures' maximum health +%s%%");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.KNOCKBACK_RESISTANCE.getId()), "Owned creatures' knockback resistance +%s percentage points");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.SPEED.getId()), "Owned creatures' movement and flight speed +%s%%");
+		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.COOLDOWN.getId()), "Owned creatures' ability cooldown reduced by %s%%");
 		this.add(Database.HotKeys.CATEGORY, "Biomorphosis");
 	    this.add(Database.HotKeys.WINGS, "Enable/Disable Flight");
 		for (int slot = 0; slot < 6; slot++)

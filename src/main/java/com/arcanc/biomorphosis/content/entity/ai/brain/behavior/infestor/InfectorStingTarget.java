@@ -26,7 +26,6 @@ import java.util.Optional;
 public class InfectorStingTarget extends Behavior<Infestor>
 {
 	private final float speedModifier;
-	private final MobAbilityCaster abilityCaster = new MobAbilityCaster();
 
 	public InfectorStingTarget(float speedModifier)
 	{
@@ -57,7 +56,7 @@ public class InfectorStingTarget extends Behavior<Infestor>
 
 		LivingEntity living = target.get();
 		owner.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(living, true));
-		if (this.abilityCaster.tryCast(owner, living, Registration.AbilityReg.SPIKE_BARRAGE.getId()))
+		if (MobAbilityCaster.of(owner).tryCast(owner, living, Registration.AbilityReg.SPIKE_BARRAGE.getId()))
 		{
 			owner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;

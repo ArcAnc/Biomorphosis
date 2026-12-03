@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.ability.wave;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CWave;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -134,7 +135,7 @@ public final class WaveHandler
 				entity.hurtMarked = true;
 				if (this.damagedEntities.add(entity.getUUID()))
 					entity.hurt(owner instanceof Player player ? owner.damageSources().playerAttack(player) :
-							owner.damageSources().mobAttack(owner), DAMAGE);
+							owner.damageSources().mobAttack(owner), SwarmArmy.scaleDamage(owner, DAMAGE));
 			}
 		}
 

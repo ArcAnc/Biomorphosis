@@ -67,6 +67,12 @@ public class QueenGuard extends Monster implements PAnimatable<QueenGuard>
         super(entityType, level);
     }
 
+	@Override
+	protected boolean shouldDespawnInPeaceful()
+	{
+		return SwarmOwnership.getOwner(this).isEmpty() && super.shouldDespawnInPeaceful();
+	}
+
     @Override
     protected void registerGoals()
     {

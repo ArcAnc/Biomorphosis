@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.mixin;
 
-
+import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeEffectsHolder;
@@ -20,6 +20,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -87,6 +88,8 @@ public class GenomeEffectsHolderMixin implements GenomeEffectsHolder
 		if (genome == null || genome.geneInstances().isEmpty())
 		{
 			this.biomorphosis$geneEffects = List.of();
+			if (entity instanceof ServerPlayer player)
+				SwarmArmy.updateGenome(player, this.biomorphosis$geneEffects);
 			return;
 		}
 
@@ -115,6 +118,8 @@ public class GenomeEffectsHolderMixin implements GenomeEffectsHolder
 		this.biomorphosis$geneEffects = List.copyOf(effects);
 		if (isServer)
 			this.biomorphosis$geneEffects.forEach(effect -> effect.entry().type().apply(entity, effect.entry().params(), effect.data()));
+		if (entity instanceof ServerPlayer player)
+			SwarmArmy.updateGenome(player, this.biomorphosis$geneEffects);
 	}
 
 	@Inject(method = "addAdditionalSaveData", at = @At("TAIL"))

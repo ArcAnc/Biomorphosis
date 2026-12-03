@@ -28,7 +28,6 @@ public class QueenAttackTarget extends Behavior<Queen>
 	private final float speedModifier;
 	private final int attackInterval;
 	private long nextAttackTick;
-	private final MobAbilityCaster abilityCaster = new MobAbilityCaster();
 
 	public QueenAttackTarget(float speedModifier, int attackInterval)
 	{
@@ -59,7 +58,7 @@ public class QueenAttackTarget extends Behavior<Queen>
 
 		LivingEntity target = optional.get();
 		owner.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
-		if (this.abilityCaster.tryCast(owner, target, Registration.AbilityReg.WAVE.getId()))
+		if (MobAbilityCaster.of(owner).tryCast(owner, target, Registration.AbilityReg.WAVE.getId()))
 		{
 			owner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;

@@ -1,0 +1,126 @@
+{
+  "id": "biomorphosis:synaptic_capacity",
+  "image": "biomorphosis:textures/genome/balance.png",
+  "rarity_data": {
+    "grath": {
+      "destabilization_amount": 8,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_control",
+          "params": {
+            "amount": 9
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:swarm_vigor"
+      ],
+      "main_color": {
+        "blue": 138,
+        "green": 172,
+        "red": 92
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "slyth": {
+      "destabilization_amount": 5,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_control",
+          "params": {
+            "amount": 6
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:swarm_vigor"
+      ],
+      "main_color": {
+        "blue": 138,
+        "green": 172,
+        "red": 92
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "thrynn": {
+      "destabilization_amount": 14,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_control",
+          "params": {
+            "amount": 15
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:swarm_vigor"
+      ],
+      "main_color": {
+        "blue": 138,
+        "green": 172,
+        "red": 92
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "vorrath": {
+      "destabilization_amount": 17,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_control",
+          "params": {
+            "amount": 18
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:swarm_vigor"
+      ],
+      "main_color": {
+        "blue": 138,
+        "green": 172,
+        "red": 92
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "xyrr": {
+      "destabilization_amount": 11,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_control",
+          "params": {
+            "amount": 12
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:swarm_vigor"
+      ],
+      "main_color": {
+        "blue": 138,
+        "green": 172,
+        "red": 92
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    }
+  }
+}

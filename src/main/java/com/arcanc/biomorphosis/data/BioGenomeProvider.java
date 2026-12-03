@@ -13,6 +13,7 @@ package com.arcanc.biomorphosis.data;
 import com.arcanc.biomorphosis.content.mutations.AttributeParams;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneRarity;
+import com.arcanc.biomorphosis.content.mutations.types.SwarmGeneEffectType;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.genome.GeneDefinitionBuilder;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
@@ -24,6 +25,7 @@ import com.mojang.serialization.JsonOps;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -40,6 +42,18 @@ public class BioGenomeProvider extends BioRegistryData
 	@Override
 	protected void addContent()
 	{
+		addSwarmGene(Database.GUI.Genome.SYNAPTIC_CAPACITY, Database.GUI.Genome.SWARM_VIGOR.id(),
+				new SerializableColor(92, 172, 138), Map.of(SwarmGeneEffectType.CONTROL, new ScalingEffect(6, 3)));
+		addSwarmGene(Database.GUI.Genome.SWARM_VIGOR, Database.GUI.Genome.SYNAPTIC_CAPACITY.id(),
+				new SerializableColor(197, 89, 62), Map.of(
+						SwarmGeneEffectType.DAMAGE, new ScalingEffect(8, 4),
+						SwarmGeneEffectType.HEALTH, new ScalingEffect(10, 5),
+						SwarmGeneEffectType.KNOCKBACK_RESISTANCE, new ScalingEffect(5, 5)));
+		addSwarmGene(Database.GUI.Genome.SWARM_COORDINATION, null,
+				new SerializableColor(76, 144, 193), Map.of(
+						SwarmGeneEffectType.SPEED, new ScalingEffect(6, 3),
+						SwarmGeneEffectType.COOLDOWN, new ScalingEffect(8, 4)));
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.BALANCE.id()).
 				setImage(Database.GUI.Genome.BALANCE.image()).
@@ -453,6 +467,34 @@ public class BioGenomeProvider extends BioRegistryData
 				set("speed", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(speed))));
 	}
 	
+	private void addSwarmGene(Database.GUI.Genome.GeneInfo gene, @Nullable ResourceLocation incompatible,
+							  SerializableColor color, Map<SwarmGeneEffectType, ScalingEffect> effects)
+	{
+		GeneDefinitionBuilder builder = GeneDefinitionBuilder.builder(gene.id()).setImage(gene.image());
+		for (GeneRarity rarity : GeneRarity.values())
+		{
+			int tier = rarity.ordinal();
+			var entry = builder.addRarityInfo(rarity).
+					setDestabilizationAmount(5 + tier * 3).
+					setMainColor(color).
+					setSecondaryColor(35, 32, 43);
+			if (incompatible != null)
+				entry.addIncompatibilities(incompatible);
+			effects.keySet().stream().sorted().forEach(type ->
+			{
+				ScalingEffect effect = effects.get(type);
+				entry.addEffect(type, new AttributeParams(new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.emptyMap()).
+						set("amount", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(effect.initial() + tier * effect.step())))));
+			});
+			entry.end();
+		}
+		addDefinition(builder.end());
+	}
+
+	private record ScalingEffect(int initial, int step)
+	{
+	}
+
 	private void addDefinition(GeneDefinition data)
 	{
 		this.geneDataMap.putIfAbsent(data.id(), data);

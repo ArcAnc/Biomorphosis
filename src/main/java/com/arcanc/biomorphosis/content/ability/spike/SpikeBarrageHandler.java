@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.ability.spike;
 
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpike;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpikeBarrageCast;
@@ -215,7 +216,8 @@ public final class SpikeBarrageHandler
 			{
 				if (entityHit.entity() instanceof LivingEntity target)
 					target.hurt(new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).
-							getOrThrow(Registration.DamageTypeReg.SPIKE_BARRAGE), owner, owner), SpikeBarrageAbility.DAMAGE);
+							getOrThrow(Registration.DamageTypeReg.SPIKE_BARRAGE), owner, owner),
+							SwarmArmy.scaleDamage(owner, SpikeBarrageAbility.DAMAGE));
 				sendImpact(level, this.origin, this.lateralCurve, entityHit.location());
 				return false;
 			}

@@ -1,0 +1,23 @@
+{
+  "duration": 360,
+  "ingredients": [
+    {
+      "amount": 16,
+      "ingredient": {
+        "item": "biomorphosis:flesh_piece"
+      }
+    },
+    {
+      "amount": 8,
+      "ingredient": [
+        {
+          "item": "minecraft:fermented_spider_eye"
+        },
+        {
+          "item": "minecraft:iron_ingot"
+        }
+      ]
+    }
+  ],
+  "result": "biomorphosis:infestor"
+}

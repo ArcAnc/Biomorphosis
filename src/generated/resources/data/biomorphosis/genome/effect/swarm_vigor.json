@@ -1,0 +1,186 @@
+{
+  "id": "biomorphosis:swarm_vigor",
+  "image": "biomorphosis:textures/genome/health.png",
+  "rarity_data": {
+    "grath": {
+      "destabilization_amount": 8,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_damage",
+          "params": {
+            "amount": 12
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_health",
+          "params": {
+            "amount": 15
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_knockback_resistance",
+          "params": {
+            "amount": 10
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:synaptic_capacity"
+      ],
+      "main_color": {
+        "blue": 62,
+        "green": 89,
+        "red": 197
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "slyth": {
+      "destabilization_amount": 5,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_damage",
+          "params": {
+            "amount": 8
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_health",
+          "params": {
+            "amount": 10
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_knockback_resistance",
+          "params": {
+            "amount": 5
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:synaptic_capacity"
+      ],
+      "main_color": {
+        "blue": 62,
+        "green": 89,
+        "red": 197
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "thrynn": {
+      "destabilization_amount": 14,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_damage",
+          "params": {
+            "amount": 20
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_health",
+          "params": {
+            "amount": 25
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_knockback_resistance",
+          "params": {
+            "amount": 20
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:synaptic_capacity"
+      ],
+      "main_color": {
+        "blue": 62,
+        "green": 89,
+        "red": 197
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "vorrath": {
+      "destabilization_amount": 17,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_damage",
+          "params": {
+            "amount": 24
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_health",
+          "params": {
+            "amount": 30
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_knockback_resistance",
+          "params": {
+            "amount": 25
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:synaptic_capacity"
+      ],
+      "main_color": {
+        "blue": 62,
+        "green": 89,
+        "red": 197
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    },
+    "xyrr": {
+      "destabilization_amount": 11,
+      "effects": [
+        {
+          "type": "biomorphosis:swarm_damage",
+          "params": {
+            "amount": 16
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_health",
+          "params": {
+            "amount": 20
+          }
+        },
+        {
+          "type": "biomorphosis:swarm_knockback_resistance",
+          "params": {
+            "amount": 15
+          }
+        }
+      ],
+      "incompatibilities": [
+        "biomorphosis:synaptic_capacity"
+      ],
+      "main_color": {
+        "blue": 62,
+        "green": 89,
+        "red": 197
+      },
+      "secondary_color": {
+        "blue": 43,
+        "green": 32,
+        "red": 35
+      }
+    }
+  }
+}

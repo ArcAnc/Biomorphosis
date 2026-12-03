@@ -198,6 +198,16 @@ public final class Registration
 						sync(AcidEffect.AcidStacks.STREAM_CODEC).
 						build());
 
+		public static final DeferredHolder<AttachmentType<?>, AttachmentType<UUID>> SWARM_OWNER = TYPES.register(
+				"swarm_owner",
+				() -> AttachmentType.builder(() -> Util.NIL_UUID).
+						serialize(UUIDUtil.CODEC).
+						build());
+
+		public static final DeferredHolder<AttachmentType<?>, AttachmentType<MobAbilityCaster>> MOB_ABILITY_CASTS = TYPES.register(
+				"mob_ability_casts",
+				() -> AttachmentType.builder(MobAbilityCaster :: new).serialize(MobAbilityCaster.CODEC).build());
+
 		public static final DeferredHolder<AttachmentType<?>, AttachmentType<GenomeInstance>> GENOME = TYPES.register(
 				Database.DataAttachments.GENOME,
 				() -> AttachmentType.builder(GenomeInstance :: empty).
@@ -1620,6 +1630,8 @@ public final class Registration
 	    public static final DeferredItem<BioBaseItem> INFESTOR_STING = register("infestor_sting", BioBaseItem::new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
 	    public static final DeferredItem<BioBaseItem> SWARMLING_HEAD = register("swarmling_head", BioBaseItem::new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
 	    public static final DeferredItem<BioBaseItem> ZIRIS_WING = register("ziris_wing", BioBaseItem::new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
+		public static final DeferredItem<SquadCommanderItem> SQUAD_COMMANDER = register("squad_commander", SquadCommanderItem :: new,
+				properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
 		public static final DeferredItem<WrenchItem> WRENCH = register("wrench", WrenchItem :: new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
         public static final DeferredItem<BioBaseItem> FLESH_PIECE = register("flesh_piece", BioBaseItem ::new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
 	    public static final DeferredItem<FluidCapsuleItem> FLUID_CAPSULE = register("fluid_capsule", FluidCapsuleItem :: new, properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
@@ -2153,6 +2165,22 @@ public final class Registration
         }
     }
 
+	public static class LarvaMorphReg
+	{
+		public static final ResourceKey<Registry<LarvaMorphRecipe>> RECIPE_KEY = ResourceKey.createRegistryKey(Database.mineRl("larva_morph"));
+
+		private static void registerDataPackRegistry(final DataPackRegistryEvent.NewRegistry event)
+		{
+			event.dataPackRegistry(RECIPE_KEY, LarvaMorphRecipe.CODEC, LarvaMorphRecipe.CODEC,
+					regBuilder -> makeRegistry(regBuilder, RECIPE_KEY));
+		}
+
+		private static void init(final IEventBus modEventBus)
+		{
+			modEventBus.addListener(LarvaMorphReg :: registerDataPackRegistry);
+		}
+	}
+
     public static class SoundReg
     {
         public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, Database.MOD_ID);
@@ -2268,6 +2296,8 @@ public final class Registration
 		public static void init(final IEventBus modEventBus)
 		{
 			EFFECT_TYPE_REGISTRY = EFFECT_TYPES.makeRegistry(builder -> makeRegistry(builder, EFFECT_TYPE_KEY));
+			for (SwarmGeneEffectType type : SwarmGeneEffectType.values())
+				EFFECT_TYPES.register(type.getId().getPath(), () -> type);
 			EFFECT_TYPES.register(modEventBus);
 			modEventBus.addListener(GenomeReg :: registerDataPackRegister);
 		}
@@ -2449,6 +2479,7 @@ public final class Registration
         MultiblockReg.init(bus);
         BookDataReg.init(bus);
         RecipeReg.init(bus);
+		LarvaMorphReg.init(bus);
         SoundReg.init(bus);
 	    EffectReg.init(bus);
         BlockReg.init(bus);

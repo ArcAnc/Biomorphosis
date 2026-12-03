@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "biomorphosis:antennas"
+    },
+    {
+      "item": "biomorphosis:flesh_piece"
+    },
+    {
+      "item": "minecraft:copper_ingot"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "biomorphosis:squad_commander"
+  }
+}
