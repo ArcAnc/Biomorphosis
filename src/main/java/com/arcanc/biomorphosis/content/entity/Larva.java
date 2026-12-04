@@ -16,7 +16,6 @@ import com.arcanc.biomorphosis.content.network.packets.C2SLarvaMorphAction;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
-import com.arcanc.pulselib.content.animatable.ControllerState;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
 import com.arcanc.pulselib.content.animatable.PAnimationManager;
 import com.arcanc.pulselib.content.model.animation.PRawAnimation;
@@ -64,7 +63,10 @@ public class Larva extends Monster implements PAnimatable<Larva>
 	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
 	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	private static final PRawAnimation MORPHING = PRawAnimation.begin().thenLoop("morphing").build();
+	private static final PRawAnimation MORPHING = PRawAnimation.begin().
+			thenPlay("morph_to_cocoon").
+			thenLoop("morphing").
+			build();
 	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
 
 	public Larva(EntityType<? extends Monster> type, Level level)
@@ -104,6 +106,11 @@ public class Larva extends Monster implements PAnimatable<Larva>
 	private boolean isChamberLarva()
 	{
 		return this.entityData.get(GROWTH_STATE) != GrowthState.WILD.ordinal();
+	}
+
+	public boolean isMorphing()
+	{
+		return isAlive() && this.entityData.get(GROWTH_STATE) == GrowthState.MORPHING.ordinal();
 	}
 
 	@Override
@@ -309,23 +316,18 @@ public class Larva extends Monster implements PAnimatable<Larva>
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Larva> registrar)
 	{
 		registrar.add("animController", () -> state ->
-				{
-					Larva animatable = state.animatable();
-					if (animatable.isAlive() && animatable.entityData.get(GROWTH_STATE) == GrowthState.MORPHING.ordinal())
-						state.controller().play(MORPHING);
-					else if (animatable.swinging)
-						state.controller().play(ATTACK);
-					else
-						state.controller().play(animatable.walkAnimation.isMoving() ? WALK : IDLE);
-					return state.controller().getState();
-				}).
-				add("deathController", () -> state ->
-				{
-					if (!state.animatable().isDeadOrDying())
-						return ControllerState.STOP;
-					state.controller().play(DEATH);
-					return ControllerState.PLAY;
-				});
+		{
+			Larva animatable = state.animatable();
+			if (animatable.isDeadOrDying())
+				state.controller().play(DEATH);
+			else if (animatable.isMorphing())
+				state.controller().play(MORPHING);
+			else if (animatable.swinging)
+				state.controller().play(ATTACK);
+			else
+				state.controller().play(animatable.walkAnimation.isMoving() ? WALK : IDLE);
+			return state.controller().getState();
+		});
 	}
 
 	@Override
