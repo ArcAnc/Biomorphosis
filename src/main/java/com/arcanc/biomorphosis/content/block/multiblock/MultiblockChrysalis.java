@@ -11,11 +11,12 @@ package com.arcanc.biomorphosis.content.block.multiblock;
 
 
 import com.arcanc.biomorphosis.content.block.BlockInterfaces;
+import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock;
+import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
 import com.arcanc.biomorphosis.content.gui.container_menu.ChrysalisMenu;
-import com.arcanc.biomorphosis.content.mutations.GenomeHandler;
-import com.arcanc.biomorphosis.content.mutations.GenomeEffectsHolder;
-import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
+import com.arcanc.biomorphosis.content.mutations.*;
+import com.arcanc.biomorphosis.content.mutations.types.WingsEffectType;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CGenomeSync;
 import com.arcanc.biomorphosis.content.registration.Registration;
@@ -34,6 +35,7 @@ import com.arcanc.pulselib.content.model.animation.PRawAnimation;
 import com.arcanc.pulselib.util.helpers.PLibHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -42,14 +44,14 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.BossEvent;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
 import java.util.UUID;
 
 public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimatable<MultiblockChrysalis>, BlockInterfaces.IInteractionObject<MultiblockChrysalis>
@@ -126,26 +128,37 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		
 		ServerPlayer serverPlayer = serverLevel.getServer().getPlayerList().getPlayer(this.playerUUID);
 		
-		if (serverPlayer == null || !serverPlayer.isAlive())
+		if (serverPlayer == null)
+			return;
+
+		if (!serverPlayer.isAlive() || serverPlayer.level() != serverLevel)
 		{
-			reset();
+			reset(serverPlayer);
 			return;
 		}
-		
+
+		keepPlayerInside(serverPlayer);
 		this.timer--;
-		float progress = 1f - ((float)this.timer / this.mutationTime);
+		if (this.timer <= 0)
+		{
+			completeMutation(serverPlayer);
+			return;
+		}
+
+		updateProgressBar(serverPlayer);
+		setChanged();
+	}
+
+	private void updateProgressBar(ServerPlayer player)
+	{
+		float progress = 1f - ((float) this.timer / this.mutationTime);
 		this.progressBar.setName(Component.translatable(Database.GUI.Chrysalis.PROGRESS_BAR, String.format("%.1f", progress * 100)));
 		this.progressBar.setProgress(progress);
-		
-		if (this.timer <= 0)
-			completeMutation(serverPlayer);
-		
-		setChanged();
+		this.progressBar.addPlayer(player);
 	}
 	
 	private void completeMutation(ServerPlayer serverPlayer)
 	{
-		this.progressBar.removePlayer(serverPlayer);
 		if (GenomeHelper.calculateStability(this.toGenome, this.getLevel()) < 0)
 		{
 			this.toGenome = GenomeInstance.empty();
@@ -154,35 +167,126 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			if (serverPlayer instanceof GenomeEffectsHolder holder)
 				holder.biomorphosis$rebuildEffects();
 			GenomeHandler.syncGenomeEffects(serverPlayer, serverPlayer);
-			reset();
+			reset(serverPlayer);
 			DamageHelper.mutationDamage(Integer.MAX_VALUE, serverPlayer);
 			return;
 		}
 		serverPlayer.setData(Registration.DataAttachmentsReg.GENOME.get(), this.toGenome);
 		NetworkEngine.sendToPlayer(serverPlayer, new S2CGenomeSync(serverPlayer.getUUID(), this.toGenome));
 		
-		serverPlayer.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
-		serverPlayer.removeEffect(MobEffects.DAMAGE_RESISTANCE);
-		serverPlayer.removeEffect(MobEffects.WEAKNESS);
-		
-		BlockState state = this.getBlockState();
-		Direction facing = state.getValue(BlockHelper.BlockProperties.HORIZONTAL_FACING);
-		BlockPos pos = this.getMasterPos().map(blockPos -> blockPos.relative(facing, 2)).
-				orElse(BlockPos.ZERO);
-		serverPlayer.teleportTo(pos.getX() + 0.5d, pos.getY() + 0.5d, pos.getZ() + 0.5d);
+		Vec3 exit = getExitPosition();
+		serverPlayer.teleportTo(exit.x, exit.y, exit.z);
 		if (serverPlayer instanceof GenomeEffectsHolder holder)
 			holder.biomorphosis$rebuildEffects();
 		GenomeHandler.syncGenomeEffects(serverPlayer, serverPlayer);
-		reset();
+		reset(serverPlayer);
 	}
-	
-	private void reset()
+
+	private Vec3 getExitPosition()
+	{
+		Direction facing = getBlockState().getValue(BlockHelper.BlockProperties.HORIZONTAL_FACING);
+		return Vec3.atCenterOf(getBlockPos().relative(facing, 2));
+	}
+
+	public static void pauseOnLogout(ServerPlayer player)
+	{
+		MultiblockChrysalis chrysalis = BlockHelper.castTileEntity(player.serverLevel(), player.blockPosition(), MultiblockChrysalis.class).
+				map(MultiblockChrysalis :: getGuiMaster).
+				orElse(null);
+		if (chrysalis == null || !player.isAlive() || !chrysalis.isMutating(player) ||
+				chrysalis.fromGenome == null || chrysalis.toGenome == null)
+			return;
+
+		GlobalPos origin = GlobalPos.of(player.level().dimension(), chrysalis.getBlockPos());
+		player.setData(Registration.DataAttachmentsReg.PAUSED_MUTATION, Optional.of(new PausedMutation(
+				origin, chrysalis.fromGenome, chrysalis.toGenome, chrysalis.timer, chrysalis.mutationTime)));
+		chrysalis.reset(player);
+		player.setPos(chrysalis.getExitPosition());
+	}
+
+	public static void resumeOnLogin(ServerPlayer player)
+	{
+		player.getExistingData(Registration.DataAttachmentsReg.PAUSED_MUTATION).
+				flatMap(saved -> saved).
+				filter(saved -> saved.chrysalis().dimension().equals(player.level().dimension()) &&
+						player.distanceToSqr(Vec3.atCenterOf(saved.chrysalis().pos())) <= 64).
+				flatMap(saved -> BlockHelper.castTileEntity(player.serverLevel(), saved.chrysalis().pos(), MultiblockChrysalis.class)).
+				ifPresent(chrysalis -> chrysalis.tryResumeMutation(player));
+
+		if (player.isAlive() && player.serverLevel().getBlockEntity(player.blockPosition()) instanceof MultiblockChrysalis chrysalis &&
+				chrysalis.isMaster() && !chrysalis.isMutating(player))
+		{
+			Vec3 exit = chrysalis.getExitPosition();
+			player.teleportTo(exit.x, exit.y, exit.z);
+		}
+	}
+
+	boolean tryResumeMutation(ServerPlayer player)
+	{
+		if (!(this.level instanceof ServerLevel serverLevel) || player.level() != serverLevel ||
+				!player.isAlive() || this.playerUUID != null || this.timer >= 0 || !isMaster() || this.definition == null ||
+				getBlockState().getValue(MultiblockPartBlock.STATE) != MultiblockState.FORMED ||
+				ChrysalisOccupant.isLocked(player))
+			return false;
+
+		PausedMutation saved = player.getExistingData(Registration.DataAttachmentsReg.PAUSED_MUTATION).
+				flatMap(pending -> pending).
+				orElse(null);
+		if (saved == null || !saved.chrysalis().equals(GlobalPos.of(serverLevel.dimension(), getBlockPos())))
+			return false;
+
+		for (BlockPos offset : this.definition.getStructure(serverLevel, getBlockPos()).getParts().keySet())
+		{
+			BlockPos part = getBlockPos().offset(offset);
+			if (!serverLevel.isLoaded(part))
+				serverLevel.getChunkAt(part);
+		}
+
+		if (!isMultiblockStillValid())
+			return false;
+
+		player.closeContainer();
+		this.playerUUID = player.getUUID();
+		this.fromGenome = saved.fromGenome();
+		this.toGenome = saved.toGenome();
+		this.timer = saved.remainingTicks();
+		this.mutationTime = saved.duration();
+		lockPlayer(player);
+		updateProgressBar(player);
+		setChanged();
+		player.removeData(Registration.DataAttachmentsReg.PAUSED_MUTATION);
+		return true;
+	}
+
+	@Override
+	public void onDisassemble()
+	{
+		if (this.level instanceof ServerLevel serverLevel)
+		{
+			MultiblockChrysalis master = getGuiMaster();
+			if (master != null && master.timer >= 0 && master.playerUUID != null)
+			{
+				ServerPlayer player = serverLevel.getServer().getPlayerList().getPlayer(master.playerUUID);
+				master.reset(player);
+				if (player != null && player.isAlive() && player.level() == serverLevel &&
+						player.blockPosition().equals(master.getBlockPos()))
+					player.kill();
+			}
+		}
+
+		super.onDisassemble();
+	}
+
+	private void reset(@Nullable ServerPlayer player)
 	{
 		this.timer = -1;
 		this.mutationTime = -1;
 		this.toGenome = null;
 		this.fromGenome = null;
 		this.playerUUID = null;
+		this.progressBar.removeAllPlayers();
+		if (player != null)
+			((ChrysalisOccupant) player).biomorphosis$setInChrysalis(false);
 		this.setChanged();
 	}
 	
@@ -191,7 +295,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		if (this.playerUUID == null || !this.playerUUID.equals(player.getUUID()))
 			return;
 		
-		if (this.timer >= 0)
+		if (this.timer >= 0 || ChrysalisOccupant.isLocked(player))
 			return;
 		
 		GenomeInstance currentGenome = GenomeHelper.getGenome(player);
@@ -200,6 +304,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			return;
 		if (!consumeResources(diff))
 			return;
+		player.removeData(Registration.DataAttachmentsReg.PAUSED_MUTATION);
 		player.closeContainer();
 		this.playerUUID = player.getUUID();
 		this.fromGenome = currentGenome.copy();
@@ -209,8 +314,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		
 		lockPlayer(player);
 		
-		this.progressBar.setProgress(0);
-		this.progressBar.addPlayer(player);
+		updateProgressBar(player);
 		
 		setChanged();
 	}
@@ -243,16 +347,32 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	
 	private void lockPlayer(ServerPlayer player)
 	{
-		BlockPos center = getMasterPos().orElse(getBlockPos());
-		player.teleportTo(center.getX() + 0.5f,
-					center.getY() + 0.5f,
-					center.getZ() + 0.5f);
-		
-		player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, this.mutationTime, 255, true, false));
-		player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, this.mutationTime, 255, true, false));
-		player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, this.mutationTime, 255, true, false));
+		player.stopRiding();
+		player.stopUsingItem();
+		player.setSprinting(false);
+		player.setShiftKeyDown(false);
+		player.setJumping(false);
+		if (player.isFallFlying())
+			player.stopFallFlying();
+		WingsEffectType.setFlightInput(player, 0, 0, false, false);
+		player.resetFallDistance();
+		keepPlayerInside(player);
 	}
-	
+
+	private void keepPlayerInside(ServerPlayer player)
+	{
+		((ChrysalisOccupant) player).biomorphosis$setInChrysalis(true);
+		player.setDeltaMovement(Vec3.ZERO);
+		Vec3 center = Vec3.atCenterOf(getBlockPos());
+		if (!player.position().equals(center))
+			player.teleportTo(center.x, center.y, center.z);
+	}
+
+	public boolean isMutating(Player player)
+	{
+		return this.timer >= 0 && player.getUUID().equals(this.playerUUID);
+	}
+
 	public void onInteractionStarted(Player player)
 	{
 		if (this.playerUUID != null || !(this.level instanceof ServerLevel))
@@ -263,7 +383,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	
 	public void onInteractionEnd(Player player)
 	{
-		if (this.playerUUID == null || !this.playerUUID.equals(player.getUUID()))
+		if (this.timer >= 0 || !player.getUUID().equals(this.playerUUID))
 			return;
 		this.playerUUID = null;
 		this.setChanged();
@@ -282,10 +402,9 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		if (!isMaster())
 			return;
 		this.fluidHandler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Fluids.HANDLER));
-		this.timer = tag.getInt("timer");
+		this.timer = tag.contains("timer") ? tag.getInt("timer") : -1;
 		this.mutationTime = tag.getInt("mutation_time");
-		if (tag.contains("player_uuid"))
-			this.playerUUID = tag.getUUID("player_uuid");
+		this.playerUUID = tag.hasUUID("player_uuid") ? tag.getUUID("player_uuid") : null;
 		if (tag.contains("from_genome"))
 			this.fromGenome = GenomeInstance.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("from_genome")).
 					getOrThrow();

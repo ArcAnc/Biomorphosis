@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.network;
 
+import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.network.packets.*;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -83,7 +84,11 @@ public class NetworkEngine
             if (direction.get() == PacketFlow.CLIENTBOUND)
                 registrar.playToClient(type, reader, T :: process);
             else
-                registrar.playToServer(type, reader, T :: process);
+                registrar.playToServer(type, reader, (packet, context) ->
+                {
+                    if (packet instanceof C2SRecipeRequest || !ChrysalisOccupant.isLocked(context.player()))
+                        packet.process(context);
+                });
         else
             registrar.playBidirectional(type, reader, T :: process);
 

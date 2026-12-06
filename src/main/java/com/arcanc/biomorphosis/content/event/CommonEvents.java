@@ -26,6 +26,7 @@ import com.arcanc.biomorphosis.content.entity.trades.Trades;
 import com.arcanc.biomorphosis.content.gui.container_menu.ChestMenu;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
+import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.mutations.GenomeHandler;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.registration.Registration;
@@ -33,6 +34,7 @@ import com.arcanc.biomorphosis.content.worldgen.biome.OverworldRegion;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSurfaceRuleData;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.bus.api.EventPriority;
@@ -44,6 +46,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -66,10 +70,31 @@ public class CommonEvents
 		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> SquadOrders.clear(event.getServer()));
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: validateSwarmSpawn);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: removeDeadSwarmMember);
+		NeoForge.EVENT_BUS.addListener(CommonEvents :: preventChrysalisBlockBreak);
+		NeoForge.EVENT_BUS.addListener(CommonEvents :: pauseChrysalisMutation);
+		NeoForge.EVENT_BUS.addListener(CommonEvents :: resumeChrysalisMutation);
 	    Trades.register(modEventBus);
 		
         modEventBus.addListener(CommonEvents :: commonSetupEvent);
    }
+
+	private static void preventChrysalisBlockBreak(BlockEvent.BreakEvent event)
+	{
+		if (ChrysalisOccupant.isLocked(event.getPlayer()))
+			event.setCanceled(true);
+	}
+
+	private static void pauseChrysalisMutation(PlayerEvent.PlayerLoggedOutEvent event)
+	{
+		if (event.getEntity() instanceof ServerPlayer player)
+			MultiblockChrysalis.pauseOnLogout(player);
+	}
+
+	private static void resumeChrysalisMutation(PlayerEvent.PlayerLoggedInEvent event)
+	{
+		if (event.getEntity() instanceof ServerPlayer player)
+			MultiblockChrysalis.resumeOnLogin(player);
+	}
     
 	private static void removeDeadSwarmMember(LivingDeathEvent event)
 	{

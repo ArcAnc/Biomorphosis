@@ -5,6 +5,8 @@
   "refmap": "biomorphosis.refmap.json",
   "mixins": [
     "ArmorItemMixin",
+    "ChrysalisPlayerMixin",
+    "ChrysalisServerInputMixin",
     "DiscreteVoxelShapeExpander",
     "EquipableMixin",
     "FluidTypeRarityAccessor",
@@ -37,6 +39,8 @@
     "client.AnimatedTerrainLevelRendererMixin",
     "client.AbstractContainerScreeMixin",
     "client.AbstractContainerScreenAccessor",
+    "client.ChrysalisClientInputMixin",
+    "client.ChrysalisMouseInputMixin",
     "client.CreativeModeInventoryScreenMixin",
     "client.EffectRenderingInventoryScreenMixin",
     "client.FontManagerMixin",

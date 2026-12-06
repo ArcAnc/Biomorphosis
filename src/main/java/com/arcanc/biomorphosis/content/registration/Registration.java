@@ -53,6 +53,7 @@ import com.arcanc.biomorphosis.content.gui.screen.container.*;
 import com.arcanc.biomorphosis.content.item.*;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
+import com.arcanc.biomorphosis.content.mutations.PausedMutation;
 import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeTemplate;
 import com.arcanc.biomorphosis.content.mutations.types.*;
@@ -216,6 +217,12 @@ public final class Registration
 				() -> AttachmentType.builder(GenomeInstance :: empty).
 						serialize(GenomeInstance.CODEC).
 						copyOnDeath().
+						build());
+
+		public static final DeferredHolder<AttachmentType<?>, AttachmentType<Optional<PausedMutation>>> PAUSED_MUTATION = TYPES.register(
+				"paused_mutation",
+				() -> AttachmentType.<Optional<PausedMutation>>builder(Optional :: empty).
+						serialize(PausedMutation.ATTACHMENT_CODEC).
 						build());
 
 		public static final DeferredHolder<AttachmentType<?>, AttachmentType<UnlockedGenome>> UNLOCKED_GENOME = TYPES.register(

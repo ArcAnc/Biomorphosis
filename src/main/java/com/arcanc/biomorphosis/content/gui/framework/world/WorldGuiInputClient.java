@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.gui.framework.world;
 
+import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.platform.InputConstants;
@@ -88,7 +89,14 @@ public final class WorldGuiInputClient
 
 	private static boolean available(Minecraft mc)
 	{
-		return mc.level != null && mc.player != null && ! mc.player.isDeadOrDying() && mc.screen == null && mc.getOverlay() == null && mc.isWindowActive() && mc.mouseHandler.isMouseGrabbed();
+		return mc.level != null &&
+				mc.player != null &&
+				!mc.player.isDeadOrDying() &&
+				!ChrysalisOccupant.isLocked(mc.player) &&
+				mc.screen == null &&
+				mc.getOverlay() == null &&
+				mc.isWindowActive() &&
+				mc.mouseHandler.isMouseGrabbed();
 	}
 
 	@SubscribeEvent (priority = EventPriority.HIGH, receiveCanceled = true)

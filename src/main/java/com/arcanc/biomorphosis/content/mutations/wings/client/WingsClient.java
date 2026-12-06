@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.mutations.wings.client;
 
+import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.mutations.types.WingsEffectType;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SWings;
@@ -119,7 +120,7 @@ public final class WingsClient
 	private static void clientPlayerTick(PlayerTickEvent.Post event)
 	{
 		Minecraft minecraft = RenderHelper.mc();
-		if (event.getEntity() != minecraft.player)
+		if (event.getEntity() != minecraft.player || ChrysalisOccupant.isLocked(event.getEntity()))
 			return;
 		while (TOGGLE_FLIGHT.consumeClick())
 		{
