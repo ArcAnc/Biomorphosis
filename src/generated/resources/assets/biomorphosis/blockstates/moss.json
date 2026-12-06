@@ -22,6 +22,16 @@
       "apply": {
         "model": "biomorphosis:block/moss",
         "uvlock": true,
+        "x": 270
+      },
+      "when": {
+        "up": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "biomorphosis:block/moss",
+        "uvlock": true,
         "y": 90
       },
       "when": {
@@ -36,16 +46,6 @@
       },
       "when": {
         "west": "true"
-      }
-    },
-    {
-      "apply": {
-        "model": "biomorphosis:block/moss",
-        "uvlock": true,
-        "x": 270
-      },
-      "when": {
-        "up": "true"
       }
     }
   ]

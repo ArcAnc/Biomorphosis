@@ -1,4 +1,4 @@
-// 1.21.1	2026-06-28T14:54:02.348484911	Recipes
+// 1.21.1	2026-12-06T16:46:24.156406106	Recipes
 6dfcf11c8f97763260ef1883cd57b5be205a4f01 data/biomorphosis/advancement/recipes/chamber/catcher_from_chamber.json
 000edacff53fd3bead7d245df5f70e1cf789411e data/biomorphosis/advancement/recipes/chamber/chest_from_chamber.json
 07bbe973e530fc89f141bbea49db03d56d1b6034 data/biomorphosis/advancement/recipes/chamber/crusher_from_chamber.json
@@ -192,6 +192,7 @@ d40925fd22765c4b822b2487214631acdbe6c592 data/biomorphosis/advancement/recipes/m
 fb0b56c49daa5a65d612507630b061258171f679 data/biomorphosis/advancement/recipes/squeezer/biomass_from_foods.json
 6457914bd17668ae2165e48ec2ddf49a10d410f7 data/biomorphosis/advancement/recipes/stomach/acid_from_foods.json
 72d787d8d278a4d2e23178b8abc3907cc4609b69 data/biomorphosis/advancement/recipes/tools/flesh_hoe.json
+ca4780576dd7f0f25b0756e689de4bbc8b6269a4 data/biomorphosis/advancement/recipes/tools/squad_commander.json
 4cd388a40fc14f8fdf7dd5891f0e05ea703856b3 data/biomorphosis/recipe/book.json
 7734991e4d9922eae6c216124ab50a7d385dc6f0 data/biomorphosis/recipe/chamber/catcher_from_chamber.json
 ca5c49a1e52ccb151b4e0e001f10ccab0ada1bda data/biomorphosis/recipe/chamber/chest_from_chamber.json
@@ -383,6 +384,7 @@ b1071e94dbbb260cd4513782e63e52a19983e77e data/biomorphosis/recipe/norph_source.j
 4a3556df5f2555c6791c43b77976ff179857b225 data/biomorphosis/recipe/norphed_dirt_stair_0.json
 dd6886c5429ace8d2420fd927082e0b5ee8ecb7f data/biomorphosis/recipe/norphed_dirt_stair_1.json
 372fded60c7d559fb4e762302ace931f83f8493f data/biomorphosis/recipe/norphed_stone.json
+b73127ca0ab2de9e9a6575c235c6acb6eaf7199e data/biomorphosis/recipe/squad_commander.json
 13403afacb1faa07050024d5ae33094c8dd24ec2 data/biomorphosis/recipe/squeezer/biomass_from_foods.json
 2a2be4797eada62d37006649512e89fcf79d7df8 data/biomorphosis/recipe/stomach/acid_from_foods.json
 71adc7a523c1d3e0c7972f42459cde543915eda2 data/minecraft/advancement/recipes/misc/flesh.json

@@ -1,4 +1,4 @@
-// 1.21.1	2026-07-26T20:23:20.542230465	Biomorphosis Item Models
+// 1.21.1	2026-12-06T16:46:24.133119814	Biomorphosis Item Models
 c9834275952415d3146de7b5231a09972964d9d3 assets/biomorphosis/models/item/antennas.json
 b8f424c46786e980639e495d71282fab7deb2926 assets/biomorphosis/models/item/book.json
 38f1dd07c08195047d7d47711b80ceb7eb866e68 assets/biomorphosis/models/item/creative_tab_icon.json
@@ -31,6 +31,7 @@ b301e9dceb6504c676af214d83b5865f5efce02c assets/biomorphosis/models/item/queens_
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/biomorphosis/models/item/spawning_egg_swarmling.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/biomorphosis/models/item/spawning_egg_worker.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/biomorphosis/models/item/spawning_egg_ziris.json
+c9834275952415d3146de7b5231a09972964d9d3 assets/biomorphosis/models/item/squad_commander.json
 d84f133bd83e79a77c9a6b9f0fe54a0d2a3234cb assets/biomorphosis/models/item/swarmling_head.json
 9a32dcef59b3da11bbc88b20dec302404c935a61 assets/biomorphosis/models/item/wrench.json
 d570da691f99db31c8aa6e6a6e9a1e78548f8a0f assets/biomorphosis/models/item/ziris_wing.json

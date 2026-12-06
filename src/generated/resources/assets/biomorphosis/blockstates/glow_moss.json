@@ -3,7 +3,6 @@
     {
       "apply": {
         "model": "biomorphosis:block/glow_moss",
-        "uvlock": true,
         "x": 90
       },
       "when": {
@@ -13,7 +12,6 @@
     {
       "apply": {
         "model": "biomorphosis:block/glow_moss",
-        "uvlock": true,
         "x": 270
       },
       "when": {
@@ -31,7 +29,6 @@
     {
       "apply": {
         "model": "biomorphosis:block/glow_moss",
-        "uvlock": true,
         "y": 180
       },
       "when": {
@@ -41,7 +38,6 @@
     {
       "apply": {
         "model": "biomorphosis:block/glow_moss",
-        "uvlock": true,
         "y": 270
       },
       "when": {
@@ -51,7 +47,6 @@
     {
       "apply": {
         "model": "biomorphosis:block/glow_moss",
-        "uvlock": true,
         "y": 90
       },
       "when": {

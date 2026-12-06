@@ -1949,7 +1949,6 @@ public class BioBlockStateProvider extends BlockStateProvider
 						modelFile(model).
 						rotationX(dir == Direction.DOWN ? 90 : dir == Direction.UP ? 270 : 0).
 						rotationY(dir.getAxis().isVertical() ? 0 : ((int) dir.toYRot() + 180) % 360).
-						uvLock(dir != Direction.NORTH).
 						addModel().
 						condition(value, true));
 		

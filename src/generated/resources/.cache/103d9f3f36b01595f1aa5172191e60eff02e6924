@@ -1,4 +1,4 @@
-// 1.21.1	2026-08-04T20:28:31.90399397	Registries
+// 1.21.1	2026-12-06T16:46:24.17055923	Registries
 5567c9f18b06855d34a97dba4535d6cec2fee2e4 data/biomorphosis/book/chapter/advanced.json
 0b57cd45e98e840e966171e02501cbb252b2e499 data/biomorphosis/book/chapter/basic.json
 5d649d129c357949ff6b2319220b3c284a8fd319 data/biomorphosis/book/chapter/title.json
@@ -52,11 +52,19 @@ ae2d864cd0ee1afc1ef238add0d3e13fd7cdcdc1 data/biomorphosis/genome/effect/protect
 f1e6330501e1f5f5ab6ff548d7c327861f32a9f5 data/biomorphosis/genome/effect/swim_speed.json
 25257d2b060679fa6431a2ca0b6338acf30b2b79 data/biomorphosis/genome/effect/vampirism.json
 d049a3fd8bb42ff644d1c6b2395476e1d477e02b data/biomorphosis/genome/effect/wings.json
+52f14dc2c0d79598cb0f2c2d2b9b8516ed67c2fe data/biomorphosis/larva_morph/infestor.json
+5cff321c99dd4836b80a0931f97f82c0f8eec743 data/biomorphosis/larva_morph/swarmling.json
+7a55da5786b147c641a74ff8bc11602e3cba9355 data/biomorphosis/larva_morph/ziris.json
 f9ea8ff9ce7642026f7a21fafab50747f930f5ba data/biomorphosis/organic_armor/effect/organic_acid.json
 971db358cfe0b4493feafc0ee9a02f14fad1b1eb data/biomorphosis/organic_armor/effect/organic_adrenaline.json
 f7afe361d78eb23b20eebc5cbfb928eddb7e60c3 data/biomorphosis/organic_armor/effect/organic_biomass.json
 6d01987020d63bffd465798d996296ed1bc2d03f data/biomorphosis/organic_armor/type/organic.json
 31db77cd3b70844c807b467c06a85d4554e68d44 data/biomorphosis/palladin_order/base.json
+a338c814348866a818d172129bb7e9e11c3c869b data/biomorphosis/swarm_control_limit/default.json
+2dc9b76a346e0ca10fc00ed15582708367a8ff84 data/biomorphosis/swarm_unit/guard.json
+62b76da1331149b0dcc73742c4c8fcf12295bfa0 data/biomorphosis/swarm_unit/infestor.json
+5aa2137049b3b5dc383369b57c19116ccb499034 data/biomorphosis/swarm_unit/swarmling.json
+62b76da1331149b0dcc73742c4c8fcf12295bfa0 data/biomorphosis/swarm_unit/ziris.json
 7feb921b4598623c70abc996468f19e85ba143a2 data/biomorphosis/worldgen/biome/wastes.json
 5e553bcd6fd6ff8c14867c8ea1913a39366ecc56 data/biomorphosis/worldgen/configured_feature/wastes_grass.json
 345346ff08e947a0ea42fb323f93831ae3a25d35 data/biomorphosis/worldgen/configured_feature/wastes_spire.json

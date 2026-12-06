@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-30T11:49:50.667675394	Biomorphosis Block Models
+// 1.21.1	2026-12-06T17:03:01.234086314	Biomorphosis Block Models
 2188ff95ce3d72d5dc39c321ecc36228e142ec9d assets/biomorphosis/blockstates/bush.json
 86f06762125b4491a88c26538ddf0036a6e5b99c assets/biomorphosis/blockstates/catcher.json
 bb8700e0a9e63e73497cbe5d893f1fd63f001176 assets/biomorphosis/blockstates/chest.json
@@ -11,13 +11,13 @@ db53942552aaf8d9e76ec3345b5388f01647fd86 assets/biomorphosis/blockstates/crusher
 52365930b4a549eafc6134c9947716413cf6be27 assets/biomorphosis/blockstates/fluids/adrenaline/block.json
 3ddd817db3cc0a0d86bed5390f309ec156a35ad8 assets/biomorphosis/blockstates/fluids/biomass/block.json
 832d2ceb852c45c8192e92288f2b7cb9ee5e56b8 assets/biomorphosis/blockstates/forge.json
-40b0f4efdc1fe8e6019284126208ee3699cdcda0 assets/biomorphosis/blockstates/glow_moss.json
+f1a875386d02c1f22a6c4772587c5187d8c396d3 assets/biomorphosis/blockstates/glow_moss.json
 f3cc81c0bca10ce751c8c2c7aaa77c32d1b76e3b assets/biomorphosis/blockstates/hive_deco.json
 a5bfe37b1b239c8087364cb6c2307ca80831a387 assets/biomorphosis/blockstates/inner.json
 7881f033ec4d3767a62533236a5de6db3da854c6 assets/biomorphosis/blockstates/lure_campfire.json
 cd69bbfcd7e2308cccd913ffb2676b1c6ceadb5f assets/biomorphosis/blockstates/meat_melon.json
 116bef8fbebb29426bfa9e318f1a766106fe310e assets/biomorphosis/blockstates/meat_melon_stem.json
-95d92406bd42667c911201ea7dde9ac22a7fda8a assets/biomorphosis/blockstates/moss.json
+3a2deddaf9d030766c437545caded691bf7a3ec9 assets/biomorphosis/blockstates/moss.json
 07bd57da61fb8d7e2a02b0fe8abede2269c0277f assets/biomorphosis/blockstates/moss_hanging.json
 409acdc015f7b003b96d56be35a9616fae9055fb assets/biomorphosis/blockstates/multiblock_chamber.json
 adbba2c502e200999cd4a021f96b67639cd34f4b assets/biomorphosis/blockstates/multiblock_chrysalis.json
