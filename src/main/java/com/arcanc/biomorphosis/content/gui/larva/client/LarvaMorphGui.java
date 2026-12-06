@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.gui.larva.client;
 
-import com.arcanc.biomorphosis.content.entity.Larva;
+import com.arcanc.biomorphosis.content.entity.larva.Larva;
 import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiContainer;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiItem;

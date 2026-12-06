@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.block.BlockInterfaces;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
-import com.arcanc.biomorphosis.content.entity.Larva;
+import com.arcanc.biomorphosis.content.entity.larva.Larva;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.ChamberRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;

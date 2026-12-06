@@ -33,6 +33,7 @@ import com.arcanc.biomorphosis.content.effect.AcidEffect;
 import com.arcanc.biomorphosis.content.effect.InfestationEffect;
 import com.arcanc.biomorphosis.content.entity.*;
 import com.arcanc.biomorphosis.content.entity.ai.brain.sensor.SwarmHurtBySensor;
+import com.arcanc.biomorphosis.content.entity.larva.Larva;
 import com.arcanc.biomorphosis.content.entity.renderer.*;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.BlacksmithRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.CaptainRenderer;

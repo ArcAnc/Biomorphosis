@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.network.packets;
 
-import com.arcanc.biomorphosis.content.entity.Larva;
+import com.arcanc.biomorphosis.content.entity.larva.Larva;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.RegistryFriendlyByteBuf;

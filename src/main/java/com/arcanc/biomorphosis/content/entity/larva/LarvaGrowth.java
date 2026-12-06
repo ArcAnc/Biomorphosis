@@ -7,8 +7,9 @@
  * Details can be found in the license file in the root folder of this project
  */
 
-package com.arcanc.biomorphosis.content.entity;
+package com.arcanc.biomorphosis.content.entity.larva;
 
+import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;

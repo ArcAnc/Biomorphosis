@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity.renderer;
 
-import com.arcanc.biomorphosis.content.entity.Larva;
+import com.arcanc.biomorphosis.content.entity.larva.Larva;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;

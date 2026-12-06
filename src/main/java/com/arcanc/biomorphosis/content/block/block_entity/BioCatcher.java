@@ -9,12 +9,10 @@
 
 package com.arcanc.biomorphosis.content.block.block_entity;
 
-import com.arcanc.biomorphosis.content.block.block_entity.tick.ClientTickableBE;
 import com.arcanc.biomorphosis.content.block.block_entity.tick.ServerTickableBE;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.LazyDataLoader;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
@@ -47,11 +45,17 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
+import java.util.UUID;
 
-public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable<BioCatcher>, ServerTickableBE, ClientTickableBE
+public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable<BioCatcher>, ServerTickableBE
 {
+	private static final String CATCH_CONTROLLER = "catch_controller";
     private static final PRawAnimation LOCK_IN = PRawAnimation.begin().thenHold("lock-in").build();
     private static final PRawAnimation LOCK_OUT = PRawAnimation.begin().thenHold("lock-out").build();
+	private static final PRawAnimation HOLD_POSE = PRawAnimation.begin().
+			thenHold("lock-out").
+			withSpeed(0.0f).
+			build();
 
     private static final int TICK_PERIOD = 20;
 
@@ -61,10 +65,9 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
     private final AABB entityCatchZone;
     private @Nullable LivingEntity entity = null;
     private @Nullable EntityInfo entityInfo = null;
+	private boolean holdLoadedEntity;
 
     private final FluidSidedStorage fluidHandler;
-
-    private @Nullable LazyDataLoader<BioCatcher> entityLoader;
 
     public BioCatcher(BlockPos pos, BlockState blockState)
     {
@@ -103,43 +106,40 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
         super.setRemoved();
     }
 
-    @Override
-    public void tickClient()
-    {
-        setEntity();
-    }
+	@Override
+	public void tickServer()
+	{
+		restoreEntity();
 
-    @Override
-    public void tickServer()
-    {
-        setEntity();
+		if (this.entity == null)
+			findAndCaptureMob();
+		else
+		{
+			if (this.entity.isDeadOrDying())
+			{
+				this.entity = null;
+				this.entityInfo = null;
+				markDirty();
+				return;
+			}
+			lockEntity();
+			suckEntityFluid();
+		}
+	}
 
-        if (this.entity == null)
-            findAndCaptureMob();
-        else
-        {
-            if (this.entity.isDeadOrDying())
-            {
-                this.entity = null;
-                this.entityInfo = null;
-                markDirty();
-                return;
-            }
-            lockEntity();
-            suckEntityFluid();
-        }
-    }
+	private void restoreEntity()
+	{
+		if (this.entity != null || this.entityInfo == null || this.level == null)
+			return;
 
-    private void setEntity()
-    {
-        if (this.entityLoader != null)
-        {
-            this.entityLoader.loadData(this);
-            this.entityLoader = null;
-            if (!this.level.isClientSide())
-                markDirty();
-        }
-    }
+		Entity restored = this.level.getEntities().get(this.entityInfo.id());
+		if (restored instanceof LivingEntity living)
+			this.entity = living;
+		else
+			this.entityInfo = null;
+
+		markDirty();
+	}
 
     private void suckEntityFluid()
     {
@@ -158,42 +158,44 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
         this.entity.moveTo(this.entityInfo.entityPos(), this.entityInfo.entityRotation().y, this.entityInfo.entityRotation().x);
     }
 
-    private void findAndCaptureMob()
-    {
-        if (this.level == null)
-            return;
-        List<LivingEntity> mobs = this.level.getEntitiesOfClass(LivingEntity.class, this.entityCatchZone);
-        if (mobs.isEmpty())
-            return;
-        for (LivingEntity ent : mobs)
-        {
-            if (ent.isDeadOrDying() ||
-                    ent.getType().is(EntityTypeTags.UNDEAD) ||
-                    ent.getType().equals(EntityType.ENDER_DRAGON) ||
-                    ent.getType().equals(EntityType.IRON_GOLEM) ||
-                    ent.getType().equals(EntityType.SNOW_GOLEM) ||
-                    ent.getType().equals(EntityType.WARDEN) ||
-                    ent instanceof Player)
-                continue;
-            this.entity = mobs.getFirst();
-            this.entityInfo = new EntityInfo(this.entity.getPosition(1.0f), this.entity.getRotationVector());
-            markDirty();
-            return;
-        }
-    }
-    
-    @Override
-    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<BioCatcher> animationRegistrar)
-    {
-       animationRegistrar.add("catch_controller", () -> state ->
-       {
-           if (this.entity == null)
-               state.controller().play(LOCK_OUT);
-           else
-               state.controller().play(LOCK_IN);
-	       return ControllerState.PLAY;
-       });
-    }
+	private void findAndCaptureMob()
+	{
+		if (this.level == null)
+			return;
+		List<LivingEntity> mobs = this.level.getEntitiesOfClass(LivingEntity.class, this.entityCatchZone);
+		if (mobs.isEmpty())
+			return;
+		for (LivingEntity ent : mobs)
+		{
+			if (ent.isDeadOrDying() ||
+					ent.getType().is(EntityTypeTags.UNDEAD) ||
+					ent.getType().equals(EntityType.ENDER_DRAGON) ||
+					ent.getType().equals(EntityType.IRON_GOLEM) ||
+					ent.getType().equals(EntityType.SNOW_GOLEM) ||
+					ent.getType().equals(EntityType.WARDEN) ||
+					ent instanceof Player)
+				continue;
+			this.entity = mobs.getFirst();
+			this.entityInfo = new EntityInfo(this.entity.getUUID(), this.entity.getPosition(1.0f), this.entity.getRotationVector());
+			markDirty();
+			return;
+		}
+	}
+
+	@Override
+	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<BioCatcher> animationRegistrar)
+	{
+		animationRegistrar.add(CATCH_CONTROLLER, () -> state ->
+		{
+			if (this.entityInfo == null)
+				state.controller().play(LOCK_OUT);
+			else if (this.holdLoadedEntity)
+				state.controller().play(HOLD_POSE);
+			else
+				state.controller().play(LOCK_IN);
+			return ControllerState.PLAY;
+		});
+	}
     
     public static @Nullable FluidSidedStorage getFluidHandler(BioCatcher be, @Nullable Direction ctx)
     {
@@ -206,58 +208,54 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
         return this.manager;
     }
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.writeCustomTag(tag, registries, descrPacket);
-        tag.put(Database.Capabilities.Fluids.HANDLER, this.fluidHandler.serializeNBT(registries));
-        if (this.entity != null)
-        {
-            tag.putUUID("entity_id", this.entity.getUUID());
-            this.entityInfo.writeToTag(tag);
-        }
-    }
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.writeCustomTag(tag, registries, descrPacket);
+		tag.put(Database.Capabilities.Fluids.HANDLER, this.fluidHandler.serializeNBT(registries));
+		if (this.entityInfo != null)
+			this.entityInfo.writeToTag(tag);
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.readCustomTag(tag, registries, descrPacket);
-        this.fluidHandler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Fluids.HANDLER));
-        if (tag.contains("entity_id"))
-        {
-            this.entityLoader = bioCatcher ->
-            {
-                Entity ent = bioCatcher.level.getEntities().get(tag.getUUID("entity_id"));
-                if (ent instanceof LivingEntity living)
-                {
-                    this.entity = living;
-                    this.entityInfo = EntityInfo.readFromTag(tag);
-                }
-            };
-        }
-        else
-        {
-            this.entity = null;
-            this.entityInfo = null;
-        }
-    }
+	@Override
+	public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
+	{
+		super.handleUpdateTag(tag, registries);
+		this.holdLoadedEntity = this.entityInfo != null;
+		if (this.holdLoadedEntity)
+			this.manager.getControllers().get(CATCH_CONTROLLER).play(HOLD_POSE);
+	}
 
-    private record EntityInfo(Vec3 entityPos, Vec2 entityRotation)
-    {
-        private void writeToTag(CompoundTag tag)
-        {
-            CompoundTag infoTag = new CompoundTag();
-            TagHelper.writeVec3(entityPos(), infoTag, "entity_pos");
-            TagHelper.writeVec2(entityRotation(), infoTag, "entity_rot");
-            tag.put("entity_info", infoTag);
-        }
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.readCustomTag(tag, registries, descrPacket);
+		this.fluidHandler.deserializeNBT(registries, tag.getCompound(Database.Capabilities.Fluids.HANDLER));
+		EntityInfo loaded = tag.hasUUID("entity_id") ? EntityInfo.readFromTag(tag) : null;
+		if (loaded == null || this.entityInfo == null || !loaded.id().equals(this.entityInfo.id()))
+			this.holdLoadedEntity = false;
+		this.entityInfo = loaded;
+		if (this.entity != null && (this.entityInfo == null || !this.entityInfo.id().equals(this.entity.getUUID())))
+			this.entity = null;
+	}
 
-        private static EntityInfo readFromTag(CompoundTag tag)
-        {
-            CompoundTag infoTag = tag.getCompound("entity_info");
-            Vec3 pos = TagHelper.readVec3(infoTag, "entity_pos");
-            Vec2 rot = TagHelper.readVec2(infoTag, "entity_rot");
-            return new EntityInfo(pos, rot);
-        }
-    }
+	private record EntityInfo(UUID id, Vec3 entityPos, Vec2 entityRotation)
+	{
+		private void writeToTag(CompoundTag tag)
+		{
+			tag.putUUID("entity_id", id());
+			CompoundTag infoTag = new CompoundTag();
+			TagHelper.writeVec3(entityPos(), infoTag, "entity_pos");
+			TagHelper.writeVec2(entityRotation(), infoTag, "entity_rot");
+			tag.put("entity_info", infoTag);
+		}
+
+		private static EntityInfo readFromTag(CompoundTag tag)
+		{
+			CompoundTag infoTag = tag.getCompound("entity_info");
+			Vec3 pos = TagHelper.readVec3(infoTag, "entity_pos");
+			Vec2 rot = TagHelper.readVec2(infoTag, "entity_rot");
+			return new EntityInfo(tag.getUUID("entity_id"), pos, rot);
+		}
+	}
 }
