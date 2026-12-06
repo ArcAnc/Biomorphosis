@@ -34,7 +34,7 @@ public class SwarmArmyEntityMixin
 		// A real callback is installed only after the level accepts the entity UUID.
 		if (callback == EntityInLevelCallback.NULL || !((Object) this instanceof Mob mob) || !(mob.level() instanceof ServerLevel level))
 			return;
-		SwarmOwnership.getOwner(mob).ifPresent(owner ->
+		SwarmOwnership.getStoredOwner(mob).ifPresent(owner ->
 		{
 			if (mob.isAlive())
 				SwarmArmy.get(level).track(mob, owner);
@@ -48,7 +48,7 @@ public class SwarmArmyEntityMixin
 	{
 		if (this.levelCallback != EntityInLevelCallback.NULL && (Object) this instanceof Mob mob &&
 				mob.level() instanceof ServerLevel level && !mob.isRemoved())
-			SwarmOwnership.getOwner(mob).ifPresent(owner ->
+			SwarmOwnership.getStoredOwner(mob).ifPresent(owner ->
 			{
 				SwarmArmy.get(level).removed(mob, owner, reason);
 				if (reason.shouldDestroy())

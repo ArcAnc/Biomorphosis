@@ -9,10 +9,9 @@
 
 package com.arcanc.biomorphosis.content.ability.wave;
 
+import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CWave;
-import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
-import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -22,14 +21,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 public final class WaveHandler
 {
@@ -135,7 +127,7 @@ public final class WaveHandler
 				entity.hurtMarked = true;
 				if (this.damagedEntities.add(entity.getUUID()))
 					entity.hurt(owner instanceof Player player ? owner.damageSources().playerAttack(player) :
-							owner.damageSources().mobAttack(owner), SwarmArmy.scaleDamage(owner, DAMAGE));
+							owner.damageSources().mobAttack(owner), DAMAGE);
 			}
 		}
 

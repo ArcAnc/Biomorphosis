@@ -10,7 +10,6 @@
 package com.arcanc.biomorphosis.content.ability.spike;
 
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
-import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpike;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpikeBarrageCast;
@@ -32,12 +31,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 public final class SpikeBarrageHandler
 {
@@ -217,7 +211,7 @@ public final class SpikeBarrageHandler
 				if (entityHit.entity() instanceof LivingEntity target)
 					target.hurt(new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).
 							getOrThrow(Registration.DamageTypeReg.SPIKE_BARRAGE), owner, owner),
-							SwarmArmy.scaleDamage(owner, SpikeBarrageAbility.DAMAGE));
+							SpikeBarrageAbility.DAMAGE);
 				sendImpact(level, this.origin, this.lateralCurve, entityHit.location());
 				return false;
 			}

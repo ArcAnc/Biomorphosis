@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.mutations;
 
 
+import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -36,7 +37,7 @@ public record UnlockedGenome(Map<ResourceLocation, Set<GeneRarity>> unlockedGene
 		return new UnlockedGenome(Map.of());
 	}
 
-	public static final Codec<UnlockedGenome> CODEC = Codec.unboundedMap(
+	private static final Codec<UnlockedGenome> RAW_CODEC = Codec.unboundedMap(
 					ResourceLocation.CODEC,
 					GeneRarity.CODEC.listOf()).
 			xmap(map ->
@@ -56,6 +57,13 @@ public record UnlockedGenome(Map<ResourceLocation, Set<GeneRarity>> unlockedGene
 						encoded.put(id, new ArrayList<>(geneRarities)));
 				return encoded;
 			});
+
+	public static final Codec<UnlockedGenome> CODEC = GenomeHelper.filterUnregisteredGenes(RAW_CODEC, (genome, exists) ->
+	{
+		Map<ResourceLocation, Set<GeneRarity>> genes = new LinkedHashMap<>(genome.unlockedGenes);
+		genes.keySet().removeIf(id -> !exists.test(id));
+		return new UnlockedGenome(genes);
+	});
 
 	public static final StreamCodec<FriendlyByteBuf, UnlockedGenome> STREAM_CODEC =
 			ByteBufCodecs.<FriendlyByteBuf, ResourceLocation, Set<GeneRarity>, Map<ResourceLocation, Set<GeneRarity>>>map(

@@ -39,6 +39,8 @@ import com.arcanc.biomorphosis.content.entity.renderer.srf.BlacksmithRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.CaptainRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.SergeantRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.SoldierRenderer;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmControlLimit;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmUnit;
 import com.arcanc.biomorphosis.content.entity.srf.Blacksmith;
 import com.arcanc.biomorphosis.content.entity.srf.Captain;
 import com.arcanc.biomorphosis.content.entity.srf.Sergeant;
@@ -2136,8 +2138,8 @@ public final class Registration
 
     public static class BookDataReg
     {
-        public static final ResourceKey<Registry<BookPageData>> PAGE_KEY = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("book/page"));
-        public static final ResourceKey<Registry<BookChapterData>> CHAPTER_KEY = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("book/chapter"));
+        public static final ResourceKey<Registry<BookPageData>> PAGE_KEY = ResourceKey.createRegistryKey(Database.mineRl("book/page"));
+        public static final ResourceKey<Registry<BookChapterData>> CHAPTER_KEY = ResourceKey.createRegistryKey(Database.mineRl("book/chapter"));
 
         private static void registerDataPackRegister(final DataPackRegistryEvent.NewRegistry event)
         {
@@ -2153,7 +2155,7 @@ public final class Registration
 
     public static class MultiblockReg
     {
-        public static final ResourceKey<Registry<IMultiblockDefinition>> DEFINITION_KEY = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("multiblock"));
+        public static final ResourceKey<Registry<IMultiblockDefinition>> DEFINITION_KEY = ResourceKey.createRegistryKey(Database.mineRl("multiblock"));
 
         private static void registerDataPackRegister(final DataPackRegistryEvent.NewRegistry event)
         {
@@ -2179,6 +2181,23 @@ public final class Registration
 		private static void init(final IEventBus modEventBus)
 		{
 			modEventBus.addListener(LarvaMorphReg :: registerDataPackRegistry);
+		}
+	}
+
+	public static class SwarmControlReg
+	{
+		public static final ResourceKey<Registry<SwarmUnit>> UNIT_KEY = ResourceKey.createRegistryKey(Database.mineRl("swarm_unit"));
+		public static final ResourceKey<Registry<SwarmControlLimit>> LIMIT_KEY = ResourceKey.createRegistryKey(Database.mineRl("swarm_control_limit"));
+
+		private static void registerDataPackRegistry(final DataPackRegistryEvent.NewRegistry event)
+		{
+			event.dataPackRegistry(UNIT_KEY, SwarmUnit.CODEC, SwarmUnit.CODEC);
+			event.dataPackRegistry(LIMIT_KEY, SwarmControlLimit.CODEC);
+		}
+
+		private static void init(final IEventBus modEventBus)
+		{
+			modEventBus.addListener(SwarmControlReg :: registerDataPackRegistry);
 		}
 	}
 
@@ -2297,8 +2316,6 @@ public final class Registration
 		public static void init(final IEventBus modEventBus)
 		{
 			EFFECT_TYPE_REGISTRY = EFFECT_TYPES.makeRegistry(builder -> makeRegistry(builder, EFFECT_TYPE_KEY));
-			for (SwarmGeneEffectType type : SwarmGeneEffectType.values())
-				EFFECT_TYPES.register(type.getId().getPath(), () -> type);
 			EFFECT_TYPES.register(modEventBus);
 			modEventBus.addListener(GenomeReg :: registerDataPackRegister);
 		}
@@ -2456,7 +2473,7 @@ public final class Registration
 
 	public static class PalladinOrderReg
 	{
-		public static final ResourceKey<Registry<PalladinOrder>> ORDER_KEY = ResourceKey.createRegistryKey(ResourceLocation.withDefaultNamespace("palladin_order"));
+		public static final ResourceKey<Registry<PalladinOrder>> ORDER_KEY = ResourceKey.createRegistryKey(Database.mineRl("palladin_order"));
 
 		private static void registerDataPackRegister(final DataPackRegistryEvent.NewRegistry event)
 		{
@@ -2476,13 +2493,14 @@ public final class Registration
 	    DataAttachmentsReg.init(bus);
         DataComponentsReg.init(bus);
 	    ArmorMaterialReg.init(bus);
+	    SwarmControlReg.init(bus);
+	    LarvaMorphReg.init(bus);
         IngredientReg.init(bus);
         MultiblockReg.init(bus);
         BookDataReg.init(bus);
         RecipeReg.init(bus);
-		LarvaMorphReg.init(bus);
-        SoundReg.init(bus);
 	    EffectReg.init(bus);
+	    SoundReg.init(bus);
         BlockReg.init(bus);
         ItemReg.init(bus);
         AIReg.init(bus);

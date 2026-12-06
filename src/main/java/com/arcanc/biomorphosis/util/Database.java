@@ -243,9 +243,6 @@ public class Database
 			public static final GeneInfo SPEED = new GeneInfo(Database.rl("speed"));
 			public static final GeneInfo VAMPIRISM = new GeneInfo(Database.rl("vampirism"));
 			public static final GeneInfo WINGS = new GeneInfo(Database.rl("wings"));
-			public static final GeneInfo SYNAPTIC_CAPACITY = new GeneInfo(Database.rl("synaptic_capacity"), BALANCE.image());
-			public static final GeneInfo SWARM_VIGOR = new GeneInfo(Database.rl("swarm_vigor"), HEALTH.image());
-			public static final GeneInfo SWARM_COORDINATION = new GeneInfo(Database.rl("swarm_coordination"), SPEED.image());
 
 			public static final class Translations
 			{

@@ -287,10 +287,10 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		if (tag.contains("player_uuid"))
 			this.playerUUID = tag.getUUID("player_uuid");
 		if (tag.contains("from_genome"))
-			this.fromGenome = GenomeInstance.CODEC.parse(NbtOps.INSTANCE, tag.getCompound("from_genome")).
+			this.fromGenome = GenomeInstance.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("from_genome")).
 					getOrThrow();
 		if (tag.contains("to_genome"))
-			this.toGenome = GenomeInstance.CODEC.parse(NbtOps.INSTANCE, tag.getCompound("to_genome")).
+			this.toGenome = GenomeInstance.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("to_genome")).
 					getOrThrow();
 	}
 	

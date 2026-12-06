@@ -62,7 +62,8 @@ public final class SquadOrders
 	public int selected(ServerPlayer player)
 	{
 		UUID owner = player.getUUID();
-		Map<Integer, Integer> counts = SwarmSquads.get(player.serverLevel()).counts(owner);
+		ServerLevel level = player.serverLevel();
+		Map<Integer, Integer> counts = SwarmSquads.get(level).counts(level, owner);
 		int slot = this.selected.getOrDefault(owner, 0);
 		return counts.containsKey(slot) ? slot : counts.keySet().stream().mapToInt(Integer :: intValue).min().orElse(0);
 	}
@@ -117,7 +118,7 @@ public final class SquadOrders
 		ServerLevel level = player.serverLevel();
 		UUID owner = player.getUUID();
 		int slot = selected(player);
-		int count = SwarmSquads.get(level).counts(owner).getOrDefault(slot, 0);
+		int count = SwarmSquads.get(level).counts(level, owner).getOrDefault(slot, 0);
 		if (count == 0)
 		{
 			player.displayClientMessage(Component.translatable(Database.SquadControl.EMPTY), true);

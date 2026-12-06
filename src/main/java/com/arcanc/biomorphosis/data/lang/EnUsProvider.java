@@ -10,7 +10,6 @@
 package com.arcanc.biomorphosis.data.lang;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
-import com.arcanc.biomorphosis.content.mutations.types.SwarmGeneEffectType;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.util.Database;
 import com.google.common.base.Preconditions;
@@ -383,15 +382,6 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.JUMP_STRENGTH.id()), "Jump Height");
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.VAMPIRISM.id()), "Vampirism");
 	    this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.WINGS.id()), "Wings");
-		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SYNAPTIC_CAPACITY.id()), "Synaptic Capacity");
-		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SWARM_VIGOR.id()), "Swarm Vigor");
-		this.add(Database.GUI.Genome.Translations.GENE_NAME.apply(Database.GUI.Genome.SWARM_COORDINATION.id()), "Swarm Coordination");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.CONTROL.getId()), "Army control capacity +%s");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.DAMAGE.getId()), "Owned creatures' direct damage +%s%%");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.HEALTH.getId()), "Owned creatures' maximum health +%s%%");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.KNOCKBACK_RESISTANCE.getId()), "Owned creatures' knockback resistance +%s percentage points");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.SPEED.getId()), "Owned creatures' movement and flight speed +%s%%");
-		this.add(Database.GUI.Genome.Translations.GENE_EFFECT_DESCRIPTION.apply(SwarmGeneEffectType.COOLDOWN.getId()), "Owned creatures' ability cooldown reduced by %s%%");
 		this.add(Database.HotKeys.CATEGORY, "Biomorphosis");
 	    this.add(Database.HotKeys.WINGS, "Enable/Disable Flight");
 		for (int slot = 0; slot < 6; slot++)

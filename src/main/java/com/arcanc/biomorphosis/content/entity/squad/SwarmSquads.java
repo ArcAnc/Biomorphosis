@@ -108,7 +108,7 @@ public final class SwarmSquads extends SavedData
 				toList();
 	}
 
-	public Map<Integer, Integer> counts(UUID owner)
+	public Map<Integer, Integer> counts(ServerLevel level, UUID owner)
 	{
 		OwnerSquads squads = this.owners.get(owner);
 		if (squads == null)
@@ -117,8 +117,12 @@ public final class SwarmSquads extends SavedData
 		Map<Integer, Integer> counts = new HashMap<>();
 		for (int slot : squads.slots.keySet())
 			counts.put(slot, 0);
-		for (int slot : squads.members.values())
-			counts.merge(slot, 1, Integer :: sum);
+		SwarmArmy army = SwarmArmy.get(level);
+		squads.members.forEach((member, slot) ->
+		{
+			if (army.isControlled(level, owner, member))
+				counts.merge(slot, 1, Integer :: sum);
+		});
 		return counts;
 	}
 

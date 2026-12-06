@@ -15,7 +15,6 @@ import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChrysalis;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockFluidStorage;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
-import com.arcanc.biomorphosis.content.config.BioConfig;
 import com.arcanc.biomorphosis.content.effect.InfestationHandler;
 import com.arcanc.biomorphosis.content.entity.BioEntityType;
 import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
@@ -63,7 +62,6 @@ public class CommonEvents
 	    InfestationHandler.register(modEventBus);
 		CommonAbilitiesHandler.register(modEventBus);
 		ChestMenu.registerEvents();
-		BioConfig.register(modEventBus);
 		NeoForge.EVENT_BUS.addListener(SwarmSquadCommands :: register);
 		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> SquadOrders.clear(event.getServer()));
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: validateSwarmSpawn);
@@ -77,7 +75,7 @@ public class CommonEvents
 	{
 		LivingEntity entity = event.getEntity();
 		if (entity.level() instanceof ServerLevel level)
-			SwarmOwnership.getOwner(entity).ifPresent(owner ->
+			SwarmOwnership.getStoredOwner(entity).ifPresent(owner ->
 			{
 				SwarmArmy.get(level).release(owner, entity.getUUID());
 				SwarmSquads.removeFromExistingData(level, owner, entity.getUUID());

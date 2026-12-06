@@ -15,6 +15,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
@@ -35,7 +36,8 @@ public final class SwarmSquadCommands
 	{
 		CommandSourceStack source = context.getSource();
 		ServerPlayer player = source.getPlayerOrException();
-		SwarmArmy.Budget budget = SwarmArmy.get(player.serverLevel()).budget(player.getUUID());
+		ServerLevel level = player.serverLevel();
+		SwarmArmy.Budget budget = SwarmArmy.get(level).budget(level, player.getUUID());
 		source.sendSuccess(() -> Component.translatable(
 				budget.overLimit() ? Database.SquadControl.CONTROL_OVER_LIMIT : Database.SquadControl.CONTROL,
 				budget.used(), budget.limit()), false);

@@ -9,12 +9,13 @@
 
 package com.arcanc.biomorphosis.data.recipe;
 
+import com.arcanc.biomorphosis.content.entity.squad.SwarmUnit;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import com.arcanc.biomorphosis.util.inventory.item.IngredientAllocation;
-import com.mojang.serialization.Codec;
 import com.google.common.base.Preconditions;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.util.ExtraCodecs;
@@ -52,7 +53,8 @@ public record LarvaMorphRecipe(List<IngredientWithSize> ingredients, EntityType<
 	{
 		return this.result != Registration.EntityReg.MOB_LARVA.getEntityHolder().get() &&
 				this.result != Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get() &&
-				this.result.is(BioEntityTags.SWARM) && this.result.isEnabled(level.enabledFeatures());
+				this.result.is(BioEntityTags.SWARM) && this.result.isEnabled(level.enabledFeatures()) &&
+				SwarmUnit.allows(level, this.result);
 	}
 
 	public int acceptedCount(List<ItemStack> deposited, ItemStack offered)

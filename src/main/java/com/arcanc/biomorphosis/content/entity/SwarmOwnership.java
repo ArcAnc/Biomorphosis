@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmSquads;
+import com.arcanc.biomorphosis.content.entity.squad.SwarmUnit;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -28,7 +29,7 @@ public final class SwarmOwnership
 
 	public static boolean assignOwner(Mob mob, UUID owner)
 	{
-		if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive())
+		if (!(mob.level() instanceof ServerLevel level) || !mob.isAlive() || !SwarmUnit.allows(level, mob.getType()))
 			return false;
 		@Nullable UUID previous = getOwner(mob).orElse(null);
 		if (owner.equals(previous))
@@ -49,6 +50,11 @@ public final class SwarmOwnership
 	}
 
 	public static Optional<UUID> getOwner(Entity entity)
+	{
+		return getStoredOwner(entity).filter(owner -> SwarmUnit.allows(entity.level(), entity.getType()));
+	}
+
+	public static Optional<UUID> getStoredOwner(Entity entity)
 	{
 		return entity.getExistingData(Registration.DataAttachmentsReg.SWARM_OWNER);
 	}

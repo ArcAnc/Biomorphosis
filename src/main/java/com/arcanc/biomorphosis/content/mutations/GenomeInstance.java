@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.mutations;
 
 
+import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.FriendlyByteBuf;
@@ -33,10 +34,15 @@ public record GenomeInstance(List<GeneInstance> geneInstances)
 		return new GenomeInstance(List.of());
 	}
 
-	public static final Codec<GenomeInstance> CODEC = RecordCodecBuilder.create(instance -> instance.
+	private static final Codec<GenomeInstance> RAW_CODEC = RecordCodecBuilder.create(instance -> instance.
 			group(
 					GeneInstance.CODEC.listOf().fieldOf("genes").forGetter(GenomeInstance :: geneInstances)).
 			apply(instance, GenomeInstance :: new));
+
+	public static final Codec<GenomeInstance> CODEC = GenomeHelper.filterUnregisteredGenes(RAW_CODEC,
+			(genome, exists) -> new GenomeInstance(genome.geneInstances.stream().
+					filter(gene -> exists.test(gene.id())).
+					toList()));
 
 	public static final StreamCodec<FriendlyByteBuf, GenomeInstance> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.<FriendlyByteBuf, GeneInstance>list().

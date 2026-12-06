@@ -253,6 +253,7 @@ public final class ClientEvents
 		BioRegistryData.register(new BioOrganicArmorProvider());
 		BioRegistryData.register(new BioEntityAbilityProvider());
 		BioRegistryData.register(new BioLarvaMorphProvider());
+		BioRegistryData.register(new BioSwarmControlProvider());
 
 		DatapackBuiltinEntriesProvider entries = new DatapackBuiltinEntriesProvider(
 				packOutput,

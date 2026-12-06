@@ -18,9 +18,14 @@ import com.arcanc.biomorphosis.content.mutations.templates.GenomeDataDefinition;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeTemplate;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
 import com.arcanc.biomorphosis.content.registration.Registration;
+import com.mojang.datafixers.util.Pair;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.Dynamic;
+import com.mojang.serialization.DynamicOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -31,9 +36,34 @@ import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Predicate;
 
 public class GenomeHelper
 {
+	public static <G> Codec<G> filterUnregisteredGenes(Codec<G> codec, BiFunction<G, Predicate<ResourceLocation>, G> filter)
+	{
+		return codec.mapResult(new Codec.ResultFunction<>()
+		{
+			@Override
+			public <T> DataResult<Pair<G, T>> apply(DynamicOps<T> ops, T input, DataResult<Pair<G, T>> result)
+			{
+				if (!(ops instanceof RegistryOps<?> registries))
+					return result;
+				return registries.getter(Registration.GenomeReg.DEFINITION_KEY).
+						map(genes -> result.map(pair -> pair.mapFirst(genome -> filter.apply(genome,
+								id -> genes.get(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, id)).isPresent())))).
+						orElse(result);
+			}
+
+			@Override
+			public <T> DataResult<T> coApply(DynamicOps<T> ops, G input, DataResult<T> result)
+			{
+				return result;
+			}
+		});
+	}
+
 	public static <T extends LivingEntity> @Nullable GenomeTemplate getTemplateByEntity(T entity)
 	{
 		return entity.

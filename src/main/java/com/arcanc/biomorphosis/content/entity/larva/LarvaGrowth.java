@@ -145,9 +145,9 @@ final class LarvaGrowth
 		if (recipe == null || !recipe.matches(this.deposits, level))
 			return false;
 		SwarmArmy army = SwarmArmy.get(level);
-		if (!army.canAcquire(player.getUUID(), recipe.result()))
+		if (!army.canAcquire(level, player.getUUID(), recipe.result()))
 		{
-			SwarmArmy.Budget budget = army.budget(player.getUUID());
+			SwarmArmy.Budget budget = army.budget(level, player.getUUID());
 			message(player, Database.SquadControl.CONTROL_FULL, budget.used(), budget.limit());
 			return false;
 		}
@@ -162,6 +162,7 @@ final class LarvaGrowth
 
 	void sendView(Larva larva, ServerPlayer viewer, int requestedPage, boolean open)
 	{
+		ServerLevel level = viewer.serverLevel();
 		if (this.morph != null)
 		{
 			var recipe = BuiltInRegistries.ENTITY_TYPE.getOptional(this.morph.result).
@@ -169,7 +170,7 @@ final class LarvaGrowth
 			S2CLarvaMorphView.State state = S2CLarvaMorphView.State.BLOCKED;
 			if (this.morph.remainingTicks > 0)
 				state = S2CLarvaMorphView.State.MORPHING;
-			else if (recipe.isPresent() && !SwarmArmy.get(viewer.serverLevel()).canAcquire(this.morph.owner, recipe.get().result()))
+			else if (recipe.isPresent() && !SwarmArmy.get(level).canAcquire(level, this.morph.owner, recipe.get().result()))
 				state = S2CLarvaMorphView.State.CONTROL_FULL;
 			sendView(larva, viewer, open, 0, 0, state, false, recipe);
 			return;
@@ -180,11 +181,11 @@ final class LarvaGrowth
 			return;
 		}
 
-		List<Holder.Reference<LarvaMorphRecipe>> recipes = recipes(viewer.serverLevel());
+		List<Holder.Reference<LarvaMorphRecipe>> recipes = recipes(level);
 		List<RecipeCandidate> candidates = new ArrayList<>();
 		for (Holder.Reference<LarvaMorphRecipe> holder : recipes)
 		{
-			if (!holder.value().isAvailable(viewer.serverLevel()))
+			if (!holder.value().isAvailable(level))
 				continue;
 			holder.value().depositedAmounts(this.deposits).
 					ifPresent(amounts -> candidates.add(new RecipeCandidate(holder, amounts)));
@@ -307,7 +308,7 @@ final class LarvaGrowth
 			return;
 		}
 
-		if (!SwarmArmy.get(level).canAcquire(morph.owner, type))
+		if (!SwarmArmy.get(level).canAcquire(level, morph.owner, type))
 			return;
 		BlockPos exit = findHatchPosition(larva, level, type, chamberBounds);
 		if (exit == null ||
