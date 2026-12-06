@@ -56,9 +56,8 @@ import java.util.UUID;
 
 public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimatable<MultiblockChrysalis>, BlockInterfaces.IInteractionObject<MultiblockChrysalis>
 {
-	private static final PRawAnimation WAVE_ANIMATION = PRawAnimation.begin().thenPlay("wave").build();
-	private static final int MIN_ANIM_PERIOD = 4 * 20;
-	private static final int MAX_ANIM_PERIOD = 10 * 20;
+	private static final int MIN_WAVE_DELAY = 4 * 20;
+	private static final int MAX_WAVE_DELAY = 10 * 20;
 
 	public enum ArmorAction
 	{
@@ -82,9 +81,6 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	private GenomeInstance fromGenome = null;
 	private int timer = -1;
 	private int mutationTime = -1;
-	
-	private int animationTimer = -1;
-	private int currentAnimationPeriod = -1;
 	
 	public MultiblockChrysalis(BlockPos pos, BlockState blockState)
 	{
@@ -119,9 +115,6 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		
 		if (!this.isMaster())
 			return;
-		
-		if (this.animationTimer-- <= 0)
-			this.updateAnimationPeriod(serverLevel);
 		
 		if (this.timer < 0)
 			return;
@@ -435,9 +428,21 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockChrysalis> registrar)
 	{
-		registrar.add(() -> state -> ControllerState.STOP);
-		//FIXME: add triggering animation
-		//triggerableAnim("wave", WAVE_ANIMATION));
+		registrar.add(() -> state ->
+		{
+			Level level = this.getLevel();
+			if (level == null || !level.isClientSide() || this.isRemoved() || !this.isMaster() ||
+					this.getBlockState().getValue(MultiblockPartBlock.STATE) != MultiblockState.FORMED)
+				return ControllerState.STOP;
+
+			if (state.controller().isStopped())
+				state.controller().play(PRawAnimation.begin().
+						thenWait(level.random.nextIntBetweenInclusive(MIN_WAVE_DELAY, MAX_WAVE_DELAY)).
+						thenPlay("wave").
+						build());
+
+			return ControllerState.PLAY;
+		});
 	}
 	
 	@Override
@@ -477,12 +482,5 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 				castTileEntity(be.getLevel(), pos, MultiblockChrysalis.class).
 				map(master -> master.fluidHandler)).
 				orElse(null);
-	}
-	
-	private void updateAnimationPeriod(ServerLevel level)
-	{
-		this.currentAnimationPeriod = level.random.nextIntBetweenInclusive(MIN_ANIM_PERIOD, MAX_ANIM_PERIOD);
-		this.animationTimer = this.currentAnimationPeriod;
-		//this.triggerAnim("controller", "wave");
 	}
 }
