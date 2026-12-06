@@ -13,6 +13,7 @@ package com.arcanc.biomorphosis.content.block.multiblock;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock;
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
+import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDefinition;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.MultiblockType;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.PartsMap;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.StaticMultiblockDefinition;
@@ -22,6 +23,7 @@ import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
+import com.arcanc.biomorphosis.util.inventory.item.IngredientAllocation;
 import com.arcanc.biomorphosis.util.inventory.item.ItemStackHolder;
 import com.arcanc.biomorphosis.util.inventory.item.ItemStackSidedStorage;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
@@ -56,6 +58,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -259,26 +262,16 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 	@Override
 	protected void tryFormMultiblock(Level level)
 	{
-		if (! isConnectedToNorph(level))
+		if (! canStartMorphing() || ! isConnectedToNorph(level))
 			return;
 		
-		List<ItemStack> stacks = gatherInputStacks();
-		
-		this.definition = level.registryAccess().lookup(Registration.MultiblockReg.DEFINITION_KEY).
-				flatMap(registry -> registry.
-						filterElements(definition -> definition.type() ==
-							MultiblockType.STATIC &&
-							hasAllStacks(definition.getStructure(level, getBlockPos()).getStructure(), stacks)).
-						listElements().
-						findFirst().
-						map(Holder :: value)).
-						orElse(null);
-		
-		if (! (this.definition instanceof StaticMultiblockDefinition staticDefinition) || ! canStartMorphing())
+		MorphPlan plan = findMorphPlan(level, gatherInputStacks());
+		if (plan == null)
 			return;
 		
-		PartsMap map = staticDefinition.getStructure();
+		PartsMap map = plan.definition().getStructure();
 		
+		this.definition = plan.definition();
 		this.morphProgress = 0;
 		this.preparationTimer = 0;
 		this.morphSequence = new MorphSequence(map.getParts().
@@ -294,9 +287,28 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 			throw new RuntimeException("Empty morph sequence, but not empty definition");
 		this.morphDelay = (float) MORPH_TIME_TICKS / this.morphSequence.stateMap().size();
 		this.accumulatedTicks = 0f;
-		consumeRequiredResources(map.getStructure());
+		consumeRequiredResources(plan.slotCounts());
 		dropRemainingInput(level);
 		startMorphing(getBlockPos());
+	}
+
+	private @Nullable MorphPlan findMorphPlan(Level level, List<ItemStack> stacks)
+	{
+		Optional<HolderLookup.RegistryLookup<IMultiblockDefinition>> registry = level.registryAccess().
+				lookup(Registration.MultiblockReg.DEFINITION_KEY);
+		if (registry.isEmpty())
+			return null;
+
+		for (Holder<IMultiblockDefinition> holder : registry.get().listElements().toList())
+		{
+			if (!(holder.value() instanceof StaticMultiblockDefinition definition))
+				continue;
+
+			int[] slotCounts = planConsumption(definition.getStructure().getStructure(), stacks);
+			if (slotCounts != null)
+				return new MorphPlan(definition, slotCounts);
+		}
+		return null;
 	}
 	
 	public boolean tryStartMorphing()
@@ -327,26 +339,11 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 		}
 	}
 	
-	private void consumeRequiredResources(List<IngredientWithSize> toRemove)
+	private void consumeRequiredResources(int[] slotCounts)
 	{
-		for (IngredientWithSize removeStack : toRemove)
-		{
-			int remaining = removeStack.amount();
-			
-			for (int q = 0; q < this.itemHandler.getSlots() && remaining > 0; q++)
-			{
-				ItemStack stack = this.itemHandler.getStackInSlot(q);
-				
-				if (removeStack.test(stack))
-				{
-					int toExtract = Math.min(remaining, stack.getCount());
-					remaining -= this.itemHandler.extractItem(q, toExtract, false).getCount();
-				}
-			}
-			
-			if (remaining > 0)
-				throw new IllegalStateException("ItemStack to remove not fully matched in ItemEntities!");
-		}
+		for (int slot = 0; slot < slotCounts.length; slot++)
+			if (slotCounts[slot] > 0)
+				this.itemHandler.extractItem(slot, slotCounts[slot], false);
 	}
 	
 	private void dropRemainingInput(Level level)
@@ -366,12 +363,8 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 	private List<ItemStack> gatherInputStacks()
 	{
 		List<ItemStack> stacks = new ArrayList<>();
-		for (int q = 0; q < this.itemHandler.getSlots(); q++)
-		{
-			ItemStack stack = this.itemHandler.getStackInSlot(q);
-			if (!stack.isEmpty())
-				stacks.add(stack);
-		}
+		for (int slot = 0; slot < this.itemHandler.getSlots(); slot++)
+			stacks.add(this.itemHandler.getStackInSlot(slot));
 		return stacks;
 	}
 	
@@ -441,27 +434,25 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 								definition.value().getStructure(level, getBlockPos()).
 										getStructure().
 										stream().
-										anyMatch(ingredient -> ingredient.test(stack)))).
+										anyMatch(ingredient -> ingredient.ingredient().test(stack)))).
 				orElse(false);
 	}
 	
-	private boolean hasAllStacks(List<IngredientWithSize> required, List<ItemStack> available)
+	private static int @Nullable [] planConsumption(List<IngredientWithSize> required, List<ItemStack> stacks)
 	{
-		if (available.isEmpty() || required.isEmpty())
-			return false;
-		for (IngredientWithSize ingredient : required)
-		{
-			int have = 0;
-			for (ItemStack stack : available)
-			{
-				if (ingredient.test(stack))
-					have += stack.getCount();
-			}
-			if (have < ingredient.amount())
-				return false;
-		}
-		
-		return true;
+		if (required.isEmpty())
+			return null;
+
+		IngredientAllocation allocation = new IngredientAllocation(required, stacks);
+		int[] slotCounts = new int[stacks.size()];
+		for (int slot = 0; slot < stacks.size(); slot++)
+			slotCounts[slot] = allocation.assign(slot, stacks.get(slot).getCount());
+
+		for (int ingredient = 0; ingredient < required.size(); ingredient++)
+			if (allocation.remaining(ingredient) > 0)
+				return null;
+
+		return slotCounts;
 	}
 	
 	public boolean isPreparationPhase()
@@ -605,6 +596,10 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 		return result;
 	}
 	
+	private record MorphPlan(StaticMultiblockDefinition definition, int[] slotCounts)
+	{
+	}
+
 	private record MorphSequence(List<Pair<BlockPos, PartsMap.MultiblockPart>> stateMap, BlockState placedBlockState)
 	{
 	}

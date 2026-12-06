@@ -255,53 +255,49 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 				larva.kill();
 	}
 
-    private boolean tryCraft(ChamberRecipe recipe)
-    {
-        ItemStack resultStack = this.itemHandler.getStackInSlot(0);
-        if (!   (resultStack.isEmpty() ||
-                (ItemStack.isSameItemSameComponents(recipe.result(), resultStack) &&
-                        resultStack.isStackable() &&
-                        resultStack.getCount() <= recipe.result().getCount() + resultStack.getMaxStackSize())))
-        {
-            this.workedTime = 0;
-            this.maxWorkedTime = 0;
-            return false;
-        }
+	private boolean tryCraft(ChamberRecipe recipe)
+	{
+		ItemStack existing = this.itemHandler.getStackInSlot(0);
+		ItemStack result = recipe.result();
+		int limit = Math.min(this.itemHandler.getSlotLimit(0), result.getMaxStackSize());
+		if ((!existing.isEmpty() && (!existing.isStackable() || !ItemStack.isSameItemSameComponents(existing, result))) ||
+				result.getCount() > limit - existing.getCount())
+		{
+			this.workedTime = 0;
+			this.maxWorkedTime = 0;
+			return false;
+		}
 
+		if (this.workedTime < recipe.getResources().time())
+			return true;
 
-        if (this.workedTime < recipe.getResources().time())
-            return true;
-        else
-        {
-            List<ItemStack> available = findInput();
+		List<ItemStack> available = findInput();
 
-            for (IngredientWithSize needed : recipe.input())
-            {
-                int remaining = needed.amount();
+		for (IngredientWithSize needed : recipe.input())
+		{
+			int remaining = needed.amount();
 
-                for (ItemStack stack : available)
-                {
-                    if (needed.ingredient().test(stack) && stack.getCount() > 0)
-                    {
-                        int used = Math.min(remaining, stack.getCount());
-                        stack.shrink(used);
-                        remaining -= used;
+			for (ItemStack stack : available)
+			{
+				if (needed.ingredient().test(stack) && stack.getCount() > 0)
+				{
+					int used = Math.min(remaining, stack.getCount());
+					stack.shrink(used);
+					remaining -= used;
 
-                        if (remaining <= 0)
-                            break;
-                    }
-                }
-            }
+					if (remaining <= 0)
+						break;
+				}
+			}
+		}
 
-            if (resultStack.isEmpty())
-                this.itemHandler.getHolderAt(null, 0).ifPresent(holder -> holder.setStack(recipe.result().copy()));
-            else
-                this.itemHandler.getHolderAt(null, 0).ifPresent(holder -> holder.setStack(recipe.result().copyWithCount(recipe.result().getCount() + holder.getStackSize())));
-            this.workedTime = 0;
-            this.maxWorkedTime = 0;
-            return false;
-        }
-    }
+		int outputCount = existing.getCount() + result.getCount();
+		this.itemHandler.getHolderAt(null, 0).
+				ifPresent(holder -> holder.setStack(result.copyWithCount(outputCount)));
+		this.workedTime = 0;
+		this.maxWorkedTime = 0;
+		return false;
+	}
 
     private List<ItemStack> findInput()
     {
