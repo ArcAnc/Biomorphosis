@@ -51,6 +51,7 @@ public record LarvaMorphRecipe(List<IngredientWithSize> ingredients, EntityType<
 	public boolean isAvailable(Level level)
 	{
 		return this.result != Registration.EntityReg.MOB_LARVA.getEntityHolder().get() &&
+				this.result != Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get() &&
 				this.result.is(BioEntityTags.SWARM) && this.result.isEnabled(level.enabledFeatures());
 	}
 

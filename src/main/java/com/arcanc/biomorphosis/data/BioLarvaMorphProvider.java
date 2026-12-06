@@ -36,9 +36,6 @@ public final class BioLarvaMorphProvider extends BioRegistryData
 		addRecipe(LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get(), 300).
 				addInput(flesh, 12).
 				addInput(Items.FEATHER, 8));
-		addRecipe(LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), 400).
-				addInput(flesh, 16).
-				addInput(Items.IRON_INGOT, 8));
 		addRecipe(LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), 360).
 				addInput(flesh, 16).
 				addInput(Ingredient.of(Items.FERMENTED_SPIDER_EYE, Items.IRON_INGOT), 8));

@@ -381,7 +381,8 @@ final class LarvaGrowth
 		growth.needsReadinessUpdate = !growth.deposits.isEmpty();
 		CompoundTag process = tag.getCompound("morph");
 		ResourceLocation result = ResourceLocation.tryParse(process.getString("result"));
-		if (result != null && process.hasUUID("owner") && process.hasUUID("entity"))
+		if (result != null && !result.equals(EntityType.getKey(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get())) &&
+				process.hasUUID("owner") && process.hasUUID("entity"))
 			growth.morph = new Morph(result, process.getUUID("owner"), process.getUUID("entity"), Math.max(0, process.getInt("remaining")));
 		larva.setGrowthState(growth.morph != null ? Larva.GrowthState.MORPHING :
 				(growth.deposits.isEmpty() ? Larva.GrowthState.IDLE : Larva.GrowthState.FEEDING));
