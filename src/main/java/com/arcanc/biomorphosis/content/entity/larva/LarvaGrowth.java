@@ -9,27 +9,27 @@
 
 package com.arcanc.biomorphosis.content.entity.larva;
 
+import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
-import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CLarvaMorphView;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.LarvaMorphRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
+import com.arcanc.biomorphosis.data.recipe.input.LarvaMorphRecipeInput;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
+import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +38,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -86,7 +87,7 @@ final class LarvaGrowth
 		if (this.morph != null)
 		{
 			if (this.morph.remainingTicks > 0)
-				message(player, Database.GUI.LarvaMorph.MORPHING, seconds(this.morph.remainingTicks));
+				message(player, Database.GUI.LarvaMorph.MORPHING, MathHelper.ticksToSecondsCeil(this.morph.remainingTicks));
 			else
 				message(player, Database.GUI.LarvaMorph.WAITING);
 			return;
@@ -99,7 +100,7 @@ final class LarvaGrowth
 		if (player.isShiftKeyDown() && refund(larva, player))
 			return;
 
-		List<Holder.Reference<LarvaMorphRecipe>> recipes = recipes(level);
+		List<RecipeHolder<LarvaMorphRecipe>> recipes = recipes(level);
 		int accepted = recipes.stream().
 				filter(recipe -> recipe.value().isAvailable(level)).
 				mapToInt(recipe -> recipe.value().acceptedCount(this.deposits, held)).
@@ -139,10 +140,9 @@ final class LarvaGrowth
 	{
 		if (this.morph != null || !canPrepare(player))
 			return false;
-		LarvaMorphRecipe recipe = level.registryAccess().registryOrThrow(Registration.LarvaMorphReg.RECIPE_KEY).
-				getHolder(ResourceKey.create(Registration.LarvaMorphReg.RECIPE_KEY, recipeId)).
-				map(Holder :: value).orElse(null);
-		if (recipe == null || !recipe.matches(this.deposits, level))
+		var holder = level.getRecipeManager().byKey(recipeId).orElse(null);
+		if (holder == null || !(holder.value() instanceof LarvaMorphRecipe recipe) ||
+				!recipe.matches(new LarvaMorphRecipeInput(this.deposits), level))
 			return false;
 		SwarmArmy army = SwarmArmy.get(level);
 		if (!army.canAcquire(level, player.getUUID(), recipe.result()))
@@ -166,7 +166,7 @@ final class LarvaGrowth
 		if (this.morph != null)
 		{
 			var recipe = BuiltInRegistries.ENTITY_TYPE.getOptional(this.morph.result).
-					map(type -> new S2CLarvaMorphView.RecipeView(this.morph.result, type, seconds(this.morph.remainingTicks), List.of()));
+					map(type -> new S2CLarvaMorphView.RecipeView(this.morph.result, type, MathHelper.ticksToSecondsCeil(this.morph.remainingTicks), List.of()));
 			S2CLarvaMorphView.State state = S2CLarvaMorphView.State.BLOCKED;
 			if (this.morph.remainingTicks > 0)
 				state = S2CLarvaMorphView.State.MORPHING;
@@ -181,9 +181,9 @@ final class LarvaGrowth
 			return;
 		}
 
-		List<Holder.Reference<LarvaMorphRecipe>> recipes = recipes(level);
+		List<RecipeHolder<LarvaMorphRecipe>> recipes = recipes(level);
 		List<RecipeCandidate> candidates = new ArrayList<>();
-		for (Holder.Reference<LarvaMorphRecipe> holder : recipes)
+		for (RecipeHolder<LarvaMorphRecipe> holder : recipes)
 		{
 			if (!holder.value().isAvailable(level))
 				continue;
@@ -191,7 +191,7 @@ final class LarvaGrowth
 					ifPresent(amounts -> candidates.add(new RecipeCandidate(holder, amounts)));
 		}
 		candidates.sort(Comparator.comparing(RecipeCandidate :: ready).reversed().
-				thenComparing(candidate -> candidate.holder.key().location()));
+				thenComparing(candidate -> candidate.holder.id()));
 		boolean refundable = !this.deposits.isEmpty();
 		if (candidates.isEmpty())
 		{
@@ -225,25 +225,21 @@ final class LarvaGrowth
 				refundable, recipe, exit == null ? this.anchor : exit, exit != null));
 	}
 
-	private static List<Holder.Reference<LarvaMorphRecipe>> recipes(ServerLevel level)
+	private static List<RecipeHolder<LarvaMorphRecipe>> recipes(ServerLevel level)
 	{
-		return level.registryAccess().registryOrThrow(Registration.LarvaMorphReg.RECIPE_KEY).holders().toList();
+		return level.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get());
 	}
 
-	private boolean updateReadiness(Larva larva, ServerLevel level, List<Holder.Reference<LarvaMorphRecipe>> recipes)
+	private boolean updateReadiness(Larva larva, ServerLevel level, List<RecipeHolder<LarvaMorphRecipe>> recipes)
 	{
 		this.needsReadinessUpdate = false;
-		boolean ready = recipes.stream().anyMatch(recipe -> recipe.value().matches(this.deposits, level));
+		LarvaMorphRecipeInput input = new LarvaMorphRecipeInput(this.deposits);
+		boolean ready = recipes.stream().anyMatch(recipe -> recipe.value().matches(input, level));
 		larva.setGrowthState(ready ? Larva.GrowthState.READY : Larva.GrowthState.FEEDING);
 		return ready;
 	}
 
-	private static int seconds(int ticks)
-	{
-		return (int) ((ticks + 19L) / 20);
-	}
-
-	private record RecipeCandidate(Holder.Reference<LarvaMorphRecipe> holder, List<Integer> deposited)
+	private record RecipeCandidate(RecipeHolder<LarvaMorphRecipe> holder, List<Integer> deposited)
 	{
 		private boolean ready()
 		{
@@ -273,7 +269,7 @@ final class LarvaGrowth
 						Arrays.stream(examples).limit(S2CLarvaMorphView.Cost.MAX_EXAMPLES).
 								map(stack -> stack.copyWithCount(1)).toList(), examples.length));
 			}
-			return new S2CLarvaMorphView.RecipeView(this.holder.key().location(), recipe.result(), seconds(recipe.duration()), List.copyOf(costs));
+			return new S2CLarvaMorphView.RecipeView(this.holder.id(), recipe.result(), MathHelper.ticksToSecondsCeil(recipe.duration()), List.copyOf(costs));
 		}
 	}
 

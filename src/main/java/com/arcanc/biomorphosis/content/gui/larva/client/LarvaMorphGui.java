@@ -118,8 +118,7 @@ public final class LarvaMorphGui
 		active.ticks++;
 		if (active.ticks % 20 == 0)
 			active.request(C2SLarvaMorphAction.Action.VIEW, Optional.empty());
-		if (active.ticks % 26 == 0)
-			active.updateIcons();
+		active.updateIcons();
 	}
 
 	@SubscribeEvent
@@ -340,10 +339,9 @@ public final class LarvaMorphGui
 
 		private void updateIcons()
 		{
-			int variant = this.ticks / 26;
 			for (Icon icon : this.icons)
 				if (!icon.examples.isEmpty())
-					icon.item.stack(icon.examples.get(variant % icon.examples.size()));
+					icon.item.stack(RenderHelper.getStackAtCurrentTime(icon.examples));
 		}
 	}
 

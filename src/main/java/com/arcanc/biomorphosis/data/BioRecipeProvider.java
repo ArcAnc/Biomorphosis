@@ -33,6 +33,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.common.Tags;
@@ -172,8 +173,26 @@ public class BioRecipeProvider extends RecipeProvider
 
 		generateCrusherRecipes(output);
 		generateChamberRecipes(output);
+		generateLarvaMorphRecipes(output);
         generateBioForgeVanillaEnhancedRecipes(output);
     }
+	
+	private void generateLarvaMorphRecipes(RecipeOutput output)
+	{
+		ItemLike flesh = Registration.ItemReg.FLESH_PIECE.get();
+		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get(), 200).
+				addInput(flesh, 8).
+				addInput(Items.BONE_MEAL, 4).
+				save(output);
+		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get(), 300).
+				addInput(flesh, 12).
+				addInput(Items.FEATHER, 8).
+				save(output);
+		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), 360).
+				addInput(flesh, 16).
+				addInput(Ingredient.of(Items.FERMENTED_SPIDER_EYE, Items.IRON_INGOT), 8).
+				save(output);
+	}
 	
 	private void generateChamberRecipes(RecipeOutput output)
 	{

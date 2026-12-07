@@ -17,6 +17,11 @@ public class MathHelper
 {
     public static final double STANDARD_EPSILON = 1e-9;
 
+	public static int ticksToSecondsCeil(int ticks)
+	{
+		return Math.ceilDiv(ticks, 20);
+	}
+
     public static boolean isApproximatelyEqual(double first, double second)
     {
         return isApproximatelyEqual(first, second, STANDARD_EPSILON);

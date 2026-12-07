@@ -70,7 +70,7 @@ public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<Crush
     {
         CrusherRecipe recipe = holder.value();
         
-        builder.addSlot(RecipeIngredientRole.INPUT, 42, 35).addIngredient(BioIngredientTypes.INGREDIENT_WITH_SIZE_TYPE, recipe.input());
+        BioIngredientTypes.addSizedInput(builder, builder.addSlot(RecipeIngredientRole.INPUT, 42, 35), recipe.input());
         builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 80).addItemStack(recipe.result().copy());
 
 
@@ -108,7 +108,7 @@ public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<Crush
         for (int q = 0; q < recipe.secondaryResults().size(); q++)
         {
             StackWithChance stack = recipe.secondaryResults().get(q);
-            builder.addSlot(RecipeIngredientRole.OUTPUT, 60 + q % 2 * 19, 80 + q / 2 * 30).addIngredient(BioIngredientTypes.STACK_WITH_CHANCE_TYPE, stack);
+            BioIngredientTypes.addChanceOutput(builder, builder.addSlot(RecipeIngredientRole.OUTPUT, 60 + q % 2 * 19, 80 + q / 2 * 30), stack);
         }
     }
 

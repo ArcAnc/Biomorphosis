@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-06T16:46:24.17055923	Registries
+// 1.21.1	2026-12-07T19:16:22.186448103	Registries
 5567c9f18b06855d34a97dba4535d6cec2fee2e4 data/biomorphosis/book/chapter/advanced.json
 0b57cd45e98e840e966171e02501cbb252b2e499 data/biomorphosis/book/chapter/basic.json
 5d649d129c357949ff6b2319220b3c284a8fd319 data/biomorphosis/book/chapter/title.json
@@ -52,9 +52,6 @@ ae2d864cd0ee1afc1ef238add0d3e13fd7cdcdc1 data/biomorphosis/genome/effect/protect
 f1e6330501e1f5f5ab6ff548d7c327861f32a9f5 data/biomorphosis/genome/effect/swim_speed.json
 25257d2b060679fa6431a2ca0b6338acf30b2b79 data/biomorphosis/genome/effect/vampirism.json
 d049a3fd8bb42ff644d1c6b2395476e1d477e02b data/biomorphosis/genome/effect/wings.json
-52f14dc2c0d79598cb0f2c2d2b9b8516ed67c2fe data/biomorphosis/larva_morph/infestor.json
-5cff321c99dd4836b80a0931f97f82c0f8eec743 data/biomorphosis/larva_morph/swarmling.json
-7a55da5786b147c641a74ff8bc11602e3cba9355 data/biomorphosis/larva_morph/ziris.json
 f9ea8ff9ce7642026f7a21fafab50747f930f5ba data/biomorphosis/organic_armor/effect/organic_acid.json
 971db358cfe0b4493feafc0ee9a02f14fad1b1eb data/biomorphosis/organic_armor/effect/organic_adrenaline.json
 f7afe361d78eb23b20eebc5cbfb928eddb7e60c3 data/biomorphosis/organic_armor/effect/organic_biomass.json

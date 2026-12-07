@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.data.recipe.builders;
 
 import com.arcanc.biomorphosis.data.recipe.LarvaMorphRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
+import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -49,6 +50,11 @@ public final class LarvaMorphRecipeBuilder
 	{
 		this.inputs.add(input);
 		return this;
+	}
+
+	public void save(RecipeOutput output)
+	{
+		output.accept(EntityType.getKey(this.result).withPrefix("larva_morph/"), build(), null);
 	}
 
 	public LarvaMorphRecipe build()

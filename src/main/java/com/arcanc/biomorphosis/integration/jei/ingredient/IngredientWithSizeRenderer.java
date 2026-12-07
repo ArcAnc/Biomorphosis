@@ -16,15 +16,21 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 public class IngredientWithSizeRenderer implements IIngredientRenderer<IngredientWithSize>
 {
+	private final BiConsumer<ITooltipBuilder, ItemStack> setTooltipItem;
+
+	public IngredientWithSizeRenderer(BiConsumer<ITooltipBuilder, ItemStack> setTooltipItem)
+	{
+		this.setTooltipItem = setTooltipItem;
+	}
+
     @Override
     public void render(GuiGraphics guiGraphics, IngredientWithSize ingredient)
     {
@@ -36,21 +42,18 @@ public class IngredientWithSizeRenderer implements IIngredientRenderer<Ingredien
         guiGraphics.renderItemDecorations(mc.font, stack, 0,0);
     }
 
-    @Override
-    public List<Component> getTooltip(IngredientWithSize ingredient, TooltipFlag tooltipFlag)
-    {
-        Minecraft mc = RenderHelper.mc();
-        Level level = mc.level;
-        if (level == null)
-            return List.of();
-        Item.TooltipContext context = Item.TooltipContext.of(level);
-        return RenderHelper.getStackAtCurrentTime(ingredient).getTooltipLines(context, mc.player, tooltipFlag);
-    }
+	@Override
+	public List<Component> getTooltip(IngredientWithSize ingredient, TooltipFlag tooltipFlag)
+	{
+		return RenderHelper.getItemTooltipLines(RenderHelper.getStackAtCurrentTime(ingredient), tooltipFlag);
+	}
 
-    @Override
-    public void getTooltip(ITooltipBuilder tooltip, IngredientWithSize ingredient, TooltipFlag tooltipFlag)
-    {
-        tooltip.clear();
-        tooltip.addAll(getTooltip(ingredient, tooltipFlag));
-    }
+	@Override
+	public void getTooltip(ITooltipBuilder tooltip, IngredientWithSize ingredient, TooltipFlag tooltipFlag)
+	{
+		ItemStack stack = RenderHelper.getStackAtCurrentTime(ingredient);
+		tooltip.clear();
+		tooltip.addAll(RenderHelper.getItemTooltipLines(stack, tooltipFlag));
+		this.setTooltipItem.accept(tooltip, stack);
+	}
 }

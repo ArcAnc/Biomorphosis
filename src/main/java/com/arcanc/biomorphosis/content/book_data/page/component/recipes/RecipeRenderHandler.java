@@ -420,7 +420,7 @@ public class RecipeRenderHandler
                 guiGraphics.blitSprite(BioSlot.FRAME, x - 1, y - 1, 18, 18);
                 guiGraphics.blitSprite(BioSlot.MASK, x - 1, y - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
                 guiGraphics.renderItem(stack, x, y);
-                guiGraphics.drawString(mc.font, Component.literal(String.format("%.1f", secondaryResult.chance() * 100) + "%"), x - 2, y + 20, -1, false);
+                guiGraphics.drawString(mc.font, RenderHelper.formatChance(secondaryResult.chance()), x - 2, y + 20, -1, false);
                 if (mouseX >= xPos + x && mouseY >= yPos + y && mouseX <= xPos + x + 16 && mouseY <= yPos + y + 16)
                     highlighted = stack.copy();
             }

@@ -65,7 +65,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 	public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SqueezerRecipe> holder, IFocusGroup focuses)
 	{
 		SqueezerRecipe recipe = holder.value();
-		builder.addSlot(RecipeIngredientRole.INPUT, 42, 35).addIngredient(BioIngredientTypes.INGREDIENT_WITH_SIZE_TYPE, recipe.input());
+		BioIngredientTypes.addSizedInput(builder, builder.addSlot(RecipeIngredientRole.INPUT, 42, 35), recipe.input());
 		builder.addSlot(RecipeIngredientRole.OUTPUT, 42, 80).
 				setFluidRenderer(recipe.result().getAmount(), false, 16, 16).
 				addIngredient(NeoForgeTypes.FLUID_STACK, recipe.result());

@@ -10,13 +10,11 @@
 package com.arcanc.biomorphosis.integration.jei;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
-import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
 import com.arcanc.biomorphosis.content.gui.component.info.ProgressInfoArea;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.ChamberRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.math.Axis;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
@@ -35,7 +33,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Vector4f;
 
 import java.util.List;
 
@@ -109,7 +106,7 @@ public class ChamberRecipeCategory implements IRecipeCategory<RecipeHolder<Chamb
     private void addInputSlot (IRecipeLayoutBuilder builder, int x, int y, IngredientWithSize ingredient)
     {
         IRecipeSlotBuilder slotBuilder = builder.addSlot(RecipeIngredientRole.INPUT, x, y);
-        slotBuilder.addIngredient(BioIngredientTypes.INGREDIENT_WITH_SIZE_TYPE, ingredient);
+        BioIngredientTypes.addSizedInput(builder, slotBuilder, ingredient);
     }
 
     @Override
@@ -131,14 +128,12 @@ public class ChamberRecipeCategory implements IRecipeCategory<RecipeHolder<Chamb
             {
                 int x = startX + col * 19;
                 int y = this.startY + row * 19;
-                guiGraphics.blitSprite(BioSlot.FRAME, x - 1, y - 1, 18, 18);
-                guiGraphics.blitSprite(BioSlot.MASK, x - 1, y - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+                RenderHelper.renderRecipeSlot(guiGraphics, x - 1, y - 1);
             }
             drawn += squaresInRow;
         }
 
-        guiGraphics.blitSprite(BioSlot.FRAME, 49, 69, 18, 18);
-        guiGraphics.blitSprite(BioSlot.MASK, 49, 69, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+        RenderHelper.renderRecipeSlot(guiGraphics, 49, 69);
 
         this.maxTime = recipe.getResources().time();
         this.progress = (int)(System.currentTimeMillis() / 10 % maxTime);
@@ -148,8 +143,7 @@ public class ChamberRecipeCategory implements IRecipeCategory<RecipeHolder<Chamb
         this.progressArrow.render(guiGraphics, (int)mouseX, (int)mouseY, 0.33f);
         guiGraphics.pose().popPose();
 
-        guiGraphics.blit(Database.GUI.Textures.JEI.TIME, 5, 77, 8, 8, 0, 0, 16, 16,16, 16);
-        guiGraphics.drawString(RenderHelper.mc().font, Component.literal(Integer.toString(recipe.getResources().time())), 15, 77, 0, false);
+        RenderHelper.renderRecipeTime(guiGraphics, 5, 77, recipe.getResources().time());
     }
 
     @Override

@@ -16,15 +16,21 @@ import mezz.jei.api.ingredients.IIngredientRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.Level;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 public class StackWithChanceRenderer implements IIngredientRenderer<StackWithChance>
 {
+	private final BiConsumer<ITooltipBuilder, ItemStack> setTooltipItem;
+
+	public StackWithChanceRenderer(BiConsumer<ITooltipBuilder, ItemStack> setTooltipItem)
+	{
+		this.setTooltipItem = setTooltipItem;
+	}
+
     @Override
     public void render(GuiGraphics guiGraphics, StackWithChance ingredient)
     {
@@ -35,24 +41,21 @@ public class StackWithChanceRenderer implements IIngredientRenderer<StackWithCha
         guiGraphics.renderItem(stack, 0,0);
         guiGraphics.renderItemDecorations(mc.font, stack, 0,0);
 
-        guiGraphics.drawString(mc.font, Component.literal(String.format("%.1f", ingredient.chance() * 100) + "%"), 0, 20, -1, false);
+        guiGraphics.drawString(mc.font, RenderHelper.formatChance(ingredient.chance()), 0, 20, -1, false);
     }
 
-    @Override
-    public List<Component> getTooltip(StackWithChance ingredient, TooltipFlag tooltipFlag)
-    {
-        Minecraft mc = RenderHelper.mc();
-        Level level = mc.level;
-        if (level == null)
-            return List.of();
-        Item.TooltipContext context = Item.TooltipContext.of(level);
-        return ingredient.stack().getTooltipLines(context, mc.player, tooltipFlag);
-    }
+	@Override
+	public List<Component> getTooltip(StackWithChance ingredient, TooltipFlag tooltipFlag)
+	{
+		return RenderHelper.getItemTooltipLines(ingredient.stack(), tooltipFlag);
+	}
 
-    @Override
-    public void getTooltip(ITooltipBuilder tooltip, StackWithChance ingredient, TooltipFlag tooltipFlag)
-    {
-        tooltip.clear();
-        tooltip.addAll(getTooltip(ingredient, tooltipFlag));
-    }
+	@Override
+	public void getTooltip(ITooltipBuilder tooltip, StackWithChance ingredient, TooltipFlag tooltipFlag)
+	{
+		ItemStack stack = ingredient.stack();
+		tooltip.clear();
+		tooltip.addAll(RenderHelper.getItemTooltipLines(stack, tooltipFlag));
+		this.setTooltipItem.accept(tooltip, stack);
+	}
 }

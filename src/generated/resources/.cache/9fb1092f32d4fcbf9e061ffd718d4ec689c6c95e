@@ -1,4 +1,4 @@
-// 1.21.1	2026-12-06T16:46:24.156406106	Recipes
+// 1.21.1	2026-12-07T19:16:22.172269954	Recipes
 6dfcf11c8f97763260ef1883cd57b5be205a4f01 data/biomorphosis/advancement/recipes/chamber/catcher_from_chamber.json
 000edacff53fd3bead7d245df5f70e1cf789411e data/biomorphosis/advancement/recipes/chamber/chest_from_chamber.json
 07bbe973e530fc89f141bbea49db03d56d1b6034 data/biomorphosis/advancement/recipes/chamber/crusher_from_chamber.json
@@ -378,6 +378,9 @@ f45737fb576a0d20931e526bdaeea633828e422b data/biomorphosis/recipe/forge/stone.js
 3d537bba70c166a5e6e23591582706e0add5cbc5 data/biomorphosis/recipe/forge/terracotta.json
 4cb08228982bb266c34f393b81099d759b330c17 data/biomorphosis/recipe/forge/white_glazed_terracotta.json
 46a1644fa17669658e1be6f5866f64adce3b96a9 data/biomorphosis/recipe/forge/yellow_glazed_terracotta.json
+4bfc2a1bbd65a59315d2906ff3b4d7d91568edcf data/biomorphosis/recipe/larva_morph/infestor.json
+891e07afc951d74db22dd8906db8ae696eb40836 data/biomorphosis/recipe/larva_morph/swarmling.json
+017993a670058a1cccae4b073c4d1c58f0598cc6 data/biomorphosis/recipe/larva_morph/ziris.json
 b990a003f8b7415801ff0af9a3c5b923144252a4 data/biomorphosis/recipe/lure_campfire.json
 b805682101987fbf2861d4049cb9ab77848904d5 data/biomorphosis/recipe/multiblock_morpher.json
 b1071e94dbbb260cd4513782e63e52a19983e77e data/biomorphosis/recipe/norph_source.json

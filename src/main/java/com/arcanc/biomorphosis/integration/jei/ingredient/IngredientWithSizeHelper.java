@@ -12,15 +12,25 @@ package com.arcanc.biomorphosis.integration.jei.ingredient;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.integration.jei.BioIngredientTypes;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public class IngredientWithSizeHelper implements IIngredientHelper<IngredientWithSize>
 {
+	private final Function<ItemStack, @Nullable Object> itemRecipeUid;
+
+	public IngredientWithSizeHelper(Function<ItemStack, @Nullable Object> itemRecipeUid)
+	{
+		this.itemRecipeUid = itemRecipeUid;
+	}
+
     @Override
     public IIngredientType<IngredientWithSize> getIngredientType()
     {
@@ -30,21 +40,37 @@ public class IngredientWithSizeHelper implements IIngredientHelper<IngredientWit
     @Override
     public String getDisplayName(IngredientWithSize ingredient)
     {
-        return RenderHelper.getStackAtCurrentTime(ingredient).getDisplayName().getString();
+        return ingredient.getItems().findFirst().orElse(ItemStack.EMPTY).getHoverName().getString();
     }
     
-    //FIXME: idk is this right way to make string for those method
-    @Override
-    public String getUniqueId(IngredientWithSize ingredient, UidContext context)
-    {
-        return "IngredientWithSize";
-    }
-    
-    @Override
-    public Object getUid(IngredientWithSize ingredient, UidContext context)
-    {
-        return RenderHelper.getStackAtCurrentTime(ingredient);
-    }
+	@Override
+	public String getUniqueId(IngredientWithSize ingredient, UidContext context)
+	{
+		return ingredient.getItems().
+				map(BioIngredientTypes :: stackIdentity).
+				map(Object :: toString).
+				sorted().
+				collect(Collectors.joining(",", "sized[", "]"));
+	}
+
+	@Override
+	public Object getUid(IngredientWithSize ingredient, UidContext context)
+	{
+		ItemStack[] stacks = ingredient.ingredient().getItems();
+		if (context == UidContext.Recipe && stacks.length == 1)
+		{
+			Object uid = this.itemRecipeUid.apply(stacks[0]);
+			if (uid != null)
+				return uid;
+		}
+		return ingredient.getItems().map(BioIngredientTypes :: stackIdentity).collect(Collectors.toUnmodifiableSet());
+	}
+
+	@Override
+	public boolean isValidIngredient(IngredientWithSize ingredient)
+	{
+		return ingredient.amount() > 0 && ingredient.getItems().anyMatch(stack -> !stack.isEmpty());
+	}
 
     @Override
     public ResourceLocation getResourceLocation(IngredientWithSize ingredient)

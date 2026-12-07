@@ -2065,6 +2065,9 @@ public final class Registration
         public static final RecipeEntry<ChamberRecipe, ChamberRecipeInput> CHAMBER_RECIPE = new RecipeEntry<>("chamber", ChamberRecipe.ChamberRecipeSerializer :: new);
 	    public static final RecipeEntry<SqueezerRecipe, SqueezerRecipeInput> SQUEEZER_RECIPE = new RecipeEntry<>("squeezer", SqueezerRecipe.SqueezerRecipeSerializer :: new);
 
+		public static final RecipeEntry<LarvaMorphRecipe, LarvaMorphRecipeInput> LARVA_MORPH_RECIPE =
+				new RecipeEntry<>("larva_morph", LarvaMorphRecipe.LarvaMorphRecipeSerializer :: new);
+
         public static class RecipeEntry<R extends Recipe<I>, I extends RecipeInput>
         {
             private final DeferredHolder<RecipeType<?>, RecipeType<R>> recipeType;
@@ -2174,22 +2177,6 @@ public final class Registration
             modEventBus.addListener(MultiblockReg :: registerDataPackRegister);
         }
     }
-
-	public static class LarvaMorphReg
-	{
-		public static final ResourceKey<Registry<LarvaMorphRecipe>> RECIPE_KEY = ResourceKey.createRegistryKey(Database.mineRl("larva_morph"));
-
-		private static void registerDataPackRegistry(final DataPackRegistryEvent.NewRegistry event)
-		{
-			event.dataPackRegistry(RECIPE_KEY, LarvaMorphRecipe.CODEC, LarvaMorphRecipe.CODEC,
-					regBuilder -> makeRegistry(regBuilder, RECIPE_KEY));
-		}
-
-		private static void init(final IEventBus modEventBus)
-		{
-			modEventBus.addListener(LarvaMorphReg :: registerDataPackRegistry);
-		}
-	}
 
 	public static class SwarmControlReg
 	{
@@ -2501,7 +2488,6 @@ public final class Registration
         DataComponentsReg.init(bus);
 	    ArmorMaterialReg.init(bus);
 	    SwarmControlReg.init(bus);
-	    LarvaMorphReg.init(bus);
         IngredientReg.init(bus);
         MultiblockReg.init(bus);
         BookDataReg.init(bus);

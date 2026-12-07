@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.util.helper;
 
 import com.arcanc.biomorphosis.content.gui.screen.GuideScreen;
 import com.arcanc.biomorphosis.content.gui.screen.container.GenomeScreen;
+import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.registration.Registration;
@@ -35,20 +36,44 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.crafting.SizedIngredient;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.Arrays;
 import java.util.List;
 
 public class RenderHelper
 {
+	public static List<Component> getItemTooltipLines(ItemStack stack, TooltipFlag flags)
+	{
+		Minecraft minecraft = mc();
+		if (minecraft.level == null || stack.isEmpty())
+			return List.of();
+		return stack.getTooltipLines(Item.TooltipContext.of(minecraft.level), minecraft.player, flags);
+	}
+
+	public static void renderRecipeSlot(GuiGraphics graphics, int x, int y)
+	{
+		graphics.blitSprite(BioSlot.FRAME, x, y, 18, 18);
+		graphics.blitSprite(BioSlot.MASK, x, y, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+	}
+
+	public static void renderRecipeTime(GuiGraphics graphics, int x, int y, int ticks)
+	{
+		graphics.blit(Database.GUI.Textures.JEI.TIME, x, y, 8, 8, 0, 0, 16, 16, 16, 16);
+		graphics.drawString(mc().font, Integer.toString(ticks), x + 10, y, 0, false);
+	}
+
     public static Minecraft mc()
     {
         return Minecraft.getInstance();
@@ -102,9 +127,16 @@ public class RenderHelper
 
     public static ItemStack getStackAtCurrentTime(List<ItemStack> items)
     {
+		if (items.isEmpty())
+			return ItemStack.EMPTY;
         int perm = (int)(Util.getMillis() / 1000 % items.size());
         return items.get(perm);
     }
+
+	public static String formatChance(float chance)
+	{
+		return String.format("%.1f%%", chance * 100);
+	}
 
     public static int animateArrow (int ticks)
     {

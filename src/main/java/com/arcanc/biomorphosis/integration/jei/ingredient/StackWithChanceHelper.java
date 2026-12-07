@@ -16,10 +16,20 @@ import mezz.jei.api.ingredients.IIngredientHelper;
 import mezz.jei.api.ingredients.IIngredientType;
 import mezz.jei.api.ingredients.subtypes.UidContext;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.function.Function;
 
 public class StackWithChanceHelper implements IIngredientHelper<StackWithChance>
 {
+	private final Function<ItemStack, @Nullable Object> itemRecipeUid;
+
+	public StackWithChanceHelper(Function<ItemStack, @Nullable Object> itemRecipeUid)
+	{
+		this.itemRecipeUid = itemRecipeUid;
+	}
+
     @Override
     public IIngredientType<StackWithChance> getIngredientType()
     {
@@ -32,20 +42,33 @@ public class StackWithChanceHelper implements IIngredientHelper<StackWithChance>
         return ingredient.stack().getDisplayName().getString();
     }
     
-    //FIXME: idk is this right way to make string for those method
-    @Override
-    public String getUniqueId(StackWithChance ingredient, UidContext context)
-    {
-        return "StackWithChance";
-    }
-    
-    @Override
-    public String getUid(StackWithChance ingredient, UidContext context)
-    {
-        return ItemHelper.getRegistryName(ingredient.stack().getItem()).toString()
-                + "#" + ingredient.stack().getDamageValue()
-                + "@" + ingredient.chance();
-    }
+	@Override
+	public String getUniqueId(StackWithChance ingredient, UidContext context)
+	{
+		return new ChanceIdentity(BioIngredientTypes.stackIdentity(ingredient.stack()), ingredient.chance()).toString();
+	}
+
+	@Override
+	public Object getUid(StackWithChance ingredient, UidContext context)
+	{
+		if (context == UidContext.Recipe)
+		{
+			Object uid = this.itemRecipeUid.apply(ingredient.stack());
+			if (uid != null)
+				return uid;
+		}
+		return new ChanceIdentity(BioIngredientTypes.stackIdentity(ingredient.stack()), ingredient.chance());
+	}
+
+	@Override
+	public boolean isValidIngredient(StackWithChance ingredient)
+	{
+		return !ingredient.stack().isEmpty();
+	}
+
+	private record ChanceIdentity(BioIngredientTypes.StackIdentity stack, float chance)
+	{
+	}
 
     @Override
     public ResourceLocation getResourceLocation(StackWithChance ingredient)
