@@ -22,6 +22,12 @@ public class ItemIcon implements Icon
         this.item = new ItemStack(item);
     }
 
+	@Override
+	public ItemStack tooltipStack()
+	{
+		return this.item.copy();
+	}
+
     @Override
     public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
     {

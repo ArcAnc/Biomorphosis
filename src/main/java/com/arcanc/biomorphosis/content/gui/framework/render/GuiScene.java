@@ -135,6 +135,18 @@ public final class GuiScene implements Renderable, GuiEventListener, AutoCloseab
 	}
 
 	@Override
+	public boolean keyPressed(int key, int scanCode, int modifiers)
+	{
+		return acceptsInput() && this.document.keyPressed(key, scanCode, modifiers);
+	}
+
+	@Override
+	public boolean charTyped(char character, int modifiers)
+	{
+		return acceptsInput() && this.document.charTyped(character, modifiers);
+	}
+
+	@Override
 	public boolean isMouseOver(double x, double y)
 	{
 		return acceptsInput() && this.document.isMouseOver(this.host.localX(x, y), this.host.localY(x, y));

@@ -39,9 +39,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Server-owned, read-only previews. Nothing is broadcast to all players or chunk watchers.
- */
 @EventBusSubscriber (modid = Database.MOD_ID)
 public final class MorpherGuiServer
 {
@@ -105,7 +102,6 @@ public final class MorpherGuiServer
 				}
 			}
 		Vec3 end = eye.add(look.scale(selected == null ? reach : Math.max(reach, nearest)));
-		// Never load chunks just to discover a preview or test an obstruction.
 		boolean loaded = BlockGetter.traverseBlocks(eye, end, level, (world, position) -> world.getChunkSource().
 				getChunkNow(position.getX() >> 4, position.getZ() >> 4) == null ? Boolean.FALSE : null, world -> Boolean.TRUE);
 		if (! loaded)

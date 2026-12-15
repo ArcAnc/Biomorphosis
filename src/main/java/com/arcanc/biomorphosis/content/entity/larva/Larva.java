@@ -69,6 +69,11 @@ public class Larva extends Monster implements PAnimatable<Larva>
 			build();
 	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
 
+	public static PRawAnimation idleAnimation()
+	{
+		return IDLE;
+	}
+
 	public Larva(EntityType<? extends Monster> type, Level level)
 	{
 		super(type, level);

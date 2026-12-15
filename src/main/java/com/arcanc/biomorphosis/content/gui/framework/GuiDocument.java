@@ -12,21 +12,37 @@ package com.arcanc.biomorphosis.content.gui.framework;
 import com.arcanc.biomorphosis.content.gui.framework.animation.AnimationController;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiContainer;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiElement;
+import com.arcanc.biomorphosis.content.gui.framework.component.GuiKeyboardTarget;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiTransform;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public final class GuiDocument implements AutoCloseable
 {
-	private static long frames;
+	private static long frames, resourceRevision;
+	private final List<Runnable> closeActions = new ArrayList<>();
 	private final AnimationController animations = new AnimationController();
 	private final GuiTransform identity = new GuiTransform();
 	private final GuiContainer root;
-	private @Nullable GuiElement captured, hovered;
+	private @Nullable GuiElement captured, hovered, focused;
 	private int capturedButton;
+	private double pointerX = Double.NaN, pointerY = Double.NaN;
 	private boolean enabled = true, closed;
 	private long frameId;
 	private long revision = 1;
 	private long hoverVersion;
+
+	public static long resourceRevision()
+	{
+		return resourceRevision;
+	}
+
+	public static void resourcesChanged()
+	{
+		resourceRevision++;
+	}
 
 	public long revision()
 	{
@@ -86,7 +102,10 @@ public final class GuiDocument implements AutoCloseable
 		invalidate();
 		this.animations.resetClock();
 		if (! enabled)
+		{
+			focus(null);
 			cancelPointer();
+		}
 	}
 
 	public double update()
@@ -150,6 +169,8 @@ public final class GuiDocument implements AutoCloseable
 
 	public void validatePointerState()
 	{
+		if (this.focused != null && ! pointerAvailable(this.focused))
+			focus(null);
 		GuiElement cancelled = this.captured != null && ! pointerAvailable(this.captured) ? this.captured : null;
 		GuiElement exited = this.hovered != null && ! pointerAvailable(this.hovered) ? this.hovered : null;
 		int button = this.capturedButton;
@@ -204,8 +225,20 @@ public final class GuiDocument implements AutoCloseable
 		return this.captured != null && this.capturedButton == button;
 	}
 
+	public double pointerX()
+	{
+		return this.pointerX;
+	}
+
+	public double pointerY()
+	{
+		return this.pointerY;
+	}
+
 	public void mouseMoved(double x, double y)
 	{
+		this.pointerX = x;
+		this.pointerY = y;
 		long request = ++ this.hoverVersion;
 		GuiElement next = hoverHit(x, y);
 		if (request != this.hoverVersion || next == this.hovered)
@@ -223,6 +256,8 @@ public final class GuiDocument implements AutoCloseable
 
 	public void pointerLeft()
 	{
+		this.pointerX = Double.NaN;
+		this.pointerY = Double.NaN;
 		exitHover();
 	}
 
@@ -246,6 +281,8 @@ public final class GuiDocument implements AutoCloseable
 		if (this.captured != null)
 			return button == this.capturedButton;
 		GuiElement target = hit(x, y);
+		if (button == 0)
+			focus(target instanceof GuiKeyboardTarget ? target : null);
 		if (target == null || ! target.mousePressed(target.localX(x, y), target.localY(x, y), button))
 			return false;
 		invalidate();
@@ -287,11 +324,39 @@ public final class GuiDocument implements AutoCloseable
 
 	public boolean mouseScrolled(double x, double y, double horizontal, double vertical)
 	{
-		GuiElement target = hit(x, y);
-		boolean consumed = target != null && target.mouseScrolled(target.localX(x, y), target.localY(x, y), horizontal, vertical);
-		if (consumed)
-			invalidate();
-		return consumed;
+		for (GuiElement target = hit(x, y); target != null; target = target.parent())
+			if (target.mouseScrolled(target.localX(x, y), target.localY(x, y), horizontal, vertical))
+			{
+				invalidate();
+				mouseMoved(x, y);
+				return true;
+			}
+		return false;
+	}
+
+	public boolean keyPressed(int key, int scanCode, int modifiers)
+	{
+		return this.focused instanceof GuiKeyboardTarget target && pointerAvailable(this.focused) &&
+				target.keyPressed(key, scanCode, modifiers);
+	}
+
+	public boolean charTyped(char character, int modifiers)
+	{
+		return this.focused instanceof GuiKeyboardTarget target && pointerAvailable(this.focused) &&
+				target.charTyped(character, modifiers);
+	}
+
+	private void focus(@Nullable GuiElement element)
+	{
+		if (this.focused == element)
+			return;
+		GuiElement previous = this.focused;
+		this.focused = element;
+		if (previous instanceof GuiKeyboardTarget target)
+			target.focusChanged(false);
+		if (element instanceof GuiKeyboardTarget target)
+			target.focusChanged(true);
+		invalidate();
 	}
 
 	public void cancelPointer()
@@ -312,6 +377,15 @@ public final class GuiDocument implements AutoCloseable
 		}
 		if (this.hovered == element)
 			pointerLeft();
+		if (this.focused == element)
+			focus(null);
+	}
+
+	public void onClose(Runnable action)
+	{
+		if (this.closed)
+			throw new IllegalStateException("GUI document is closed");
+		this.closeActions.add(action);
 	}
 
 	@Override
@@ -320,8 +394,23 @@ public final class GuiDocument implements AutoCloseable
 		if (this.closed)
 			return;
 		this.closed = true;
-		cancelPointer();
-		this.animations.close();
-		this.root.close();
+		try
+		{
+			focus(null);
+			cancelPointer();
+			this.animations.close();
+			this.root.close();
+		}
+		finally
+		{
+			try
+			{
+				this.closeActions.forEach(Runnable :: run);
+			}
+			finally
+			{
+				this.closeActions.clear();
+			}
+		}
 	}
 }

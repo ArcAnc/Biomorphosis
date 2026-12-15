@@ -25,6 +25,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -38,6 +39,7 @@ public class BioFontSet extends FontSet
 	
 	private final TextureManager textureManager;
 	private final ResourceLocation name;
+	private final @Nullable FontSet fallback;
 	private BakedGlyph missingGlyph;
 	private BakedGlyph whiteGlyph;
 	private List<GlyphProvider.Conditional> allProviders = List.of();
@@ -49,9 +51,15 @@ public class BioFontSet extends FontSet
 	
 	public BioFontSet(TextureManager textureManager, ResourceLocation name)
 	{
+		this(textureManager, name, null);
+	}
+
+	public BioFontSet(TextureManager textureManager, ResourceLocation name, @Nullable FontSet fallback)
+	{
 		super(textureManager, name);
 		this.textureManager = textureManager;
 		this.name = name;
+		this.fallback = fallback;
 	}
 	
 	@Override
@@ -157,7 +165,8 @@ public class BioFontSet extends FontSet
 	@Override
 	public GlyphInfo getGlyphInfo(int character, boolean filterFishyGlyphs)
 	{
-		return this.glyphInfos.computeIfAbsent(character, this :: computeGlyphInfo).select(filterFishyGlyphs);
+		GlyphInfo glyph = this.glyphInfos.computeIfAbsent(character, this :: computeGlyphInfo).select(filterFishyGlyphs);
+		return glyph == SpecialGlyphs.MISSING && this.fallback != null ? this.fallback.getGlyphInfo(character, filterFishyGlyphs) : glyph;
 	}
 	
 	private BakedGlyph computeBakedGlyph(int character)
@@ -175,7 +184,8 @@ public class BioFontSet extends FontSet
 	@Override
 	public BakedGlyph getGlyph(int character)
 	{
-		return this.glyphs.computeIfAbsent(character, this :: computeBakedGlyph);
+		BakedGlyph glyph = this.glyphs.computeIfAbsent(character, this :: computeBakedGlyph);
+		return glyph == this.missingGlyph && this.fallback != null ? this.fallback.getGlyph(character) : glyph;
 	}
 	
 	private BakedGlyph stitch(SheetGlyphInfo glyphInfo)

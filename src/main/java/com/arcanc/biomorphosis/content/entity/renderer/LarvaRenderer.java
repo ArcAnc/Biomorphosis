@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.renderer;
 
 import com.arcanc.biomorphosis.content.entity.larva.Larva;
+import com.arcanc.biomorphosis.content.gui.framework.component.GuiPulseModel;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
@@ -21,6 +22,7 @@ import com.arcanc.pulselib.util.PRenderTypes;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -40,6 +42,12 @@ public class LarvaRenderer extends PEntityRenderer<Larva>
 	public LarvaRenderer(EntityRendererProvider.Context ctx)
 	{
 		super(ctx, MODEL_DATA, PRenderTypes.RenderTypeProvider :: trianglesCutout);
+	}
+
+	public static GuiPulseModel createPreview()
+	{
+		return new GuiPulseModel(MODEL_DATA, PRenderTypes.RenderTypeProvider :: trianglesGui, Larva.idleAnimation(),
+				new Quaternionf().rotationYXZ(0.95f, -0.48f, -0.1f), 0.5f, 0.55f, 0.94f);
 	}
 
 	@Override

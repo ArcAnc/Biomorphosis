@@ -36,6 +36,7 @@ public class GuiElement implements AutoCloseable
 	protected @Nullable GuiContainer parent;
 	protected @Nullable GuiDocument document;
 	private double pivotX = 0.5, pivotY = 0.5, hitPadding;
+	private HorizontalAlignment horizontalAlignment = HorizontalAlignment.START;
 	private boolean visible = true;
 	private int priority;
 	private boolean effectsAnimated;
@@ -69,12 +70,33 @@ public class GuiElement implements AutoCloseable
 		return this;
 	}
 
+	public HorizontalAlignment horizontalAlignment()
+	{
+		return this.horizontalAlignment;
+	}
+
+	public GuiElement horizontalAlignment(HorizontalAlignment alignment)
+	{
+		this.horizontalAlignment = alignment;
+		return this;
+	}
+
+	public enum HorizontalAlignment
+	{
+		START, CENTER
+	}
+
 	public GuiElement pivot(double x, double y)
 	{
 		this.pivotX = x;
 		this.pivotY = y;
 		invalidate();
 		return this;
+	}
+
+	final boolean topLeftAligned()
+	{
+		return this.pivotX == 0 && this.pivotY == 0 && this.rotation.get() == 0;
 	}
 
 	public GuiElement visible(boolean visible)
@@ -158,6 +180,11 @@ public class GuiElement implements AutoCloseable
 	public final boolean closed()
 	{
 		return this.closed;
+	}
+
+	public @Nullable GuiContainer parent()
+	{
+		return this.parent;
 	}
 
 	public boolean descendantOf(GuiElement ancestor)

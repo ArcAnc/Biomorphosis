@@ -22,6 +22,12 @@ public class BlockIcon implements Icon
         this.block = block;
     }
 
+	@Override
+	public ItemStack tooltipStack()
+	{
+		return new ItemStack(this.block);
+	}
+
     @Override
     public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
     {

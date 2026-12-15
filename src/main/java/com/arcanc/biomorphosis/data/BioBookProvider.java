@@ -55,6 +55,12 @@ public class BioBookProvider extends BioRegistryData
                 setTitle(Database.GUI.GuideBook.Chapters.ADVANCED.langKey()).
                 setWeight(2).
                 end());
+		addChapter(Database.GUI.GuideBook.Chapters.LARVA.location(), BookChapterBuilder.newChapter().
+				setId(Database.GUI.GuideBook.Chapters.LARVA.location()).
+				setAuthor("ArcAnc").
+				setTitle(Database.GUI.GuideBook.Chapters.LARVA.langKey()).
+				setWeight(3).
+				end());
         //-----------------------------------------------------------------------
         // TITLE CHAPTER
         //-----------------------------------------------------------------------
@@ -307,6 +313,21 @@ public class BioBookProvider extends BioRegistryData
 			    setChapter(Database.GUI.GuideBook.Chapters.ADVANCED.location()).
 			    addTags("ability", "abilities", "combat", "evolution").
 			    end());
+
+		addPage(Database.GUI.GuideBook.Pages.LARVA.location(), BookPageBuilder.newPage().
+				setAuthor("ArcAnc").
+				setTitle(Database.GUI.GuideBook.Pages.LARVA.titleLangKey()).
+				setText(Database.GUI.GuideBook.Pages.LARVA.textLangKey()).
+				setChapter(Database.GUI.GuideBook.Chapters.LARVA.location()).
+				addTags("larva", "chamber", "feeding", "mutation").
+				end());
+		addPage(Database.GUI.GuideBook.Pages.LARVA_MORPHS.location(), BookPageBuilder.newPage().
+				setAuthor("ArcAnc").
+				setTitle(Database.GUI.GuideBook.Pages.LARVA_MORPHS.titleLangKey()).
+				setText(Database.GUI.GuideBook.Pages.LARVA_MORPHS.textLangKey()).
+				setChapter(Database.GUI.GuideBook.Chapters.LARVA.location()).
+				addTags("larva", "mutation", "swarmling", "ziris", "infestor").
+				end());
     }
 
     private void addChapter(ResourceLocation location, BookChapterData data)

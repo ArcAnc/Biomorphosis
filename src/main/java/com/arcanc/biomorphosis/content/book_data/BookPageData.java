@@ -9,7 +9,6 @@
 
 package com.arcanc.biomorphosis.content.book_data;
 
-import com.arcanc.biomorphosis.content.book_data.chapter.AbstractBookChapter;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
@@ -26,10 +25,4 @@ public record BookPageData(String author, String title, ResourceLocation chapter
                     Codec.STRING.fieldOf("text").forGetter(BookPageData :: text),
                     Codec.STRING.listOf().fieldOf("tags").forGetter(BookPageData :: tags)
             ).apply(instance, BookPageData :: new)));
-
-
-    public static BookPageData getTitleData(AbstractBookChapter chapter)
-    {
-        return new BookPageData("ArcAnc", "", chapter.getData().id(), "", List.of());
-    }
 }

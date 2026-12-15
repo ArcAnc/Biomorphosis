@@ -22,8 +22,6 @@
 
 All code and artwork is licensed under the [Arc's License of Common Sense](/LICENSE.txt)
 
-## Development
-
 ### Setup
 
 - open the repository with IntelliJ IDEA

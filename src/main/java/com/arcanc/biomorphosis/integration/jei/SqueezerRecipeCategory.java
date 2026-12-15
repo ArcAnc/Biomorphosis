@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.integration.jei;
 
 
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
-import com.arcanc.biomorphosis.content.gui.screen.GuideScreen;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.recipe.SqueezerRecipe;
 import com.arcanc.biomorphosis.util.Database;
@@ -30,6 +29,7 @@ import mezz.jei.api.recipe.category.IRecipeCategory;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
@@ -104,7 +104,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 		SqueezerRecipe recipe = holder.value();
 		Minecraft mc = RenderHelper.mc();
 		Font font = mc.font;
-		boolean shift = GuideScreen.hasShiftDown();
+		boolean shift = Screen.hasShiftDown();
 		
 		guiGraphics.blitSprite(BioSlot.FRAME, 42 - 1, 35 - 1, 18, 18);
 		guiGraphics.blitSprite(BioSlot.MASK, 42 - 1, 35 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));

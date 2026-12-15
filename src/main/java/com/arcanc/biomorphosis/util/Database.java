@@ -277,6 +277,7 @@ public class Database
                 public static final ChapterInfo TITLE = new ChapterInfo(rl("title"));
                 public static final ChapterInfo BASIC = new ChapterInfo(rl("basic"));
                 public static final ChapterInfo ADVANCED = new ChapterInfo(rl("advanced"));
+				public static final ChapterInfo LARVA = new ChapterInfo(rl("larva"));
 
                 public record ChapterInfo(ResourceLocation location, String langKey)
                 {
@@ -322,6 +323,8 @@ public class Database
 	            public static final PageInfo CHRYSALIS = new PageInfo(rl("chrysalis"));
 	            public static final PageInfo ORGANIC_ARMOR = new PageInfo(rl("organic_armor"));
 	            public static final PageInfo ABILITIES = new PageInfo(rl("abilities"));
+				public static final PageInfo LARVA = new PageInfo(rl("larva"));
+				public static final PageInfo LARVA_MORPHS = new PageInfo(rl("larva_morphs"));
 
                 public record PageInfo(ResourceLocation location, String titleLangKey, String textLangKey)
                 {

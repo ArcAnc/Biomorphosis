@@ -199,6 +199,7 @@ public class EnUsProvider extends LanguageProvider
         this.add(Database.GUI.GuideBook.Chapters.TITLE.langKey(), "</item;minecraft:writable_book/>Patch Notes");
 	    this.add(Database.GUI.GuideBook.Chapters.BASIC.langKey(), "</block;minecraft:dirt/>Basic Info");
 	    this.add(Database.GUI.GuideBook.Chapters.ADVANCED.langKey(), "</block;minecraft:beacon/>Advanced Chapter");
+		this.add(Database.GUI.GuideBook.Chapters.LARVA.langKey(), "</item;biomorphosis:spawning_egg_larva/>Larva and Mutation");
 
         this.add(Database.GUI.GuideBook.Pages.V001.titleLangKey(), "Version: 0.0.1");
         this.add(Database.GUI.GuideBook.Pages.V001.textLangKey(), "\u2022 Initial Demo release");
@@ -284,6 +285,21 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.GuideBook.Pages.ABILITIES.textLangKey(), "Some creatures carry more than flesh. They carry instincts sharpened into weapons. Kill such a creature yourself, and the Swarm may preserve its gift within you. Return to the Chrysalis and open the Abilities tab. There you may place each stolen instinct into one of six living slots. Your six instincts are always visible on the left. Hold Alt to awaken their colours and use the ability hotkeys shown on their sockets. You can change every binding in Controls. Your body will remember what to do. The Queen's Wave tears forward, crushing and hurling those in its path. The Guard's Hook binds to prey or stone, dragging the two of you together. The Infestor's Spike Barrage sends a storm of barbs toward whatever dares stand before you. Every gift needs time to grow back after use. Do not waste them on weak prey");
 	    
 	    
+		this.add(Database.GUI.GuideBook.Pages.LARVA.titleLangKey(), "</item;biomorphosis:spawning_egg_larva/>The Chamber's Brood");
+		this.add(Database.GUI.GuideBook.Pages.LARVA.textLangKey(),
+				"The Chamber has a brood, little one. Leave firm ground and open space around it, and its larvae will emerge. " +
+				"Hold an ingredient in your main hand and right-click a larva to feed it. Right-click again with an empty main hand to see what it can become and what it still hungers for.\n\n" +
+				"Once the larva has all it needs, choose the ready recipe and press Start morph. If you change your mind before then, choose Return ingredients. " +
+				"Leave room for the new creature to emerge. If your control limit is full, make room in your ranks. The Swarm can wait.");
+
+		RecipeType<?> larvaMorph = Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get();
+		this.add(Database.GUI.GuideBook.Pages.LARVA_MORPHS.titleLangKey(), "</item;biomorphosis:flesh_piece/>Forms of the Swarm");
+		this.add(Database.GUI.GuideBook.Pages.LARVA_MORPHS.textLangKey(),
+				"Three forms, little one. All begin with flesh. Feed the larva what each shape demands." +
+				recipeForBook(larvaMorph, Database.rl("larva_morph/swarmling")) +
+				recipeForBook(larvaMorph, Database.rl("larva_morph/ziris")) +
+				recipeForBook(larvaMorph, Database.rl("larva_morph/infestor")));
+
 	    this.add(Database.GUI.GuideBook.Pages.Components.SHAPED, "Shaped");
         this.add(Database.GUI.GuideBook.Pages.Components.SHAPELESS, "Shapeless");
         this.add(Database.GUI.GuideBook.Pages.Components.TICKS, "Ticks: %s");

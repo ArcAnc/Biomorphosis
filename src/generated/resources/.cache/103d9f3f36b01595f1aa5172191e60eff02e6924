@@ -1,6 +1,7 @@
-// 1.21.1	2026-12-07T19:16:22.186448103	Registries
+// 1.21.1	2026-12-09T20:00:42.531108983	Registries
 5567c9f18b06855d34a97dba4535d6cec2fee2e4 data/biomorphosis/book/chapter/advanced.json
 0b57cd45e98e840e966171e02501cbb252b2e499 data/biomorphosis/book/chapter/basic.json
+ae4f135fb05f11e8ff0a50ba7f24c6b749ff74dc data/biomorphosis/book/chapter/larva.json
 5d649d129c357949ff6b2319220b3c284a8fd319 data/biomorphosis/book/chapter/title.json
 2c6167773ca390b193c293a8d23bd04888e03a67 data/biomorphosis/book/page/abilities.json
 12834d13e46bba77a1593f2ab99e7a0d635c0ab4 data/biomorphosis/book/page/catcher.json
@@ -11,6 +12,8 @@ f8b37039bf7e24f0918cc6b746443bee64cf292b data/biomorphosis/book/page/farming.jso
 a94d0260f21c3bba7e4554d572653204aaea0db1 data/biomorphosis/book/page/flesh.json
 66451f5c472554f4a24ab52c54fbdade25e93275 data/biomorphosis/book/page/fluid_transmitter.json
 039c2ed456a2b8d6c944205519bac33d4dd386df data/biomorphosis/book/page/forge.json
+a414cc6afbf199a99b5db8b41e2326d30ec450eb data/biomorphosis/book/page/larva.json
+3b989f77c1fa1d5d9806c5feccdedfa5229cfe7d data/biomorphosis/book/page/larva_morphs.json
 bce346ce76a6194fddac7228b10f0194e01146c4 data/biomorphosis/book/page/manipulator.json
 a18fce323a545f276bee95a32883860afac41e6a data/biomorphosis/book/page/norph_source.json
 7a9c09d4b85c4db87bedae8641e2ddb73d9846fb data/biomorphosis/book/page/organic_armor.json

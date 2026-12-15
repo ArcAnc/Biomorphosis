@@ -31,8 +31,8 @@ public record S2CRecipeResponse(ResourceLocation recipeLocation, Recipe<?> recip
     @Override
     public void process(IPayloadContext context)
     {
-        context.enqueueWork(() ->
-                AbstractRecipeComponent.RecipeCache.storeRecipe(recipeLocation(), recipe()));
+		context.enqueueWork(() ->
+				AbstractRecipeComponent.RecipeCache.storeRecipe(context.connection(), recipeLocation(), recipe()));
     }
 
     @Override

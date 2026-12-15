@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.gui.font.BioFontSet;
 import com.arcanc.biomorphosis.util.Database;
 import com.google.common.collect.Lists;
 import com.llamalad7.mixinextras.sugar.Local;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.font.FontManager;
 import net.minecraft.client.gui.font.FontOption;
 import net.minecraft.client.gui.font.FontSet;
@@ -48,7 +49,7 @@ public class FontManagerMixin
 		{
 			if (resourceLocation.getNamespace().equals(Database.MOD_ID))
 			{
-				BioFontSet fontSet = new BioFontSet(this.textureManager, resourceLocation);
+				BioFontSet fontSet = new BioFontSet(this.textureManager, resourceLocation, this.fontSets.get(Minecraft.DEFAULT_FONT));
 				fontSet.reload(Lists.reverse(conditionals), set);
 				this.fontSets.put(resourceLocation, fontSet);
 			}

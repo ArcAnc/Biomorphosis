@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.gui.framework.animation;
 
 import java.util.Objects;
+import java.util.Set;
 
 public record Tween(AnimatedValue property, double target, double duration, Easing easing) implements Animation
 {
@@ -27,7 +28,7 @@ public record Tween(AnimatedValue property, double target, double duration, Easi
 	}
 
 	@Override
-	public void collectProperties(java.util.Set<AnimatedValue> properties)
+	public void collectProperties(Set<AnimatedValue> properties)
 	{
 		properties.add(property);
 	}

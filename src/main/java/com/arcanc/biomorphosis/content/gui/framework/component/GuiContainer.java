@@ -75,6 +75,12 @@ public class GuiContainer extends GuiElement
 		}
 	}
 
+	public void clear()
+	{
+		for (GuiElement child : childrenSnapshot())
+			remove(child);
+	}
+
 	void sort()
 	{
 		this.children.sort(Comparator.comparingInt(GuiElement :: priority));
@@ -107,7 +113,7 @@ public class GuiContainer extends GuiElement
 		if (closed() || ! visible() || this.alpha.get() <= 0)
 			return;
 		for (GuiElement child : current)
-			if (child.parent == this)
+			if (child.parent == this && visits(child))
 				child.update(delta);
 	}
 
@@ -143,7 +149,7 @@ public class GuiContainer extends GuiElement
 		{
 			for (GuiElement child : current)
 			{
-				if (child.parent != this)
+				if (child.parent != this || !visits(child))
 					continue;
 				child.render(context, graphics, opacity);
 				graphics.flush();
@@ -154,6 +160,11 @@ public class GuiContainer extends GuiElement
 			if (clipped)
 				context.popClip(graphics);
 		}
+	}
+
+	protected boolean visits(GuiElement child)
+	{
+		return true;
 	}
 
 	@Override

@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.book_data.page.component;
 
+import com.arcanc.biomorphosis.content.gui.framework.render.GuiTooltips;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
@@ -33,7 +34,7 @@ public class BlockPageComponent extends AbstractPageComponent
     {
         guiGraphics.renderItem(block, this.getX() + 1, this.getY() + 1);
         if (isHovered())
-            guiGraphics.renderTooltip(RenderHelper.mc().font, block, mouseX, mouseY);
+            GuiTooltips.show(guiGraphics, RenderHelper.mc().font, block, mouseX, mouseY);
     }
 
     @Override

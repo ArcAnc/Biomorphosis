@@ -15,84 +15,124 @@ import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SRecipeRequest;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import org.jetbrains.annotations.Nullable;
 
 import java.awt.*;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 public class AbstractRecipeComponent extends AbstractPageComponent
 {
-    private final ResourceLocation location;
-    private Recipe<?> recipe;
+	private static final long REQUEST_TIMEOUT_MS = 5_000;
 
-    private AbstractRecipeComponent(ResourceLocation recipeType, ResourceLocation location)
-    {
-        super(0, 0, 0, 0, Component.empty());
-        this.location = location;
-        if (recipeType.equals(Database.mineRl("crafting_shaped")) || recipeType.equals(Database.mineRl("crafting_shapeless")))
-            recipeType = Database.mineRl("crafting");
-        ResourceLocation finalResourceLocation = recipeType;
-        ClientPacketListener connection = RenderHelper.mc().getConnection();
-        if (connection != null)
-        {
-            RecipeType<?> type = connection.registryAccess().
-                    lookupOrThrow(Registries.RECIPE_TYPE).
-                    getOrThrow(ResourceKey.create(Registries.RECIPE_TYPE, finalResourceLocation)).
-                    value();
-            RecipeRenderCache.getRenderer(type).ifPresentOrElse(renderer ->
-                            this.setSize(renderer.getWidth(), renderer.getHeight()),
-                    () -> this.setSize(35, 11));
-        }
-        this.recipe = RecipeCache.getRecipe(location).orElse(null);
-        if (recipe == null)
-            fetchNewRecipe(location);
-    }
+	private final ResourceLocation location;
+	private final RecipeType<?> expectedType;
+	private long requestDeadline;
+	private @Nullable RecipeRenderer renderer;
+	private @Nullable Recipe<?> recipe;
+	private boolean warnedMissing;
+	private boolean rendererResolved;
 
-    private void fetchNewRecipe(ResourceLocation location)
-    {
-        NetworkEngine.sendToServer(new C2SRecipeRequest(location));
-    }
+	private AbstractRecipeComponent(ResourceLocation recipeType, ResourceLocation location)
+	{
+		super(0, 0, 107, 11, Component.empty());
+		this.location = location;
+		ResourceLocation registeredType = recipeType.equals(Database.mineRl("crafting_shaped")) ||
+				recipeType.equals(Database.mineRl("crafting_shapeless")) ? Database.mineRl("crafting") : recipeType;
+		ClientPacketListener connection = RenderHelper.mc().getConnection();
+		if (connection == null)
+			throw new IllegalStateException("Recipe preview requires a client connection");
 
-    public static AbstractRecipeComponent createRecipeComponent(ResourceLocation recipeType, ResourceLocation location)
-    {
-       return new AbstractRecipeComponent(recipeType, location);
-    }
+		this.expectedType = connection.registryAccess().
+				lookupOrThrow(Registries.RECIPE_TYPE).
+				getOrThrow(ResourceKey.create(Registries.RECIPE_TYPE, registeredType)).
+				value();
+		RecipeRenderer layout = RecipeRenderCache.getRenderer(this.expectedType).orElseThrow(
+				() -> new IllegalArgumentException("No renderer for recipe type " + registeredType));
+		setSize(layout.getWidth(), layout.getHeight());
 
-    @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
-    {
-        if (this.recipe == null)
-        {
-            this.recipe = RecipeCache.getRecipe(this.location).orElse(null);
-            if (this.recipe == null)
-            {
-                renderLoading(guiGraphics);
-                return;
-            }
-        }
-        renderRecipe(guiGraphics, mouseX, mouseY, partialTicks);
-    }
+		this.recipe = connection.getRecipeManager().byKey(location).map(RecipeHolder :: value).orElse(null);
+		if (this.recipe == null)
+			this.recipe = RecipeCache.getRecipe(location).orElse(null);
+	}
 
-    protected void renderRecipe(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
-    {
-        RecipeRenderCache.getRenderer(this.recipe.getType()).ifPresent(renderer ->
-                renderer.renderRecipe(this.recipe, getX(), getY(), guiGraphics, mouseX, mouseY, partialTicks));
-    }
+	public static AbstractRecipeComponent createRecipeComponent(ResourceLocation recipeType, ResourceLocation location)
+	{
+		return new AbstractRecipeComponent(recipeType, location);
+	}
 
-    private void renderLoading(GuiGraphics guiGraphics)
-    {
-        guiGraphics.drawString(RenderHelper.mc().font, Component.literal("Loading Recipe..."), this.getX(), this.getY(), Color.black.getRGB(), false);
-    }
+	@Override
+	public boolean updatesContinuously()
+	{
+		return !this.warnedMissing || this.renderer != null ||
+				this.recipe == null && RecipeCache.getRecipe(this.location).isPresent();
+	}
+
+	@Override
+	protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
+	{
+		if (this.recipe == null)
+			this.recipe = RecipeCache.getRecipe(this.location).orElse(null);
+		if (this.recipe == null)
+		{
+			long now = Util.getMillis();
+			if (this.requestDeadline == 0)
+			{
+				this.requestDeadline = now;
+				if (RenderHelper.mc().getConnection() != null)
+				{
+					NetworkEngine.sendToServer(new C2SRecipeRequest(this.location));
+					this.requestDeadline += REQUEST_TIMEOUT_MS;
+				}
+			}
+			if (now < this.requestDeadline)
+				renderStatus(graphics, "Loading recipe…");
+			else
+				renderUnavailable(graphics);
+			return;
+		}
+		renderRecipe(graphics, mouseX, mouseY, partialTicks);
+	}
+
+	protected void renderRecipe(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks)
+	{
+		if (!this.rendererResolved)
+		{
+			this.rendererResolved = true;
+			if (this.recipe != null && this.recipe.getType() == this.expectedType)
+				this.renderer = RecipeRenderCache.getRenderer(this.expectedType).map(RecipeRenderer :: createForComponent).orElse(null);
+		}
+		if (this.renderer != null && this.recipe != null)
+			this.renderer.renderRecipe(this.recipe, getX(), getY(), graphics, mouseX, mouseY, partialTicks);
+		else
+			renderUnavailable(graphics);
+	}
+
+	private void renderUnavailable(GuiGraphics graphics)
+	{
+		if (!this.warnedMissing)
+		{
+			Database.LOGGER.warn("Book recipe preview unavailable: {}", this.location);
+			this.warnedMissing = true;
+		}
+		renderStatus(graphics, "Recipe unavailable");
+	}
+
+	private void renderStatus(GuiGraphics graphics, String label)
+	{
+		graphics.drawWordWrap(RenderHelper.mc().font, Component.literal(label), getX(), getY(), getWidth(), Color.black.getRGB());
+	}
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
@@ -102,18 +142,29 @@ public class AbstractRecipeComponent extends AbstractPageComponent
 
     public static final class RecipeCache
     {
-        private final static Map<ResourceLocation, Recipe<?>> CACHED_RECIPES = new HashMap<>();
+		private static final Map<Connection, Map<ResourceLocation, Recipe<?>>> CACHED_RECIPES = new WeakHashMap<>();
 
-        public static void storeRecipe(ResourceLocation id, Recipe<?> recipe)
-        {
-            CACHED_RECIPES.putIfAbsent(id, recipe);
-        }
+		public static void storeRecipe(Connection connection, ResourceLocation id, Recipe<?> recipe)
+		{
+			Map<ResourceLocation, Recipe<?>> recipes = CACHED_RECIPES.computeIfAbsent(connection, key -> new LinkedHashMap<>(16, 0.75f, true));
+			recipes.put(id, recipe);
+			if (recipes.size() > 256)
+				recipes.remove(recipes.keySet().iterator().next());
+		}
 
-        public static Optional<Recipe<?>> getRecipe(ResourceLocation id)
-        {
-            return Optional.ofNullable(CACHED_RECIPES.get(id));
-        }
-    }
+		public static void invalidate()
+		{
+			CACHED_RECIPES.clear();
+		}
+
+		public static Optional<Recipe<?>> getRecipe(ResourceLocation id)
+		{
+			ClientPacketListener connection = RenderHelper.mc().getConnection();
+			if (connection == null)
+				return Optional.empty();
+			return Optional.ofNullable(CACHED_RECIPES.getOrDefault(connection.getConnection(), Map.of()).get(id));
+		}
+	}
 
     public static final class RecipeRenderCache
     {

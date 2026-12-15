@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.gui.framework.world;
 
+import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.Minecraft;
@@ -70,6 +71,12 @@ public final class WorldGuiClient
 									getPos()));
 	}
 
+	public static void invalidateResources()
+	{
+		GuiDocument.resourcesChanged();
+		WorldGuiManager.get().invalidateContent();
+	}
+
 	@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
 	public static final class Reload
 	{
@@ -80,9 +87,7 @@ public final class WorldGuiClient
 		@SubscribeEvent
 		public static void register(RegisterClientReloadListenersEvent event)
 		{
-			event.registerReloadListener((ResourceManagerReloadListener) resources -> RenderHelper.mc().
-					execute(() -> WorldGuiManager.get().
-							invalidateContent()));
+			event.registerReloadListener((ResourceManagerReloadListener) resources -> RenderHelper.mc().execute(WorldGuiClient :: invalidateResources));
 		}
 	}
 }

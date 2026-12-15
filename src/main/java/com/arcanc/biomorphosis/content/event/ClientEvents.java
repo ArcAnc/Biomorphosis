@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.event;
 import com.arcanc.biomorphosis.content.ability.client.ClientAbilitiesHandler;
 import com.arcanc.biomorphosis.content.block.BioStemBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.BioFluidTransmitterRenderTypes;
+import com.arcanc.biomorphosis.content.book_data.page.component.recipes.AbstractRecipeComponent;
 import com.arcanc.biomorphosis.content.book_data.page.component.recipes.RecipeRenderHandler;
 import com.arcanc.biomorphosis.content.entity.BioEntityType;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.model.BlacksmithModel;
@@ -22,6 +23,7 @@ import com.arcanc.biomorphosis.content.fluid.BioFluidType;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
 import com.arcanc.biomorphosis.content.gui.component.tooltip.TooltipBorderHandler;
 import com.arcanc.biomorphosis.content.gui.font.BioGlyphRenderTypes;
+import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiClient;
 import com.arcanc.biomorphosis.content.gui.screen.container.OrganicArmorInventoryScreen;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.mutations.wings.client.WingsClient;
@@ -62,6 +64,7 @@ import net.neoforged.neoforge.common.data.BlockTagsProvider;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+import net.neoforged.neoforge.event.TagsUpdatedEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 import java.util.List;
@@ -93,6 +96,7 @@ public final class ClientEvents
         RecipeRenderHandler.registerRenderers();
         NeoForge.EVENT_BUS.addListener(FluidLevelAnimator :: renderFrame);
         NeoForge.EVENT_BUS.addListener(ClientEvents :: receiveRecipesEvent);
+		NeoForge.EVENT_BUS.addListener(ClientEvents :: receiveTags);
 	    BiomeSkyboxes.init(modEventBus);
 	    
 		WingsClient.init(modEventBus);
@@ -101,6 +105,8 @@ public final class ClientEvents
 	
 	private static void receiveRecipesEvent(final RecipesUpdatedEvent event)
     {
+		AbstractRecipeComponent.RecipeCache.invalidate();
+		WorldGuiClient.invalidateResources();
 		ChamberRecipe.RECIPES.clear();
         ChamberRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get()).
                 stream().
@@ -131,6 +137,12 @@ public final class ClientEvents
                 map(RecipeHolder :: value).
                 toList());
     }
+
+	private static void receiveTags(final TagsUpdatedEvent event)
+	{
+		if (event.getUpdateCause() == TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED)
+			WorldGuiClient.invalidateResources();
+	}
 	
 	private static void registerBlockColors(final RegisterColorHandlersEvent.Block event)
 	{

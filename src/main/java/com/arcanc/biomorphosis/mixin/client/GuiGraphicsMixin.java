@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.mixin.client;
 
 import com.arcanc.biomorphosis.content.event.CustomEvents;
+import com.arcanc.biomorphosis.content.gui.framework.render.GuiTooltips;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
@@ -21,6 +22,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.callback.LocalCapture;
 
 import java.util.List;
@@ -28,6 +30,13 @@ import java.util.List;
 @Mixin(GuiGraphics.class)
 public class GuiGraphicsMixin
 {
+	@Inject(method = "containsPointInScissor", at = @At("HEAD"), cancellable = true)
+	private void acceptEmbeddedPointer(int x, int y, CallbackInfoReturnable<Boolean> result)
+	{
+		if (GuiTooltips.isEmbeddedPointer((GuiGraphics) (Object) this, x, y))
+			result.setReturnValue(true);
+	}
+
     @Inject(method = "renderTooltipInternal", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILSOFT)
     public void onTooltipRender(Font font, List<ClientTooltipComponent> tooltip, int mouseX, int mouseY, ClientTooltipPositioner tooltipPositioner, CallbackInfo ci, RenderTooltipEvent.Pre preEvent, int width, int height, int postWidth, int postHeight, Vector2ic postPos)
     {

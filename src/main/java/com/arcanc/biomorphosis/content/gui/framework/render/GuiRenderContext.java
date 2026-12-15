@@ -10,16 +10,32 @@
 package com.arcanc.biomorphosis.content.gui.framework.render;
 
 import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
+import com.arcanc.biomorphosis.content.gui.framework.component.GuiTransform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.inventory.tooltip.TooltipComponent;
+import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
+import org.joml.Vector2d;
 
 import java.util.Arrays;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
 
 public final class GuiRenderContext implements AutoCloseable
 {
+	private static @Nullable GuiRenderContext active;
+	private @Nullable GuiGraphics activeGraphics;
 	private final GuiMeshRenderer renderer = new GuiMeshRenderer();
+	private final GuiTransform pointerTransform = new GuiTransform();
 	private boolean closed;
+	private @Nullable Consumer<GuiGraphics> tooltip;
+	private int logicalWidth, logicalHeight;
+	private double pointerX, pointerY;
 	private boolean pixelViewport;
 	private int viewportWidth, viewportHeight, clipDepth;
 	private int[] clips = new int[32];
@@ -33,9 +49,36 @@ public final class GuiRenderContext implements AutoCloseable
 		this.viewportHeight = height;
 	}
 
+	public boolean offscreen()
+	{
+		return this.pixelViewport;
+	}
+
 	public GuiMeshRenderer renderer()
 	{
 		return this.renderer;
+	}
+
+	public static @Nullable GuiRenderContext active(GuiGraphics graphics)
+	{
+		return active != null && active.activeGraphics == graphics ? active : null;
+	}
+
+	public @Nullable Vector2d pointerInCurrentPose(GuiGraphics graphics)
+	{
+		if (active(graphics) != this || !Double.isFinite(this.pointerX) || !Double.isFinite(this.pointerY))
+			return null;
+		Matrix4f pose = graphics.pose().last().pose();
+		this.pointerTransform.set(pose.m00(), pose.m01(), pose.m10(), pose.m11(), pose.m30(), pose.m31());
+		if (!this.pointerTransform.invertible())
+			return null;
+		return new Vector2d(this.pointerTransform.localX(this.pointerX, this.pointerY), this.pointerTransform.localY(this.pointerX, this.pointerY));
+	}
+
+	public boolean pointerInScissor(GuiGraphics graphics)
+	{
+		return active(graphics) == this && Double.isFinite(this.pointerX) && Double.isFinite(this.pointerY) &&
+				graphics.containsPointInScissor((int) Math.floor(this.pointerX), (int) Math.floor(this.pointerY));
 	}
 
 	public void render(GuiDocument document, GuiGraphics graphics)
@@ -45,16 +88,47 @@ public final class GuiRenderContext implements AutoCloseable
 		if (! document.enabled())
 			return;
 		document.updateTransforms();
+		this.logicalWidth = (int) document.root().width.get();
+		this.logicalHeight = (int) document.root().height.get();
+		capturePointer(document, graphics);
+		this.tooltip = null;
 		this.renderer.begin(graphics);
+		GuiRenderContext previous = active;
+		active = this;
+		this.activeGraphics = graphics;
 		try
 		{
 			document.root().
 					render(this, graphics, 1);
+			if (this.tooltip != null)
+				this.tooltip.accept(graphics);
 		}
 		finally
 		{
+			this.tooltip = null;
+			this.activeGraphics = null;
+			active = previous;
 			this.renderer.end(graphics);
 		}
+	}
+
+	private void capturePointer(GuiDocument document, GuiGraphics graphics)
+	{
+		double x = document.pointerX(), y = document.pointerY();
+		if (!(x >= 0 && x < this.logicalWidth && y >= 0 && y < this.logicalHeight))
+		{
+			this.pointerX = Double.NaN;
+			this.pointerY = Double.NaN;
+			return;
+		}
+		Matrix4f pose = graphics.pose().last().pose();
+		this.pointerX = pose.m00() * x + pose.m10() * y + pose.m30();
+		this.pointerY = pose.m01() * x + pose.m11() * y + pose.m31();
+	}
+
+	public void tooltip(Font font, List<Component> lines, Optional<TooltipComponent> image, ItemStack item, int x, int y)
+	{
+		this.tooltip = graphics -> GuiTooltips.draw(graphics, font, lines, image, item, this.logicalWidth, this.logicalHeight, x, y);
 	}
 
 	public void pushClip(GuiGraphics graphics, float width, float height)

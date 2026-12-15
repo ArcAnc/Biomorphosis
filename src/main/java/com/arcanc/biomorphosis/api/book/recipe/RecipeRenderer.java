@@ -14,6 +14,14 @@ import net.minecraft.world.item.crafting.Recipe;
 
 public interface RecipeRenderer
 {
+	/**
+	 * Returns the renderer to use for a single recipe component.
+	 */
+	default RecipeRenderer createForComponent()
+	{
+		return this;
+	}
+
     void renderRecipe(Recipe<?> recipe, int xPos, int yPos, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks);
 
     /**

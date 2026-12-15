@@ -47,6 +47,8 @@
     "client.GuiGraphicsMixin",
     "client.InventoryScreenMixin",
     "client.ItemInHandRendererAccessor",
+    "client.RenderSystemLightingAccessor",
+    "client.EntityRenderDispatcherAccessor",
     "client.LevelRendererMixin",
     "client.RecipeUpdateMixin",
     "client.WingsEntityTurnMixin",

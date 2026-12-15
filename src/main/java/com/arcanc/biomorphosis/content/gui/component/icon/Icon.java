@@ -12,9 +12,12 @@ package com.arcanc.biomorphosis.content.gui.component.icon;
 import com.google.common.primitives.Ints;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,8 +29,34 @@ public interface Icon
 {
     void render(GuiGraphics graphics, int xPos, int yPos, int width, int height);
 
+	default ItemStack tooltipStack()
+	{
+		return ItemStack.EMPTY;
+	}
+
     class IconParser
     {
+		public static ParsedTitle parseTitle(Component title, Optional<Component> iconSource)
+		{
+			String localizedTitle = title.getString();
+			List<Object> titleParts = parse(localizedTitle);
+			StringBuilder label = new StringBuilder();
+			for (Object part : titleParts)
+				if (part instanceof String text)
+					label.append(text);
+
+			String localizedIcon = iconSource.map(Component :: getString).orElse("");
+			List<Object> iconParts = localizedIcon.equals(localizedTitle) ? titleParts : parse(localizedIcon);
+			for (Object part : iconParts)
+				if (part instanceof Icon icon)
+					return new ParsedTitle(label.toString().trim(), icon);
+			return new ParsedTitle(label.toString().trim(), null);
+		}
+
+		public record ParsedTitle(String title, @Nullable Icon icon)
+		{
+		}
+
         public static List<Object> parse(String text)
         {
             List<Object> result = new ArrayList<>();
@@ -45,11 +74,11 @@ public interface Icon
                 switch (type)
                 {
                     case "item":
-                        Item item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(data));
+                        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(data)).orElseThrow();
                         result.add(new ItemIcon(item));
                         break;
                     case "block":
-                        Block block = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(data));
+                        Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(data)).orElseThrow();
                         result.add(new BlockIcon(block));
                         break;
                     case "image":
