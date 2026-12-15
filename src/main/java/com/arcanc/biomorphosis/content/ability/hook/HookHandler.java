@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.network.packets.S2CHook;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
@@ -203,7 +204,7 @@ public final class HookHandler
 					face.getStepZ() * (owner.getBbWidth() / 2.0D + BLOCK_CLEARANCE));
 		}
 
-		private static boolean pull(net.minecraft.world.entity.Entity entity, Vec3 target, double speed, double stoppingDistance)
+	private static boolean pull(Entity entity, Vec3 target, double speed, double stoppingDistance)
 		{
 			Vec3 offset = target.subtract(entity.getBoundingBox().getCenter());
 			double distance = offset.length();
@@ -218,7 +219,7 @@ public final class HookHandler
 			return true;
 		}
 
-		private static void removeApproachingVelocity(net.minecraft.world.entity.Entity entity, Vec3 target)
+	private static void removeApproachingVelocity(Entity entity, Vec3 target)
 		{
 			Vec3 offset = target.subtract(entity.getBoundingBox().getCenter());
 			if (offset.lengthSqr() < 0.0001D)

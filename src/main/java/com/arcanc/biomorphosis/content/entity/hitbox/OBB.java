@@ -23,22 +23,22 @@ public final class OBB
     private final float yaw;
     private final Vec3 right, forward;
 
-    public OBB(Vec3 center, double halfWidth, double halfHeight, double halfLength, float yaw)
-    {
-        this.center = Objects.requireNonNull(center);
-        if (!Double.isFinite(center.x) || !Double.isFinite(center.y) || !Double.isFinite(center.z)
-                || !Double.isFinite(halfWidth) || !Double.isFinite(halfHeight) || !Double.isFinite(halfLength)
-                || halfWidth < 0 || halfHeight < 0 || halfLength < 0 || !Float.isFinite(yaw))
-            throw new IllegalArgumentException("OBB requires finite coordinates and nonnegative extents");
-        this.halfWidth = halfWidth;
-        this.halfHeight = halfHeight;
-        this.halfLength = halfLength;
-        this.yaw = yaw;
-        double radians = java.lang.Math.toRadians(yaw);
-        double sin = java.lang.Math.sin(radians), cos = java.lang.Math.cos(radians);
-        this.right = new Vec3(cos, 0, sin);
-        this.forward = new Vec3(-sin, 0, cos);
-    }
+	public OBB(Vec3 center, double halfWidth, double halfHeight, double halfLength, float yaw)
+	{
+		this.center = Objects.requireNonNull(center);
+		if (!Double.isFinite(center.x) || !Double.isFinite(center.y) || !Double.isFinite(center.z)
+				|| !Double.isFinite(halfWidth) || !Double.isFinite(halfHeight) || !Double.isFinite(halfLength)
+				|| halfWidth < 0 || halfHeight < 0 || halfLength < 0 || !Float.isFinite(yaw))
+			throw new IllegalArgumentException("OBB requires finite coordinates and nonnegative extents");
+		this.halfWidth = halfWidth;
+		this.halfHeight = halfHeight;
+		this.halfLength = halfLength;
+		this.yaw = yaw;
+		double radians = Math.toRadians(yaw);
+		double sin = Math.sin(radians), cos = Math.cos(radians);
+		this.right = new Vec3(cos, 0, sin);
+		this.forward = new Vec3(-sin, 0, cos);
+	}
 
     public static OBB at(Vec3 position, Vec3 localCenterOffset, double width, double height, double length, float yaw)
     {
@@ -105,13 +105,13 @@ public final class OBB
         };
     }
 
-    public AABB enclosingAABB()
-    {
-        double x = java.lang.Math.abs(this.right.x) * this.halfWidth + java.lang.Math.abs(this.forward.x) * this.halfLength;
-        double z = java.lang.Math.abs(this.right.z) * this.halfWidth + java.lang.Math.abs(this.forward.z) * this.halfLength;
-        return new AABB(this.center.x - x, this.center.y - this.halfHeight, this.center.z - z,
-                this.center.x + x, this.center.y + this.halfHeight, this.center.z + z);
-    }
+	public AABB enclosingAABB()
+	{
+		double x = Math.abs(this.right.x) * this.halfWidth + Math.abs(this.forward.x) * this.halfLength;
+		double z = Math.abs(this.right.z) * this.halfWidth + Math.abs(this.forward.z) * this.halfLength;
+		return new AABB(this.center.x - x, this.center.y - this.halfHeight, this.center.z - z,
+				this.center.x + x, this.center.y + this.halfHeight, this.center.z + z);
+	}
 
     public OBB move(Vec3 offset)
     {
@@ -159,9 +159,9 @@ public final class OBB
 		return localBox().distanceToSqr(worldToLocal(point));
 	}
 
-    public double radius(Vec3 axis)
-    {
-        return this.halfWidth * java.lang.Math.abs(this.right.dot(axis)) + this.halfHeight * java.lang.Math.abs(axis.y)
-                + this.halfLength * java.lang.Math.abs(this.forward.dot(axis));
-    }
+	public double radius(Vec3 axis)
+	{
+		return this.halfWidth * Math.abs(this.right.dot(axis)) + this.halfHeight * Math.abs(axis.y)
+				+ this.halfLength * Math.abs(this.forward.dot(axis));
+	}
 }

@@ -19,6 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -59,7 +60,7 @@ public record AbilityLoadout(Map<Integer, ResourceLocation> slots, Map<ResourceL
 					fieldOf("slots").forGetter(AbilityLoadout :: slots),
 			Codec.unboundedMap(ResourceLocation.CODEC, Codec.LONG).
 					fieldOf("cooldowns").forGetter(AbilityLoadout :: cooldownEnds),
-			ResourceLocation.CODEC.listOf().xmap(Set :: copyOf, java.util.List :: copyOf).
+			ResourceLocation.CODEC.listOf().xmap(Set :: copyOf, List :: copyOf).
 					optionalFieldOf("unlocked", Set.of()).forGetter(AbilityLoadout :: unlockedAbilities)
 	).apply(instance, AbilityLoadout :: new));
 

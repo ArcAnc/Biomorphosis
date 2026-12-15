@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.sky;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11C;
@@ -58,7 +59,7 @@ final class CubemapTexture implements AutoCloseable
 
 	static LoadedCubemap load(ResourceManager resourceManager, CubemapDefinition definition)
 	{
-		List<net.minecraft.resources.ResourceLocation> faces = definition.faces();
+		List<ResourceLocation> faces = definition.faces();
 		int[][] pixels = new int[faces.size()][];
 		int size = -1;
 

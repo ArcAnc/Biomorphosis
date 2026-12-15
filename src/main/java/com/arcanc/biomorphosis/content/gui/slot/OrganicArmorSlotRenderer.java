@@ -27,6 +27,7 @@ import net.minecraft.client.gui.GuiSpriteManager;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceKey;
@@ -211,7 +212,7 @@ public class OrganicArmorSlotRenderer
 		return listener.registryAccess().
 				lookup(Registration.OrganicArmorReg.TYPE_KEY).
 				flatMap(registry -> registry.get(ResourceKey.create(Registration.OrganicArmorReg.TYPE_KEY, piece.typeId()))).
-				map(net.minecraft.core.Holder.Reference :: value).
+				map(Holder.Reference :: value).
 				orElse(null);
 	}
 

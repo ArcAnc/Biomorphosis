@@ -38,6 +38,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.util.TriState;
 
 public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 {
@@ -177,7 +178,7 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			{
 				float modifier = 0.0F;
 				BlockState blockstate = level.getBlockState(blockpos.offset(x, 0, z));
-				net.neoforged.neoforge.common.util.TriState soilDecision = blockstate.canSustainPlant(level, blockpos.offset(x, 0, z), Direction.DOWN, blockState);
+				TriState soilDecision = blockstate.canSustainPlant(level, blockpos.offset(x, 0, z), Direction.DOWN, blockState);
 				if (soilDecision.isDefault() ? this.mayPlaceOn(blockstate) : soilDecision.isTrue())
 				{
 					modifier = 1.0F;

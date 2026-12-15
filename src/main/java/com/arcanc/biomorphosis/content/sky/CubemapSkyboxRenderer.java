@@ -18,6 +18,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.server.packs.resources.ResourceProvider;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.joml.Matrix4f;
@@ -127,7 +128,7 @@ final class CubemapSkyboxRenderer
 	{
 		private int cubemapTexture;
 
-		private CubemapShader(net.minecraft.server.packs.resources.ResourceProvider provider) throws IOException
+		private CubemapShader(ResourceProvider provider) throws IOException
 		{
 			super(provider, Database.rl("skybox/cubemap"), DefaultVertexFormat.POSITION_COLOR);
 			setSampler("Skybox", 0);

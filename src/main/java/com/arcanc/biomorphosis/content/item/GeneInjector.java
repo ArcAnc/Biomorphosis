@@ -59,8 +59,7 @@ public class GeneInjector extends BioBaseItem
 	}
 	
 	@Override
-	public boolean canPerformAction(ItemStack stack,
-	                                net.neoforged.neoforge.common.ItemAbility itemAbility)
+	public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility)
 	{
 		return INJECTOR_ACTIONS.contains(itemAbility);
 	}

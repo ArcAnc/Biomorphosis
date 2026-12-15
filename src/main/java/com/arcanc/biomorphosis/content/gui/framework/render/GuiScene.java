@@ -19,6 +19,8 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import org.joml.Matrix4f;
 
+import java.util.Objects;
+
 /**
  * Existing screen-facing API. World hosts use GuiDocument and GuiRenderContext directly.
  */
@@ -45,7 +47,7 @@ public final class GuiScene implements Renderable, GuiEventListener, AutoCloseab
 
 	private GuiScene(GuiDocument document, boolean ownsDocument)
 	{
-		this.document = java.util.Objects.requireNonNull(document);
+		this.document = Objects.requireNonNull(document);
 		this.ownsDocument = ownsDocument;
 	}
 

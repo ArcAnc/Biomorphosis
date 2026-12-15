@@ -30,6 +30,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -129,7 +130,7 @@ public final class SpikeBarrageClientHandler
 		SPIKES.removeIf(clientSpike -> ! clientSpike.tick(level));
 	}
 
-	private static boolean isHandsForward(net.minecraft.world.entity.player.Player player)
+	private static boolean isHandsForward(Player player)
 	{
 		if (AbilityCastClientHandler.isCasting(player, AbilityCastAnimations.SPIKE_BARRAGE))
 			return true;

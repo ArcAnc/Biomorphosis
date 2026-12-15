@@ -30,7 +30,9 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
@@ -171,7 +173,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 	}
 
 	@Override
-	public net.minecraft.world.inventory.AbstractContainerMenu createMenu(int id, net.minecraft.world.entity.player.Inventory playerInventory, Player player)
+	public AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player player)
 	{
 		this.unpackLootTable(player);
 		return BlockInterfaces.IInteractionObject.super.createMenu(id, playerInventory, player);

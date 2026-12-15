@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.sky;
 
 import com.arcanc.biomorphosis.content.worldgen.BioBiomes;
 import com.arcanc.biomorphosis.util.Database;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -104,8 +105,7 @@ final class WastesSkybox
 		float alpha = context.alpha() * nightAlpha;
 		float rotation = BiomeSkyboxes.sphereTravelAngle(context.level(), context.partialTick());
 		CubemapSkyboxRenderer.render(NEBULA, alpha, rotation, 0.0F, 0.879F, 0.823F, context.poseStack());
-		RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.SRC_ALPHA,
-				com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+		RenderSystem.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
 		CubemapSkyboxRenderer.render(STARS, alpha, rotation, 1.0F, 1.0F, 1.0F, context.poseStack());
 		RenderSystem.defaultBlendFunc();
 	}
