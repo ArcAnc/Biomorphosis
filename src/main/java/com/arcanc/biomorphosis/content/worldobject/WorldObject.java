@@ -96,6 +96,21 @@ public interface WorldObject
 		}
 	}
 
+	/** Repairs are coalesced and run on the level thread outside block change callbacks. */
+	interface Adaptive extends SupportDependent
+	{
+		boolean intersects(AABB box);
+
+		/** Returns false if the required chunks are unavailable. */
+		boolean repair(ObjectContext context);
+
+		@Override
+		default void onSupportLost(ObjectContext context, BlockPos support)
+		{
+			context.objects().repairs.add(id());
+		}
+	}
+
 	interface Damageable extends WorldObject
 	{
 		void damage(ObjectContext context, DamageSource source, float amount);

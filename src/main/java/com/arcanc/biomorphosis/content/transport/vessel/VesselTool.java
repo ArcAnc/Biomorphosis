@@ -319,10 +319,7 @@ public final class VesselTool
 			return Optional.empty();
 		var vessel = left ? splice.first() : splice.second();
 		double along = left ? distance : vessel.path().length() - (old.path().length() - distance);
-		var anchor = new Attachments.Along(vessel.id(), Math.clamp(along, 0, vessel.path().length()),
-				receptor.anchor().roll(), vessel.geometryVersion());
-		return Optional.of(new ReceptorObject(receptor.id(), receptor.owner(), anchor, receptor.center(), receptor.radial(),
-				receptor.configuration()));
+		return Optional.of(VesselConstruction.remount(receptor, vessel, Math.clamp(along, 0, vessel.path().length())));
 	}
 
 	private static void select(ServerPlayer player, Mode selected, SpatialAttachment anchor, boolean finish)

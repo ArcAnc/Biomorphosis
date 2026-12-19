@@ -16,6 +16,7 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 
 import java.util.ArrayList;
 import java.util.Optional;
+import static com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap.physical;
 
 record VesselSplice(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
 {
@@ -98,10 +99,5 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 			position = prefix + Math.max(0, along - this.secondStart) - transition * prefix;
 		}
 		return physical(Math.clamp(position, 0, length), length, forward);
-	}
-
-	private static double physical(double distance, double length, boolean forward)
-	{
-		return forward ? distance : length - distance;
 	}
 }

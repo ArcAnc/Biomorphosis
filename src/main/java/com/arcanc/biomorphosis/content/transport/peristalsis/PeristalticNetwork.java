@@ -16,6 +16,7 @@ import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +50,7 @@ public final class PeristalticNetwork
 	private final LinkedHashSet<UUID> orders = new LinkedHashSet<>();
 	private final Map<UUID, Long> deadlines = new HashMap<>();
 	private final Map<UUID, Integer> byOrder = new HashMap<>();
+	private final Map<UUID, Set<UUID>> routesByVessel = new HashMap<>();
 	private final Map<UUID, Set<UUID>> byVessel = new HashMap<>();
 	private final Map<TransportEndpoint, Set<UUID>> inbound = new HashMap<>();
 	private final Map<UUID, Double> reserved = new HashMap<>();
@@ -103,6 +105,30 @@ public final class PeristalticNetwork
 			network.topology.organChanged(pos);
 	}
 
+	/** All coordinates are prepared before the world object batch can become visible. */
+	public Optional<Runnable> prepareRepair(VesselObject old, VesselObject replacement, VesselPathRemap map)
+	{
+		if (!this.data.writable())
+			return Optional.empty();
+		List<Runnable> updates = new ArrayList<>();
+		for (UUID id : this.routesByVessel.getOrDefault(old.id(), Set.of()))
+		{
+			var shipment = this.data.shipments.get(id);
+			var cargo = shipment.cargo();
+			var state = (PeristalticMedium.State)cargo.movement().orElseThrow();
+			var moved = state.remap(old.id(), old.topologyVersion(), map);
+			var position = cargo.position();
+			if (state.leg().vessel().equals(old.id()) && state.leg().topologyVersion() == old.topologyVersion())
+			{
+				double physical = VesselPathRemap.physical(moved.distance(), replacement.path().length(), moved.leg().forward());
+				position = new TransportLocation(this.level.dimension(), replacement.along(physical, 0).orElseThrow().position());
+			}
+			var updated = copy(cargo, cargo.resource(), position, cargo.returning(), Optional.of(moved));
+			updates.add(() -> replace(shipment, updated, shipment.reservedVolume()));
+		}
+		return Optional.of(() -> updates.forEach(Runnable :: run));
+	}
+
 	public void vesselSpliced(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
 	{
 		if (!this.level.getServer().isSameThread())
@@ -110,8 +136,9 @@ public final class PeristalticNetwork
 		if (!this.data.writable())
 			return;
 		var splice = new VesselSplice(original, first, second, firstEnd, secondStart);
-		for (var shipment : this.data.shipments.values())
+		for (UUID id : List.copyOf(this.routesByVessel.getOrDefault(original.id(), Set.of())))
 		{
+			var shipment = this.data.shipments.get(id);
 			var cargo = shipment.cargo();
 			if (!(cargo.movement().orElse(null) instanceof PeristalticMedium.State state) ||
 					state.legs().stream().noneMatch(splice :: changes))
@@ -986,9 +1013,23 @@ public final class PeristalticNetwork
 		{
 			inboundRecipient(cargo).ifPresent(endpoint -> this.inbound.computeIfAbsent(endpoint, unused -> new LinkedHashSet<>()).add(cargo.id()));
 			this.byVessel.computeIfAbsent(state.leg().vessel(), unused -> new LinkedHashSet<>()).add(cargo.id());
+			indexRoute(state, cargo.id(), true);
 			reserve(state, shipment.reservedVolume());
 			(cargo.returning() ? this.returning : this.moving).addLast(cargo.id());
 		}
+	}
+
+	private void indexRoute(PeristalticMedium.State state, UUID id, boolean add)
+	{
+		for (var leg : state.legs())
+			if (add)
+				this.routesByVessel.computeIfAbsent(leg.vessel(), unused -> new HashSet<>()).add(id);
+			else
+				this.routesByVessel.computeIfPresent(leg.vessel(), (key, ids) ->
+				{
+					ids.remove(id);
+					return ids.isEmpty() ? null : ids;
+				});
 	}
 
 	private void reserve(PeristalticMedium.State state, double change)
@@ -1014,6 +1055,14 @@ public final class PeristalticNetwork
 	{
 		var previousState = old.cargo().movement().orElse(null);
 		var nextState = cargo.movement().orElse(null);
+		if (!(previousState instanceof PeristalticMedium.State before && nextState instanceof PeristalticMedium.State after &&
+				before.legs().equals(after.legs())))
+		{
+			if (previousState instanceof PeristalticMedium.State state)
+				indexRoute(state, cargo.id(), false);
+			if (nextState instanceof PeristalticMedium.State state)
+				indexRoute(state, cargo.id(), true);
+		}
 		if (previousState instanceof PeristalticMedium.State state)
 		{
 			if (!(nextState instanceof PeristalticMedium.State next) || !state.leg().vessel().equals(next.leg().vessel()))
@@ -1048,6 +1097,7 @@ public final class PeristalticNetwork
 		if (cargo.movement().orElse(null) instanceof PeristalticMedium.State state)
 		{
 			removeIndex(state, cargo.id());
+			indexRoute(state, cargo.id(), false);
 			reserve(state, -shipment.reservedVolume());
 		}
 		this.data.shipments.remove(cargo.id());

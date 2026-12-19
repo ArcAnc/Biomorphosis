@@ -69,7 +69,7 @@ final class VesselTopology
 		if (after.orElse(null) instanceof VesselObject vessel)
 		{
 			if (before.orElse(null) instanceof VesselObject old && old.geometryVersion() == vessel.geometryVersion() &&
-					old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
+					old.contacts().equals(vessel.contacts()) && old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
 					old.tissue().equals(vessel.tissue()))
 				return;
 			this.changes.add(vessel.id());

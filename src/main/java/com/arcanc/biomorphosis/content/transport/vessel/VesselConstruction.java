@@ -9,6 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel;
 
+import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
+import com.mojang.authlib.GameProfile;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
@@ -56,7 +59,136 @@ public final class VesselConstruction
 		Optional<VesselProfiles.Vessel> definition = VesselProfiles.vessel(level, profile);
 		if (definition.isEmpty())
 			return Optional.empty();
-		VesselProfiles.Vessel tissue = definition.get();
+		return plan(level, id, owner, profile, anchors, permitted, definition.get(), null, null);
+	}
+
+	static boolean repair(WorldObject.ObjectContext context, VesselObject old)
+	{
+		var level = context.level();
+		for (var anchor : old.anchors())
+			if (anchor instanceof Attachments.Surface surface && !LoadedBlockShapes.loaded(level, surface.block()) ||
+					anchor instanceof Attachments.Port port && !context.objects().isActive(port.object()))
+				return false;
+		var player = level.getServer().getPlayerList().getPlayer(old.owner());
+		var owner = player != null ? player : FakePlayerFactory.get(level, new GameProfile(old.owner(), "Vessel"));
+		Predicate<BlockPos> permitted = pos -> level.mayInteract(owner, pos);
+		var dependents = context.objects().dependents(old.id());
+		Set<UUID> ignored = new HashSet<>();
+		ignored.add(old.id());
+		for (var child : dependents)
+			if (child.object() instanceof ReceptorObject)
+				ignored.add(child.id());
+
+		var space = new Space(level, old.bounds().inflate(2), old.tissue().surfaceRule(), permitted, ignored);
+		List<SpatialAttachment> anchors = new ArrayList<>();
+		for (var anchor : old.anchors())
+		{
+			if (anchor instanceof Attachments.Surface surface && surface.frame(level).isEmpty())
+			{
+				var normal = Vec3.atLowerCornerOf(surface.face().getNormal());
+				var origin = Vec3.atLowerCornerOf(surface.block());
+				var point = origin.add(surface.localPoint());
+				var hit = space.shape(surface.block()).map(shape ->
+						shape.clip(point.add(normal.scale(2)), point.subtract(normal.scale(2)), surface.block()));
+				if (hit.isPresent() && hit.get().getDirection() == surface.face())
+					anchor = new Attachments.Surface(surface.block(), surface.face(), hit.get().getLocation().subtract(origin));
+			}
+			anchors.add(anchor);
+		}
+		var candidate = plan(level, old.id(), old.owner(), old.profile(), anchors, permitted, old.tissue(), old, space);
+		if (candidate.isEmpty())
+		{
+			if (space.missing)
+				return false;
+			return context.objects().remove(old.id(), context.revision());
+		}
+		var plan = candidate.get();
+		boolean changed = !old.path().points().equals(plan.path().points());
+		if (!changed && plan.contacts().equals(old.contacts()) && plan.anchors().equals(old.anchors()))
+			return true;
+		var vessel = new VesselObject(old.id(), old.owner(), old.profile(), old.tissue(), plan.path(), plan.anchors(),
+				plan.contacts(), old.integrity(), old.topologyVersion(), old.geometryVersion() + (changed ? 1 : 0), old.dye());
+		var updates = new ArrayList<WorldObjectManager.Update>();
+		updates.add(new WorldObjectManager.Update(vessel, OptionalLong.of(context.revision())));
+		if (!changed)
+			return context.objects().apply(updates);
+
+		var map = new VesselPathRemap(old.path(), vessel.path());
+		var removals = new ArrayList<WorldObjectSnapshot>();
+		for (var child : dependents)
+			if (child.object() instanceof ReceptorObject receptor)
+			{
+				var moved = remount(receptor, vessel, map.distance(receptor.anchor().distance(), true));
+				var sphere = moved.geometry();
+				if (space.clear(sphere.center(), sphere.center(), ReceptorObject.RADIUS))
+				{
+					updates.add(new WorldObjectManager.Update(moved, OptionalLong.of(child.revision())));
+					space.obstacles.add(new Obstacle(moved.bounds(), sphere));
+				}
+				else if (space.missing)
+					return false;
+				else
+					removals.add(child);
+			}
+		return PeristalticNetwork.get(level).prepareRepair(old, vessel, map).
+				filter(commit -> context.objects().apply(updates, removals, commit)).isPresent();
+	}
+
+	static ReceptorObject remount(ReceptorObject receptor, VesselObject vessel, double distance)
+	{
+		var frame = vessel.along(distance, 0).orElseThrow();
+		var radial = receptor.radial();
+		double roll = Math.atan2(radial.dot(frame.forward().cross(frame.up())), radial.dot(frame.up()));
+		var anchor = new Attachments.Along(vessel.id(), distance, roll, vessel.geometryVersion());
+		return ReceptorObject.mount(receptor.id(), receptor.owner(), anchor, vessel.along(distance, roll).orElseThrow(),
+				vessel.path().radius(), receptor.configuration());
+	}
+
+	private static List<Vec3> repairSegment(VesselPath path, List<Vec3> waypoints, Space space, int padding)
+	{
+		var points = path.points();
+		int left = points.size() - 1;
+		int right = 0;
+		for (int i = 0; i < points.size(); i++)
+		{
+			var point = points.get(i);
+			if (i > 0 && !space.clear(points.get(i - 1), point, path.radius()) ||
+					space.nearestSupport(point, path.radius() + SUPPORT_GAP).isEmpty())
+			{
+				left = Math.min(left, i - 1);
+				right = Math.max(right, i + 1);
+			}
+		}
+		if (left >= right && points.containsAll(waypoints))
+			return points;
+		left = Math.max(0, left - padding);
+		right = Math.min(points.size() - 1, right + padding);
+		if (left >= right || left == 0 && right == points.size() - 1 || !points.containsAll(waypoints))
+			return List.of();
+		List<Vec3> anchors = new ArrayList<>();
+		anchors.add(points.get(left));
+		for (var waypoint : waypoints)
+		{
+			int index = points.indexOf(waypoint);
+			if (index > left && index < right)
+				anchors.add(waypoint);
+		}
+		anchors.add(points.get(right));
+		var segment = padding == 0 ? straightPath(anchors, space, path.radius()) :
+				SurfacePathFinder.findAnchoredPath(anchors, space :: shape, space :: allowedSupport,
+						(from, to) -> space.clear(from, to, path.radius()), SEARCH_VISITS / 2);
+		if (segment.isEmpty())
+			return List.of();
+		var repaired = new ArrayList<>(points.subList(0, left));
+		repaired.addAll(segment);
+		repaired.addAll(points.subList(right + 1, points.size()));
+		return repaired;
+	}
+
+	private static Optional<VesselObject> plan(ServerLevel level, UUID id, UUID owner, ResourceLocation profile,
+			List<? extends SpatialAttachment> anchors, Predicate<BlockPos> permitted, VesselProfiles.Vessel tissue,
+			@Nullable VesselObject old, @Nullable Space existing)
+	{
 		WorldObjectManager objects = WorldObjectManager.get(level);
 		List<Vec3> waypoints = new ArrayList<>(anchors.size());
 		List<SpatialAttachment> resolvedAnchors = new ArrayList<>(anchors.size());
@@ -66,7 +198,7 @@ public final class VesselConstruction
 			SpatialAttachment anchor = anchors.get(index);
 			if (anchor instanceof Attachments.Port port)
 			{
-				if (index != 0 && index != anchors.size() - 1 || !portAvailable(objects, port))
+				if (index != 0 && index != anchors.size() - 1 || !portAvailable(objects, port, old))
 					return Optional.empty();
 				anchor = new Attachments.Port(port.object(), port.index(), port.geometryVersion(), tissue.radius());
 			}
@@ -94,16 +226,32 @@ public final class VesselConstruction
 			resolvedAnchors.add(anchor);
 		}
 
-		Space space = new Space(level, searchBounds(waypoints), tissue.surfaceRule(), permitted);
+		Space space = existing == null ? new Space(level, searchBounds(waypoints), tissue.surfaceRule(), permitted) : existing;
 		if (space.obstacles.size() > MAX_OBSTACLES)
 			return Optional.empty();
+		if (old != null)
+			for (int padding = 0; padding <= 1; padding++)
+			{
+				var local = repairSegment(old.path(), waypoints, space, padding);
+				var result = validate(id, owner, profile, tissue, resolvedAnchors, waypoints, space, local);
+				if (result.isPresent())
+					return result;
+			}
 		List<Vec3> points = SurfacePathFinder.findAnchoredPath(waypoints, space :: shape, space :: allowedSupport,
 				(from, to) -> space.clear(from, to, tissue.radius()), SEARCH_VISITS);
-		if (points.isEmpty() || length(points) > VesselPath.MAX_LENGTH)
-			points = straightPath(waypoints, space, tissue.radius());
+		return validate(id, owner, profile, tissue, resolvedAnchors, waypoints, space, points).
+				or(() -> validate(id, owner, profile, tissue, resolvedAnchors, waypoints, space, straightPath(waypoints, space, tissue.radius())));
+	}
+
+	private static Optional<VesselObject> validate(UUID id, UUID owner, ResourceLocation profile, VesselProfiles.Vessel tissue,
+			List<SpatialAttachment> resolvedAnchors, List<Vec3> waypoints, Space space, List<Vec3> points)
+	{
 		if (points.size() < 2 || points.size() > VesselPath.MAX_POINTS || length(points) > VesselPath.MAX_LENGTH)
 			return Optional.empty();
 
+		for (int i = 1; i < points.size(); i++)
+			if (points.get(i).equals(points.get(i - 1)) || !space.clear(points.get(i - 1), points.get(i), tissue.radius()))
+				return Optional.empty();
 		VesselPath path = new VesselPath(points, tissue.radius());
 		if (foldsIntoItself(path))
 			return Optional.empty();
@@ -183,7 +331,7 @@ public final class VesselConstruction
 			return Optional.empty();
 
 		Vec3 cut = path.along(distance, 0).orElseThrow().position();
-		var space = new Space(level, new AABB(cut, cut).inflate(2), tissue.surfaceRule(), permitted, Optional.of(vessel.id()));
+		var space = new Space(level, new AABB(cut, cut).inflate(2), tissue.surfaceRule(), permitted, Set.of(vessel.id()));
 		if (space.obstacles.size() > MAX_OBSTACLES)
 			return Optional.empty();
 		var surface = space.supportSurface(cut, 0.35);
@@ -284,15 +432,16 @@ public final class VesselConstruction
 
 	public static boolean receptorFits(ServerLevel level, VesselObject vessel, Vec3 center, Predicate<BlockPos> permitted)
 	{
-		Space space = new Space(level, new AABB(center, center).inflate(1), vessel.tissue().surfaceRule(), permitted, Optional.of(vessel.id()));
+		Space space = new Space(level, new AABB(center, center).inflate(1), vessel.tissue().surfaceRule(), permitted, Set.of(vessel.id()));
 		return space.obstacles.size() <= MAX_OBSTACLES && space.clear(center, center, ReceptorObject.RADIUS);
 	}
 
-	private static boolean portAvailable(WorldObjectManager objects, Attachments.Port port)
+	private static boolean portAvailable(WorldObjectManager objects, Attachments.Port port, @Nullable VesselObject old)
 	{
 		return objects.isActive(port.object()) && objects.find(port.object()).
 				filter(snapshot -> snapshot.object() instanceof TrophicNodeObject node &&
-						node.geometryVersion() == port.geometryVersion() && node.connections(objects, port.index()).isEmpty()).
+						node.geometryVersion() == port.geometryVersion() && node.connections(objects, port.index()).stream().
+								allMatch(connection -> connection.object() == old)).
 				isPresent();
 	}
 
@@ -344,16 +493,17 @@ public final class VesselConstruction
 		private final ResourceLocation rule;
 		private final Predicate<BlockPos> permitted;
 		private final List<Obstacle> obstacles;
+		private boolean missing;
 		private final Map<BlockPos, Optional<BlockGeometry>> blocks = new HashMap<>();
 		private final Map<BlockPos, Boolean> supports = new HashMap<>();
 		private final Map<BlockPos, Boolean> permissions = new HashMap<>();
 
 		private Space(ServerLevel level, AABB bounds, ResourceLocation rule, Predicate<BlockPos> permitted)
 		{
-			this(level, bounds, rule, permitted, Optional.empty());
+			this(level, bounds, rule, permitted, Set.of());
 		}
 
-		private Space(ServerLevel level, AABB bounds, ResourceLocation rule, Predicate<BlockPos> permitted, Optional<UUID> host)
+		private Space(ServerLevel level, AABB bounds, ResourceLocation rule, Predicate<BlockPos> permitted, Set<UUID> ignored)
 		{
 			this.level = level;
 			this.bounds = bounds;
@@ -361,10 +511,10 @@ public final class VesselConstruction
 			this.rule = rule;
 			this.permitted = permitted;
 			this.obstacles = WorldObjectManager.get(level).query(bounds.inflate(1)).stream().
-					filter(snapshot -> host.filter(snapshot.id() :: equals).isEmpty()).
+					filter(snapshot -> !ignored.contains(snapshot.id())).
 					map(WorldObjectSnapshot :: object).
 					map(object -> new Obstacle(object.bounds(), object instanceof WorldObject.Raytraceable raytraceable ? raytraceable.geometry() : null)).
-					toList();
+					collect(java.util.stream.Collectors.toCollection(ArrayList :: new));
 		}
 
 		private Optional<BlockGeometry> block(BlockPos position)
@@ -375,7 +525,10 @@ public final class VesselConstruction
 					return Optional.empty();
 				if (this.level.isOutsideBuildHeight(key))
 					return Optional.of(new BlockGeometry(Shapes.empty(), List.of()));
-				return LoadedBlockShapes.collision(this.level, key).
+				var shapeAt = LoadedBlockShapes.collision(this.level, key);
+				if (shapeAt.isEmpty())
+					this.missing = true;
+				return shapeAt.
 						map(shape -> new BlockGeometry(shape, shape.toAabbs().stream().
 								map(box -> box.move(key.getX(), key.getY(), key.getZ())).
 								toList()));

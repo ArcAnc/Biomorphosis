@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -75,7 +76,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 	{
 		private static final Codec<Turn> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.intRange(0, VesselTopology.MAX_ROUTE_EDGES - 2).fieldOf("leg").forGetter(Turn :: leg),
-				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).fieldOf("distance").forGetter(Turn :: distance)).
+				Codec.doubleRange(0, VesselPath.MAX_LENGTH).fieldOf("distance").forGetter(Turn :: distance)).
 				apply(instance, Turn :: new));
 	}
 
@@ -84,8 +85,8 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 		private static final MapCodec<State> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				Leg.CODEC.listOf(1, VesselTopology.MAX_ROUTE_EDGES).fieldOf("legs").forGetter(State :: legs),
 				Codec.intRange(0, VesselTopology.MAX_ROUTE_EDGES - 1).fieldOf("cursor").forGetter(State :: cursor),
-				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).fieldOf("distance").forGetter(State :: distance),
-				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).optionalFieldOf("entry_distance", 0d).forGetter(State :: entryDistance),
+				Codec.doubleRange(0, VesselPath.MAX_LENGTH).fieldOf("distance").forGetter(State :: distance),
+				Codec.doubleRange(0, VesselPath.MAX_LENGTH).optionalFieldOf("entry_distance", 0d).forGetter(State :: entryDistance),
 				Turn.CODEC.sizeLimitedListOf(VesselTopology.MAX_ROUTE_EDGES).optionalFieldOf("turns", List.of()).forGetter(State :: turns)).
 				apply(instance, State :: new));
 
@@ -94,7 +95,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 			legs = List.copyOf(legs);
 			turns = List.copyOf(turns);
 			if (legs.size() > VesselTopology.MAX_ROUTE_EDGES || cursor < 0 || cursor >= legs.size() ||
-					!(distance >= 0 && distance <= VesselPath.MAX_STORED_LENGTH) || !(entryDistance >= 0 && entryDistance <= VesselPath.MAX_STORED_LENGTH))
+					!(distance >= 0 && distance <= VesselPath.MAX_LENGTH) || !(entryDistance >= 0 && entryDistance <= VesselPath.MAX_LENGTH))
 				throw new IllegalArgumentException("Invalid peristaltic movement state");
 			int previous = -1;
 			for (Turn turn : turns)
@@ -135,6 +136,20 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 		Optional<Turn> turn(int index)
 		{
 			return this.turns.stream().filter(turn -> turn.leg() == index).findFirst();
+		}
+
+		State remap(UUID vessel, int version, VesselPathRemap map)
+		{
+			var turns = this.turns.stream().map(turn ->
+					new Turn(turn.leg(), remap(turn.leg(), turn.distance(), vessel, version, map))).toList();
+			return new State(this.legs, this.cursor, remap(this.cursor, this.distance, vessel, version, map),
+					remap(0, this.entryDistance, vessel, version, map), turns);
+		}
+
+		private double remap(int index, double distance, UUID vessel, int version, VesselPathRemap map)
+		{
+			var leg = this.legs.get(index);
+			return leg.vessel().equals(vessel) && leg.topologyVersion() == version ? map.distance(distance, leg.forward()) : distance;
 		}
 
 		State at(int index, double distance)

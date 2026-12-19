@@ -26,12 +26,10 @@ public final class VesselPath implements ObjectGeometry
 {
 	public static final int MAX_POINTS = 257;
 	public static final double MAX_LENGTH = 16;
-	/** Vessel paths and cargo positions saved before the construction limit changed. */
-	public static final double MAX_STORED_LENGTH = 24;
 	public static final Codec<VesselPath> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Vec3.CODEC.sizeLimitedListOf(MAX_POINTS).fieldOf("points").forGetter(VesselPath :: points),
 			Codec.doubleRange(0.025, 0.06).fieldOf("radius").forGetter(VesselPath :: radius)).
-			apply(instance, (points, radius) -> new VesselPath(points, radius, MAX_STORED_LENGTH)));
+			apply(instance, VesselPath :: new));
 
 	private final List<Vec3> points;
 	private final double radius;
@@ -39,11 +37,6 @@ public final class VesselPath implements ObjectGeometry
 	private final Geometries.Compound geometry;
 
 	public VesselPath(List<Vec3> points, double radius)
-	{
-		this(points, radius, MAX_LENGTH);
-	}
-
-	private VesselPath(List<Vec3> points, double radius, double maxLength)
 	{
 		if (points.size() < 2 || points.size() > MAX_POINTS || !(radius >= 0.025 && radius <= 0.06))
 			throw new IllegalArgumentException("Invalid vessel dimensions");
@@ -57,8 +50,8 @@ public final class VesselPath implements ObjectGeometry
 				throw new IllegalArgumentException("Invalid vessel segment");
 			this.distances[index] = this.distances[index - 1] + distance;
 		}
-		if (length() > maxLength)
-			throw new IllegalArgumentException("Vessel length exceeds " + maxLength);
+		if (length() > MAX_LENGTH)
+			throw new IllegalArgumentException("Vessel length exceeds " + MAX_LENGTH);
 		this.geometry = Geometries.polyline(this.points, this.radius);
 	}
 

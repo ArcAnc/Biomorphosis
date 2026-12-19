@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.worldobject;
 
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CWorldObject;
+import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +46,9 @@ public final class WorldObjectManager
 	private final Map<BlockPos, Set<UUID>> bySupport = new HashMap<>();
 	private final Map<Long, Set<BlockPos>> supportsByChunk = new HashMap<>();
 	private final LinkedHashSet<SupportCheck> supportQueue = new LinkedHashSet<>();
+	private final LinkedHashSet<BlockPos> changedBlocks = new LinkedHashSet<>();
+	final LinkedHashSet<UUID> repairs = new LinkedHashSet<>();
+	private final LinkedHashMap<UUID, Long> deferred = new LinkedHashMap<>();
 	private final Map<UUID, Set<UUID>> byParent = new HashMap<>();
 	private final LinkedHashSet<UUID> attachmentQueue = new LinkedHashSet<>();
 	private final WorldObjectTracking<ServerPlayer> tracking = new WorldObjectTracking<>();
@@ -158,6 +162,12 @@ public final class WorldObjectManager
 	/** Publishes a related set of additions and replacements only after all index limits have been checked. */
 	public boolean apply(List<Update> updates)
 	{
+		return apply(updates, List.of(), () -> {});
+	}
+
+	/** Commit prepared dependent state before publishing the new snapshots. */
+	public boolean apply(List<Update> updates, List<WorldObjectSnapshot> removals, Runnable commit)
+	{
 		requireServerThread(this.level);
 		if (updates.isEmpty())
 			return false;
@@ -192,6 +202,13 @@ public final class WorldObjectManager
 			changes.add(new Change(before, Optional.of(new WorldObjectSnapshot(object, revision))));
 			previousChunks.put(object.id(), this.index.chunks(object.id()));
 		}
+		for (var removed : removals)
+		{
+			if (!ids.add(removed.id()) || this.index.get(removed.id()).orElse(null) != removed)
+				return false;
+			changes.add(new Change(Optional.of(removed), Optional.empty()));
+			previousChunks.put(removed.id(), this.index.chunks(removed.id()));
+		}
 		if (parentCounts.entrySet().stream().anyMatch(entry ->
 				this.byParent.getOrDefault(entry.getKey(), Set.of()).size() + entry.getValue() > MAX_DEPENDENTS) ||
 				supportCounts.entrySet().stream().anyMatch(entry ->
@@ -199,7 +216,7 @@ public final class WorldObjectManager
 			return false;
 
 		var before = changes.stream().flatMap(change -> change.before().stream()).toList();
-		var after = changes.stream().map(change -> change.after().orElseThrow()).toList();
+		var after = changes.stream().flatMap(change -> change.after().stream()).toList();
 		if (!this.index.apply(before, after))
 			return false;
 		for (var snapshot : before)
@@ -209,6 +226,9 @@ public final class WorldObjectManager
 		for (var snapshot : before)
 			this.attachmentQueue.addAll(this.byParent.getOrDefault(snapshot.id(), Set.of()));
 		this.data.commit(revision);
+		commit.run();
+		for (var removed : removals)
+			publish(removed.id(), previousChunks.get(removed.id()), Optional.empty());
 		for (var snapshot : after)
 			publish(snapshot.id(), previousChunks.get(snapshot.id()), Optional.of(snapshot));
 		changes.forEach(this :: notifyObservers);
@@ -351,8 +371,12 @@ public final class WorldObjectManager
 		return parents;
 	}
 
+	private int adaptiveCount;
+
 	private void attach(WorldObject object, Set<BlockPos> supports)
 	{
+		if (object instanceof WorldObject.Adaptive)
+			this.adaptiveCount++;
 		for (long chunk : this.index.chunks(object.id()))
 			seedLoaded(chunk);
 		for (BlockPos support : supports)
@@ -374,6 +398,11 @@ public final class WorldObjectManager
 
 	private void detach(WorldObject object)
 	{
+		if (object instanceof WorldObject.Adaptive)
+		{
+			this.adaptiveCount--;
+			this.deferred.remove(object.id());
+		}
 		this.tickQueue.remove(object.id());
 		this.attachmentQueue.remove(object.id());
 		for (UUID parent : parents(object))
@@ -434,6 +463,8 @@ public final class WorldObjectManager
 
 	void supportChanged(BlockPos position)
 	{
+		if (this.adaptiveCount != 0)
+			this.changedBlocks.add(position.immutable());
 		Set<UUID> dependents = this.bySupport.get(position);
 		if (dependents != null)
 		{
@@ -502,6 +533,8 @@ public final class WorldObjectManager
 		for (int index = 0; index < SUPPORT_BUDGET && !this.supportQueue.isEmpty(); index++)
 			checkSupport(this.supportQueue.removeFirst());
 
+		repairObjects();
+
 		for (int index = 0; index < SUPPORT_BUDGET && !this.attachmentQueue.isEmpty(); index++)
 		{
 			UUID id = this.attachmentQueue.removeFirst();
@@ -527,6 +560,41 @@ public final class WorldObjectManager
 					tickable.tick(context(snapshot));
 			});
 		flushSync();
+	}
+
+	private void repairObjects()
+	{
+		for (int i = 0; i < SUPPORT_BUDGET && !this.changedBlocks.isEmpty(); i++)
+		{
+			var position = this.changedBlocks.removeFirst();
+			var nearby = this.index.query(new AABB(position).inflate(1));
+			if (nearby.isEmpty())
+				continue;
+			LoadedBlockShapes.collision(this.level, position).ifPresent(shape ->
+			{
+				for (var box : shape.toAabbs())
+				{
+					var world = box.move(position);
+					for (var snapshot : nearby)
+						if (snapshot.object() instanceof WorldObject.Adaptive adaptive && adaptive.bounds().intersects(world) &&
+								adaptive.intersects(world))
+							this.repairs.add(snapshot.id());
+				}
+			});
+		}
+		long now = this.level.getGameTime();
+		for (int i = 0; i < SUPPORT_BUDGET && !this.deferred.isEmpty() && this.deferred.firstEntry().getValue() <= now; i++)
+			this.repairs.add(this.deferred.pollFirstEntry().getKey());
+		for (int i = 0; i < 2 && !this.repairs.isEmpty(); i++)
+		{
+			UUID id = this.repairs.removeFirst();
+			this.deferred.remove(id);
+			this.index.get(id).ifPresent(snapshot ->
+			{
+				if (snapshot.object() instanceof WorldObject.Adaptive adaptive && !adaptive.repair(context(snapshot)))
+					this.deferred.put(id, now + 100);
+			});
+		}
 	}
 
 	private void checkSupport(SupportCheck check)

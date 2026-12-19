@@ -16,7 +16,9 @@ import com.arcanc.biomorphosis.content.worldobject.attachment.AttachmentTypes;
 import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.Database;
+import com.arcanc.biomorphosis.util.geometry.GeometryDistances;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
+import net.minecraft.world.phys.AABB;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -39,7 +41,7 @@ import java.util.stream.Collectors;
 public record VesselObject(UUID id, UUID owner, ResourceLocation profile, VesselProfiles.Vessel tissue, VesselPath path,
                            List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int topologyVersion, int geometryVersion,
                            Optional<DyeColor> dye)
-		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.SupportDependent, SpatialAttachment.PathHost
+		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.Adaptive, SpatialAttachment.PathHost
 {
 	public static final int MAX_ANCHORS = 12;
 	public static final MapCodec<VesselObject> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
@@ -124,6 +126,22 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 					}
 					return VesselConstruction.supportAllowed(level, position, this.tissue.surfaceRule());
 				}).isPresent();
+	}
+
+	@Override
+	public boolean intersects(AABB box)
+	{
+		var points = this.path.points();
+		for (int i = 1; i < points.size(); i++)
+			if (GeometryDistances.segmentToBoxSquared(points.get(i - 1), points.get(i), box) < this.path.radius() * this.path.radius() - 1e-10)
+				return true;
+		return false;
+	}
+
+	@Override
+	public boolean repair(ObjectContext context)
+	{
+		return VesselConstruction.repair(context, this);
 	}
 
 	@Override
