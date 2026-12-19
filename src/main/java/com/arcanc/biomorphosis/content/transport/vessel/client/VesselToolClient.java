@@ -15,6 +15,7 @@ import com.arcanc.biomorphosis.content.network.packets.C2SVesselToolAction;
 import com.arcanc.biomorphosis.content.network.packets.S2CTransportSourceChoice;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselPreview;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectRenderers;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -43,6 +44,7 @@ public final class VesselToolClient
 
 	private static @Nullable ClientLevel level;
 	private static @Nullable S2CVesselPreview preview;
+	private static @Nullable VesselPath previewPath;
 
 	private VesselToolClient()
 	{
@@ -92,6 +94,7 @@ public final class VesselToolClient
 			return;
 		level = current;
 		preview = message.points().isEmpty() ? null : message;
+		previewPath = message.points().size() > 1 ? new VesselPath(message.points(), message.radius()) : null;
 	}
 
 	public static void chooseTransportSource(S2CTransportSourceChoice message)
@@ -132,6 +135,7 @@ public final class VesselToolClient
 		{
 			level = null;
 			preview = null;
+			previewPath = null;
 		}
 	}
 
@@ -147,10 +151,10 @@ public final class VesselToolClient
 		WorldObjectRenderers.Context context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers,
 				event.getCamera().getPosition(), false, event.getPartialTick().getGameTimeDeltaPartialTick(false));
 		int color = 0x9655e7bf;
-		if (preview.points().size() == 1)
+		if (previewPath == null)
 			VesselRenderers.sphere(preview.points().getFirst(), preview.radius(), color, context);
 		else
-			VesselRenderers.tube(preview.points(), preview.radius(), color, context);
+			VesselRenderers.tube(previewPath, color, context);
 		buffers.endBatch(RenderType.debugQuads());
 	}
 }

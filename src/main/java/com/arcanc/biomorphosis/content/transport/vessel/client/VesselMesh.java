@@ -71,27 +71,19 @@ record VesselMesh(int version, Vec3 origin, VesselGeometryBuffer.Range vertices,
 
 	private static void writeRings(VesselPath path, BufferBuilder vertices, Vec3 origin)
 	{
-		var points = path.points();
-		Vec3 previousDirection = Vec3.ZERO;
-		for (int index = 1; index < points.size(); index++)
+		ring(vertices, origin, path.frame(0), 0);
+		for (int index = 1; index < path.points().size(); index++)
 		{
-			Vec3 first = points.get(index - 1).subtract(origin);
-			Vec3 second = points.get(index).subtract(origin);
 			double start = path.distanceAt(index - 1);
 			double length = path.distanceAt(index) - start;
-			Vec3 direction = points.get(index).subtract(points.get(index - 1));
-			direction = direction.scale(1 / direction.length());
-			Vec3 joint = previousDirection.add(direction);
-			ring(vertices, first, joint.lengthSqr() > 1e-8 ? joint : direction, start);
 			int sections = subdivisions(length);
 			for (int section = 1; section < sections; section++)
 			{
-				double fraction = (double)section / sections;
-				ring(vertices, first.lerp(second, fraction), direction, start + length * fraction);
+				double distance = start + length * section / sections;
+				ring(vertices, origin, path.along(distance, 0).orElseThrow(), distance);
 			}
-			previousDirection = direction;
+			ring(vertices, origin, path.frame(index), path.distanceAt(index));
 		}
-		ring(vertices, points.getLast().subtract(origin), previousDirection, path.length());
 	}
 
 	private static int subdivisions(double length)
@@ -99,9 +91,9 @@ record VesselMesh(int version, Vec3 origin, VesselGeometryBuffer.Range vertices,
 		return Math.max(1, (int)Math.ceil(length / RING_SPACING));
 	}
 
-	private static void ring(BufferBuilder vertices, Vec3 center, Vec3 direction, double distance)
+	private static void ring(BufferBuilder vertices, Vec3 origin, SpatialAttachment.Frame frame, double distance)
 	{
-		var frame = SpatialAttachment.Frame.oriented(center, direction, 0);
+		var center = frame.position().subtract(origin);
 		Vec3 sideways = frame.forward().cross(frame.up());
 		for (var radial : UNIT_RING)
 			vertex(vertices, center, frame.up().scale(radial.x).add(sideways.scale(radial.y)), distance, (float)(0.85 + 0.15 * radial.x));

@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectRenderers;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -32,7 +33,6 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 
-import java.util.List;
 import java.util.UUID;
 
 public final class VesselRenderers
@@ -95,7 +95,7 @@ public final class VesselRenderers
 		DyeColor dye = object.dye().orElse(null);
 		int tint = dye == null ? NORPH_COLOR : dye.getTextureDiffuseColor();
 		if (!VesselShaderRenderer.enqueue(object, tint, context.targeted(), context.cameraPosition()))
-			tube(object.path().points(), object.path().radius(), translucentColor(tint, context.targeted()),
+			tube(object.path(), translucentColor(tint, context.targeted()),
 					new Mesh(context, TRANSLUCENT_TISSUE));
 	}
 
@@ -108,7 +108,12 @@ public final class VesselRenderers
 		{
 			SpatialAttachment.Frame port = object.port(index, 0.028).orElseThrow();
 			Vec3 start = object.center().add(port.forward().scale(object.tissue().radius() * 0.87));
-			tube(List.of(start, port.position()), 0.024, color, mesh);
+			var axes = SpatialAttachment.Frame.oriented(start, port.forward(), 0);
+			var first = ring(axes, 0.024);
+			var last = ring(new SpatialAttachment.Frame(port.position(), axes.forward(), axes.up()), 0.024);
+			mesh.cap(first, start, color, true);
+			mesh.join(first, last, color);
+			mesh.cap(last, port.position(), color, false);
 		}
 	}
 
@@ -130,26 +135,22 @@ public final class VesselRenderers
 		sphere(geometry.center(), geometry.radius(), object.radial(), rim, lens, new Mesh(context));
 	}
 
-	static void tube(List<Vec3> points, double radius, int color, WorldObjectRenderers.Context context)
+	static void tube(VesselPath path, int color, WorldObjectRenderers.Context context)
 	{
-		tube(points, radius, color, new Mesh(context));
+		tube(path, color, new Mesh(context));
 	}
 
-	private static void tube(List<Vec3> points, double radius, int color, Mesh mesh)
+	private static void tube(VesselPath path, int color, Mesh mesh)
 	{
-		Vec3[] previous = ring(points.getFirst(), points.get(1).subtract(points.getFirst()), radius);
-		mesh.cap(previous, points.getFirst(), color, true);
-		for (int index = 1; index < points.size(); index++)
+		Vec3[] previous = ring(path.frame(0), path.radius());
+		mesh.cap(previous, path.points().getFirst(), color, true);
+		for (int index = 1; index < path.points().size(); index++)
 		{
-			Vec3 position = points.get(index);
-			Vec3 incoming = position.subtract(points.get(index - 1));
-			Vec3 direction = index < points.size() - 1 ?
-					incoming.normalize().add(points.get(index + 1).subtract(position).normalize()) : incoming;
-			Vec3[] current = ring(position, direction, radius);
+			Vec3[] current = ring(path.frame(index), path.radius());
 			mesh.join(previous, current, color);
 			previous = current;
 		}
-		mesh.cap(previous, points.getLast(), color, false);
+		mesh.cap(previous, path.points().getLast(), color, false);
 	}
 
 	static void sphere(Vec3 center, double radius, int color, WorldObjectRenderers.Context context)
@@ -169,9 +170,9 @@ public final class VesselRenderers
 		}
 	}
 
-	private static Vec3[] ring(Vec3 origin, Vec3 direction, double radius)
+	private static Vec3[] ring(SpatialAttachment.Frame axes, double radius)
 	{
-		SpatialAttachment.Frame axes = SpatialAttachment.Frame.oriented(origin, direction, 0);
+		Vec3 origin = axes.position();
 		Vec3 sideways = axes.forward().cross(axes.up());
 		Vec3[] points = new Vec3[SIDES];
 		for (int side = 0; side < SIDES; side++)
@@ -186,7 +187,7 @@ public final class VesselRenderers
 	{
 		double latitude = -Math.PI / 2 + Math.PI * step / LATITUDES;
 		Vec3 origin = center.add(axis.scale(radius * Math.sin(latitude)));
-		return ring(origin, axis, radius * Math.cos(latitude));
+		return ring(SpatialAttachment.Frame.oriented(origin, axis, 0), radius * Math.cos(latitude));
 	}
 
 	private static int color(int rgb, boolean targeted)

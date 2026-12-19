@@ -536,8 +536,7 @@ final class VesselTopology
 
 		Vec3 point(Leg leg, double distance)
 		{
-			return this.vessel.path().along(leg.forward() ? distance : this.vessel.path().length() - distance, 0).
-					orElseThrow().position();
+			return this.vessel.path().position(leg.forward() ? distance : this.vessel.path().length() - distance);
 		}
 	}
 

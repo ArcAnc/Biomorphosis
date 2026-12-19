@@ -51,10 +51,41 @@ public interface SpatialAttachment extends WorldObject.Attachment
 	{
 		public static Frame oriented(Vec3 position, Vec3 direction, double roll)
 		{
-			Vec3 forward = direction.normalize();
-			Vec3 reference = Math.abs(forward.y) < 0.95 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-			Vec3 up = reference.subtract(forward.scale(reference.dot(forward))).normalize();
-			return new Frame(position, forward, up.scale(Math.cos(roll)).add(forward.cross(up).scale(Math.sin(roll))));
+			Vec3 forward = unit(direction);
+			Vec3 reference = Math.abs(forward.y) <= Math.abs(forward.x) && Math.abs(forward.y) <= Math.abs(forward.z) ?
+					new Vec3(0, 1, 0) : Math.abs(forward.x) <= Math.abs(forward.z) ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1);
+			return new Frame(position, forward, perpendicular(reference, forward)).rolled(roll);
+		}
+
+		private static Vec3 unit(Vec3 vector)
+		{
+			double length = vector.length();
+			if (!(length > 0) || !Double.isFinite(length))
+				throw new IllegalArgumentException("Invalid frame direction");
+			return vector.scale(1 / length);
+		}
+
+		private static Vec3 perpendicular(Vec3 up, Vec3 forward)
+		{
+			return unit(up.subtract(forward.scale(up.dot(forward))));
+		}
+
+		/** Minimal rotation between tangents. At a reversal keep the previous normal as the rotation axis. */
+		public Frame transport(Vec3 position, Vec3 direction)
+		{
+			Vec3 tangent = unit(direction);
+			double denominator = 1 + this.forward.dot(tangent);
+			Vec3 normal = denominator < 1e-8 ? this.up :
+					this.up.subtract(this.forward.add(tangent).scale(this.up.dot(tangent) / denominator));
+			return new Frame(position, tangent, perpendicular(normal, tangent));
+		}
+
+		public Frame rolled(double roll)
+		{
+			if (roll == 0)
+				return this;
+			return new Frame(this.position, this.forward,
+					this.up.scale(Math.cos(roll)).add(this.forward.cross(this.up).scale(Math.sin(roll))));
 		}
 	}
 }

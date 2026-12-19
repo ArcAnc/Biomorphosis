@@ -41,6 +41,31 @@ public final class VesselChecks
 		check(moved.turns().getFirst().distance(), 4.5);
 		check(state.remap(id, 4, map).distance(), state.distance());
 		power(id);
+		frames();
+	}
+
+	private static void frames()
+	{
+		var path = new VesselPath(List.of(Vec3.ZERO, new Vec3(1e-7, 0, 0), new Vec3(1, 0, 0),
+				new Vec3(1.4, 1, 0), new Vec3(1.6, 2, 0), new Vec3(1.6, 3, 0), new Vec3(1.6, 4, 0.1)), 0.05);
+		var previous = path.frame(0);
+		for (int i = 0; i <= 100; i++)
+		{
+			double distance = path.length() * (i / 100d);
+			var frame = path.along(distance, 0).orElseThrow();
+			check(frame.forward().length(), 1);
+			check(frame.up().length(), 1);
+			check(frame.forward().dot(frame.up()), 0);
+			check(frame.position().distanceTo(path.position(distance)), 0);
+			check(frame.up().dot(path.along(distance, Math.PI / 2).orElseThrow().up()), 0);
+			if (previous.up().dot(frame.up()) < 0)
+				throw new AssertionError("Frame flipped");
+			previous = frame;
+		}
+		var reverse = new VesselPath(List.of(Vec3.ZERO, new Vec3(1, 0, 0), Vec3.ZERO), 0.05);
+		var middle = reverse.along(0.5, 0).orElseThrow();
+		check(middle.forward().length(), 1);
+		check(middle.up().dot(reverse.frame(0).up()), 1);
 	}
 
 	private static void power(UUID id)

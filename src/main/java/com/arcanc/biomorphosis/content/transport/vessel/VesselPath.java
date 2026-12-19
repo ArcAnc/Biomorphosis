@@ -34,6 +34,7 @@ public final class VesselPath implements ObjectGeometry
 	private final List<Vec3> points;
 	private final double radius;
 	private final double[] distances;
+	private final SpatialAttachment.Frame[] frames;
 	private final Geometries.Compound geometry;
 
 	public VesselPath(List<Vec3> points, double radius)
@@ -53,6 +54,28 @@ public final class VesselPath implements ObjectGeometry
 		if (length() > MAX_LENGTH)
 			throw new IllegalArgumentException("Vessel length exceeds " + MAX_LENGTH);
 		this.geometry = Geometries.polyline(this.points, this.radius);
+		this.frames = new SpatialAttachment.Frame[this.points.size()];
+		Vec3 incoming = segment(1);
+		this.frames[0] = SpatialAttachment.Frame.oriented(this.points.getFirst(), incoming, 0);
+		for (int index = 1; index < this.points.size(); index++)
+		{
+			Vec3 outgoing = index + 1 < this.points.size() ? segment(index + 1) : incoming;
+			Vec3 joint = incoming.add(outgoing);
+			this.frames[index] = this.frames[index - 1].transport(this.points.get(index),
+					joint.lengthSqr() < 1e-8 ? outgoing : joint);
+			incoming = outgoing;
+		}
+	}
+
+	private Vec3 segment(int end)
+	{
+		var direction = this.points.get(end).subtract(this.points.get(end - 1));
+		return direction.scale(1 / direction.length());
+	}
+
+	public SpatialAttachment.Frame frame(int vertex)
+	{
+		return this.frames[vertex];
 	}
 
 	public List<Vec3> points()
@@ -99,12 +122,34 @@ public final class VesselPath implements ObjectGeometry
 	{
 		if (!(distance >= 0 && distance <= length()) || !Double.isFinite(roll))
 			return Optional.empty();
-		int found = Arrays.binarySearch(this.distances, distance);
-		int end = found >= 0 ? Math.max(1, found) : -found - 1;
-		Vec3 first = this.points.get(end - 1);
-		Vec3 second = this.points.get(end);
-		double amount = (distance - this.distances[end - 1]) / (this.distances[end] - this.distances[end - 1]);
-		return Optional.of(SpatialAttachment.Frame.oriented(first.lerp(second, amount), second.subtract(first), roll));
+		int found = Arrays.binarySearch(this.distances, Math.max(0, distance));
+		if (found >= 0)
+			return Optional.of(this.frames[found].rolled(roll));
+		int end = -found - 1;
+		var first = this.frames[end - 1];
+		var second = this.frames[end];
+		double amount = fraction(distance, end);
+		Vec3 tangent = first.forward().lerp(second.forward(), amount);
+		if (first.forward().dot(second.forward()) < -0.99999999)
+			tangent = first.forward().scale(Math.cos(Math.PI * amount)).
+					add(first.up().cross(first.forward()).scale(Math.sin(Math.PI * amount)));
+		return Optional.of(first.transport(first.position().lerp(second.position(), amount), tangent).rolled(roll));
+	}
+
+	private double fraction(double distance, int end)
+	{
+		return (distance - this.distances[end - 1]) / (this.distances[end] - this.distances[end - 1]);
+	}
+
+	public Vec3 position(double distance)
+	{
+		if (!(distance >= 0 && distance <= length()))
+			throw new IllegalArgumentException("Position outside vessel");
+		int found = Arrays.binarySearch(this.distances, Math.max(0, distance));
+		if (found >= 0)
+			return this.points.get(found);
+		int end = -found - 1;
+		return this.points.get(end - 1).lerp(this.points.get(end), fraction(distance, end));
 	}
 
 	/** Samples a swept interval, keeping every crossed corner within the point budget. */
@@ -113,7 +158,7 @@ public final class VesselPath implements ObjectGeometry
 		if (limit < 2 || !(from >= 0 && from <= length()) || !(to >= 0 && to <= length()))
 			throw new IllegalArgumentException("Invalid sweep interval");
 		List<Vec3> vertices = new ArrayList<>();
-		vertices.add(along(from, 0).orElseThrow().position());
+		vertices.add(position(from));
 		if (from == to)
 			return new Sweep(from, List.copyOf(vertices));
 		int found = Arrays.binarySearch(this.distances, from);
@@ -126,7 +171,7 @@ public final class VesselPath implements ObjectGeometry
 				return new Sweep(this.distances[index], List.copyOf(vertices));
 			index += direction;
 		}
-		vertices.add(along(to, 0).orElseThrow().position());
+		vertices.add(position(to));
 		return new Sweep(to, List.copyOf(vertices));
 	}
 
