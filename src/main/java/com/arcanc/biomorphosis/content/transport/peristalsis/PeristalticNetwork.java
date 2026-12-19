@@ -56,7 +56,7 @@ public final class PeristalticNetwork
 	private final Map<UUID, Double> reserved = new HashMap<>();
 	private final Map<VesselTopology.Component, Power> power = new HashMap<>();
 	private final List<FlowSample> flowSamples = new ArrayList<>();
-	private boolean topologyReady;
+	private final Set<BlockPos> credited = new HashSet<>();
 	private long powerTick = Long.MIN_VALUE;
 	private long lastTick = Long.MIN_VALUE;
 	private int claimBudget;
@@ -154,7 +154,7 @@ public final class PeristalticNetwork
 
 	public boolean canConnect(BlockTransportEndpoint endpoint)
 	{
-		return this.topologyReady && this.topology.terminal(endpoint).isPresent() && endpoint.available(this.level);
+		return this.topology.terminal(endpoint).isPresent() && endpoint.available(this.level);
 	}
 
 	public Optional<UUID> configure(UUID owner, BlockTransportEndpoint source, BlockTransportEndpoint destination,
@@ -244,14 +244,7 @@ public final class PeristalticNetwork
 		if (this.lastTick == time || !this.data.writable())
 			return;
 		this.lastTick = time;
-		long revision = this.topology.revision();
-		this.topologyReady = this.topology.update();
-		if (revision != this.topology.revision())
-			this.receptors.invalidate();
-		if (!this.topologyReady)
-			return;
-		this.power.clear();
-		this.powerTick = time;
+		this.topology.update();
 		this.claimBudget = 32;
 		int returned = tickQueue(this.returning, SHIPMENT_BUDGET);
 		tickQueue(this.moving, Math.max(SHIPMENT_BUDGET / 4, SHIPMENT_BUDGET - returned));
@@ -377,8 +370,6 @@ public final class PeristalticNetwork
 
 	Optional<List<Leg>> route(BlockTransportEndpoint source, BlockTransportEndpoint destination, TransportResource resource)
 	{
-		if (!this.topologyReady)
-			return Optional.empty();
 		var from = this.topology.terminal(source);
 		var to = this.topology.terminal(destination);
 		if (from.isEmpty() || to.isEmpty())
@@ -449,10 +440,12 @@ public final class PeristalticNetwork
 		}
 		var onVessel = new TransportLocation(this.level.dimension(), edge.point(state.leg(), state.distance()));
 		boolean aligned = onVessel.position().distanceToSqr(cargo.position().position()) <= EPSILON * EPSILON;
+		var power = power(edge);
+		if (power == null)
+			return;
 		if (aligned)
 			this.reactions.observe(cargo, edge, state, 0);
-		var power = power(edge);
-		if (power == null || power.remaining <= EPSILON)
+		if (power.remaining <= EPSILON)
 			return;
 		if (shipment.awaitingReceiver())
 		{
@@ -740,7 +733,7 @@ public final class PeristalticNetwork
 	public Optional<UUID> enqueueFree(UUID vessel, double distance, boolean forward, TransportResource resource,
 									 TransportCargo.Origin origin, int priority)
 	{
-		if (!this.level.getServer().isSameThread() || !this.data.writable() || !this.topologyReady ||
+		if (!this.level.getServer().isSameThread() || !this.data.writable() ||
 				this.data.shipments.size() >= PeristalticData.MAX_SHIPMENTS || !origin.position().dimension().equals(this.level.dimension()))
 			return Optional.empty();
 		var edge = this.topology.edge(vessel);
@@ -853,6 +846,7 @@ public final class PeristalticNetwork
 		if (this.powerTick != tick)
 		{
 			this.power.clear();
+			this.credited.clear();
 			this.powerTick = tick;
 		}
 		var component = this.topology.component(edge);
@@ -860,14 +854,11 @@ public final class PeristalticNetwork
 			return null;
 		return this.power.computeIfAbsent(component, key ->
 		{
-			double generated = 0;
-			double perOrgan = VesselProfiles.peristalsis(this.level).transmitterPower();
-			for (BlockPos pos : key.organs)
+			double generated = key.generation(VesselProfiles.peristalsis(this.level).transmitterPower(), this.credited, pos ->
 			{
 				var chunk = this.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
-				if (chunk != null && chunk.getBlockEntity(pos) instanceof BioFluidTransmitter organ && organ.suppliesPower(this.level))
-					generated += perOrgan;
-			}
+				return chunk != null && chunk.getBlockEntity(pos) instanceof BioFluidTransmitter organ && organ.suppliesPower(this.level);
+			});
 			return new Power(generated, key.maintenance);
 		});
 	}
@@ -1147,7 +1138,7 @@ public final class PeristalticNetwork
 
 	public ReceptorNetwork receptorNetwork(UUID receptor, UUID vessel)
 	{
-		var edge = this.topologyReady ? this.topology.edge(vessel) : null;
+		var edge = this.topology.edge(vessel);
 		var component = edge == null ? null : this.topology.component(edge);
 		boolean paused = this.data.pausedReceptors.contains(receptor);
 		if (component == null)
@@ -1167,7 +1158,7 @@ public final class PeristalticNetwork
 
 	public boolean inReceptorNetwork(UUID vessel, BlockTransportEndpoint endpoint)
 	{
-		var edge = this.topologyReady ? this.topology.edge(vessel) : null;
+		var edge = this.topology.edge(vessel);
 		var component = edge == null ? null : this.topology.component(edge);
 		return component != null && this.receptors.belongs(endpoint, component);
 	}

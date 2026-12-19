@@ -32,7 +32,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.IdentityHashMap;
+import java.util.WeakHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -61,8 +61,8 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	private final Map<UUID, ReceptorObject> requests = new HashMap<>();
 	private final Map<UUID, Map<UUID, ReceptorObject>> requestsByVessel = new HashMap<>();
 	private final Map<UUID, NavigableMap<Double, Map<UUID, Restriction>>> byVessel = new HashMap<>();
-	private final Map<VesselTopology.Component, List<ReceptorObject>> componentRequests = new IdentityHashMap<>();
-	private final Map<VesselTopology.Component, List<Restriction>> componentRestrictions = new IdentityHashMap<>();
+	private final Map<VesselTopology.Component, List<ReceptorObject>> componentRequests = new WeakHashMap<>();
+	private final Map<VesselTopology.Component, List<Restriction>> componentRestrictions = new WeakHashMap<>();
 	private final LinkedHashSet<UUID> work = new LinkedHashSet<>();
 	private final Map<UUID, Long> next = new HashMap<>();
 	private final Map<UUID, Long> served = new HashMap<>();
@@ -93,7 +93,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	private void add(ReceptorObject object)
 	{
 		object.configuration().mode().contribute(object, this);
-		invalidate();
+		invalidate(object.anchor().object());
 	}
 
 	private void remove(ReceptorObject object, boolean clearPause)
@@ -124,13 +124,17 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			if (vessel.isEmpty())
 				this.byVessel.remove(parent);
 		}
-		invalidate();
+		invalidate(object.anchor().object());
 	}
 
-	void invalidate()
+	private void invalidate(UUID vessel)
 	{
-		this.componentRequests.clear();
-		this.componentRestrictions.clear();
+		var component = this.topology.indexedComponent(vessel);
+		if (component != null)
+		{
+			this.componentRequests.remove(component);
+			this.componentRestrictions.remove(component);
+		}
 	}
 
 	@Override

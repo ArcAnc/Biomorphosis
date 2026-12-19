@@ -45,20 +45,18 @@ final class VesselTopology
 	private final Map<Face, Set<End>> byFace = new HashMap<>();
 	private final Map<UUID, Edge> edges = new HashMap<>();
 	private final Map<Vertex, Map<UUID, Edge>> adjacency = new HashMap<>();
-	private Map<Vertex, Component> components = new HashMap<>();
+	private final Map<Vertex, Component> components = new HashMap<>();
 	private final LinkedHashSet<Vertex> componentRequests = new LinkedHashSet<>();
-	private @Nullable Component building;
-	private final Map<RouteKey, Optional<List<Leg>>> routes = new LinkedHashMap<>(32, 0.75f, true);
-	private final LinkedHashSet<RouteKey> routeRequests = new LinkedHashSet<>();
-	private @Nullable RouteSearch search;
-	private long revision;
+	private final LinkedHashSet<Component> building = new LinkedHashSet<>();
+	private final LinkedHashSet<Component> routing = new LinkedHashSet<>();
+	private long sequence;
 
 	VesselTopology(ServerLevel level)
 	{
 		this.level = level;
 		this.objects = WorldObjectManager.get(level);
 		for (WorldObjectSnapshot snapshot : this.objects.ofType(VesselTypes.VESSEL.get()))
-			this.changes.add(snapshot.id());
+			queue(snapshot.id());
 		this.objects.observe(this :: changed);
 	}
 
@@ -72,17 +70,17 @@ final class VesselTopology
 					old.contacts().equals(vessel.contacts()) && old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
 					old.tissue().equals(vessel.tissue()))
 				return;
-			this.changes.add(vessel.id());
+			queue(vessel.id());
 		}
 		else if (before.orElse(null) instanceof VesselObject old)
-			this.changes.add(old.id());
+			queue(old.id());
 		else
 		{
 			after.or(() -> before).ifPresent(parent ->
 			{
 				for (WorldObjectSnapshot dependent : this.objects.dependents(parent.id()))
 					if (dependent.object() instanceof VesselObject)
-						this.changes.add(dependent.id());
+						queue(dependent.id());
 			});
 		}
 	}
@@ -98,7 +96,7 @@ final class VesselTopology
 		{
 			this.loading.remove(chunk);
 			this.unloaded.add(chunk);
-			this.changes.addAll(affected);
+			affected.forEach(this :: queue);
 		}
 	}
 
@@ -106,10 +104,23 @@ final class VesselTopology
 	{
 		for (Direction side : Direction.values())
 			for (End end : this.byFace.getOrDefault(new Face(pos, side), Set.of()))
-				this.changes.add(end.vessel());
+				queue(end.vessel());
 	}
 
-	boolean update()
+	private void queue(UUID id)
+	{
+		if (!this.changes.add(id))
+			return;
+		var edge = this.edges.get(id);
+		if (edge != null)
+		{
+			var component = this.components.get(edge.first);
+			if (component != null)
+				component.pending.add(id);
+		}
+	}
+
+	void update()
 	{
 		int checks = Math.min(32, this.loading.size());
 		for (int index = 0; index < checks; index++)
@@ -118,40 +129,34 @@ final class VesselTopology
 			if (chunkReady(chunk))
 			{
 				this.unloaded.remove(chunk);
-				this.changes.addAll(this.byChunk.getOrDefault(chunk, Set.of()));
+				this.byChunk.getOrDefault(chunk, Set.of()).forEach(this :: queue);
 			}
 			else
 				this.loading.add(chunk);
 		}
-		boolean invalidate = false;
-		var iterator = this.changes.iterator();
-		for (int i = 0; i < CHANGE_BUDGET && iterator.hasNext(); i++)
-		{
-			UUID id = iterator.next();
-			iterator.remove();
-			invalidate |= update(id);
-		}
-		if (invalidate)
-		{
-			this.revision++;
-			this.components = new HashMap<>();
-			this.building = null;
-			this.search = null;
-			this.routes.clear();
-		}
-		if (!this.changes.isEmpty())
-			return false;
+		for (int i = 0; i < CHANGE_BUDGET && !this.changes.isEmpty(); i++)
+			update(this.changes.removeFirst());
 		updateComponents();
 		updateRoutes();
-		return true;
 	}
 
-	long revision()
+	private void invalidate(Vertex vertex)
 	{
-		return this.revision;
+		var component = this.components.remove(vertex);
+		if (component != null)
+			retire(component);
 	}
 
-	private boolean update(UUID id)
+	private void retire(Component component)
+	{
+		component.retired = true;
+		component.routes.clear();
+		component.searches.clear();
+		this.building.remove(component);
+		this.routing.remove(component);
+	}
+
+	private void update(UUID id)
 	{
 		VesselObject before = this.vessels.get(id);
 		VesselObject now = this.objects.find(id).map(WorldObjectSnapshot :: object).
@@ -178,21 +183,48 @@ final class VesselTopology
 			if (first != null && last != null)
 				replacement = new Edge(now, first, last);
 		}
+		Component component = old == null ? null : this.components.get(old.first);
+		if (component != null)
+			component.pending.remove(id);
 		if (Objects.equals(old, replacement))
-			return false;
-		if (old != null)
+			return;
+		boolean retained = old != null && replacement != null && old.first.equals(replacement.first) &&
+				old.last.equals(replacement.last) && old.vessel.topologyVersion() == replacement.vessel.topologyVersion();
+		if (retained && component != null && !component.retired)
 		{
+			if (component.edges.contains(id))
+				component.maintenance += maintenance(replacement) - maintenance(old);
+			if (old.vessel.path().length() != replacement.vessel.path().length())
+			{
+				component.routes.clear();
+				component.searches.clear();
+				this.routing.remove(component);
+			}
+		}
+		if (old != null && !retained)
+		{
+			invalidate(old.first);
+			invalidate(old.last);
 			removeEdge(old.first, id);
 			removeEdge(old.last, id);
 			this.edges.remove(id);
 		}
 		if (replacement != null)
 		{
+			if (!retained)
+			{
+				invalidate(replacement.first);
+				invalidate(replacement.last);
+			}
 			this.edges.put(id, replacement);
 			this.adjacency.computeIfAbsent(replacement.first, unused -> new LinkedHashMap<>()).put(id, replacement);
 			this.adjacency.computeIfAbsent(replacement.last, unused -> new LinkedHashMap<>()).put(id, replacement);
 		}
-		return true;
+	}
+
+	private static double maintenance(Edge edge)
+	{
+		return edge.vessel.path().length() * edge.vessel.tissue().maintenance();
 	}
 
 	private void removeEdge(Vertex vertex, UUID id)
@@ -296,13 +328,13 @@ final class VesselTopology
 		if (ends.size() != 1)
 			return Optional.empty();
 		End end = ends.iterator().next();
-		Edge edge = this.edges.get(end.vessel());
+		Edge edge = edge(end.vessel());
 		return edge != null && end.equals(edge.at(end.last())) ? Optional.of(end) : Optional.empty();
 	}
 
 	@Nullable Edge edge(UUID id)
 	{
-		return this.edges.get(id);
+		return this.changes.contains(id) ? null : this.edges.get(id);
 	}
 
 	boolean exists(Leg leg)
@@ -315,20 +347,26 @@ final class VesselTopology
 	boolean isLoaded(UUID id)
 	{
 		VesselObject vessel = this.vessels.get(id);
-		return vessel != null && loaded(vessel);
+		return !this.changes.contains(id) && vessel != null && loaded(vessel);
+	}
+
+	@Nullable Component indexedComponent(UUID id)
+	{
+		var edge = this.edges.get(id);
+		return edge == null ? null : this.components.get(edge.first);
 	}
 
 	@Nullable Component component(Edge edge)
 	{
-		return component(edge.first);
+		return edge(edge.vessel.id()) == edge ? component(edge.first) : null;
 	}
 
 	private @Nullable Component component(Vertex vertex)
 	{
 		Component component = this.components.get(vertex);
-		if (component == null && this.adjacency.containsKey(vertex))
+		if ((component == null || component.retired) && this.adjacency.containsKey(vertex))
 			this.componentRequests.add(vertex);
-		return component != null && component.complete ? component : null;
+		return component != null && component.ready() ? component : null;
 	}
 
 	Optional<Face> face(End end)
@@ -350,40 +388,58 @@ final class VesselTopology
 	{
 		for (int budget = GRAPH_BUDGET; budget > 0; budget--)
 		{
-			if (this.building == null)
+			if (!this.componentRequests.isEmpty() && (this.building.isEmpty() || budget % 4 == 0))
 			{
-				if (this.componentRequests.isEmpty())
-					return;
 				Vertex next = this.componentRequests.removeFirst();
-				if (this.components.containsKey(next) || !this.adjacency.containsKey(next))
+				var owner = this.components.get(next);
+				if (owner != null && !owner.retired || !this.adjacency.containsKey(next))
 					continue;
-				this.building = new Component();
-				this.components.put(next, this.building);
-				this.building.open.add(next);
+				var component = new Component(++this.sequence);
+				this.components.put(next, component);
+				component.open.add(next);
+				this.building.add(component);
+				continue;
 			}
-			Vertex current = this.building.open.removeFirst();
-			if (current instanceof Organ organ)
-				this.building.organs.add(organ.pos);
-			else if (current instanceof End end && face(end).isPresent())
-				this.building.terminals.add(end);
-			for (Edge edge : this.adjacency.getOrDefault(current, Map.of()).values())
-			{
-				if (this.building.edges.add(edge.vessel.id()))
-				{
-					this.building.maintenance += edge.vessel.path().length() * edge.vessel.tissue().maintenance();
-					if (this.building.representative == null || edge.vessel.id().compareTo(this.building.representative) < 0)
-						this.building.representative = edge.vessel.id();
-				}
-				Vertex other = edge.other(current);
-				if (this.components.putIfAbsent(other, this.building) == null)
-					this.building.open.add(other);
-			}
-			if (this.building.open.isEmpty())
-			{
-				this.building.complete = true;
-				this.building = null;
-			}
+			if (this.building.isEmpty())
+				break;
+			var component = this.building.removeFirst();
+			visit(component);
+			if (!component.retired && !component.complete)
+				this.building.add(component);
 		}
+	}
+
+	private void visit(Component component)
+	{
+		Vertex current = component.open.removeFirst();
+		if (current instanceof Organ organ)
+			component.organs.add(organ.pos);
+		else if (current instanceof End end && face(end).isPresent())
+			component.terminals.add(end);
+		for (Edge edge : this.adjacency.getOrDefault(current, Map.of()).values())
+		{
+			UUID id = edge.vessel.id();
+			if (this.changes.contains(id))
+				component.pending.add(id);
+			component.account(id, maintenance(edge));
+			Vertex other = edge.other(current);
+			var owner = this.components.get(other);
+			if (owner == component)
+				continue;
+			// Concurrent floods met. Only the older one continues across the shared graph.
+			if (owner != null && !owner.retired)
+			{
+				if (owner.sequence < component.sequence)
+				{
+					retire(component);
+					return;
+				}
+				retire(owner);
+			}
+			this.components.put(other, component);
+			component.open.add(other);
+		}
+		component.complete = component.open.isEmpty();
 	}
 
 	Optional<List<Leg>> route(End from, End to)
@@ -402,40 +458,39 @@ final class VesselTopology
 		if (start == null || start != end)
 			return Optional.empty();
 		var key = new RouteKey(from, to, blocked);
-		var cached = this.routes.get(key);
+		var cached = start.routes.get(key);
 		if (cached != null)
 			return cached;
-		if (this.routeRequests.size() < MAX_SEARCHES)
-			this.routeRequests.add(key);
+		if (start.searches.size() < MAX_SEARCHES)
+		{
+			start.searches.computeIfAbsent(key, RouteSearch :: new);
+			this.routing.add(start);
+		}
 		return Optional.empty();
 	}
 
 	boolean routePending(Vertex from, End to, Set<Directed> blocked)
 	{
-		var key = new RouteKey(from, to, blocked);
-		return this.routeRequests.contains(key) || this.search != null && this.search.key.equals(key);
+		var component = component(from);
+		return component == null || component.searches.containsKey(new RouteKey(from, to, blocked));
 	}
 
 	private void updateRoutes()
 	{
-		for (int budget = GRAPH_BUDGET; budget > 0; budget--)
+		for (int budget = GRAPH_BUDGET; budget > 0 && !this.routing.isEmpty(); budget--)
 		{
-			if (this.search == null)
+			var component = this.routing.removeFirst();
+			var search = component.searches.pollFirstEntry().getValue();
+			if (search.step())
 			{
-				if (this.routeRequests.isEmpty())
-					return;
-				RouteKey key = this.routeRequests.removeFirst();
-				if (!this.adjacency.containsKey(key.from) || !this.adjacency.containsKey(key.to))
-					continue;
-				this.search = new RouteSearch(key);
+				component.routes.put(search.key, search.result());
+				if (component.routes.size() > MAX_SEARCHES)
+					component.routes.pollFirstEntry();
 			}
-			if (this.search.step())
-			{
-				this.routes.put(this.search.key, this.search.result());
-				if (this.routes.size() > MAX_SEARCHES)
-					this.routes.remove(this.routes.keySet().iterator().next());
-				this.search = null;
-			}
+			else
+				component.searches.put(search.key, search);
+			if (!component.searches.isEmpty())
+				this.routing.add(component);
 		}
 	}
 
@@ -494,7 +549,40 @@ final class VesselTopology
 		@Nullable UUID representative;
 		final Set<BlockPos> organs = new HashSet<>();
 		double maintenance;
+		private final long sequence;
+		private final Set<UUID> pending = new HashSet<>();
+		private final LinkedHashMap<RouteKey, Optional<List<Leg>>> routes = new LinkedHashMap<>(16, 0.75f, true);
+		private final LinkedHashMap<RouteKey, RouteSearch> searches = new LinkedHashMap<>();
+		private boolean retired;
 		private boolean complete;
+
+		Component(long sequence)
+		{
+			this.sequence = sequence;
+		}
+
+		void account(UUID id, double cost)
+		{
+			if (!this.edges.add(id))
+				return;
+			this.maintenance += cost;
+			if (this.representative == null || id.compareTo(this.representative) < 0)
+				this.representative = id;
+		}
+
+		double generation(double power, Set<BlockPos> credited, java.util.function.Predicate<BlockPos> active)
+		{
+			double generated = 0;
+			for (var pos : this.organs)
+				if (active.test(pos) && credited.add(pos))
+					generated += power;
+			return generated;
+		}
+
+		boolean ready()
+		{
+			return this.complete && !this.retired && this.pending.isEmpty();
+		}
 	}
 
 	private record RouteKey(Vertex from, End to, Set<Directed> blocked)

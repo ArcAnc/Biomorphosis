@@ -11,8 +11,10 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 
@@ -38,6 +40,26 @@ public final class VesselChecks
 		check(moved.legStart(1, 5), 0.5);
 		check(moved.turns().getFirst().distance(), 4.5);
 		check(state.remap(id, 4, map).distance(), state.distance());
+		power(id);
+	}
+
+	private static void power(UUID id)
+	{
+		var a = new VesselTopology.Component(1);
+		var b = new VesselTopology.Component(2);
+		a.account(id, 2);
+		a.account(id, 2);
+		check(a.maintenance, 2);
+		a.organs.add(BlockPos.ZERO);
+		b.organs.add(BlockPos.ZERO.above());
+		var credited = new HashSet<BlockPos>();
+		check(a.generation(10, credited, pos -> true), 10);
+		a.organs.addAll(b.organs);
+		check(a.generation(10, credited, pos -> true), 10);
+		check(b.generation(10, credited, pos -> true), 0);
+		credited.clear();
+		check(a.generation(10, credited, pos -> false), 0);
+		check(a.generation(10, credited, pos -> true), 20);
 	}
 
 	private static void check(double actual, double expected)
