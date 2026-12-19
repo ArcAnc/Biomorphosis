@@ -16,8 +16,6 @@ layout(std430, binding = 0) readonly buffer VesselFrame
 	vec4 FrameData[];
 };
 
-const float SWELL_WIDTH = 0.42;
-const float MAX_SWELL = 0.78;
 out float vertexDistance;
 out vec3 vertexColor;
 flat out float vesselOpacity;
@@ -32,43 +30,56 @@ vec3 toSrgb(vec3 linear)
 	return mix(linear * 12.92, 1.055 * pow(linear, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), linear));
 }
 
+float falloff(float delta, float width)
+{
+	float t = delta / width;
+	float value = max(0.0, 1.0 - t * t);
+	return value * value;
+}
+
 void main()
 {
 	float distanceAlong = UV0.x;
-	uint vessel = VesselSlot * 3u;
+	uint vessel = VesselSlot * 5u;
 	vec4 origin = FrameData[vessel];
 	vec4 tint = FrameData[vessel + 1u];
 	vec4 flow = FrameData[vessel + 2u];
-	float length = origin.w;
-	float radius = flow.x;
-	uint firstPulse = uint(flow.y);
-	uint count = uint(flow.z);
-	vec3 color = tint.rgb;
-	if (count > 0)
+	vec4 amplitude = FrameData[vessel + 3u];
+	vec4 shape = FrameData[vessel + 4u];
+	float taperDistance = clamp(origin.w * 0.5, 0.000001, 0.14);
+	float taper = smoothstep(0.0, taperDistance, min(distanceAlong, origin.w - distanceAlong));
+	float resting = amplitude.x * sin(flow.w - distanceAlong * 1.4);
+	float expansion = 0.0;
+	float contraction = 0.0;
+	float relaxation = 0.0;
+	float coverage = 0.0;
+	float totalWeight = 0.0;
+	vec3 mixedColor = vec3(0.0);
+	for (uint index = 0u; index < uint(flow.z); index++)
 	{
-		float pressure = 0.0;
-		float coverage = 0.0;
-		float totalWeight = 0.0;
-		vec3 mixedColor = vec3(0.0);
-		for (uint index = 0u; index < count; index++)
-		{
-			uint row = firstPulse + 2u * index;
-			vec4 pulse = FrameData[row];
-			float offset = (distanceAlong - pulse.x) / SWELL_WIDTH;
-			float falloff = max(0.0, 1.0 - offset * offset);
-			float local = falloff * falloff * pulse.z;
-			float weight = local * pulse.w;
-			pressure = max(pressure, local * pulse.y);
-			coverage = max(coverage, local);
-			totalWeight += weight;
-			mixedColor += weight * FrameData[row + 1u].rgb;
-		}
-		float taperDistance = clamp(length * 0.5, 0.000001, 0.14);
-		float taper = clamp(min(distanceAlong, length - distanceAlong) / taperDistance, 0.0, 1.0);
-		radius *= 1.0 + MAX_SWELL * pressure * taper;
-		if (totalWeight > 0.0)
-			color = toSrgb(mix(toLinear(color), mixedColor / totalWeight, coverage * taper));
+		uint row = uint(flow.y) + 2u * index;
+		vec4 pulse = FrameData[row];
+		vec4 pigment = FrameData[row + 1u];
+		float offset = distanceAlong - pulse.x;
+		float local = falloff(offset, shape.x) * pulse.z;
+		float weight = local * pulse.w;
+		coverage = max(coverage, local);
+		totalWeight += weight;
+		mixedColor += weight * pigment.rgb;
+		// The server derives pulse strength from the transported volume.
+		expansion = max(expansion, local * pulse.y);
+		float delta = offset * pigment.w;
+		float moving = abs(pigment.w) * pulse.y * pulse.z;
+		contraction = max(contraction, moving * falloff(delta + shape.z, shape.y));
+		relaxation = max(relaxation, moving * falloff(delta - shape.w, shape.y));
 	}
+
+	vec3 color = tint.rgb;
+	if (totalWeight > 0.0)
+		color = toSrgb(mix(toLinear(color), mixedColor / totalWeight, coverage * taper));
+	float wall = resting + amplitude.w * relaxation - amplitude.z * contraction;
+	float deformation = amplitude.y * expansion + wall * (1.0 - coverage);
+	float radius = flow.x * clamp(1.0 + taper * deformation, 0.35, 1.78);
 
 	vec3 position = origin.xyz + Position + radius * Normal;
 	gl_Position = ProjMat * ModelViewMat * vec4(position, 1.0);

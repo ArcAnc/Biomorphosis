@@ -112,8 +112,23 @@ public final class VesselProfiles
 		boolean allows(ServerLevel level, BlockPos position, BlockState state);
 	}
 
+	public record Animation(float resting, float expansion, float contraction, float relaxation,
+							float expansionWidth, float contractionWidth, float contractionOffset, float relaxationOffset)
+	{
+		static final Codec<Animation> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.floatRange(0f, 0.1f).fieldOf("resting").forGetter(Animation :: resting),
+				Codec.floatRange(0f, 0.78f).fieldOf("expansion").forGetter(Animation :: expansion),
+				Codec.floatRange(0f, 0.65f).fieldOf("contraction").forGetter(Animation :: contraction),
+				Codec.floatRange(0f, 0.2f).fieldOf("relaxation").forGetter(Animation :: relaxation),
+				Codec.floatRange(0.05f, 2f).fieldOf("expansion_width").forGetter(Animation :: expansionWidth),
+				Codec.floatRange(0.05f, 2f).fieldOf("contraction_width").forGetter(Animation :: contractionWidth),
+				Codec.floatRange(0.05f, 2f).fieldOf("contraction_offset").forGetter(Animation :: contractionOffset),
+				Codec.floatRange(0.05f, 2f).fieldOf("relaxation_offset").forGetter(Animation :: relaxationOffset)).
+				apply(instance, Animation :: new));
+	}
+
 	public record Vessel(double radius, float integrity, ResourceLocation surfaceRule,
-						 double maintenance, double movementCost, double speed, double volumePerBlock, List<ResourceLocation> tags)
+						 double maintenance, double movementCost, double speed, double volumePerBlock, Animation animation, List<ResourceLocation> tags)
 	{
 		public static final Codec<Vessel> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.doubleRange(0.025, 0.06).fieldOf("radius").forGetter(Vessel :: radius),
@@ -123,7 +138,8 @@ public final class VesselProfiles
 				Codec.doubleRange(0.0001, 1024).optionalFieldOf("movement_cost", 0.35).forGetter(Vessel :: movementCost),
 				Codec.doubleRange(0.01, 1).optionalFieldOf("speed", 0.2).forGetter(Vessel :: speed),
 				Codec.doubleRange(0.001, 1000000).optionalFieldOf("volume_per_block", 12d).forGetter(Vessel :: volumePerBlock),
-					ResourceLocation.CODEC.sizeLimitedListOf(32).optionalFieldOf("tags", List.of()).forGetter(Vessel :: tags)).
+				Animation.CODEC.fieldOf("animation").forGetter(Vessel :: animation),
+				ResourceLocation.CODEC.sizeLimitedListOf(32).optionalFieldOf("tags", List.of()).forGetter(Vessel :: tags)).
 				apply(instance, Vessel :: new));
 
 		public Vessel

@@ -240,6 +240,7 @@ sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
 
 tasks.register('vesselChecks', JavaExec) {
 	dependsOn testClasses
+	workingDir = layout.buildDirectory.get().asFile
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'com.arcanc.biomorphosis.content.transport.peristalsis.VesselChecks'
 }

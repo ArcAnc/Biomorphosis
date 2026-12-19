@@ -90,7 +90,7 @@ public final class VesselFlowClient
 			float distance = Mth.clamp(Mth.lerp(progress, motion.from(), motion.to()), 0, limit);
 			Vector3fc color = VesselResourceColors.get(pulse.appearance());
 			data.put(distance).put(Mth.clamp(motion.strength(), 0, 1)).put(fade).put(motion.volume());
-			data.put(color.x()).put(color.y()).put(color.z()).put(0);
+			data.put(color.x()).put(color.y()).put(color.z()).put(Math.signum(motion.to() - motion.from()));
 			count++;
 		}
 		return count;

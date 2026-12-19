@@ -77,7 +77,7 @@ public final class VesselRenderers
 
 	public static AABB renderBounds(VesselObject vessel)
 	{
-		return vessel.bounds().inflate(vessel.path().radius());
+		return vessel.bounds().inflate(vessel.path().radius() * 0.78);
 	}
 
 	public static void discard(UUID id)

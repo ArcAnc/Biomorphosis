@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
@@ -40,6 +41,12 @@ public final class VesselChecks
 		check(moved.legStart(1, 5), 0.5);
 		check(moved.turns().getFirst().distance(), 4.5);
 		check(state.remap(id, 4, map).distance(), state.distance());
+		var codec = new PeristalticMedium().stateCodec().codec();
+		var encoded = codec.encodeStart(JsonOps.INSTANCE, moved).getOrThrow();
+		if (!moved.equals(codec.parse(JsonOps.INSTANCE, encoded).getOrThrow()))
+			throw new AssertionError("Movement round trip failed");
+		var path = VesselPath.CODEC.encodeStart(JsonOps.INSTANCE, changed).getOrThrow();
+		check(VesselPath.CODEC.parse(JsonOps.INSTANCE, path).getOrThrow().length(), changed.length());
 		power(id);
 		frames();
 	}

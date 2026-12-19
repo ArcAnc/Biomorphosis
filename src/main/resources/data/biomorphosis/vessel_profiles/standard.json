@@ -5,5 +5,15 @@
   "maintenance_per_block": 0.075,
   "movement_cost": 0.35,
   "speed": 0.2,
-  "volume_per_block": 12
+  "volume_per_block": 12,
+  "animation": {
+    "resting": 0.03,
+    "expansion": 0.78,
+    "contraction": 0.45,
+    "relaxation": 0.075,
+    "expansion_width": 0.42,
+    "contraction_width": 0.28,
+    "contraction_offset": 0.35,
+    "relaxation_offset": 0.37
+  }
 }

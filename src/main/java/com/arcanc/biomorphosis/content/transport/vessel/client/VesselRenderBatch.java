@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.vessel.client;
 
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.util.helper.MathHelper.ColorHelper;
+import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -31,7 +32,7 @@ final class VesselRenderBatch implements AutoCloseable
 	private static final int INSTANCE_ATTRIBUTE = 3;
 	private static final int FLOATS_PER_ROW = 4;
 	private static final int FLOATS_PER_APPEARANCE = FLOATS_PER_ROW;
-	private static final int FLOATS_PER_VESSEL = 3 * FLOATS_PER_ROW;
+	private static final int FLOATS_PER_VESSEL = 5 * FLOATS_PER_ROW;
 	private static final int FLOATS_PER_PULSE = 2 * FLOATS_PER_ROW;
 	private static final int INTS_PER_COMMAND = 5;
 
@@ -50,6 +51,7 @@ final class VesselRenderBatch implements AutoCloseable
 	void draw(List<Draw> visible, Vec3 camera, float partialTick)
 	{
 		int size = visible.size();
+		float time = (RenderHelper.mc().level.getGameTime() % 64 + partialTick) / 64f;
 		var frame = staging(size);
 		var indirect = commands(size);
 		var records = frame.asFloatBuffer();
@@ -70,7 +72,12 @@ final class VesselRenderBatch implements AutoCloseable
 					put((float)vessel.path().length());
 			records.put(ColorHelper.red(draw.color()) / 255f).put(ColorHelper.green(draw.color()) / 255f).
 					put(ColorHelper.blue(draw.color()) / 255f).put(draw.targeted() ? VesselRenderers.HIGHLIGHT_STRENGTH : 0);
-			records.put((float)vessel.path().radius()).put(firstPulse).put(pulseCount).put(0);
+			var animation = vessel.tissue().animation();
+			float phase = (float)((time + (vessel.id().hashCode() & 65535) / 65536f) * Math.TAU);
+			records.put((float)vessel.path().radius()).put(firstPulse).put(pulseCount).put(phase);
+			records.put(animation.resting()).put(animation.expansion()).put(animation.contraction()).put(animation.relaxation());
+			records.put(animation.expansionWidth()).put(animation.contractionWidth()).
+					put(animation.contractionOffset()).put(animation.relaxationOffset());
 			indirect.put(mesh.indices().count()).put(1).put(mesh.indices().first()).put(mesh.vertices().first()).put(slot);
 		}
 
