@@ -25,7 +25,7 @@ import java.util.UUID;
 
 public record S2COrganicArmorSync(UUID entityId, OrganicArmorState state) implements IPacket
 {
-	public static final Type<S2COrganicArmorSync> TYPE = new Type<>(Database.rl("s2c_organic_armor_sync"));
+	public static final Type<S2COrganicArmorSync> TYPE = new Type<>(Database.Network.S2C_ORGANIC_ARMOR_SYNC);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2COrganicArmorSync> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			S2COrganicArmorSync :: entityId,

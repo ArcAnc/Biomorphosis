@@ -22,7 +22,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SRecipeRequest(ResourceLocation recipeLocation) implements IPacket
 {
-    public static final Type<C2SRecipeRequest> TYPE = new Type<>(Database.rl("c2s_recipe_request"));
+    public static final Type<C2SRecipeRequest> TYPE = new Type<>(Database.Network.C2S_RECIPE_REQUEST);
     public static final StreamCodec<FriendlyByteBuf, C2SRecipeRequest> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC,
             C2SRecipeRequest :: recipeLocation,

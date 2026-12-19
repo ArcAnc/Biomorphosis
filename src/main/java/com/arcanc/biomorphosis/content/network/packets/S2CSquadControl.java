@@ -27,7 +27,7 @@ import java.util.stream.IntStream;
 
 public record S2CSquadControl(boolean open, int selected, List<Slot> slots) implements IPacket
 {
-	public static final Type<S2CSquadControl> TYPE = new Type<>(Database.rl("s2c_squad_control"));
+	public static final Type<S2CSquadControl> TYPE = new Type<>(Database.Network.S2C_SQUAD_CONTROL);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CSquadControl> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, S2CSquadControl :: open,
 			ByteBufCodecs.VAR_INT, S2CSquadControl :: selected,

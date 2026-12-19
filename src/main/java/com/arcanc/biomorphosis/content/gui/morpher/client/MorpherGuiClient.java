@@ -24,7 +24,6 @@ import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiManager;
 import com.arcanc.biomorphosis.content.gui.framework.world.surface.CurvedSurface;
 import com.arcanc.biomorphosis.content.gui.morpher.MorpherGuiGeometry;
 import com.arcanc.biomorphosis.content.network.packets.S2CMorpherContents;
-import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -33,12 +32,10 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -48,7 +45,6 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 
-@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
 public final class MorpherGuiClient
 {
 	private static final Map<BlockPos, Preview> PREVIEWS = new HashMap<>();
@@ -58,7 +54,14 @@ public final class MorpherGuiClient
 	private MorpherGuiClient()
 	{
 	}
-
+	
+	public static void register()
+	{
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, MorpherGuiClient :: render);
+		NeoForge.EVENT_BUS.addListener(MorpherGuiClient :: logout);
+		NeoForge.EVENT_BUS.addListener(MorpherGuiClient :: unload);
+	}
+	
 	public static void receive(S2CMorpherContents packet)
 	{
 		Minecraft mc = RenderHelper.mc();
@@ -96,8 +99,7 @@ public final class MorpherGuiClient
 		preview.visible(true);
 	}
 
-	@SubscribeEvent (priority = EventPriority.HIGHEST)
-	public static void render(RenderLevelStageEvent event)
+	private static void render(RenderLevelStageEvent event)
 	{
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES)
 			return;
@@ -131,14 +133,12 @@ public final class MorpherGuiClient
 		}
 	}
 
-	@SubscribeEvent
-	public static void logout(ClientPlayerNetworkEvent.LoggingOut event)
+	private static void logout(ClientPlayerNetworkEvent.LoggingOut event)
 	{
 		clear();
 	}
 
-	@SubscribeEvent
-	public static void unload(LevelEvent.Unload event)
+	private static void unload(LevelEvent.Unload event)
 	{
 		if (event.getLevel() instanceof ClientLevel unloaded)
 			RenderHelper.mc().
@@ -165,7 +165,7 @@ public final class MorpherGuiClient
 		PREVIEWS.clear();
 		level = null;
 	}
-
+	
 	private static final class Preview
 	{
 		private final WorldGuiInstance gui;

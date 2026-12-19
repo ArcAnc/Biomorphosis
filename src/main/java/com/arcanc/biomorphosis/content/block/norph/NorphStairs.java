@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.block.norph;
 
+import com.arcanc.biomorphosis.content.block.BioStairBlock;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import net.minecraft.core.BlockPos;
@@ -17,10 +18,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class NorphStairs extends StairBlock
+public class NorphStairs extends BioStairBlock
 {
     public NorphStairs(BlockState baseState, Properties properties)
     {

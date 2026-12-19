@@ -26,7 +26,6 @@ out vec4 vertexColor;
 out vec2 texCoordA;
 out vec2 texCoordB;
 flat out float frameBlend;
-flat out uint animationSeed;
 
 void main() {
     vec3 pos = Position + ChunkOffset;
@@ -53,5 +52,4 @@ void main() {
     texCoordA = animationCellUv(localUv, SpriteBounds, variantA, frameA, atlasSize);
     texCoordB = animationCellUv(localUv, SpriteBounds, variantB, frameB, atlasSize);
     frameBlend = fract(frameFloat);
-    animationSeed = BlockSeed;
 }

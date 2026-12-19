@@ -10,21 +10,16 @@
 package com.arcanc.biomorphosis.content.item;
 
 import com.arcanc.biomorphosis.content.block.BlockInterfaces;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
-import com.arcanc.biomorphosis.util.helper.FluidHelper;
-import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
-
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
 
 public class WrenchItem extends BioBaseItem
 {
@@ -37,42 +32,25 @@ public class WrenchItem extends BioBaseItem
     public InteractionResult onItemUseFirst(ItemStack stack,
                                                      UseOnContext context)
     {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        return BlockHelper.castTileEntity(level, pos, BlockInterfaces.IWrencheable.class).
-                map(tile -> tile.onUsed(stack, context)).
-                or(() -> BlockHelper.getTileEntity(level, pos).map(blockEntity ->
-                        {
-                            if (FluidHelper.isFluidHandler(blockEntity))
-                            {
-                                if (level.isClientSide())
-                                    return InteractionResult.SUCCESS;
+		if (VesselTool.mode(stack) != VesselTool.Mode.NORMAL)
+		{
+			if (context.getHand() != InteractionHand.MAIN_HAND || context.getPlayer() == null)
+				return InteractionResult.PASS;
+			if (context.getPlayer() instanceof ServerPlayer player)
+				VesselTool.use(player, context);
+			return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+		}
 
-                                List<Vec3> positions = stack.has(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-                                        ? new ArrayList<>(stack.get(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA))
-                                        : new ArrayList<>();
-                                
-								while (positions.size() <= 1)
-                                    positions.add(Vec3.ZERO);
-
-                                if (positions.getFirst().equals(Vec3.ZERO))
-	                                positions.set(0, pos.getBottomCenter());
-                                else
-	                                positions.set(1, pos.getBottomCenter());
-	                            stack.set(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA, ImmutableList.copyOf(positions));
-
-	                            return InteractionResult.CONSUME;
-                            }
-                            return super.onItemUseFirst(stack, context);
-                        })
-                ).
-                or(()->
-                {
-                    BlockState state = level.getBlockState(context.getClickedPos());
-                    if (state.getBlock() instanceof BlockInterfaces.IWrencheable wrencheable)
-                        return Optional.of(wrencheable.onUsed(stack, context));
-                    return Optional.of(super.onItemUseFirst(stack, context));
-                }).
-                orElse(super.onItemUseFirst(stack, context));
-    }
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos();
+		return BlockHelper.castTileEntity(level, pos, BlockInterfaces.IWrencheable.class).
+				map(tile -> tile.onUsed(stack, context)).
+				orElseGet(() ->
+				{
+					BlockState state = level.getBlockState(pos);
+					if (state.getBlock() instanceof BlockInterfaces.IWrencheable wrencheable)
+						return wrencheable.onUsed(stack, context);
+					return super.onItemUseFirst(stack, context);
+				});
+	}
 }

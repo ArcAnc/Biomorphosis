@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SSquadAbility(int slot) implements IPacket
 {
-	public static final Type<C2SSquadAbility> TYPE = new Type<>(Database.rl("c2s_squad_ability"));
+	public static final Type<C2SSquadAbility> TYPE = new Type<>(Database.Network.C2S_SQUAD_ABILITY);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SSquadAbility> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, C2SSquadAbility :: slot, C2SSquadAbility :: new);
 

@@ -1,0 +1,73 @@
+/**
+ * @author ArcAnc
+ * Created at: 16.12.2026
+ * Copyright (c) 2026
+ * <p>
+ * This code is licensed under "Arc's License of Common Sense"
+ * Details can be found in the license file in the root folder of this project
+ */
+
+package com.arcanc.biomorphosis.content.transport.interaction;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
+/** Roles are distinct identities, even when two roles use the same type or predicate. */
+public record InteractionReaction(int priority, List<Role> participants, List<InteractionCondition> conditions,
+								  InteractionTrigger trigger, List<InteractionEffect> effects,
+								  InteractionRouting.Target result, InteractionRouting.Policy routing)
+{
+	public static final Codec<InteractionReaction> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.<InteractionReaction>create(instance -> instance.group(
+			Codec.intRange(-10000, 10000).optionalFieldOf("priority", 0).forGetter(InteractionReaction :: priority),
+			InteractionCodecs.nonempty(Role.CODEC, 8).fieldOf("participants").forGetter(InteractionReaction :: participants),
+			InteractionCondition.CODEC.sizeLimitedListOf(16).optionalFieldOf("conditions", List.of()).forGetter(InteractionReaction :: conditions),
+			InteractionTrigger.CODEC.optionalFieldOf("trigger", InteractionBehaviors.OnContact.INSTANCE).forGetter(InteractionReaction :: trigger),
+			InteractionCodecs.nonempty(InteractionEffect.CODEC, 32).fieldOf("effects").forGetter(InteractionReaction :: effects),
+			InteractionRouting.Target.CODEC.optionalFieldOf("result", InteractionRouting.Target.DEFAULT).forGetter(InteractionReaction :: result),
+			InteractionRouting.Policy.CODEC.optionalFieldOf("routing", InteractionBehaviors.DominantFlow.INSTANCE).forGetter(InteractionReaction :: routing)).
+			apply(instance, InteractionReaction :: new)).validate(InteractionReaction :: validate));
+
+	public InteractionReaction
+	{
+		participants = List.copyOf(participants);
+		conditions = List.copyOf(conditions);
+		effects = List.copyOf(effects);
+	}
+
+	private DataResult<InteractionReaction> validate()
+	{
+		Set<String> names = new HashSet<>();
+		for (Role role : this.participants)
+			if (!names.add(role.name()))
+				return DataResult.error(() -> "Duplicate interaction role " + role.name());
+		Set<String> references = new HashSet<>();
+		this.effects.forEach(effect -> references.addAll(effect.references()));
+		this.conditions.forEach(condition -> references.addAll(condition.references()));
+		this.result.recipientOf().ifPresent(references :: add);
+		references.removeAll(names);
+		return references.isEmpty() ? DataResult.success(this) : DataResult.error(() -> "Unknown interaction roles " + references);
+	}
+
+	public record Role(String name, InteractionParticipant.Type type, Optional<InteractionPredicate> predicate, int amount)
+	{
+		private static final Codec<Role> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				InteractionCodecs.NAME.fieldOf("name").forGetter(Role :: name),
+				InteractionTypes.PARTICIPANTS.byNameCodec().fieldOf("type").forGetter(Role :: type),
+				InteractionPredicate.CODEC.optionalFieldOf("predicate").forGetter(Role :: predicate),
+				Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("amount", 0).forGetter(Role :: amount)).
+				apply(instance, Role :: new));
+
+		boolean matches(InteractionParticipant participant)
+		{
+			return this.type == participant.key().type() &&
+					(this.amount == 0 || participant.resource().filter(resource -> resource.amount() >= this.amount).isPresent()) &&
+					this.predicate.filter(rule -> !rule.test(participant)).isEmpty();
+		}
+	}
+}

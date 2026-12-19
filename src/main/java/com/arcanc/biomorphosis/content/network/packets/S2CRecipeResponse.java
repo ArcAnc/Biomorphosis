@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record S2CRecipeResponse(ResourceLocation recipeLocation, Recipe<?> recipe) implements IPacket
 {
-    public static final Type<S2CRecipeResponse> TYPE = new Type<>(Database.rl("s2c_recipe_response"));
+    public static final Type<S2CRecipeResponse> TYPE = new Type<>(Database.Network.S2C_RECIPE_RESPONSE);
     public static final StreamCodec<RegistryFriendlyByteBuf, S2CRecipeResponse> STREAM_CODEC = StreamCodec.composite(
             ResourceLocation.STREAM_CODEC,
             S2CRecipeResponse :: recipeLocation,

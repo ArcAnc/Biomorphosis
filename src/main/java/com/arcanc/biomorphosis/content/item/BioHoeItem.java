@@ -46,6 +46,15 @@ public class BioHoeItem extends HoeItem implements ItemInterfaces.IMustAddToCrea
 	{
 		super(tier, props);
 	}
+
+	@Override
+	protected String getOrCreateDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.itemDescriptionKey(this);
+		return this.descriptionId;
+	}
+
 	
 	@Override
 	public InteractionResult useOn(UseOnContext context)

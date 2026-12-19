@@ -13,15 +13,11 @@ import com.arcanc.biomorphosis.util.Database;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.ShaderInstance;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 
-@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
 public final class GuiShaders
 {
 	private static @Nullable ShaderInstance organic, breathing, world;
@@ -48,7 +44,6 @@ public final class GuiShaders
 		return breathing;
 	}
 
-	@SubscribeEvent
 	public static void register(RegisterShadersEvent event)
 	{
 		organic = breathing = world = null;

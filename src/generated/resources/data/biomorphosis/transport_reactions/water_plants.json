@@ -1,0 +1,33 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:random_tick_block",
+      "participant": "plant"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "water",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "plant",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "randomly_ticking": true,
+        "tag": "biomorphosis:waterable_plants"
+      }
+    }
+  ]
+}

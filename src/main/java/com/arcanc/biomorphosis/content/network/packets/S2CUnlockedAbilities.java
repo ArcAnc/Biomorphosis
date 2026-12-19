@@ -26,7 +26,7 @@ import java.util.ArrayList;
 public record S2CUnlockedAbilities(List<ResourceLocation> abilities) implements IPacket
 {
 	private static final ResourceLocation MISSING_ABILITY_ICON = ResourceLocation.withDefaultNamespace("textures/item/barrier.png");
-	public static final Type<S2CUnlockedAbilities> TYPE = new Type<>(Database.rl("s2c_unlocked_abilities"));
+	public static final Type<S2CUnlockedAbilities> TYPE = new Type<>(Database.Network.S2C_UNLOCKED_ABILITIES);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CUnlockedAbilities> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.collection(ArrayList :: new, ResourceLocation.STREAM_CODEC),
 			S2CUnlockedAbilities :: abilities,

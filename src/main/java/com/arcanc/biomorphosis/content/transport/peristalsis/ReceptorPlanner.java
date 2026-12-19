@@ -1,0 +1,471 @@
+/**
+ * @author ArcAnc
+ * Created at: 16.12.2026
+ * Copyright (c) 2026
+ * <p>
+ * This code is licensed under "Arc's License of Common Sense"
+ * Details can be found in the license file in the root folder of this project
+ */
+
+package com.arcanc.biomorphosis.content.transport.peristalsis;
+
+import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
+import com.arcanc.biomorphosis.content.transport.ResourcePredicate;
+import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
+import com.arcanc.biomorphosis.content.transport.TransportCargo;
+import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
+import com.arcanc.biomorphosis.content.transport.TransportResource;
+import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorMode;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorSettings;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.NavigableMap;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.UUID;
+
+import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.SIMULATE;
+
+/** Collects receptor behavior and allocates bounded work against the shared physical graph. */
+final class ReceptorPlanner implements ReceptorMode.Planner
+{
+	private static final int WORK_BUDGET = 24;
+	private static final int CANDIDATE_BUDGET = 12;
+	private static final int PASSAGE_LIMIT = 64;
+	private static final int SERVO_SHIPMENT_LIMIT = 10;
+	private final ServerLevel level;
+	private final VesselTopology topology;
+	private final PeristalticNetwork network;
+	private final PeristalticData data;
+	private final Map<UUID, ReceptorObject> offers = new HashMap<>();
+	private final Map<UUID, ReceptorObject> requests = new HashMap<>();
+	private final Map<UUID, Map<UUID, ReceptorObject>> requestsByVessel = new HashMap<>();
+	private final Map<UUID, NavigableMap<Double, Map<UUID, Restriction>>> byVessel = new HashMap<>();
+	private final Map<VesselTopology.Component, List<ReceptorObject>> componentRequests = new IdentityHashMap<>();
+	private final Map<VesselTopology.Component, List<Restriction>> componentRestrictions = new IdentityHashMap<>();
+	private final LinkedHashSet<UUID> work = new LinkedHashSet<>();
+	private final Map<UUID, Long> next = new HashMap<>();
+	private final Map<UUID, Long> served = new HashMap<>();
+	private final Map<UUID, Integer> sourceCursor = new HashMap<>();
+	private long serviceSequence;
+
+	ReceptorPlanner(ServerLevel level, VesselTopology topology, PeristalticNetwork network, PeristalticData data)
+	{
+		this.level = level;
+		this.topology = topology;
+		this.network = network;
+		this.data = data;
+		var objects = WorldObjectManager.get(level);
+		for (WorldObjectSnapshot snapshot : objects.ofType(ReceptorTypes.RECEPTOR.get()))
+			add((ReceptorObject)snapshot.object());
+		objects.observe(change ->
+		{
+			var before = change.before().map(WorldObjectSnapshot :: object).
+					filter(ReceptorObject.class :: isInstance).map(ReceptorObject.class :: cast);
+			var after = change.after().map(WorldObjectSnapshot :: object).
+					filter(ReceptorObject.class :: isInstance).map(ReceptorObject.class :: cast);
+			before.ifPresent(receptor -> remove(receptor, after.filter(next ->
+					!next.anchor().equals(receptor.anchor()) && next.configuration().equals(receptor.configuration())).isEmpty()));
+			after.ifPresent(this :: add);
+		});
+	}
+
+	private void add(ReceptorObject object)
+	{
+		object.configuration().mode().contribute(object, this);
+		invalidate();
+	}
+
+	private void remove(ReceptorObject object, boolean clearPause)
+	{
+		UUID id = object.id();
+		UUID parent = object.anchor().object();
+		this.offers.remove(id);
+		if (this.requests.remove(id) != null)
+			this.requestsByVessel.computeIfPresent(parent, (key, mounted) ->
+			{
+				mounted.remove(id);
+				return mounted.isEmpty() ? null : mounted;
+			});
+		this.work.remove(id);
+		this.served.remove(id);
+		this.next.remove(id);
+		this.sourceCursor.remove(id);
+		if (clearPause && this.data.writable() && this.data.pausedReceptors.remove(id))
+			this.data.setDirty();
+		var vessel = this.byVessel.get(parent);
+		if (vessel != null)
+		{
+			vessel.computeIfPresent(object.anchor().distance(), (key, mounted) ->
+			{
+				mounted.remove(id);
+				return mounted.isEmpty() ? null : mounted;
+			});
+			if (vessel.isEmpty())
+				this.byVessel.remove(parent);
+		}
+		invalidate();
+	}
+
+	void invalidate()
+	{
+		this.componentRequests.clear();
+		this.componentRestrictions.clear();
+	}
+
+	@Override
+	public void offer(ReceptorObject receptor)
+	{
+		this.offers.put(receptor.id(), receptor);
+		this.work.add(receptor.id());
+	}
+
+	@Override
+	public void request(ReceptorObject receptor)
+	{
+		this.requests.put(receptor.id(), receptor);
+		this.requestsByVessel.computeIfAbsent(receptor.anchor().object(), key -> new HashMap<>()).put(receptor.id(), receptor);
+		this.work.add(receptor.id());
+	}
+
+	@Override
+	public void restrict(ReceptorObject receptor, ReceptorMode.Passage passage)
+	{
+		Restriction result = new Restriction(receptor, passage);
+		this.byVessel.computeIfAbsent(receptor.anchor().object(), id -> new TreeMap<>()).
+				computeIfAbsent(receptor.anchor().distance(), position -> new LinkedHashMap<>()).put(receptor.id(), result);
+	}
+
+	void pause(UUID id)
+	{
+		if ((this.offers.containsKey(id) || this.requests.containsKey(id)) && this.data.pausedReceptors.add(id))
+			this.data.setDirty();
+	}
+
+	void tick(long time)
+	{
+		List<UUID> due = new ArrayList<>();
+		int count = Math.min(WORK_BUDGET, this.work.size());
+		for (int index = 0; index < count; index++)
+		{
+			UUID id = this.work.removeFirst();
+			this.work.add(id);
+			if (time >= this.next.getOrDefault(id, 0L) && !this.data.pausedReceptors.contains(id))
+				due.add(id);
+		}
+		due.sort(Comparator.comparingInt((UUID id) -> receptor(id).configuration().settings().priority()).reversed().
+				thenComparingLong(id -> this.served.getOrDefault(id, 0L)));
+		for (UUID id : due)
+		{
+			var object = receptor(id);
+			var settings = object.configuration().settings();
+			this.next.put(id, time + (this.offers.containsKey(id) ? settings.interval() : 10));
+			var component = component(object);
+			if (component == null || !settings.defined(this.level))
+				continue;
+			if (this.offers.containsKey(id))
+				dispatchOffer(object, component);
+			if (this.requests.containsKey(id))
+				dispatchRequest(object, component);
+		}
+	}
+
+	private ReceptorObject receptor(UUID id)
+	{
+		return this.offers.getOrDefault(id, this.requests.get(id));
+	}
+
+	private @Nullable VesselTopology.Component component(ReceptorObject object)
+	{
+		var edge = this.topology.edge(object.anchor().object());
+		if (edge == null || edge.vessel().geometryVersion() != object.anchor().geometryVersion())
+			return null;
+		return this.topology.component(edge);
+	}
+
+	private ResourcePredicate predicate(ReceptorObject object)
+	{
+		var settings = object.configuration().settings();
+		var filter = settings.filterPredicate();
+		return settings.predicate().flatMap(TransportDefinitions.get(this.level) :: predicate).
+				<ResourcePredicate>map(legacy -> new ResourcePredicates.AllOf(List.of(legacy, filter))).orElse(filter);
+	}
+
+	private void dispatchOffer(ReceptorObject object, VesselTopology.Component component)
+	{
+		var settings = object.configuration().settings();
+		var source = settings.source().orElse(null);
+		if (source == null || !belongs(source, component))
+			return;
+		ResourcePredicate predicate = predicate(object);
+		int limit = settings.stock() == 0 ? settings.amount() :
+				Math.min(settings.amount(), source.stock(this.level, predicate, settings.amount() + settings.stock(), false) - settings.stock());
+		if (limit <= 0)
+			return;
+		Optional<BlockTransportEndpoint> target = settings.recipient();
+		if (target.isPresent() && !belongs(target.get(), component))
+			return;
+		int shipmentLimit = object.configuration().mode() == ReceptorTypes.SERVO.get() ?
+				SERVO_SHIPMENT_LIMIT : PeristalticNetwork.DEFAULT_SHIPMENT_LIMIT;
+		if (target.isEmpty())
+		{
+			var preview = source.extract(this.level, predicate, limit, SIMULATE);
+			if (preview.isEmpty())
+				return;
+			var choice = choose(component, source, this.topology.terminal(source).orElseThrow(), preview.get(), Set.of(), false).target();
+			if (choice.isPresent() && this.network.send(object.id(), source, Optional.of(choice.get().endpoint), predicate,
+					Math.min(limit, choice.get().room), settings.priority(), true, Vec3.ZERO, shipmentLimit))
+			{
+				served(choice.get().receptor.id());
+				served(object.id());
+				return;
+			}
+		}
+		Vec3 preferred = settings.direction() == ReceptorSettings.Direction.BOTH ? Vec3.ZERO :
+				object.anchor().frame(this.level).map(frame -> frame.forward().scale(settings.direction().allows(true) ? 1 : -1)).orElse(Vec3.ZERO);
+		if (this.network.send(object.id(), source, target, predicate, limit, settings.priority(), true, preferred, shipmentLimit))
+			served(object.id());
+	}
+
+	private void dispatchRequest(ReceptorObject object, VesselTopology.Component component)
+	{
+		var settings = object.configuration().settings();
+		var destination = settings.recipient().orElse(null);
+		if (destination == null || !belongs(destination, component))
+			return;
+		ResourcePredicate predicate = predicate(object);
+		int room = demand(object, destination, predicate);
+		if (room <= 0)
+			return;
+		var sources = settings.sources();
+		int size = sources.isEmpty() ? component.terminals.size() : sources.size();
+		int offset = this.sourceCursor.getOrDefault(object.id(), 0);
+		SourceChoice best = null;
+		for (int index = 0; index < Math.min(size, CANDIDATE_BUDGET); index++)
+		{
+			int candidate = Math.floorMod(offset + index, size);
+			BlockTransportEndpoint source = sources.isEmpty() ?
+					endpoint(component.terminals.get(candidate), destination.adapter()).orElse(null) : sources.get(candidate);
+			if (source == null || source.sameFace(destination) || !belongs(source, component) ||
+					!source.resourceTypes().equals(destination.resourceTypes()))
+				continue;
+			var preview = source.extract(this.level, predicate, room, SIMULATE);
+			if (preview.isEmpty())
+				continue;
+			var resource = preview.get();
+			int accepted = Math.min(room, capacity(destination, resource));
+			if (accepted <= 0)
+				continue;
+			var legs = this.network.route(source, destination, resource.withAmount(accepted));
+			if (legs.isEmpty())
+				continue;
+			double cost = length(legs.get());
+			if (best == null || cost < best.cost)
+				best = new SourceChoice(source, accepted, cost);
+		}
+		this.sourceCursor.put(object.id(), size == 0 ? 0 : Math.floorMod(offset + Math.min(size, CANDIDATE_BUDGET), size));
+		if (best != null && this.network.send(object.id(), best.source, Optional.of(destination), predicate, best.amount,
+				settings.priority(), true, Vec3.ZERO, PeristalticNetwork.DEFAULT_SHIPMENT_LIMIT))
+			served(object.id());
+	}
+
+	void served(UUID id)
+	{
+		this.served.put(id, ++this.serviceSequence);
+	}
+
+	boolean belongs(BlockTransportEndpoint endpoint, VesselTopology.Component component)
+	{
+		var terminal = this.topology.terminal(endpoint).orElse(null);
+		var edge = terminal == null ? null : this.topology.edge(terminal.vessel());
+		return edge != null && this.topology.component(edge) == component;
+	}
+
+	Optional<BlockTransportEndpoint> endpoint(VesselTopology.End end, BlockTransportEndpoint.BlockAdapter<?> adapter)
+	{
+		return this.topology.face(end).map(face ->
+				new BlockTransportEndpoint(GlobalPos.of(this.level.dimension(), face.pos()), face.side(), adapter)).
+				filter(endpoint -> this.topology.terminal(endpoint).filter(end :: equals).isPresent());
+	}
+
+	private int demand(ReceptorObject object, BlockTransportEndpoint endpoint, ResourcePredicate predicate)
+	{
+		var settings = object.configuration().settings();
+		int target = settings.stock() == 0 ? settings.amount() : settings.stock();
+		int stored = endpoint.stock(this.level, predicate, target, true);
+		return Math.min(settings.amount(), target - stored - this.network.inbound(endpoint, predicate, target - stored));
+	}
+
+	private int capacity(BlockTransportEndpoint endpoint, TransportResource resource)
+	{
+		return this.network.capacity(endpoint, resource);
+	}
+
+	ReceiverSearch claim(TransportCargo cargo, VesselTopology.Edge edge, Leg leg, Set<VesselTopology.Directed> visited)
+	{
+		var component = this.topology.component(edge);
+		var source = cargo.origin().endpoint().filter(BlockTransportEndpoint.class :: isInstance).map(BlockTransportEndpoint.class :: cast).orElse(null);
+		if (component == null)
+			return ReceiverSearch.NONE;
+		return choose(component, source, edge.at(leg.forward()), cargo.resource(), visited, true);
+	}
+
+	private ReceiverSearch choose(VesselTopology.Component component, @Nullable BlockTransportEndpoint source,
+										  VesselTopology.Vertex from, TransportResource resource, Set<VesselTopology.Directed> visited,
+										  boolean whole)
+	{
+		TargetChoice best = null;
+		int checked = 0;
+		boolean pending = false;
+		var candidates = this.componentRequests.computeIfAbsent(component, this :: requestsIn).stream().
+				sorted(Comparator.comparingInt((ReceptorObject object) -> object.configuration().settings().priority()).reversed().
+						thenComparingLong(object -> this.served.getOrDefault(object.id(), 0L)).thenComparing(ReceptorObject :: id)).
+				toList();
+		for (var receptor : candidates)
+		{
+			if (this.data.pausedReceptors.contains(receptor.id()))
+				continue;
+			var settings = receptor.configuration().settings();
+			var endpoint = settings.recipient().orElse(null);
+			if (endpoint == null || source != null && source.sameFace(endpoint) ||
+					!settings.sources().isEmpty() && (source == null || !settings.sources().contains(source)) || !belongs(endpoint, component) ||
+					!endpoint.resourceTypes().contains(resource.type()) || !settings.matches(this.level, resource))
+				continue;
+			if (checked++ >= CANDIDATE_BUDGET)
+				break;
+			int room = Math.min(capacity(endpoint, resource), demand(receptor, endpoint, predicate(receptor)));
+			if (room <= 0 || whole && room < resource.amount())
+				continue;
+			Set<VesselTopology.Directed> blocked = new HashSet<>(visited);
+			blocked.addAll(blocked(component, resource.withAmount(room)));
+			var terminal = this.topology.terminal(endpoint).orElseThrow();
+			var exclusions = Set.copyOf(blocked);
+			var route = this.topology.route(from, terminal, exclusions);
+			if (route.isEmpty())
+			{
+				pending |= this.topology.routePending(from, terminal, exclusions);
+				continue;
+			}
+			var candidate = new TargetChoice(receptor, endpoint, route.get(), room, length(route.get()));
+			if (best == null || compare(candidate, best) < 0)
+				best = candidate;
+		}
+		return new ReceiverSearch(Optional.ofNullable(best), pending);
+	}
+
+	private int compare(TargetChoice first, TargetChoice second)
+	{
+		int priority = Integer.compare(second.receptor.configuration().settings().priority(), first.receptor.configuration().settings().priority());
+		if (priority != 0)
+			return priority;
+		int room = Integer.compare(second.room, first.room);
+		if (room != 0)
+			return room;
+		int fairness = Long.compare(this.served.getOrDefault(first.receptor.id(), 0L), this.served.getOrDefault(second.receptor.id(), 0L));
+		return fairness == 0 ? Double.compare(first.cost, second.cost) : fairness;
+	}
+
+	private List<ReceptorObject> requestsIn(VesselTopology.Component component)
+	{
+		List<ReceptorObject> mounted = new ArrayList<>();
+		for (UUID vessel : component.edges)
+			mounted.addAll(this.requestsByVessel.getOrDefault(vessel, Map.of()).values());
+		return mounted;
+	}
+
+	private double length(List<Leg> route)
+	{
+		double length = 0;
+		for (Leg leg : route)
+		{
+			var edge = this.topology.edge(leg.vessel());
+			if (edge != null)
+				length += edge.vessel().path().length();
+		}
+		return length;
+	}
+
+	Set<VesselTopology.Directed> blocked(VesselTopology.Component component, TransportResource resource)
+	{
+		var blocked = new HashSet<VesselTopology.Directed>();
+		var active = this.componentRestrictions.computeIfAbsent(component, this :: restrictionsIn);
+		for (var restriction : active)
+		{
+			var anchor = restriction.object.anchor();
+			var edge = this.topology.edge(anchor.object());
+			if (edge == null || edge.vessel().geometryVersion() != anchor.geometryVersion())
+				continue;
+			if (!restriction.passage.allows(this.level, resource, true))
+				blocked.add(new VesselTopology.Directed(anchor.object(), true));
+			if (!restriction.passage.allows(this.level, resource, false))
+				blocked.add(new VesselTopology.Directed(anchor.object(), false));
+		}
+		return Set.copyOf(blocked);
+	}
+
+	private List<Restriction> restrictionsIn(VesselTopology.Component component)
+	{
+		List<Restriction> result = new ArrayList<>();
+		for (UUID vessel : component.edges)
+		{
+			var mounted = this.byVessel.get(vessel);
+			if (mounted != null)
+				for (var at : mounted.values())
+					result.addAll(at.values());
+		}
+		return result;
+	}
+
+	OptionalDouble rejection(Leg leg, double length, double from, double to, TransportResource resource)
+	{
+		var indexed = this.byVessel.get(leg.vessel());
+		if (indexed == null || from >= to)
+			return OptionalDouble.empty();
+		NavigableMap<Double, Map<UUID, Restriction>> section = leg.forward() ?
+				indexed.subMap(from, from == 0, to, true) :
+				indexed.subMap(length - to, true, length - from, from == 0).descendingMap();
+		int checked = 0;
+		for (var slice : section.entrySet())
+			for (var restriction : slice.getValue().values())
+				if (restriction.object.anchor().geometryVersion() == leg.version() &&
+						(++checked > PASSAGE_LIMIT || !restriction.passage.allows(this.level, resource, leg.forward())))
+					return OptionalDouble.of(leg.forward() ? slice.getKey() : length - slice.getKey());
+		return OptionalDouble.empty();
+	}
+
+	record ReceiverSearch(Optional<TargetChoice> target, boolean pending)
+	{
+		static final ReceiverSearch NONE = new ReceiverSearch(Optional.empty(), false);
+	}
+
+	record TargetChoice(ReceptorObject receptor, BlockTransportEndpoint endpoint, List<Leg> legs, int room, double cost)
+	{
+	}
+
+	private record SourceChoice(BlockTransportEndpoint source, int amount, double cost)
+	{
+	}
+
+	private record Restriction(ReceptorObject object, ReceptorMode.Passage passage)
+	{
+	}
+}

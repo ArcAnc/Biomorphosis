@@ -60,6 +60,24 @@ public class BioRecipeProvider extends RecipeProvider
     protected void buildRecipes(RecipeOutput output)
     {
         nineBlockStorageRecipes(output, RecipeCategory.MISC, Registration.ItemReg.FLESH_PIECE, RecipeCategory.MISC, Registration.BlockReg.FLESH);
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.BlockReg.BALLISTIC_LAUNCHER).
+				requires(Registration.BlockReg.FLESH).
+				requires(Items.DROPPER).
+				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				save(output);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.BlockReg.BALLISTIC_RECEIVER).
+				requires(Registration.BlockReg.FLESH).
+				requires(Items.HOPPER).
+				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				save(output);
+
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, Registration.ItemReg.RECEPTOR_FILTER).
+				requires(Registration.ItemReg.FLESH_PIECE).
+				requires(Items.PAPER).
+				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE), has(Registration.ItemReg.FLESH_PIECE)).
+				save(output);
+
 		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.ItemReg.BOOK).
                 unlockedBy(getHasName(Registration.ItemReg.QUEENS_BRAIN), has(Registration.ItemReg.QUEENS_BRAIN)).
                 unlockedBy(getHasName(Items.WRITABLE_BOOK), has(Items.WRITABLE_BOOK)).

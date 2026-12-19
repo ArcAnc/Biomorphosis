@@ -25,7 +25,7 @@ import java.util.UUID;
 
 public record S2CGenomeEffectsSync(UUID entityId, CompoundTag effectData) implements IPacket
 {
-	public static final Type<S2CGenomeEffectsSync> TYPE = new Type<>(Database.rl("s2c_genome_effects_sync"));
+	public static final Type<S2CGenomeEffectsSync> TYPE = new Type<>(Database.Network.S2C_GENOME_EFFECTS_SYNC);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CGenomeEffectsSync> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			S2CGenomeEffectsSync :: entityId,

@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 public record S2CSpike(Vec3 origin, Vec3 targetOffset, double lateralCurve, double aimLift, double speedPerTick,
 		double range) implements IPacket
 {
-	public static final Type<S2CSpike> TYPE = new Type<>(Database.rl("s2c_spike"));
+	public static final Type<S2CSpike> TYPE = new Type<>(Database.Network.S2C_SPIKE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CSpike> STREAM_CODEC = StreamCodec.composite(
 			BioCodecs.VEC_3_STREAM_CODEC, S2CSpike :: origin,
 			BioCodecs.VEC_3_STREAM_CODEC, S2CSpike :: targetOffset,

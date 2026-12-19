@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SWings(boolean flying) implements IPacket
 {
-	public static final Type<C2SWings> TYPE = new Type<>(Database.rl("c2s_wings"));
+	public static final Type<C2SWings> TYPE = new Type<>(Database.Network.C2S_WINGS);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SWings> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.BOOL, C2SWings :: flying, C2SWings :: new);
 

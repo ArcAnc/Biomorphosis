@@ -26,7 +26,7 @@ import java.util.UUID;
 
 public record S2CGenomeSync (UUID entityId, GenomeInstance genome) implements IPacket
 {
-	public static final Type<S2CGenomeSync> TYPE = new Type<>(Database.rl("s2c_genome_sync"));
+	public static final Type<S2CGenomeSync> TYPE = new Type<>(Database.Network.S2C_GENOME_SYNC);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CGenomeSync> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			S2CGenomeSync :: entityId,

@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.block;
 
+import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,6 +37,14 @@ public class BioBaseBlock extends Block implements SimpleWaterloggedBlock, Block
 
         this.registerDefaultState(getInitDefaultState());
     }
+
+	@Override
+	public String getDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.blockDescriptionKey(this);
+		return this.descriptionId;
+	}
 
     protected BlockState getInitDefaultState ()
     {

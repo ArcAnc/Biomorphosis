@@ -15,22 +15,15 @@ import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidSidedStorage;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidStackHolder;
-import com.google.common.collect.ImmutableList;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class BioFluidStorage extends BioSidedAccessBlockEntity
 {
@@ -85,41 +78,13 @@ public class BioFluidStorage extends BioSidedAccessBlockEntity
         tag.put(Database.Capabilities.Fluids.HANDLER, this.handler.serializeNBT(registries));
     }
 
-    @Override
-    public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-    {
-        Direction dir = ctx.getClickedFace();
-        Player player = ctx.getPlayer();
-
-        if (player != null)
-        {
-            if (player.isCrouching())
-            {
-                Level level = ctx.getLevel();
-                if (level.isClientSide())
-                    return InteractionResult.SUCCESS;
-
-                List<Vec3> positions = stack.has(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-                        ? new ArrayList<>(stack.get(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA))
-                        : new ArrayList<>();
-                while (positions.size() <= 1)
-                    positions.add(Vec3.ZERO);
-
-                if (positions.getFirst() == Vec3.ZERO)
-                    positions.set(0, getBlockPos().getBottomCenter());
-                else
-					positions.set(1, getBlockPos().getBottomCenter());
-                stack.set(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA, ImmutableList.copyOf(positions));
-                return InteractionResult.CONSUME;
-            }
-            else
-            {
-                if (!(dir == Direction.UP) && !(dir == Direction.DOWN))
-                    return InteractionResult.PASS;
-                nextMode(dir);
-                return InteractionResult.sidedSuccess(ctx.getLevel().isClientSide());
-            }
-        }
-        return InteractionResult.PASS;
-    }
+	@Override
+	public InteractionResult onUsed(ItemStack stack, UseOnContext context)
+	{
+		Direction side = context.getClickedFace();
+		if (context.getPlayer() == null || context.getPlayer().isCrouching() || side != Direction.UP && side != Direction.DOWN)
+			return InteractionResult.PASS;
+		nextMode(side);
+		return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
+	}
 }

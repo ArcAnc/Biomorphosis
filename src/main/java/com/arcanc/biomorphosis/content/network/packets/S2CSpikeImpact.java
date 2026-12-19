@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record S2CSpikeImpact(Vec3 origin, double lateralCurve, Vec3 impactPosition) implements IPacket
 {
-	public static final Type<S2CSpikeImpact> TYPE = new Type<>(Database.rl("s2c_spike_impact"));
+	public static final Type<S2CSpikeImpact> TYPE = new Type<>(Database.Network.S2C_SPIKE_IMPACT);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CSpikeImpact> STREAM_CODEC = StreamCodec.composite(
 			BioCodecs.VEC_3_STREAM_CODEC, S2CSpikeImpact :: origin,
 			ByteBufCodecs.DOUBLE, S2CSpikeImpact :: lateralCurve,

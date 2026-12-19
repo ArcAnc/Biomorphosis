@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SActivateAbility(int slot) implements IPacket
 {
-	public static final Type<C2SActivateAbility> TYPE = new Type<>(Database.rl("c2s_activate_ability"));
+	public static final Type<C2SActivateAbility> TYPE = new Type<>(Database.Network.C2S_ACTIVATE_ABILITY);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SActivateAbility> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT,
 			C2SActivateAbility :: slot,

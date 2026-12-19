@@ -21,7 +21,7 @@ import java.util.UUID;
 
 public record S2CSpikeBarrageCast(UUID ownerId, int durationTicks) implements IPacket
 {
-	public static final Type<S2CSpikeBarrageCast> TYPE = new Type<>(Database.rl("s2c_spike_barrage_cast"));
+	public static final Type<S2CSpikeBarrageCast> TYPE = new Type<>(Database.Network.S2C_SPIKE_BARRAGE_CAST);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CSpikeBarrageCast> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, S2CSpikeBarrageCast :: ownerId,
 			ByteBufCodecs.VAR_INT, S2CSpikeBarrageCast :: durationTicks,

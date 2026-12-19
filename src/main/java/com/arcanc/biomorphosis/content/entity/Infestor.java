@@ -82,9 +82,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 		if (this.level() instanceof ServerLevel serverLevel)
 		{
 			ensureHomeMemory();
-			serverLevel.getProfiler().push("infestorBrain");
 			this.getBrain().tick(serverLevel, this);
-			serverLevel.getProfiler().pop();
 		}
 		super.customServerAiStep();
 	}

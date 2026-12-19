@@ -24,7 +24,7 @@ import java.util.UUID;
 
 public record S2CWings(UUID playerId, boolean flying) implements IPacket
 {
-	public static final Type<S2CWings> TYPE = new Type<>(Database.rl("s2c_wings"));
+	public static final Type<S2CWings> TYPE = new Type<>(Database.Network.S2C_WINGS);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CWings> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC, S2CWings :: playerId,
 			ByteBufCodecs.BOOL, S2CWings :: flying,

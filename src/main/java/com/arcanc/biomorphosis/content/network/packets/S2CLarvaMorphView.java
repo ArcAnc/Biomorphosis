@@ -29,7 +29,7 @@ import java.util.UUID;
 public record S2CLarvaMorphView(int entityId, UUID larva, boolean open, int page, int pages, State state,
 							   boolean refundable, Optional<RecipeView> recipe, BlockPos exit, boolean clearance) implements IPacket
 {
-	public static final Type<S2CLarvaMorphView> TYPE = new Type<>(Database.rl("s2c_larva_morph_view"));
+	public static final Type<S2CLarvaMorphView> TYPE = new Type<>(Database.Network.S2C_LARVA_MORPH_VIEW);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CLarvaMorphView> STREAM_CODEC = StreamCodec.of(
 			(buffer, packet) ->
 			{

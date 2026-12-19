@@ -236,11 +236,7 @@ public class Queen extends Monster implements PAnimatable<Queen>
     protected void customServerAiStep()
     {
         if (this.level() instanceof ServerLevel serverLevel)
-        {
-            serverLevel.getProfiler().push("queenBrain");
-            this.getBrain().tick(serverLevel, this);
-            serverLevel.getProfiler().pop();
-        }
+			this.getBrain().tick(serverLevel, this);
         super.customServerAiStep();
     }
 

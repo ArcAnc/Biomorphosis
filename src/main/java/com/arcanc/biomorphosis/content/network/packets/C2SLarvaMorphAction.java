@@ -24,7 +24,7 @@ import java.util.UUID;
 
 public record C2SLarvaMorphAction(UUID larva, int page, Action action, Optional<ResourceLocation> recipe) implements IPacket
 {
-	public static final Type<C2SLarvaMorphAction> TYPE = new Type<>(Database.rl("c2s_larva_morph_action"));
+	public static final Type<C2SLarvaMorphAction> TYPE = new Type<>(Database.Network.C2S_LARVA_MORPH_ACTION);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SLarvaMorphAction> STREAM_CODEC = StreamCodec.of(
 			(buffer, packet) ->
 			{

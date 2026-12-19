@@ -60,6 +60,14 @@ import com.arcanc.biomorphosis.content.mutations.types.*;
 import com.arcanc.biomorphosis.content.mutations.wings.WingsFlightData;
 import com.arcanc.biomorphosis.content.mutations.wings.WingsFlightInput;
 import com.arcanc.biomorphosis.content.organic_armor.*;
+import com.arcanc.biomorphosis.content.transport.TransportRegistries;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorFilterMenu;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorFilterRules;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSpireFeature;
 import com.arcanc.biomorphosis.content.worldgen.spawner.SpawnerStructure;
 import com.arcanc.biomorphosis.content.worldgen.srf.SRFChestLootProcessor;
@@ -67,6 +75,8 @@ import com.arcanc.biomorphosis.content.worldgen.srf.SRFHeadquarters;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrder;
 import com.arcanc.biomorphosis.content.worldgen.swarm_village.SwarmChestLootProcessor;
 import com.arcanc.biomorphosis.content.worldgen.swarm_village.SwarmVillageStructure;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectTypes;
+import com.arcanc.biomorphosis.content.worldobject.attachment.AttachmentTypes;
 import com.arcanc.biomorphosis.data.loot.modifiers.FleshLootModifier;
 import com.arcanc.biomorphosis.data.recipe.*;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
@@ -74,13 +84,11 @@ import com.arcanc.biomorphosis.data.recipe.input.*;
 import com.arcanc.biomorphosis.mixin.FluidTypeRarityAccessor;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.enumextensions.RarityExtension;
-import com.arcanc.biomorphosis.util.helper.BioCodecs;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.Util;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -113,6 +121,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.*;
 import net.minecraft.world.level.BlockGetter;
@@ -136,7 +145,6 @@ import net.minecraft.world.level.lighting.LightEngine;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -170,14 +178,18 @@ public final class Registration
     {
         public static final DeferredRegister.DataComponents TYPES = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, Database.MOD_ID);
 
-        public static final DeferredHolder<DataComponentType<?>, DataComponentType<List<Vec3>>> FLUID_TRANSMIT_DATA = TYPES.registerComponentType(
-                Database.DataComponents.FLUID_TRANSMIT,
-                builder -> builder.
-                        persistent(Vec3.CODEC.
-                            sizeLimitedListOf(2)).
-                        networkSynchronized(ByteBufCodecs.
-                                <ByteBuf, Vec3>list(2).
-                                apply(BioCodecs.VEC_3_STREAM_CODEC)));
+		public static final DeferredHolder<DataComponentType<?>, DataComponentType<ItemContainerContents>> RECEPTOR_FILTER_SAMPLES =
+				TYPES.registerComponentType(Database.DataComponents.RECEPTOR_FILTER_SAMPLES, builder -> builder.
+						persistent(ReceptorFilterItem.SAMPLES_CODEC).
+						networkSynchronized(ByteBufCodecs.fromCodecWithRegistries(ReceptorFilterItem.SAMPLES_CODEC)));
+		public static final DeferredHolder<DataComponentType<?>, DataComponentType<ReceptorFilterRules>> RECEPTOR_FILTER_RULES =
+				TYPES.registerComponentType(Database.DataComponents.RECEPTOR_FILTER_RULES, builder -> builder.
+						persistent(ReceptorFilterRules.CODEC).networkSynchronized(ReceptorFilterRules.STREAM_CODEC));
+
+		public static final DeferredHolder<DataComponentType<?>, DataComponentType<VesselTool.Mode>> VESSEL_TOOL_MODE =
+				TYPES.registerComponentType(Database.DataComponents.VESSEL_TOOL_MODE, builder -> builder.
+						persistent(VesselTool.Mode.CODEC).
+						networkSynchronized(ByteBufCodecs.fromCodec(VesselTool.Mode.CODEC)));
 
 	    public static final DeferredHolder<DataComponentType<?>, DataComponentType<FluidCapsuleItem.CapsuleContainer>> FLUID_CAPSULE = TYPES.registerComponentType(
 			    Database.DataComponents.FLUID_CAPSULE,
@@ -194,6 +206,9 @@ public final class Registration
 	public static class DataAttachmentsReg
 	{
 		public static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, Database.MOD_ID);
+
+		public static final DeferredHolder<AttachmentType<?>, AttachmentType<VesselTool.Draft>> VESSEL_DRAFT =
+				TYPES.register(Database.DataAttachments.VESSEL_DRAFT, () -> AttachmentType.builder(VesselTool.Draft :: new).build());
 
 		public static final DeferredHolder<AttachmentType<?>, AttachmentType<AcidEffect.AcidStacks>> ACID_STACKS = TYPES.register(
 				Database.DataAttachments.ACID_STACKS,
@@ -791,6 +806,28 @@ public final class Registration
                         accept(properties),
                 ItemReg.baseProps);
 
+		public static final DeferredBlock<BioBallisticLauncherBlock> BALLISTIC_LAUNCHER = register("ballistic_launcher",
+				BioBallisticLauncherBlock :: new,
+				properties -> baseProps.
+						andThen(props -> props.
+						pushReaction(PushReaction.BLOCK).
+						noOcclusion()).
+						accept(properties),
+				BallisticLauncherBlockItem :: new,
+				ItemReg.baseProps,
+				true);
+
+		public static final DeferredBlock<BioBallisticReceiverBlock> BALLISTIC_RECEIVER = register("ballistic_receiver",
+				BioBallisticReceiverBlock :: new,
+				properties -> baseProps.
+						andThen(props -> props.
+						pushReaction(PushReaction.BLOCK).
+						noOcclusion()).
+						accept(properties),
+				BallisticReceiverBlockItem :: new,
+				ItemReg.baseProps,
+				true);
+
         public static final DeferredBlock<BioCrusherBlock> CRUSHER = register("crusher", BioCrusherBlock :: new,
                 properties -> baseProps.
                         andThen(BlockBehaviour.Properties :: noOcclusion).
@@ -932,6 +969,14 @@ public final class Registration
         public static final DeferredBlock<VineBlock> MOSS = register("moss",
                 properties -> new VineBlock(properties)
                 {
+					@Override
+					public String getDescriptionId()
+					{
+						if (this.descriptionId == null)
+							this.descriptionId = Database.blockDescriptionKey(this);
+						return this.descriptionId;
+					}
+
                     @Override
                     protected void randomTick(BlockState state,
                                               ServerLevel level,
@@ -977,7 +1022,7 @@ public final class Registration
                 ItemReg.baseProps);
 
         public static final DeferredBlock<StairBlock> NORPHED_DIRT_STAIR_0 = register("norphed_dirt_stair_0",
-                properties -> new StairBlock(NORPHED_DIRT_0.get().
+                properties -> new BioStairBlock(NORPHED_DIRT_0.get().
                         defaultBlockState(), properties),
                 properties -> baseProps.
                         andThen(BlockBehaviour.Properties :: noOcclusion).
@@ -985,7 +1030,7 @@ public final class Registration
                 ItemReg.baseProps);
 
         public static final DeferredBlock<SlabBlock> NORPHED_DIRT_SLAB_0 = register("norphed_dirt_slab_0",
-                SlabBlock :: new,
+                BioSlabBlock :: new,
                 properties -> baseProps.
                         andThen(BlockBehaviour.Properties :: noOcclusion).
                         accept(properties),
@@ -1013,7 +1058,7 @@ public final class Registration
                 ItemReg.baseProps);
 
         public static final DeferredBlock<StairBlock> NORPHED_DIRT_STAIR_1 = register("norphed_dirt_stair_1",
-                properties -> new StairBlock(NORPHED_DIRT_1.get().
+                properties -> new BioStairBlock(NORPHED_DIRT_1.get().
                         defaultBlockState(), properties),
                 properties -> baseProps.
                         andThen(BlockBehaviour.Properties :: noOcclusion).
@@ -1021,7 +1066,7 @@ public final class Registration
                 ItemReg.baseProps);
 
         public static final DeferredBlock<SlabBlock> NORPHED_DIRT_SLAB_1 = register("norphed_dirt_slab_1",
-                SlabBlock :: new,
+                BioSlabBlock :: new,
                 properties -> baseProps.
                         andThen(BlockBehaviour.Properties :: noOcclusion).
                         accept(properties),
@@ -1083,14 +1128,14 @@ public final class Registration
                 ItemReg.baseProps);
 
         public static final DeferredBlock<StairBlock> ROOF_STAIRS = register("roof_stairs",
-                properties -> new StairBlock(ROOF.get().defaultBlockState(), properties),
+                properties -> new BioStairBlock(ROOF.get().defaultBlockState(), properties),
                 properties -> baseProps.
                     andThen(BlockBehaviour.Properties :: noOcclusion).
                     accept(properties),
                 ItemReg.baseProps);
 
         public static final DeferredBlock<SlabBlock> ROOF_SLAB = register("roof_slab",
-                SlabBlock :: new,
+                BioSlabBlock :: new,
                 properties -> baseProps.
                     andThen(BlockBehaviour.Properties :: noOcclusion).
                     accept(properties),
@@ -1382,108 +1427,116 @@ public final class Registration
         public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(
                 BuiltInRegistries.BLOCK_ENTITY_TYPE, Database.MOD_ID);
 
+		public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioBallisticOrganBlockEntity>> BE_BALLISTIC_ORGAN = BLOCK_ENTITIES.register(
+				"ballistic_organ",
+				makeTypeMultipleBlocks(BioBallisticOrganBlockEntity :: new,
+						BallisticOrganRenderer :: new,
+						null,
+						null,
+						List.of(BlockReg.BALLISTIC_LAUNCHER, BlockReg.BALLISTIC_RECEIVER)));
+
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<LureCampfireBE>> BE_LURE_CAMPFIRE = BLOCK_ENTITIES.register(
                 "lure_campfire",
                 makeType(LureCampfireBE :: new,
-                         FMLLoader.getDist().isClient() ? LureCampfireRenderer::new : null,
+                         LureCampfireRenderer :: new,
                          BlockReg.LURE_CAMPFIRE));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioFluidStorage>> BE_FLUID_STORAGE = BLOCK_ENTITIES.register(
                 "fluid_storage",
                 makeType(BioFluidStorage :: new,
-                         FMLLoader.getDist().isClient() ? BioFluidStorageRenderer::new : null,
+                         BioFluidStorageRenderer :: new,
                          BlockReg.FLUID_STORAGE));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioFluidTransmitter>> BE_FLUID_TRANSMITTER = BLOCK_ENTITIES.register(
                 "fluid_transmitter",
                 makeType(BioFluidTransmitter :: new,
-                        FMLLoader.getDist().isClient() ? BioFluidTransmitterRenderer::new : null,
+                        null,
                         BlockReg.FLUID_TRANSMITTER));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NorphSource>> BE_NORPH_SOURCE = BLOCK_ENTITIES.register(
                 "norph_source",
                 makeType(NorphSource :: new,
-                        FMLLoader.getDist().isClient() ? NorphSourceRenderer::new : null,
+                        NorphSourceRenderer :: new,
                         BlockReg.NORPH_SOURCE));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioCrusher>> BE_CRUSHER = BLOCK_ENTITIES.register(
                 "crusher",
                 makeType(BioCrusher :: new,
-                        FMLLoader.getDist().isClient() ? BioCrusherRenderer::new : null,
+                        BioCrusherRenderer :: new,
                         BlockReg.CRUSHER));
 
 	    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioSqueezer>> BE_SQUEEZER = BLOCK_ENTITIES.register(
 			    "squeezer",
 			    makeType(BioSqueezer :: new,
-					    FMLLoader.getDist().isClient() ? BioSqueezerRenderer::new : null,
+					    BioSqueezerRenderer :: new,
 					    BlockReg.SQUEEZER));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioStomach>> BE_STOMACH = BLOCK_ENTITIES.register(
                 "stomach",
                 makeType(BioStomach :: new,
-                        FMLLoader.getDist().isClient() ? BioStomachRenderer::new : null,
+                        BioStomachRenderer :: new,
                         BlockReg.STOMACH));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioCatcher>> BE_CATCHER = BLOCK_ENTITIES.register(
                 "catcher",
                 makeType(BioCatcher :: new,
-                        FMLLoader.getDist().isClient() ? BioCatcherRenderer::new : null,
+                        BioCatcherRenderer :: new,
                         BlockReg.CATCHER));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioForge>> BE_FORGE = BLOCK_ENTITIES.register(
                 "forge",
                 makeType(BioForge :: new,
-                        FMLLoader.getDist().isClient() ? BioForgeRenderer::new : null,
+                        BioForgeRenderer :: new,
                         BlockReg.FORGE));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockFluidStorage>> BE_MULTIBLOCK_FLUID_STORAGE = BLOCK_ENTITIES.register(
                 "multiblock_fluid_storage",
                 makeType(MultiblockFluidStorage :: new,
-                        FMLLoader.getDist().isClient() ? MultiblockFluidStorageRenderer::new : null,
+                        MultiblockFluidStorageRenderer :: new,
                         BlockReg.MULTIBLOCK_FLUID_STORAGE));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockMorpher>> BE_MULTIBLOCK_MORPHER = BLOCK_ENTITIES.register(
                 "multiblock_morpher",
                 makeType(MultiblockMorpher :: new,
-                        FMLLoader.getDist().isClient() ? MultiblockMorpherRenderer::new : null,
+                        MultiblockMorpherRenderer :: new,
                         BlockReg.MULTIBLOCK_MORPHER));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockChamber>> BE_MULTIBLOCK_CHAMBER = BLOCK_ENTITIES.register(
                 "multiblock_chamber",
                 makeType(MultiblockChamber :: new,
-                        FMLLoader.getDist().isClient() ? MultiblockChamberRenderer::new : null,
+                        MultiblockChamberRenderer :: new,
                         MenuTypeReg.CHAMBER,
-                        FMLLoader.getDist().isClient() ? ChamberScreen::new : null,
+                        ChamberScreen :: new,
                         BlockReg.MULTIBLOCK_CHAMBER));
 
 		public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockChrysalis>> BE_MULTIBLOCK_CHRYSALIS = BLOCK_ENTITIES.register(
 				"multiblock_chrysalis",
 				makeType(MultiblockChrysalis :: new,
-						FMLLoader.getDist().isClient() ? MultiblockChrysalisRenderer::new : null,
+						MultiblockChrysalisRenderer :: new,
 						MenuTypeReg.CHRYSALIS,
-						FMLLoader.getDist().isClient() ? ChrysalisScreen::new : null,
+						ChrysalisScreen :: new,
 						BlockReg.MULTIBLOCK_CHRYSALIS));
 
 	    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<MultiblockTurret>> BE_MULTIBLOCK_TURRET = BLOCK_ENTITIES.register(
 			    "multiblock_turret",
 			    makeType(MultiblockTurret :: new,
-					    FMLLoader.getDist().isClient() ? MultiblockTurretRenderer::new : null,
+					    MultiblockTurretRenderer :: new,
 					    MenuTypeReg.TURRET,
-					    FMLLoader.getDist().isClient() ? TurretScreen::new : null,
+					    TurretScreen :: new,
 					    BlockReg.MULTIBLOCK_TURRET));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<EggsDeco>> BE_EGGS_DECO = BLOCK_ENTITIES.register(
                 "eggs_deco",
                 makeType(EggsDeco :: new,
-                        FMLLoader.getDist().isClient() ? EggsDecoRenderer::new : null,
+                        EggsDecoRenderer :: new,
                         BlockReg.EGGS_DECO));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioChest>> BE_CHEST = BLOCK_ENTITIES.register(
                 "chest",
                 makeType(BioChest :: new,
-                        FMLLoader.getDist().isClient() ? BioChestRenderer::new : null,
+                        BioChestRenderer :: new,
                         MenuTypeReg.CHEST,
-                        FMLLoader.getDist().isClient() ? ChestScreen::new : null,
+                        ChestScreen :: new,
                         BlockReg.CHEST));
 
         public static <T extends BlockEntity,  C extends BioContainerMenu, S extends BioContainerScreen<C>> Supplier<BlockEntityType<T>> makeType(BlockEntityType.BlockEntitySupplier<T> create,
@@ -1643,6 +1696,8 @@ public final class Registration
 		public static final DeferredItem<SquadCommanderItem> SQUAD_COMMANDER = register("squad_commander", SquadCommanderItem :: new,
 				properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
 		public static final DeferredItem<WrenchItem> WRENCH = register("wrench", WrenchItem :: new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
+		public static final DeferredItem<ReceptorFilterItem> RECEPTOR_FILTER = register("receptor_filter", ReceptorFilterItem :: new,
+				properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
         public static final DeferredItem<BioBaseItem> FLESH_PIECE = register("flesh_piece", BioBaseItem ::new, properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
 	    public static final DeferredItem<FluidCapsuleItem> FLUID_CAPSULE = register("fluid_capsule", FluidCapsuleItem :: new, properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
         public static final DeferredItem<BioBook> BOOK = register("book", BioBook :: new, properties -> properties.stacksTo(1).rarity(RarityExtension.BIO_COMMON.getValue()));
@@ -1667,6 +1722,14 @@ public final class Registration
 					public String getDescriptionId()
 					{
 						return this.getOrCreateDescriptionId();
+					}
+
+					@Override
+					protected String getOrCreateDescriptionId()
+					{
+						if (this.descriptionId == null)
+							this.descriptionId = Database.itemDescriptionKey(this);
+						return this.descriptionId;
 					}
 				},
 				properties -> properties.rarity(RarityExtension.BIO_COMMON.getValue()));
@@ -1884,7 +1947,7 @@ public final class Registration
                         props));
                 ResourceLocation blockId = Database.FluidInfo.getBlockLocation(name);
                 DeferredBlock<LiquidBlock> block = BlockReg.BLOCKS.register(blockId.getPath(),
-                        () -> new LiquidBlock(thisMutable.getValue().still().get(), BlockReg.setId(blockId.getPath(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).
+                        () -> new BioLiquidBlock(thisMutable.getValue().still().get(), BlockReg.setId(blockId.getPath(), BlockBehaviour.Properties.ofFullCopy(Blocks.WATER).
                                 noLootTable())));
                 ResourceLocation bucketId = Database.FluidInfo.getBucketLocation(name);
                 DeferredItem<BucketItem> bucket = ItemReg.ITEMS.register(bucketId.getPath(), () -> makeBucket(bucketId, still, builder, burnTime));
@@ -1926,6 +1989,9 @@ public final class Registration
     public static class MenuTypeReg
     {
         public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, Database.MOD_ID);
+
+		public static final DeferredHolder<MenuType<?>, MenuType<ReceptorFilterMenu>> RECEPTOR_FILTER = MENU_TYPES.register(
+				"receptor_filter", () -> IMenuTypeExtension.create(ReceptorFilterMenu :: fromNetwork));
 
         public static final ArgContainer<MultiblockChamber, ChamberMenu> CHAMBER = registerArg(
                 "chamber",
@@ -2484,6 +2550,7 @@ public final class Registration
     public static void init(final IEventBus bus)
     {
 	    GlobalLootModifiersReg.init(bus);
+	    WorldObjectTypes.register(bus);
 	    DataAttachmentsReg.init(bus);
         DataComponentsReg.init(bus);
 	    ArmorMaterialReg.init(bus);
@@ -2503,14 +2570,20 @@ public final class Registration
         EntityReg.init(bus);
 	    FeatureReg.init(bus);
 	    AbilityReg.init(bus);
-        MenuTypeReg.init(bus);
+	    MenuTypeReg.init(bus);
 	    ParticleReg.init(bus);
         CreativeTabReg.init(bus);
 	    OrganicArmorReg.init(bus);
+	    VesselTypes.register(bus);
 	    StructureTypeReg.init(bus);
 	    PalladinOrderReg.init(bus);
+	    ReceptorTypes.register(bus);
+	    VesselProfiles.register(bus);
+	    AttachmentTypes.register(bus);
+	    InteractionTypes.register(bus);
 	    StructurePieceTypeReg.init(bus);
 	    StructureProcessorReg.init(bus);
+	    TransportRegistries.register(bus);
     }
 
     private static <T> void makeRegistry(RegistryBuilder<T> registryBuilder, ResourceKey<? extends Registry<T>> key)

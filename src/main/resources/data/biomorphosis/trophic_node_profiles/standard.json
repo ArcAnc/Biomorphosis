@@ -1,0 +1,7 @@
+{
+  "radius": 0.15625,
+  "integrity": 36,
+  "surface_rule": "biomorphosis:collision_surface",
+  "ports": 8,
+  "capacity": 0
+}

@@ -46,6 +46,7 @@ public class EnUsProvider extends LanguageProvider
 	    this.addItem(Registration.ItemReg.SWARMLING_HEAD, "Swarmling Head");
 	    this.addItem(Registration.ItemReg.ZIRIS_WING, "Ziris Wing");
 	    this.addItem(Registration.ItemReg.WRENCH, "Manipulator");
+		this.addItem(Registration.ItemReg.RECEPTOR_FILTER, "Receptor Filter");
 		this.addItem(Registration.ItemReg.SQUAD_COMMANDER, "Synaptic Relay");
         this.addItem(Registration.ItemReg.FORGE_UPGRADE, "Gene Optimizer");
 	    this.addItem(Registration.ItemReg.FLUID_CAPSULE, "Fluid Capsule");
@@ -56,8 +57,8 @@ public class EnUsProvider extends LanguageProvider
 		this.addItem(Registration.ItemReg.LIFELESS_CHESTPLATE, "Lifeless Chestplate");
 		this.addItem(Registration.ItemReg.LIFELESS_HELMET, "Lifeless Helmet");
 		this.addItem(Registration.ItemReg.LIFELESS_LEGGINGS, "Lifeless Leggings");
-	    this.add("item.biomorphosis.fluid_capsule.empty", "Empty");
-	    this.add("item.biomorphosis.fluid_capsule.amount", "%s / %s mB");
+	    this.add(Database.GUI.FluidCapsule.EMPTY, "Empty");
+	    this.add(Database.GUI.FluidCapsule.AMOUNT, "%s / %s mB");
 
 		this.add(Database.SquadControl.ABILITIES, "Squad abilities");
 		this.add(Database.SquadControl.ABILITIES_CAST, "Squad %s: %s units used their ability.");
@@ -113,7 +114,17 @@ public class EnUsProvider extends LanguageProvider
         this.addBlock(Registration.BlockReg.NORPH_STAIRS, "Norph Stairs");
         this.addBlock(Registration.BlockReg.NORPH_SOURCE, "Norph Source");
         this.addBlock(Registration.BlockReg.FLUID_STORAGE, "Fluid Reservoir");
-        this.addBlock(Registration.BlockReg.FLUID_TRANSMITTER, "Fluid Transmitter");
+		this.addBlock(Registration.BlockReg.BALLISTIC_LAUNCHER, "Ballistic Launcher");
+		this.addBlock(Registration.BlockReg.BALLISTIC_RECEIVER, "Ballistic Receiver");
+		this.add("biomorphosis.ballistics.selected", "Receiver selected at %s.");
+		this.add("biomorphosis.ballistics.select_first", "Use the Manipulator on a receiver first.");
+		this.add("biomorphosis.ballistics.invalid_receiver", "Choose a loaded receiver within 48 blocks.");
+		this.add("biomorphosis.ballistics.linked_low", "Launcher linked to %s with a low arc.");
+		this.add("biomorphosis.ballistics.linked_high", "Launcher linked to %s with a high arc.");
+		this.add("biomorphosis.ballistics.held", "%s  %s × %s at %s");
+		this.add("biomorphosis.ballistics.recovered", "Recovered ballistic cargo %s.");
+		this.add("biomorphosis.ballistics.recovery_failed", "Could not recover ballistic cargo %s.");
+        this.addBlock(Registration.BlockReg.FLUID_TRANSMITTER, "Peristaltic Transmitter");
         this.addBlock(Registration.BlockReg.CRUSHER, "Crusher");
 		this.addBlock(Registration.BlockReg.SQUEEZER, "Squeezer");
         this.addBlock(Registration.BlockReg.LURE_CAMPFIRE, "Lure Campfire");
@@ -269,8 +280,10 @@ public class EnUsProvider extends LanguageProvider
 	    this.add(Database.GUI.GuideBook.Pages.MANIPULATOR.titleLangKey(), "</item;biomorphosis:wrench/>Manipulator");
 	    this.add(Database.GUI.GuideBook.Pages.MANIPULATOR.textLangKey(), "Remember this, young one: without a proper tool, you are nothing but soft flesh. To shape, to repair, to open and to bind - you need the Manipulator. It is simple... yet irreplaceable. Fine tendrils, hardened claws, stiff cartilage - everything in it is crafted for precise, delicate work. Humans use a 'screwdriver' for such tasks. We possess something far more refined. The Manipulator is an extension of your will. Through it you build the Swarm... and keep it alive. But be aware: every block responds to touch in its own unique way. If you wish to learn how the Manipulator interacts with a specific structure - consult the guide page of that block" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/wrench_from_chamber")));
 	    
-	    this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.titleLangKey(), "</block;biomorphosis:fluid_transmitter/>Fluid Transmitter");
-	    this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.textLangKey(), "Ah... So you've finally reached this stage. Good. Now you will learn how to let our essence flow - how to spread fluids through the veins of the Swarm without touching them yourself.For this, you must grow a Fluid Transmitter. Place it... Connect the storage to the desired organ - and then, watch. The flow will begin on its own, like blood through flesh. No pipes. No hands. Only life moving life " + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_transmitter_from_chamber")) + "To link two different blocks, use the Manipulator while sneaking. First select the block from which you want to transfer fluids, then select the block to which the fluid should be transferred. After that, stop sneaking and use the Manipulator on the transmitter");
+	    this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.titleLangKey(), "</block;biomorphosis:fluid_transmitter/>Peristaltic Transmitter");
+	    this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.textLangKey(), "Grow a Peristaltic Transmitter next to Norph and attach a vessel to its exposed face. Use trophic nodes to join vessels. Connect one vessel end to each storage face on the same network. " +
+				recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_transmitter_from_chamber")) +
+				"Cycle the Manipulator to Transport, then use the source and receiving faces in that order. If the source handles both items and fluids, choose what to extract. Sneak-use the receiving face after selecting the source to remove the order. Use the Manipulator in Standard mode on a transmitter to toggle its power.");
 	    
 	    this.add(Database.GUI.GuideBook.Pages.TURRET.titleLangKey(), "</block;biomorphosis:multiblock_turret/>Turret");
 	    this.add(Database.GUI.GuideBook.Pages.TURRET.textLangKey(), "Before you stands a sentry outgrowth of the Swarm. A Turret. It is far from perfect... but it is vicious enough to drive unwanted guests away. It roots itself in the Norph, senses approaching intruders, and responds without hesitation. Not for hunting - for protection. Not for glory - for survival. Like many of our creations, it is not built - it is grown. Use the Morpher and provide the required tissues and substances. Without them, it will not take shape. Remember this: the Turret lives only as long as it is fed. Without a steady flow of the fluids it requires, its muscles stiffen and its vision fades. Feed it - and it will kill for you. To grow it you will need: " + multiblock(Database.rl("turret")));
@@ -346,10 +359,95 @@ public class EnUsProvider extends LanguageProvider
 		
 	    //-----------------------------
 	    //OVERLAY
-	    this.add(Database.GUI.Overlays.Tooltip.START_FLUID_HANDLER, "Using %s on %s will allow you to begin linking two fluid containers");
-		this.add(Database.GUI.Overlays.Tooltip.WRONG_FLUID_HANDLER, "ANOTHER ONE!");
-		this.add(Database.GUI.Overlays.Tooltip.CHOOSE_SECOND_FLUID_HANDLER, "Choose the second fluid container and use %s on it");
-		this.add(Database.GUI.Overlays.Tooltip.CHOOSE_TRANSMITTER, "Choose the Fluid Transmitter and use %s on it");
+
+
+
+
+		this.add(Database.HotKeys.CONSTRUCTION_CLEAR, "Clear vessel draft");
+		this.add(Database.HotKeys.CONSTRUCTION_CONFIRM, "Confirm vessel construction");
+		this.add(Database.HotKeys.CONSTRUCTION_MODE, "Cycle manipulator mode");
+		this.add(Database.GUI.Construction.BLOCKED, "No clear, supported construction path. Adjust the selected points.");
+		this.add(Database.GUI.Construction.SPLICE_BLOCKED, "Choose a supported part of the vessel away from ends and receptors.");
+		this.add(Database.GUI.Construction.BUILT, "Tissue grown.");
+		this.add(Database.GUI.Construction.CAPACITY, "The area has reached its spatial object limit.");
+		this.add(Database.GUI.Construction.CHANGED, "The path changed. Check the new preview and confirm again.");
+		this.add(Database.GUI.Construction.CLEARED, "Construction draft cleared.");
+		this.add(Database.GUI.Construction.INVALID_SURFACE, "Aim at a reachable collision surface.");
+		this.add(Database.GUI.Construction.MODE, "Manipulator mode: %s");
+		this.add(Database.GUI.Construction.MODE_NODE, "Trophic node");
+		this.add(Database.GUI.Construction.MODE_NORMAL, "Standard");
+		this.add(Database.GUI.Construction.MODE_VESSEL, "Vessel");
+		this.add(Database.GUI.Construction.MODE_TRANSPORT, "Transport");
+		this.add(Database.GUI.Construction.MODE_RECEPTOR, "Receptor");
+		this.add(Database.GUI.Receptors.SERVO, "Servo");
+		this.add(Database.GUI.Receptors.FILTER, "Filter");
+		this.add(Database.GUI.Receptors.RETRIEVER, "Retriever");
+		this.add(Database.GUI.Receptors.TITLE, "Vessel receptor");
+		this.add(Database.GUI.Receptors.NONE, "None");
+		this.add(Database.GUI.Receptors.APPLY, "Apply");
+		this.add(Database.GUI.Receptors.SAMPLE_HELP, "Choose an item or filter below. Right-click the slot to clear.");
+		this.add(Database.GUI.Receptors.FILTER_COPY, "Click with an item to copy it.");
+		this.add(Database.GUI.Receptors.FILTER_CLEAR, "Right-click a sample to clear it.");
+		this.add(Database.GUI.Receptors.FILTER_COUNT, "Filter (%s)");
+		this.add(Database.GUI.Receptors.FILTER_RULES, "Filter rules");
+		this.add(Database.GUI.Receptors.FILTER_KIND + "tag", "Tag");
+		this.add(Database.GUI.Receptors.FILTER_KIND + "mod_id", "Mod ID");
+		this.add(Database.GUI.Receptors.FILTER_KIND + "item", "Item ID");
+		this.add(Database.GUI.Receptors.FILTER_KIND + "fluid", "Fluid ID");
+		this.add(Database.GUI.Receptors.FILTER_ANY, "Match any");
+		this.add(Database.GUI.Receptors.FILTER_ALL, "Match all");
+		this.add(Database.GUI.Receptors.FILTER_ANY_HELP, "Match any rule or recorded sample.");
+		this.add(Database.GUI.Receptors.FILTER_ALL_HELP, "Match every rule and one sample if samples are present.");
+		this.add(Database.GUI.Receptors.FILTER_LEGACY, "Saved datapack rule");
+		this.add(Database.GUI.Receptors.REFRESH, "Refresh");
+		this.add(Database.GUI.Receptors.ONLINE, "Powered network");
+		this.add(Database.GUI.Receptors.OFFLINE, "No available power");
+		this.add(Database.GUI.Receptors.INVALID, "Invalid receptor settings.");
+		this.add(Database.GUI.Receptors.ENDPOINT, "%s · %s · %s");
+		this.add(Database.GUI.Receptors.SOURCE_COUNT, "Set (%s)");
+		this.add(Database.GUI.Receptors.PAUSED, "Paused after rejection");
+		this.add(Database.GUI.Receptors.SOURCE, "Source");
+		this.add(Database.GUI.Receptors.RECIPIENT, "Recipient");
+		this.add(Database.GUI.Receptors.SAMPLE_LABEL, "Sample or filter");
+		this.add(Database.GUI.Receptors.AMOUNT, "Portion / limit");
+		this.add(Database.GUI.Receptors.INTERVAL, "Interval (ticks)");
+		this.add(Database.GUI.Receptors.PRIORITY, "Priority");
+		this.add(Database.GUI.Receptors.RESERVE, "Source reserve");
+		this.add(Database.GUI.Receptors.TARGET_STOCK, "Target stock");
+		this.add(Database.GUI.Receptors.DIRECTION, "Direction");
+		this.add(Database.GUI.Receptors.BOTH, "Both / continue");
+		this.add(Database.GUI.Receptors.FORWARD, "Vessel forward");
+		this.add(Database.GUI.Receptors.REVERSE, "Vessel reverse");
+		this.add(Database.GUI.Receptors.DENY, "Match rule");
+		this.add(Database.GUI.Receptors.DENY_MATCH, "Reject matches");
+		this.add(Database.GUI.Receptors.ALLOW_MATCH, "Allow matches");
+		this.add(Database.GUI.Receptors.SOURCES, "Allowed sources");
+		this.add(Database.GUI.Receptors.FLUID, "fluid");
+		this.add(Database.GUI.Receptors.ITEM, "item");
+		this.add(Database.GUI.Peristalsis.INVALID_TERMINAL, "Use a storage face with exactly one attached vessel.");
+		this.add(Database.GUI.Peristalsis.SOURCE_CHOICE, "Choose what to extract");
+		this.add(Database.GUI.Peristalsis.SOURCE_SELECTED, "Source selected (%s). Use the receiving face to configure transport.");
+		this.add(Database.GUI.Peristalsis.CONFIGURED, "Transport order %s configured.");
+		this.add(Database.GUI.Peristalsis.CONFIGURE_FAILED, "Unable to configure this pair of storage faces.");
+		this.add(Database.GUI.Peristalsis.ORDER_REMOVED, "Transport order removed. Its remaining cargo will return.");
+		this.add(Database.GUI.Peristalsis.ORDER, "%s  %s → %s  paused=%s  shipments=%s");
+		this.add(Database.GUI.Peristalsis.HELD, "%s  %s × %s  at %s");
+		this.add(Database.GUI.Peristalsis.COUNT, "Entries: %s");
+		this.add(Database.GUI.Peristalsis.CHANGE_RESULT, "Updated %s.");
+		this.add(Database.GUI.Peristalsis.CHANGE_FAILED, "Could not update %s.");
+		this.add(Database.GUI.Peristalsis.ORGAN_ENABLED, "Peristaltic transmitter enabled.");
+		this.add(Database.GUI.Peristalsis.ORGAN_DISABLED, "Peristaltic transmitter disabled.");
+		this.add(Database.GUI.Construction.PORT_BUSY, "This node port already has a vessel.");
+		this.add(Database.GUI.Construction.PORT_ENDPOINT, "Use this port as the start or sneak-use it as the end.");
+		this.add(Database.GUI.Construction.PREVIEW, "Preview ready. Use Confirm vessel construction.");
+		this.add(Database.GUI.Construction.SELECT_START, "Select a starting point before the end.");
+		this.add(Database.GUI.Construction.UNREACHABLE, "Move within reach of the end with a clear line of sight.");
+		this.add(Database.GUI.Construction.WAYPOINT_ADDED, "Point %s added. Sneak-use to set the end.");
+		this.add(Database.GUI.Construction.WAYPOINT_LIMIT, "Choose a distinct point or clear the draft.");
+		this.add(Database.GUI.WorldObjects.NODE_SELECTED, "Trophic node · port %1$s/%2$s · integrity %3$s");
+		this.add(Database.GUI.WorldObjects.VESSEL_SELECTED, "Vessel · %1$s blocks · integrity %2$s");
+		this.add(Database.GUI.WorldObjects.INSPECT_COUNT, "Spatial objects: %s");
+		this.add(Database.GUI.WorldObjects.INSPECT_ENTRY, "%1$s revision %2$s");
 		
 		this.add(Database.GUI.Overlays.Advancements.RECEIVE_GENE, "You receive gene ");
 		this.add(Database.GUI.Overlays.Advancements.RECEIVE_ABILITY, "You receive ability ");
@@ -415,9 +513,9 @@ public class EnUsProvider extends LanguageProvider
 	    
 	    //-----------------------------
 	    //DAMAGE TYPES
-		this.add("death.attack.biomorphosis:impossible_mutation", "Player %s mutated too hard");
-		this.add("death.attack.biomorphosis:acid", "%s dissolved in acid");
-		this.add("death.attack.biomorphosis:infestation", "%s was consumed by infestation");
+		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION.location()), "Player %s mutated too hard");
+		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.ACID.location()), "%s dissolved in acid");
+		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.INFESTATION.location()), "%s was consumed by infestation");
 		this.add(Registration.EffectReg.ACID.get().getDescriptionId(), "Acid");
 		this.add(Registration.EffectReg.INFESTATION.get().getDescriptionId(), "Infestation");
     }

@@ -28,6 +28,14 @@ public class BioBaseItem extends Item implements ItemInterfaces.IMustAddToCreati
         super(properties);
     }
 
+	@Override
+	protected String getOrCreateDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.itemDescriptionKey(this);
+		return this.descriptionId;
+	}
+
     @Override
     public StyleData getStyle()
     {

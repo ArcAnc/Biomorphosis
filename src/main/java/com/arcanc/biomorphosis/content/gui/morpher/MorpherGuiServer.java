@@ -12,7 +12,6 @@ package com.arcanc.biomorphosis.content.gui.morpher;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockMorpher;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CMorpherContents;
-import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,23 +22,15 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
-@EventBusSubscriber (modid = Database.MOD_ID)
 public final class MorpherGuiServer
 {
 	private static final Map<ServerLevel, Map<BlockPos, Preview>> LEVELS = new HashMap<>();
@@ -49,9 +40,14 @@ public final class MorpherGuiServer
 	private MorpherGuiServer()
 	{
 	}
-
-	@SubscribeEvent
-	public static void tick(ServerTickEvent.Post event)
+	public static void register(IEventBus modEventBus)
+	{
+		NeoForge.EVENT_BUS.addListener(MorpherGuiServer :: tick);
+		NeoForge.EVENT_BUS.addListener(MorpherGuiServer :: unload);
+		NeoForge.EVENT_BUS.addListener(MorpherGuiServer :: stopped);
+	}
+	
+	private static void tick(ServerTickEvent.Post event)
 	{
 		for (ServerLevel level : event.getServer().
 				getAllLevels())
@@ -123,15 +119,13 @@ public final class MorpherGuiServer
 		return chunk != null && chunk.getBlockEntity(position) instanceof MultiblockMorpher morpher ? morpher : null;
 	}
 
-	@SubscribeEvent
-	public static void unload(LevelEvent.Unload event)
+	private static void unload(LevelEvent.Unload event)
 	{
 		if (event.getLevel() instanceof ServerLevel level)
 			LEVELS.remove(level);
 	}
 
-	@SubscribeEvent
-	public static void stopped(ServerStoppedEvent event)
+	private static void stopped(ServerStoppedEvent event)
 	{
 		LEVELS.clear();
 	}

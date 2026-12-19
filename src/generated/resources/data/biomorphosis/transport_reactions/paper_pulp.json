@@ -1,0 +1,52 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:consume",
+      "amount": 2,
+      "participant": "fibres"
+    },
+    {
+      "type": "biomorphosis:consume",
+      "amount": 100,
+      "participant": "solvent"
+    },
+    {
+      "type": "biomorphosis:create_cargo",
+      "origin": "fibres",
+      "resource": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "count": 1,
+          "id": "minecraft:paper"
+        }
+      }
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 2,
+      "name": "fibres",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:sugar_cane"
+      }
+    },
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 100,
+      "name": "solvent",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    }
+  ],
+  "priority": 90
+}

@@ -24,14 +24,23 @@ import com.arcanc.biomorphosis.content.entity.squad.SwarmSquadCommands;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmSquads;
 import com.arcanc.biomorphosis.content.entity.trades.Trades;
 import com.arcanc.biomorphosis.content.gui.container_menu.ChestMenu;
+import com.arcanc.biomorphosis.content.gui.morpher.MorpherGuiServer;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
 import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.mutations.GenomeHandler;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
+import com.arcanc.biomorphosis.content.transport.ballistic.BallisticCommands;
+import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
+import com.arcanc.biomorphosis.content.transport.ballistic.ShellProfile;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
+import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticEvents;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldgen.biome.OverworldRegion;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSurfaceRuleData;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectEvents;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -66,7 +75,6 @@ public class CommonEvents
 	    InfestationHandler.register(modEventBus);
 		CommonAbilitiesHandler.register(modEventBus);
 		ChestMenu.registerEvents();
-		NeoForge.EVENT_BUS.addListener(SwarmSquadCommands :: register);
 		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> SquadOrders.clear(event.getServer()));
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: validateSwarmSpawn);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: removeDeadSwarmMember);
@@ -74,6 +82,16 @@ public class CommonEvents
 		NeoForge.EVENT_BUS.addListener(CommonEvents :: pauseChrysalisMutation);
 		NeoForge.EVENT_BUS.addListener(CommonEvents :: resumeChrysalisMutation);
 	    Trades.register(modEventBus);
+	    BallisticNetwork.register(modEventBus);
+
+		MorpherGuiServer.register(modEventBus);
+
+		WorldObjectEvents.register(modEventBus);
+		PeristalticEvents.register(modEventBus);
+
+		registerCommands();
+		
+		CommonEvents.registerReloadListeners();
 		
         modEventBus.addListener(CommonEvents :: commonSetupEvent);
    }
@@ -147,6 +165,9 @@ public class CommonEvents
         Registration.ItemReg.ITEMS.getEntries().stream().filter(item -> item.get() instanceof BioBucketItem).
                 map(DeferredHolder :: get).
                 forEach(item -> event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidBucketWrapper(stack), item));
+
+		BioBallisticOrganBlockEntity.registerCapabilities(event);
+
 	    event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidCapsuleItem.CapsuleFluidHandler(stack), Registration.ItemReg.FLUID_CAPSULE.get());
 
         event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_FLUID_STORAGE.get(), BioFluidStorage :: getHandler);
@@ -165,4 +186,20 @@ public class CommonEvents
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_TURRET.get(), MultiblockTurret :: getFluidHandler);
 	    event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), MultiblockChrysalis :: getFluidHandler);
     }
+
+	private static void registerCommands()
+	{
+		NeoForge.EVENT_BUS.addListener(SwarmSquadCommands :: register);
+		NeoForge.EVENT_BUS.addListener(BallisticCommands :: register);
+		NeoForge.EVENT_BUS.addListener(PeristalticEvents :: commands);
+		NeoForge.EVENT_BUS.addListener(WorldObjectEvents :: commands);
+	}
+	
+	private static void registerReloadListeners()
+	{
+		NeoForge.EVENT_BUS.addListener(TransportDefinitions :: addReloadListener);
+		NeoForge.EVENT_BUS.addListener(InteractionCatalog :: addReloadListener);
+		NeoForge.EVENT_BUS.addListener(VesselProfiles :: addReloadListener);
+		NeoForge.EVENT_BUS.addListener(ShellProfile :: addReloadListener);
+	}
 }

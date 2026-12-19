@@ -16,8 +16,8 @@ import com.arcanc.biomorphosis.content.gui.framework.component.GuiItem;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiPanel;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiText;
 import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiAnchor;
-import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiManager;
 import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiInstance;
+import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiManager;
 import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiTransform;
 import com.arcanc.biomorphosis.content.gui.framework.world.surface.PlaneSurface;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
@@ -39,12 +39,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.lwjgl.glfw.GLFW;
@@ -53,7 +51,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-@EventBusSubscriber(modid = Database.MOD_ID, value = Dist.CLIENT)
 public final class LarvaMorphGui
 {
 	private static final int WIDTH = 222;
@@ -70,7 +67,14 @@ public final class LarvaMorphGui
 	private LarvaMorphGui()
 	{
 	}
-
+	
+	public static void register()
+	{
+		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: tick);
+		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: renderClearance);
+		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: logout);
+	}
+	
 	private static RenderType clearanceRenderType(String name, RenderStateShard.DepthTestStateShard depthTest)
 	{
 		return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 1536, false, true,
@@ -101,8 +105,7 @@ public final class LarvaMorphGui
 			active.update(packet);
 	}
 
-	@SubscribeEvent
-	public static void tick(ClientTickEvent.Post event)
+	private static void tick(ClientTickEvent.Post event)
 	{
 		if (active == null)
 			return;
@@ -121,8 +124,7 @@ public final class LarvaMorphGui
 		active.updateIcons();
 	}
 
-	@SubscribeEvent
-	public static void renderClearance(RenderLevelStageEvent event)
+	private static void renderClearance(RenderLevelStageEvent event)
 	{
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || active == null ||
 				active.gui.closed() || !active.gui.visible() || !active.larva.isAlive() ||
@@ -146,8 +148,7 @@ public final class LarvaMorphGui
 		type.draw(buffer.buildOrThrow());
 	}
 
-	@SubscribeEvent
-	public static void logout(ClientPlayerNetworkEvent.LoggingOut event)
+	private static void logout(ClientPlayerNetworkEvent.LoggingOut event)
 	{
 		close();
 	}
@@ -182,7 +183,7 @@ public final class LarvaMorphGui
 		label.position(x + Math.max(0, (width - textWidth) / 2), y).pivot(0, 0);
 		label.scaleX.set(Math.min(1.0, (double) width / textWidth));
 	}
-
+	
 	private static final class View
 	{
 		private final Larva larva;

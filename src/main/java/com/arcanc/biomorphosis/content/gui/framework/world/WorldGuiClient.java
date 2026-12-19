@@ -10,29 +10,33 @@
 package com.arcanc.biomorphosis.content.gui.framework.world;
 
 import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
-import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
 public final class WorldGuiClient
 {
 	private WorldGuiClient()
 	{
 	}
-
-	@SubscribeEvent
-	public static void render(RenderLevelStageEvent event)
+	
+	public static void register(final IEventBus modEventBus)
+	{
+		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: render);
+		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: unload);
+		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: logout);
+		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: chunkUnloaded);
+	}
+	
+	private static void render(RenderLevelStageEvent event)
 	{
 		Minecraft mc = RenderHelper.mc();
 		if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES && mc.level != null)
@@ -44,8 +48,7 @@ public final class WorldGuiClient
 		}
 	}
 
-	@SubscribeEvent
-	public static void unload(LevelEvent.Unload event)
+	private static void unload(LevelEvent.Unload event)
 	{
 		if (event.getLevel() instanceof ClientLevel level)
 			RenderHelper.mc().
@@ -53,16 +56,14 @@ public final class WorldGuiClient
 							unload(level));
 	}
 
-	@SubscribeEvent
-	public static void logout(ClientPlayerNetworkEvent.LoggingOut event)
+	private static void logout(ClientPlayerNetworkEvent.LoggingOut event)
 	{
 		RenderHelper.mc().
 				execute(() -> WorldGuiManager.get().
 						close());
 	}
 
-	@SubscribeEvent
-	public static void chunkUnloaded(ChunkEvent.Unload event)
+	private static void chunkUnloaded(ChunkEvent.Unload event)
 	{
 		if (event.getLevel() instanceof ClientLevel level)
 			RenderHelper.mc().
@@ -76,15 +77,13 @@ public final class WorldGuiClient
 		GuiDocument.resourcesChanged();
 		WorldGuiManager.get().invalidateContent();
 	}
-
-	@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
+	
 	public static final class Reload
 	{
 		private Reload()
 		{
 		}
 
-		@SubscribeEvent
 		public static void register(RegisterClientReloadListenersEvent event)
 		{
 			event.registerReloadListener((ResourceManagerReloadListener) resources -> RenderHelper.mc().execute(WorldGuiClient :: invalidateResources));

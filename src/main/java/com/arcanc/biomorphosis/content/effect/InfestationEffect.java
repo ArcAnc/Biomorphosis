@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.effect;
 
 import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.EffectCure;
+import org.jetbrains.annotations.NotNull;
 
 import java.util.Set;
 
@@ -31,6 +33,14 @@ public class InfestationEffect extends MobEffect
 	public InfestationEffect()
 	{
 		super(MobEffectCategory.HARMFUL, 0x405e1a);
+	}
+
+	@Override
+	protected String getOrCreateDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.effectDescriptionKey(this);
+		return this.descriptionId;
 	}
 
 	@Override

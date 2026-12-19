@@ -12,9 +12,14 @@ package com.arcanc.biomorphosis.util;
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
 import com.google.common.base.Function;
 import com.google.common.base.Preconditions;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -28,8 +33,11 @@ public class Database
 
     public static final class DataComponents
     {
-        public static final String FLUID_TRANSMIT = "fluid_transmit_data";
+
         public static final String FLUID_CAPSULE = "fluid_capsule";
+		public static final String VESSEL_TOOL_MODE = "vessel_tool_mode";
+		public static final String RECEPTOR_FILTER_SAMPLES = "receptor_filter_samples";
+		public static final String RECEPTOR_FILTER_RULES = "receptor_filter_rules";
     }
 	
 	public static final class DataAttachments
@@ -42,6 +50,7 @@ public class Database
 		public static final String WINGS_FLIGHT_INPUT = "wings_flight_input";
 		public static final String ABILITY_LOADOUT = "ability_loadout";
 		public static final String ABILITY_CASTING = "ability_casting";
+		public static final String VESSEL_DRAFT = "vessel_draft";
 	}
 
     public static final class Integration
@@ -147,6 +156,140 @@ public class Database
 			public static final String STARTED = rl(PREFIX + ".started").toLanguageKey();
 			public static final String WAITING = rl(PREFIX + ".waiting").toLanguageKey();
 			public static final String WAITING_FOR_CONTROL = rl(PREFIX + ".waiting_for_control").toLanguageKey();
+		}
+
+		public static final class Construction
+		{
+			public static final String BLOCKED = message("blocked");
+			public static final String SPLICE_BLOCKED = message("splice_blocked");
+			public static final String BUILT = message("built");
+			public static final String CAPACITY = message("capacity");
+			public static final String CHANGED = message("changed");
+			public static final String CLEARED = message("cleared");
+			public static final String INVALID_SURFACE = message("invalid_surface");
+			public static final String MODE = message("mode");
+			public static final String MODE_NODE = message("mode.node");
+			public static final String MODE_NORMAL = message("mode.normal");
+			public static final String MODE_VESSEL = message("mode.vessel");
+			public static final String MODE_TRANSPORT = message("mode.transport");
+			public static final String MODE_RECEPTOR = message("mode.receptor");
+			public static final String PORT_BUSY = message("port_busy");
+			public static final String PORT_ENDPOINT = message("port_endpoint");
+			public static final String PREVIEW = message("preview");
+			public static final String SELECT_START = message("select_start");
+			public static final String UNREACHABLE = message("unreachable");
+			public static final String WAYPOINT_ADDED = message("waypoint_added");
+			public static final String WAYPOINT_LIMIT = message("waypoint_limit");
+
+			private static String message(String name)
+			{
+				return rl("message.construction." + name).toLanguageKey();
+			}
+		}
+
+		public static final class Receptors
+		{
+			public static final String SERVO = key("servo");
+			public static final String FILTER = key("filter");
+			public static final String RETRIEVER = key("retriever");
+			public static final String TITLE = key("title");
+			public static final String NONE = key("none");
+			public static final String APPLY = key("apply");
+			public static final String SAMPLE_HELP = key("sample_help");
+			public static final String FILTER_COPY = key("filter_copy");
+			public static final String FILTER_CLEAR = key("filter_clear");
+			public static final String FILTER_COUNT = key("filter_count");
+			public static final String FILTER_RULES = key("filter_rules");
+			public static final String FILTER_KIND = key("filter_kind.");
+			public static final String FILTER_ANY = key("filter_any");
+			public static final String FILTER_ALL = key("filter_all");
+			public static final String FILTER_ANY_HELP = key("filter_any_help");
+			public static final String FILTER_ALL_HELP = key("filter_all_help");
+			public static final String FILTER_LEGACY = key("filter_legacy");
+			public static final String REFRESH = key("refresh");
+			public static final String ONLINE = key("powered");
+			public static final String OFFLINE = key("unpowered");
+			public static final String INVALID = key("invalid");
+			public static final String ENDPOINT = key("endpoint");
+			public static final String SOURCE_COUNT = key("source_count");
+			public static final String PAUSED = key("paused");
+			public static final String SOURCE = key("source");
+			public static final String RECIPIENT = key("recipient");
+			public static final String SAMPLE_LABEL = key("sample");
+			public static final String AMOUNT = key("amount");
+			public static final String INTERVAL = key("interval");
+			public static final String PRIORITY = key("priority");
+			public static final String RESERVE = key("reserve");
+			public static final String TARGET_STOCK = key("target_stock");
+			public static final String DIRECTION = key("direction");
+			public static final String BOTH = key("direction.both");
+			public static final String FORWARD = key("direction.forward");
+			public static final String REVERSE = key("direction.reverse");
+			public static final String DENY = key("deny");
+			public static final String DENY_MATCH = key("deny_match");
+			public static final String ALLOW_MATCH = key("allow_match");
+			public static final String SOURCES = key("sources");
+			public static final String FLUID = key("fluid");
+			public static final String ITEM = key("item");
+
+			private static String key(String name)
+			{
+				return rl("gui.receptor." + name).toLanguageKey();
+			}
+		}
+
+		public static final class Peristalsis
+		{
+			public static final String INVALID_TERMINAL = message("invalid_terminal");
+			public static final String SOURCE_SELECTED = message("source_selected");
+			public static final String SOURCE_CHOICE = message("source_choice");
+			public static final String CONFIGURED = message("configured");
+			public static final String CONFIGURE_FAILED = message("configure_failed");
+			public static final String ORDER_REMOVED = message("order_removed");
+			public static final String ORDER = message("order");
+			public static final String HELD = message("held");
+			public static final String COUNT = message("count");
+			public static final String CHANGE_RESULT = message("change_result");
+			public static final String CHANGE_FAILED = message("change_failed");
+			public static final String ORGAN_ENABLED = message("organ_enabled");
+			public static final String ORGAN_DISABLED = message("organ_disabled");
+
+			private static String message(String path)
+			{
+				return rl("message.peristalsis." + path).toLanguageKey();
+			}
+		}
+
+		public static final class DeathMessages
+		{
+			private static final String CATEGORY = "death.attack";
+			private static final String VANILLA_PREFIX = CATEGORY + "." + MOD_ID + ":";
+
+			public static String key(ResourceLocation damageType)
+			{
+				return descriptionKey(CATEGORY, damageType);
+			}
+
+			public static String normalize(String vanillaKey)
+			{
+				if (vanillaKey.startsWith(VANILLA_PREFIX))
+					return MOD_ID + "." + CATEGORY + "." + vanillaKey.substring(VANILLA_PREFIX.length()).replace('/', '.');
+				return vanillaKey;
+			}
+		}
+
+		public static final class WorldObjects
+		{
+			public static final String NODE_SELECTED = rl("message.trophic_node.selected").toLanguageKey();
+			public static final String VESSEL_SELECTED = rl("message.vessel.selected").toLanguageKey();
+			public static final String INSPECT_COUNT = rl("message.world_object.inspect.count").toLanguageKey();
+			public static final String INSPECT_ENTRY = rl("message.world_object.inspect.entry").toLanguageKey();
+		}
+
+		public static final class FluidCapsule
+		{
+			public static final String EMPTY = rl("item.fluid_capsule.empty").toLanguageKey();
+			public static final String AMOUNT = rl("item.fluid_capsule.amount").toLanguageKey();
 		}
 
 		public static final class OrganicArmor
@@ -417,10 +560,10 @@ public class Database
 		{
 			public static final class Tooltip
 			{
-				public static final String START_FLUID_HANDLER = rl(GUI + ".overlay.tooltip.start_fluid_handler").toLanguageKey();
-				public static final String WRONG_FLUID_HANDLER = rl(GUI + ".overlay.tooltip.wrong_fluid_handler").toLanguageKey();
-				public static final String CHOOSE_SECOND_FLUID_HANDLER = rl(GUI + ".overlay.tooltip.choose_second_container").toLanguageKey();
-				public static final String CHOOSE_TRANSMITTER = rl(GUI + ".overlay.tooltip.choose_transmitter").toLanguageKey();
+
+
+
+
 			}
 			
 			public static final class Advancements
@@ -505,12 +648,217 @@ public class Database
 
 	public static final class HotKeys
 	{
-		public static final String CATEGORY = Database.rl("key.categories").toLanguageKey();
-		public static final String WINGS = Database.rl("key.wings").toLanguageKey();
+		private static final String LEGACY_OPTION_PREFIX = "key_key." + MOD_ID + ".";
+		private static final String OPTION_PREFIX = "key_" + MOD_ID + ".key.";
+
+		public static final String CATEGORY = rl("key.categories").toLanguageKey();
+		public static final String WINGS = rl("key.wings").toLanguageKey();
+		public static final String CONSTRUCTION_MODE = rl("key.construction.mode").toLanguageKey();
+		public static final String CONSTRUCTION_CONFIRM = rl("key.construction.confirm").toLanguageKey();
+		public static final String CONSTRUCTION_CLEAR = rl("key.construction.clear").toLanguageKey();
+
 		public static String abilitySlot(int slot)
 		{
-			return Database.rl("key.ability_slot_" + (slot + 1)).toLanguageKey();
+			return rl("key.ability_slot_" + (slot + 1)).toLanguageKey();
 		}
+
+		public static String normalizeOptionName(String optionName)
+		{
+			if (optionName.startsWith(LEGACY_OPTION_PREFIX))
+				return OPTION_PREFIX + optionName.substring(LEGACY_OPTION_PREFIX.length());
+			return optionName;
+		}
+	}
+
+	public static final class WorldObjects
+	{
+		public static final ResourceLocation REGISTRY = rl("world_object_type");
+		public static final String SAVED_DATA = MOD_ID + "_world_objects";
+		public static final String COMMAND = MOD_ID + "_object";
+	}
+
+	public static final class SpatialAttachments
+	{
+		public static final ResourceLocation REGISTRY = rl("spatial_attachment_type");
+		public static final ResourceLocation POLICY_REGISTRY = rl("attachment_lifecycle");
+		public static final ResourceLocation BLOCK = rl("block");
+		public static final ResourceLocation SURFACE = rl("surface");
+		public static final ResourceLocation OBJECT = rl("object");
+		public static final ResourceLocation PORT = rl("port");
+		public static final ResourceLocation ALONG = rl("along");
+		public static final ResourceLocation REMOVE_INVALID = rl("remove_invalid");
+	}
+
+	public static final class Vessels
+	{
+		public static final ResourceLocation VESSEL = rl("vessel");
+		public static final ResourceLocation TROPHIC_NODE = rl("trophic_node");
+		public static final ResourceLocation DEFAULT_PROFILE = rl("standard");
+		public static final ResourceLocation COLLISION_SURFACE = rl("collision_surface");
+		public static final ResourceLocation SURFACE_RULE_REGISTRY = rl("vessel_surface_rule");
+		public static final String VESSEL_PROFILES = "vessel_profiles";
+		public static final String TROPHIC_NODE_PROFILES = "trophic_node_profiles";
+		public static final String PERISTALTIC_PROFILES = "peristaltic_profiles";
+	}
+
+	public static final class Receptors
+	{
+		public static final ResourceLocation OBJECT = rl("receptor");
+		public static final ResourceLocation MODE_REGISTRY = rl("receptor_mode");
+		public static final ResourceLocation SERVO = rl("servo");
+		public static final ResourceLocation FILTER = rl("filter");
+		public static final ResourceLocation RETRIEVER = rl("retriever");
+	}
+
+	public static final class Interactions
+	{
+		public static final String REACTIONS = "transport_reactions";
+		public static final ResourceLocation PARTICIPANTS = rl("interaction_participant_type");
+		public static final ResourceLocation PREDICATES = rl("interaction_predicate_type");
+		public static final ResourceLocation CONDITIONS = rl("interaction_condition_type");
+		public static final ResourceLocation EFFECTS = rl("interaction_effect_type");
+		public static final ResourceLocation TRIGGERS = rl("interaction_trigger_type");
+		public static final ResourceLocation ROUTING = rl("interaction_routing_type");
+		public static final ResourceLocation CARGO = rl("cargo");
+		public static final ResourceLocation WORLD_OBJECT = rl("world_object");
+		public static final ResourceLocation BLOCK = rl("block");
+		public static final ResourceLocation WORLD_FLUID = rl("world_fluid");
+		public static final ResourceLocation ENTITY = rl("entity");
+		public static final ResourceLocation SHELL = rl("shell");
+		public static final ResourceLocation RESOURCE = rl("resource");
+		public static final ResourceLocation ALL_OF = rl("all_of");
+		public static final ResourceLocation ANY_OF = rl("any_of");
+		public static final ResourceLocation NOT = rl("not");
+		public static final ResourceLocation PARTICIPANT_TYPE = rl("participant_type");
+		public static final ResourceLocation OBJECT_TYPE = rl("object_type");
+		public static final ResourceLocation OBJECT_PROFILE_TAG = rl("object_profile_tag");
+		public static final ResourceLocation OBJECT_PROFILE = rl("object_profile");
+		public static final ResourceLocation BLOCK_STATE = rl("block_state");
+		public static final ResourceLocation FLUID_STATE = rl("fluid_state");
+		public static final ResourceLocation ENTITY_TYPE = rl("entity_type");
+		public static final ResourceLocation SHELL_PROPERTY = rl("shell_property");
+		public static final ResourceLocation MEDIUM = rl("medium");
+		public static final ResourceLocation RELATIVE_SPEED = rl("relative_speed");
+		public static final ResourceLocation DIRECTION = rl("direction");
+		public static final ResourceLocation DURATION = rl("duration");
+		public static final ResourceLocation PARTICIPANT = rl("participant");
+		public static final ResourceLocation ENVIRONMENT = rl("environment");
+		public static final ResourceLocation ON_CONTACT = rl("on_contact");
+		public static final ResourceLocation PERIODIC_CONTACT = rl("periodic_contact");
+		public static final ResourceLocation ON_SEPARATION = rl("on_separation");
+		public static final ResourceLocation AFTER_CONTACT = rl("after_contact");
+		public static final ResourceLocation DOMINANT_FLOW = rl("dominant_flow");
+		public static final ResourceLocation CONSUME = rl("consume");
+		public static final ResourceLocation CREATE_CARGO = rl("create_cargo");
+		public static final ResourceLocation CHANGE_AMOUNT = rl("change_amount");
+		public static final ResourceLocation CHANGE_COMPONENTS = rl("change_components");
+		public static final ResourceLocation MERGE = rl("merge");
+		public static final ResourceLocation SPLIT = rl("split");
+		public static final ResourceLocation DAMAGE_OBJECT = rl("damage_object");
+		public static final ResourceLocation RUPTURE_VESSEL = rl("rupture_vessel");
+		public static final ResourceLocation DAMAGE_SHELL = rl("damage_shell");
+		public static final ResourceLocation OPEN_SHELL = rl("open_shell");
+		public static final ResourceLocation RELEASE = rl("release");
+		public static final ResourceLocation RANDOM_TICK_BLOCK = rl("random_tick_block");
+		public static final ResourceLocation CHANGE_DIRECTION = rl("change_direction");
+		public static final ResourceLocation REDIRECT = rl("redirect");
+		public static final ResourceLocation SOUND = rl("sound");
+		public static final ResourceLocation PARTICLES = rl("particles");
+	}
+
+	public static final class Transport
+	{
+		public static final ResourceLocation RESOURCE_REGISTRY = rl("transport_resource_type");
+		public static final ResourceLocation PREDICATE_REGISTRY = rl("transport_resource_predicate_type");
+		public static final ResourceLocation ENDPOINT_REGISTRY = rl("transport_endpoint_adapter");
+		public static final ResourceLocation MEDIUM_REGISTRY = rl("transport_medium");
+		public static final ResourceLocation PERISTALTIC = rl("peristaltic");
+		public static final String PERISTALTIC_DATA = MOD_ID + "_peristalsis";
+		public static final String PERISTALTIC_COMMAND = MOD_ID + "_transport";
+		public static final String TRANSMITTER_ENABLED = "peristalsis_enabled";
+		public static final String PROFILES = "transport_resource_profiles";
+		public static final String PREDICATES = "transport_resource_predicates";
+		public static final ResourceLocation ITEM = rl("item");
+		public static final ResourceLocation FLUID = rl("fluid");
+		public static final ResourceLocation ITEM_UNIT = rl("item_unit");
+		public static final ResourceLocation MILLIBUCKET_UNIT = rl("millibucket");
+		public static final ResourceLocation ANY = rl("any");
+		public static final ResourceLocation RESOURCE_TYPE = rl("resource_type");
+		public static final ResourceLocation TAG = rl("tag");
+		public static final ResourceLocation RECEPTOR_RULES = rl("receptor_rules");
+		public static final ResourceLocation AMOUNT = rl("amount");
+		public static final ResourceLocation COMPONENTS = rl("components");
+		public static final ResourceLocation SAMPLE = rl("sample");
+		public static final ResourceLocation ALL_OF = rl("all_of");
+		public static final ResourceLocation ANY_OF = rl("any_of");
+		public static final ResourceLocation NOT = rl("not");
+		public static final ResourceLocation BLOCK_ITEM = rl("block_item");
+		public static final ResourceLocation BLOCK_FLUID = rl("block_fluid");
+	}
+
+	public static final class Network
+	{
+		public static final ResourceLocation C2S_RECEPTOR_EDIT = rl("c2s_receptor_edit");
+		public static final ResourceLocation C2S_RECEPTOR_FILTER_RULES = rl("c2s_receptor_filter_rules");
+		public static final ResourceLocation S2C_RECEPTOR_VIEW = rl("s2c_receptor_view");
+		public static final ResourceLocation C2S_ACTIVATE_ABILITY = rl("c2s_activate_ability");
+		public static final ResourceLocation C2S_ADD_UNLOCKED_GENES = rl("c2s_add_unlocked_genes");
+		public static final ResourceLocation C2S_GUI_DATA = rl("c2s_gui_data");
+		public static final ResourceLocation C2S_LARVA_MORPH_ACTION = rl("c2s_larva_morph_action");
+		public static final ResourceLocation C2S_OPEN_ORGANIC_ARMOR_INVENTORY = rl("c2s_open_organic_armor_inventory");
+		public static final ResourceLocation C2S_RECIPE_REQUEST = rl("c2s_recipe_request");
+		public static final ResourceLocation C2S_SQUAD_ABILITY = rl("c2s_squad_ability");
+		public static final ResourceLocation C2S_SQUAD_CONTROL = rl("c2s_squad_control");
+		public static final ResourceLocation C2S_TRANSPORT_SOURCE_CHOICE = rl("c2s_transport_source_choice");
+		public static final ResourceLocation C2S_VESSEL_TOOL_ACTION = rl("c2s_vessel_tool_action");
+		public static final ResourceLocation C2S_WINGS = rl("c2s_wings");
+		public static final ResourceLocation C2S_WINGS_FLIGHT_INPUT = rl("c2s_wings_flight_input");
+		public static final ResourceLocation C2S_WORLD_OBJECT_ACTION = rl("c2s_world_object_action");
+		public static final ResourceLocation S2C_ABILITY_CAST = rl("s2c_ability_cast");
+		public static final ResourceLocation S2C_GENOME_EFFECTS_SYNC = rl("s2c_genome_effects_sync");
+		public static final ResourceLocation S2C_GENOME_SYNC = rl("s2c_genome_sync");
+		public static final ResourceLocation S2C_HOOK = rl("s2c_hook");
+		public static final ResourceLocation S2C_LARVA_MORPH_VIEW = rl("s2c_larva_morph_view");
+		public static final ResourceLocation S2C_MORPHER_CONTENTS = rl("s2c_morpher_contents");
+		public static final ResourceLocation S2C_ORGANIC_ARMOR_SYNC = rl("s2c_organic_armor_sync");
+		public static final ResourceLocation S2C_RECIPE_RESPONSE = rl("s2c_recipe_response");
+		public static final ResourceLocation S2C_SPIKE = rl("s2c_spike");
+		public static final ResourceLocation S2C_SPIKE_BARRAGE_CAST = rl("s2c_spike_barrage_cast");
+		public static final ResourceLocation S2C_SPIKE_IMPACT = rl("s2c_spike_impact");
+		public static final ResourceLocation S2C_SQUAD_CONTROL = rl("s2c_squad_control");
+		public static final ResourceLocation S2C_UNLOCKED_ABILITIES = rl("s2c_unlocked_abilities");
+		public static final ResourceLocation S2C_UNLOCKED_GENOME_SYNC = rl("s2c_unlocked_genome_sync");
+		public static final ResourceLocation S2C_TRANSPORT_SOURCE_CHOICE = rl("s2c_transport_source_choice");
+		public static final ResourceLocation S2C_VESSEL_PREVIEW = rl("s2c_vessel_preview");
+		public static final ResourceLocation S2C_VESSEL_FLOW = rl("s2c_vessel_flow");
+		public static final ResourceLocation S2C_WAVE = rl("s2c_wave");
+		public static final ResourceLocation S2C_WINGS = rl("s2c_wings");
+		public static final ResourceLocation S2C_WORLD_OBJECT = rl("s2c_world_object");
+	}
+
+	public static String descriptionKey(String type, ResourceLocation id)
+	{
+		return id.getNamespace() + "." + type + "." + id.getPath().replace('/', '.');
+	}
+
+	public static String blockDescriptionKey(Block block)
+	{
+		return descriptionKey("block", BuiltInRegistries.BLOCK.getKey(block));
+	}
+
+	public static String itemDescriptionKey(Item item)
+	{
+		return descriptionKey("item", BuiltInRegistries.ITEM.getKey(item));
+	}
+
+	public static String effectDescriptionKey(MobEffect effect)
+	{
+		return descriptionKey("effect", BuiltInRegistries.MOB_EFFECT.getKey(effect));
+	}
+
+	public static String entityDescriptionKey(EntityType<?> entityType)
+	{
+		return descriptionKey("entity", BuiltInRegistries.ENTITY_TYPE.getKey(entityType));
 	}
 
     public static ResourceLocation rl(String name)

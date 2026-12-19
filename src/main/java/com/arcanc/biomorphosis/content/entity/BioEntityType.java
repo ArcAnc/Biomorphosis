@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity;
 
+import com.arcanc.biomorphosis.util.Database;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.Util;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -59,6 +60,14 @@ public class BioEntityType<T extends Entity> extends EntityType<T>
         this.highlightSpawnEggColor = highlightSpawnEggColor;
     }
 	
+	@Override
+	public String getDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.entityDescriptionKey(this);
+		return this.descriptionId;
+	}
+
 	@Override
 	public Class<T> getBaseClass()
 	{

@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.content.event;
 
 import com.arcanc.biomorphosis.content.ability.client.ClientAbilitiesHandler;
 import com.arcanc.biomorphosis.content.block.BioStemBlock;
-import com.arcanc.biomorphosis.content.block.block_entity.ber.BioFluidTransmitterRenderTypes;
 import com.arcanc.biomorphosis.content.book_data.page.component.recipes.AbstractRecipeComponent;
 import com.arcanc.biomorphosis.content.book_data.page.component.recipes.RecipeRenderHandler;
 import com.arcanc.biomorphosis.content.entity.BioEntityType;
@@ -23,7 +22,11 @@ import com.arcanc.biomorphosis.content.fluid.BioFluidType;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
 import com.arcanc.biomorphosis.content.gui.component.tooltip.TooltipBorderHandler;
 import com.arcanc.biomorphosis.content.gui.font.BioGlyphRenderTypes;
+import com.arcanc.biomorphosis.content.gui.framework.shader.GuiShaders;
 import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiClient;
+import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiInputClient;
+import com.arcanc.biomorphosis.content.gui.larva.client.LarvaMorphGui;
+import com.arcanc.biomorphosis.content.gui.morpher.client.MorpherGuiClient;
 import com.arcanc.biomorphosis.content.gui.screen.container.OrganicArmorInventoryScreen;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.mutations.wings.client.WingsClient;
@@ -31,6 +34,11 @@ import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
 import com.arcanc.biomorphosis.content.terrain.AnimatedTerrainShader;
+import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorFilterScreen;
+import com.arcanc.biomorphosis.content.transport.vessel.client.VesselFlowClient;
+import com.arcanc.biomorphosis.content.transport.vessel.client.VesselRenderers;
+import com.arcanc.biomorphosis.content.transport.vessel.client.VesselToolClient;
+import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectClient;
 import com.arcanc.biomorphosis.data.*;
 import com.arcanc.biomorphosis.data.lang.EnUsProvider;
 import com.arcanc.biomorphosis.data.loot.*;
@@ -76,6 +84,8 @@ public final class ClientEvents
     public static void registerClientEvents(final IEventBus modEventBus)
     {
 		modEventBus.addListener(ClientEvents :: clientSetup);
+		VesselToolClient.init(modEventBus);
+		VesselRenderers.init(modEventBus);
 	    modEventBus.addListener(ClientEvents :: gatherData);
         modEventBus.addListener(ClientEvents :: registerRenderers);
 		modEventBus.addListener(ClientEvents :: registerItemColors);
@@ -88,7 +98,6 @@ public final class ClientEvents
 		modEventBus.addListener(ClientEvents :: registerParticleProviders);
 
 	    BioGlyphRenderTypes.register(modEventBus);
-        BioFluidTransmitterRenderTypes.register(modEventBus);
         AnimatedTerrainShader.register(modEventBus);
         modEventBus.addListener(AnimatedTerrainModelLoader::register);
 
@@ -101,6 +110,20 @@ public final class ClientEvents
 	    
 		WingsClient.init(modEventBus);
 	    ClientAbilitiesHandler.register(modEventBus);
+
+		modEventBus.addListener(GuiShaders :: register);
+	    modEventBus.addListener(WorldGuiClient.Reload :: register);
+		
+	    WorldObjectClient.register(modEventBus);
+		
+		NeoForge.EVENT_BUS.addListener(VesselFlowClient :: tick);
+
+		WorldGuiClient.register(modEventBus);
+	    
+	    WorldGuiInputClient.register(modEventBus);
+
+		MorpherGuiClient.register();
+		LarvaMorphGui.register();
     }
 	
 	private static void receiveRecipesEvent(final RecipesUpdatedEvent event)
@@ -181,6 +204,7 @@ public final class ClientEvents
     {
         event.enqueueWork(() ->
         {
+			VesselRenderers.register();
             Registration.FluidReg.FLUIDS.getEntries().
                     stream().
                     filter(fluid -> fluid.get().getFluidType() instanceof BioFluidType).
@@ -210,6 +234,7 @@ public final class ClientEvents
     private static void registerMenuScreens(final RegisterMenuScreensEvent event)
     {
 		event.register(Registration.MenuTypeReg.ORGANIC_ARMOR_INVENTORY.getType(), OrganicArmorInventoryScreen :: new);
+		event.register(Registration.MenuTypeReg.RECEPTOR_FILTER.get(), ReceptorFilterScreen :: new);
 
         Registration.BETypeReg.BLOCK_ENTITIES.getEntries().stream().map(DeferredHolder :: get).
                 filter(type -> type instanceof Registration.BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>).
@@ -245,6 +270,7 @@ public final class ClientEvents
         gen.addProvider(true, new BioItemTagsProvider(packOutput, lookupProvider, btp, ext));
         gen.addProvider(true, new BioEntityTagsProvider(packOutput, lookupProvider, ext));
         gen.addProvider(true, new BioRecipeProvider(packOutput, lookupProvider));
+		gen.addProvider(true, new BioInteractionReactionProvider(packOutput, lookupProvider));
         gen.addProvider(true, new BioSpriteSourceProvider(packOutput, lookupProvider, ext));
 	    gen.addProvider(true, new BioMultiblockProvider.Runner(packOutput, lookupProvider));
 		gen.addProvider(true, new BioGenomeTemplatesProvider.Runner(packOutput, lookupProvider));

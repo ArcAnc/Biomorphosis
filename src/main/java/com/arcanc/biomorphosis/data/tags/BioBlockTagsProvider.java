@@ -39,6 +39,8 @@ public class BioBlockTagsProvider extends BlockTagsProvider
                 add(Registration.BlockReg.NORPH_STAIRS.get()).
                 add(Registration.BlockReg.FLUID_STORAGE.get()).
                 add(Registration.BlockReg.FLUID_TRANSMITTER.get()).
+		        add(Registration.BlockReg.BALLISTIC_LAUNCHER.get()).
+		        add(Registration.BlockReg.BALLISTIC_RECEIVER.get()).
                 add(Registration.BlockReg.CRUSHER.get()).
 		        add(Registration.BlockReg.SQUEEZER.get()).
                 add(Registration.BlockReg.STOMACH.get()).
@@ -88,5 +90,10 @@ public class BioBlockTagsProvider extends BlockTagsProvider
 				addOptionalTag(BlockTags.INCORRECT_FOR_WOODEN_TOOL);
 		this.tag(BlockTags.MINEABLE_WITH_PICKAXE).
 				add(Registration.BlockReg.NORPHED_STONE.get());
+
+		this.tag(BioBlockTags.WATERABLE_PLANTS).
+				addTag(BlockTags.CROPS).
+				addTag(BlockTags.SAPLINGS).
+				add(Blocks.SUGAR_CANE, Blocks.SWEET_BERRY_BUSH, Registration.BlockReg.MEAT_MELON_STEM.get());
     }
 }

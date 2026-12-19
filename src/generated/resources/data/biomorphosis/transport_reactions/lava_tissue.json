@@ -1,0 +1,47 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    },
+    {
+      "type": "biomorphosis:not",
+      "predicate": {
+        "type": "biomorphosis:object_profile_tag",
+        "participant": "vessel",
+        "tag": "biomorphosis:heat_resistant"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:damage_object",
+      "damage": 10.0,
+      "participant": "vessel"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 100,
+      "name": "hot_fluid",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:lava"
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "vessel",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 100,
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 20
+  }
+}

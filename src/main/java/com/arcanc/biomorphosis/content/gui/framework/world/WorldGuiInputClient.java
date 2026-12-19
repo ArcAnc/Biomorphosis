@@ -10,7 +10,6 @@
 package com.arcanc.biomorphosis.content.gui.framework.world;
 
 import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
-import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Camera;
@@ -24,18 +23,16 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Objects;
 
 
-@EventBusSubscriber (modid = Database.MOD_ID, value = Dist.CLIENT)
 public final class WorldGuiInputClient
 {
 	private static final WorldGuiRaycast RAYCAST = new WorldGuiRaycast();
@@ -44,7 +41,15 @@ public final class WorldGuiInputClient
 	private WorldGuiInputClient()
 	{
 	}
-
+	
+	public static void register(IEventBus modEventBus)
+	{
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, true, WorldGuiInputClient :: mouseButton);
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WorldGuiInputClient :: interactionKey);
+		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WorldGuiInputClient :: scroll);
+		NeoForge.EVENT_BUS.addListener(WorldGuiInputClient :: tick);
+	}
+	
 	public static void refresh(Camera camera, float partialTick)
 	{
 		Minecraft mc = RenderHelper.mc();
@@ -99,8 +104,7 @@ public final class WorldGuiInputClient
 				mc.mouseHandler.isMouseGrabbed();
 	}
 
-	@SubscribeEvent (priority = EventPriority.HIGH, receiveCanceled = true)
-	public static void mouseButton(InputEvent.MouseButton.Pre event)
+	private static void mouseButton(InputEvent.MouseButton.Pre event)
 	{
 		int button = event.getButton();
 		if (button < 0 || button > GLFW.GLFW_MOUSE_BUTTON_LAST)
@@ -133,8 +137,7 @@ public final class WorldGuiInputClient
 		}
 	}
 
-	@SubscribeEvent (priority = EventPriority.HIGH)
-	public static void interactionKey(InputEvent.InteractionKeyMappingTriggered event)
+	private static void interactionKey(InputEvent.InteractionKeyMappingTriggered event)
 	{
 		InputConstants.Key key = event.getKeyMapping().
 				getKey();
@@ -145,8 +148,7 @@ public final class WorldGuiInputClient
 		}
 	}
 
-	@SubscribeEvent (priority = EventPriority.HIGH)
-	public static void scroll(InputEvent.MouseScrollingEvent event)
+	private static void scroll(InputEvent.MouseScrollingEvent event)
 	{
 		if (! available(RenderHelper.mc()))
 			return;
@@ -157,8 +159,7 @@ public final class WorldGuiInputClient
 			event.setCanceled(true);
 	}
 
-	@SubscribeEvent
-	public static void tick(ClientTickEvent.Post event)
+	private static void tick(ClientTickEvent.Post event)
 	{
 		Minecraft mc = RenderHelper.mc();
 		if (! available(mc))

@@ -22,7 +22,7 @@ import java.util.Optional;
 
 public record C2SSquadControl(int slot, Optional<SquadOrders.Kind> order, Optional<SquadFormation> formation) implements IPacket
 {
-	public static final Type<C2SSquadControl> TYPE = new Type<>(Database.rl("c2s_squad_control"));
+	public static final Type<C2SSquadControl> TYPE = new Type<>(Database.Network.C2S_SQUAD_CONTROL);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SSquadControl> STREAM_CODEC = StreamCodec.of(
 			(buffer, packet) ->
 			{

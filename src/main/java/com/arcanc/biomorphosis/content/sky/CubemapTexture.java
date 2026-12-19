@@ -23,7 +23,6 @@ import java.io.IOException;
 import java.nio.IntBuffer;
 import java.util.List;
 
-/** A GPU texture whose target is {@link GL13C#GL_TEXTURE_CUBE_MAP}, not Minecraft's 2D texture manager. */
 final class CubemapTexture implements AutoCloseable
 {
 	private static final int[] FACE_TARGETS = {
@@ -118,13 +117,7 @@ final class CubemapTexture implements AutoCloseable
 		GL11C.glBindTexture(GL13C.GL_TEXTURE_CUBE_MAP, previousCubemap);
 		RenderSystem.activeTexture(previousActiveTexture);
 	}
-
-	/**
-	 * Cubemap PNGs are conventionally authored while looking at the outside of a
-	 * cube. The four lateral faces are viewed from its inside at runtime, so their
-	 * horizontal pixel order must be reversed. The top and bottom faces keep their
-	 * original orientation.
-	 */
+	
 	private static int[] orientedPixels(int[] source, int size, int faceIndex)
 	{
 		if (faceIndex == 2 || faceIndex == 3)

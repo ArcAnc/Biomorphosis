@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.effect;
 
 import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -35,6 +36,14 @@ public class AcidEffect extends MobEffect
 	public AcidEffect()
 	{
 		super(MobEffectCategory.HARMFUL, 0xffe100);
+	}
+
+	@Override
+	protected String getOrCreateDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.effectDescriptionKey(this);
+		return this.descriptionId;
 	}
 
 	/**

@@ -1,0 +1,580 @@
+/**
+ * @author ArcAnc
+ * Created at: 16.12.2026
+ * Copyright (c) 2026
+ * <p>
+ * This code is licensed under "Arc's License of Common Sense"
+ * Details can be found in the license file in the root folder of this project
+ */
+
+package com.arcanc.biomorphosis.content.worldobject;
+
+import com.arcanc.biomorphosis.content.network.NetworkEngine;
+import com.arcanc.biomorphosis.content.network.packets.S2CWorldObject;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.*;
+import java.util.function.Consumer;
+
+/** Server-thread access to the spatial objects of one dimension. */
+public final class WorldObjectManager
+{
+	private static final int SUPPORT_LIMIT = 256;
+	private static final int MAX_DEPENDENTS = 64;
+	private static final int MAX_ATTACHMENTS = 32;
+	private static final int CHUNK_BUDGET = 32;
+	private static final int SUPPORT_BUDGET = 256;
+	private static final int TICK_BUDGET = 512;
+	private static final int SYNC_BUDGET = 512;
+	private static final Map<ServerLevel, WorldObjectManager> LEVELS = new HashMap<>();
+
+	private final ServerLevel level;
+	private final WorldObjectSavedData data;
+	private final WorldObjectIndex index;
+	private final Set<Long> loadedChunks = new HashSet<>();
+	private final LinkedHashSet<Long> pendingChunks = new LinkedHashSet<>();
+	private final LinkedHashSet<UUID> tickQueue = new LinkedHashSet<>();
+	private final Map<BlockPos, Set<UUID>> bySupport = new HashMap<>();
+	private final Map<Long, Set<BlockPos>> supportsByChunk = new HashMap<>();
+	private final LinkedHashSet<SupportCheck> supportQueue = new LinkedHashSet<>();
+	private final Map<UUID, Set<UUID>> byParent = new HashMap<>();
+	private final LinkedHashSet<UUID> attachmentQueue = new LinkedHashSet<>();
+	private final WorldObjectTracking<ServerPlayer> tracking = new WorldObjectTracking<>();
+	private final LinkedHashMap<ServerPlayer, Map<UUID, Optional<WorldObjectSnapshot>>> syncQueue = new LinkedHashMap<>();
+	private final Set<UUID> actedThisTick = new HashSet<>();
+	private final List<Consumer<Change>> observers = new ArrayList<>();
+
+	private WorldObjectManager(ServerLevel level)
+	{
+		this.level = level;
+		this.data = WorldObjectSavedData.get(level);
+		this.index = this.data.index();
+		for (WorldObjectSnapshot snapshot : this.index.all())
+			attach(snapshot.object(), supports(snapshot.object()));
+	}
+
+	public static WorldObjectManager get(ServerLevel level)
+	{
+		requireServerThread(level);
+		return LEVELS.computeIfAbsent(level, WorldObjectManager :: new);
+	}
+
+	static @Nullable WorldObjectManager existing(ServerLevel level)
+	{
+		requireServerThread(level);
+		return LEVELS.get(level);
+	}
+
+	static void unload(ServerLevel level)
+	{
+		requireServerThread(level);
+		LEVELS.remove(level);
+	}
+
+	private static void requireServerThread(ServerLevel level)
+	{
+		if (!level.getServer().isSameThread())
+			throw new IllegalStateException("World object access must run on the server thread");
+	}
+
+	public Optional<WorldObjectSnapshot> find(UUID id)
+	{
+		requireServerThread(this.level);
+		return this.index.get(id);
+	}
+
+	/** Subscribes to committed changes for the lifetime of this dimension. */
+	public void observe(Consumer<Change> observer)
+	{
+		requireServerThread(this.level);
+		this.observers.add(observer);
+	}
+
+	/** A snapshot used to initialize a subsystem index. */
+	public List<WorldObjectSnapshot> ofType(WorldObjectType<?> type)
+	{
+		requireServerThread(this.level);
+		return this.index.all().stream().filter(snapshot -> snapshot.object().type() == type).toList();
+	}
+
+	/** Includes stored objects in unloaded chunks. */
+	public List<WorldObjectSnapshot> query(AABB bounds)
+	{
+		requireServerThread(this.level);
+		return this.index.query(bounds);
+	}
+
+	/** Returns only dependents explicitly attached to this parent. */
+	public List<WorldObjectSnapshot> dependents(UUID parent)
+	{
+		requireServerThread(this.level);
+		List<WorldObjectSnapshot> result = new ArrayList<>();
+		for (UUID id : this.byParent.getOrDefault(parent, Set.of()))
+			this.index.get(id).ifPresent(result :: add);
+		return List.copyOf(result);
+	}
+
+	public Optional<WorldObjectRaycast.Hit> raycast(ClipContext ray)
+	{
+		requireServerThread(this.level);
+		return WorldObjectRaycast.pick(this.index, this.level, ray, snapshot -> isActive(snapshot.id()));
+	}
+
+	public boolean isActive(UUID id)
+	{
+		requireServerThread(this.level);
+		for (long chunk : this.index.chunks(id))
+			if (this.loadedChunks.contains(chunk))
+				return true;
+		return false;
+	}
+
+	public Optional<WorldObjectSnapshot> add(WorldObject object)
+	{
+		requireServerThread(this.level);
+		if (this.index.get(object.id()).isPresent())
+			return Optional.empty();
+		return write(object, Optional.empty());
+	}
+
+	public Optional<WorldObjectSnapshot> replace(WorldObject object, long expectedRevision)
+	{
+		requireServerThread(this.level);
+		Optional<WorldObjectSnapshot> before = this.index.get(object.id()).
+				filter(snapshot -> snapshot.revision() == expectedRevision && snapshot.object().type() == object.type());
+		if (before.isEmpty())
+			return Optional.empty();
+		return write(object, before);
+	}
+
+	/** Publishes a related set of additions and replacements only after all index limits have been checked. */
+	public boolean apply(List<Update> updates)
+	{
+		requireServerThread(this.level);
+		if (updates.isEmpty())
+			return false;
+		Set<UUID> ids = new HashSet<>();
+		for (var update : updates)
+			if (!ids.add(update.object().id()))
+				return false;
+
+		long revision = this.data.nextRevision();
+		List<Change> changes = new ArrayList<>();
+		Map<UUID, Set<Long>> previousChunks = new HashMap<>();
+		Map<UUID, Integer> parentCounts = new HashMap<>();
+		Map<BlockPos, Integer> supportCounts = new HashMap<>();
+		for (var update : updates)
+		{
+			var object = update.object();
+			var before = this.index.get(object.id());
+			if (before.isPresent() != update.expectedRevision().isPresent() ||
+					before.filter(old -> old.revision() != update.expectedRevision().orElse(-1) ||
+							old.object().type() != object.type()).isPresent() || WorldObjectTypes.REGISTRY.getKey(object.type()) == null)
+				return false;
+			var parents = parents(object);
+			if (parents.stream().anyMatch(parent -> !ids.contains(parent) && this.index.get(parent).isEmpty()))
+				return false;
+			before.ifPresent(old ->
+			{
+				parents(old.object()).forEach(parent -> parentCounts.merge(parent, -1, Integer :: sum));
+				supports(old.object()).forEach(pos -> supportCounts.merge(pos, -1, Integer :: sum));
+			});
+			parents.forEach(parent -> parentCounts.merge(parent, 1, Integer :: sum));
+			supports(object).forEach(pos -> supportCounts.merge(pos, 1, Integer :: sum));
+			changes.add(new Change(before, Optional.of(new WorldObjectSnapshot(object, revision))));
+			previousChunks.put(object.id(), this.index.chunks(object.id()));
+		}
+		if (parentCounts.entrySet().stream().anyMatch(entry ->
+				this.byParent.getOrDefault(entry.getKey(), Set.of()).size() + entry.getValue() > MAX_DEPENDENTS) ||
+				supportCounts.entrySet().stream().anyMatch(entry ->
+						this.bySupport.getOrDefault(entry.getKey(), Set.of()).size() + entry.getValue() > MAX_DEPENDENTS))
+			return false;
+
+		var before = changes.stream().flatMap(change -> change.before().stream()).toList();
+		var after = changes.stream().map(change -> change.after().orElseThrow()).toList();
+		if (!this.index.apply(before, after))
+			return false;
+		for (var snapshot : before)
+			detach(snapshot.object());
+		for (var snapshot : after)
+			attach(snapshot.object(), supports(snapshot.object()));
+		for (var snapshot : before)
+			this.attachmentQueue.addAll(this.byParent.getOrDefault(snapshot.id(), Set.of()));
+		this.data.commit(revision);
+		for (var snapshot : after)
+			publish(snapshot.id(), previousChunks.get(snapshot.id()), Optional.of(snapshot));
+		changes.forEach(this :: notifyObservers);
+		return true;
+	}
+
+	public record Update(WorldObject object, OptionalLong expectedRevision)
+	{
+	}
+
+	public boolean remove(UUID id, long expectedRevision)
+	{
+		requireServerThread(this.level);
+		Optional<WorldObjectSnapshot> before = this.index.get(id).filter(snapshot -> snapshot.revision() == expectedRevision);
+		if (before.isEmpty())
+			return false;
+
+		long revision = this.data.nextRevision();
+		Set<Long> previousChunks = this.index.chunks(id);
+		detach(before.get().object());
+		this.index.remove(id);
+		this.attachmentQueue.addAll(this.byParent.getOrDefault(id, Set.of()));
+		this.data.commit(revision);
+		publish(id, previousChunks, Optional.empty());
+		notifyObservers(new Change(before, Optional.empty()));
+		return true;
+	}
+
+	public boolean damage(UUID id, long expectedRevision, DamageSource source, float amount)
+	{
+		requireServerThread(this.level);
+		Optional<WorldObjectSnapshot> snapshot = this.index.get(id).
+				filter(entry -> entry.revision() == expectedRevision && isActive(id));
+		if (!Float.isFinite(amount) || amount <= 0 || snapshot.isEmpty() ||
+				!(snapshot.get().object() instanceof WorldObject.Damageable damageable))
+			return false;
+		damageable.damage(context(snapshot.get()), source, amount);
+		return true;
+	}
+
+	public boolean interact(ServerPlayer player, UUID id, long revision, WorldObject.Action action)
+	{
+		requireServerThread(this.level);
+		if (player.serverLevel() != this.level || player.isSpectator() || !player.isAlive() ||
+				!this.actedThisTick.add(player.getUUID()) ||
+				!this.tracking.sees(player, this.index.chunks(id), null))
+			return false;
+
+		Optional<WorldObjectRaycast.Hit> hit = WorldObjectRaycast.pick(this.index, player, 1, snapshot -> isActive(snapshot.id()));
+		if (hit.isEmpty())
+			return false;
+
+		WorldObjectRaycast.Hit target = hit.get();
+		WorldObjectSnapshot snapshot = target.snapshot();
+		if (!snapshot.id().equals(id) || snapshot.revision() != revision ||
+				!(snapshot.object() instanceof WorldObject.Interactable interactable) || !interactable.accepts(action, player.getMainHandItem()))
+			return false;
+
+		if ((action == WorldObject.Action.EDIT || action == WorldObject.Action.DESTROY) && !player.mayBuild())
+			return false;
+		if (!this.level.mayInteract(player, BlockPos.containing(target.position())))
+			return false;
+		WorldObject.PlayerInteraction interaction = new WorldObject.PlayerInteraction(context(snapshot), player, target.position());
+		if (!interactable.canInteract(action, interaction))
+			return false;
+
+		player.resetLastActionTime();
+		interactable.interact(action, interaction);
+		return true;
+	}
+
+	private Optional<WorldObjectSnapshot> write(WorldObject object, Optional<WorldObjectSnapshot> before)
+	{
+		if (WorldObjectTypes.REGISTRY.getKey(object.type()) == null)
+			throw new IllegalArgumentException("World object type is unregistered");
+		Set<BlockPos> supports = supports(object);
+		for (UUID parent : parents(object))
+		{
+			Set<UUID> dependents = this.byParent.getOrDefault(parent, Set.of());
+			if (this.index.get(parent).isEmpty() || dependents.size() >= MAX_DEPENDENTS && !dependents.contains(object.id()))
+				return Optional.empty();
+		}
+		for (BlockPos position : supports)
+		{
+			Set<UUID> dependents = this.bySupport.getOrDefault(position, Set.of());
+			if (dependents.size() >= MAX_DEPENDENTS && !dependents.contains(object.id()))
+				return Optional.empty();
+		}
+		Set<Long> previousChunks = this.index.chunks(object.id());
+		long revision = this.data.nextRevision();
+		WorldObjectSnapshot snapshot = new WorldObjectSnapshot(object, revision);
+		if (!this.index.put(snapshot))
+			return Optional.empty();
+
+		before.ifPresent(previous -> detach(previous.object()));
+		attach(object, supports);
+		if (before.isPresent())
+			this.attachmentQueue.addAll(this.byParent.getOrDefault(object.id(), Set.of()));
+		this.data.commit(revision);
+		publish(object.id(), previousChunks, Optional.of(snapshot));
+		notifyObservers(new Change(before, Optional.of(snapshot)));
+		return Optional.of(snapshot);
+	}
+
+	private void notifyObservers(Change change)
+	{
+		for (Consumer<Change> observer : this.observers)
+			observer.accept(change);
+	}
+
+	public record Change(Optional<WorldObjectSnapshot> before, Optional<WorldObjectSnapshot> after)
+	{
+	}
+
+	static Set<BlockPos> supports(WorldObject object)
+	{
+		if (!(object instanceof WorldObject.SupportDependent dependent))
+			return Set.of();
+		Set<BlockPos> positions = dependent.supports();
+		if (positions.size() > SUPPORT_LIMIT)
+			throw new IllegalArgumentException("Too many world object supports");
+		Set<BlockPos> result = new HashSet<>();
+		for (BlockPos position : positions)
+			result.add(position.immutable());
+		return Set.copyOf(result);
+	}
+
+	static Set<UUID> parents(WorldObject object)
+	{
+		if (!(object instanceof WorldObject.Attachable attachable))
+			return Set.of();
+		var attachments = attachable.attachments();
+		if (attachments.size() > MAX_ATTACHMENTS)
+			throw new IllegalArgumentException("Too many spatial attachments");
+		Set<UUID> parents = new HashSet<>();
+		for (WorldObject.Attachment attachment : attachments)
+			attachment.parent().ifPresent(parents :: add);
+		if (parents.contains(object.id()))
+			throw new IllegalArgumentException("A world object cannot attach to itself");
+		return parents;
+	}
+
+	private void attach(WorldObject object, Set<BlockPos> supports)
+	{
+		for (long chunk : this.index.chunks(object.id()))
+			seedLoaded(chunk);
+		for (BlockPos support : supports)
+		{
+			long chunk = chunkAt(support);
+			this.bySupport.computeIfAbsent(support, key -> new LinkedHashSet<>()).add(object.id());
+			this.supportsByChunk.computeIfAbsent(chunk, key -> new HashSet<>()).add(support);
+			seedLoaded(chunk);
+			if (this.loadedChunks.contains(chunk))
+				this.supportQueue.add(new SupportCheck(object.id(), support));
+		}
+		Set<UUID> parents = parents(object);
+		for (UUID parent : parents)
+			this.byParent.computeIfAbsent(parent, key -> new LinkedHashSet<>()).add(object.id());
+		if (!parents.isEmpty())
+			this.attachmentQueue.add(object.id());
+		refreshTick(object);
+	}
+
+	private void detach(WorldObject object)
+	{
+		this.tickQueue.remove(object.id());
+		this.attachmentQueue.remove(object.id());
+		for (UUID parent : parents(object))
+		{
+			Set<UUID> dependents = this.byParent.get(parent);
+			dependents.remove(object.id());
+			if (dependents.isEmpty())
+				this.byParent.remove(parent);
+		}
+		if (object instanceof WorldObject.SupportDependent dependent)
+			for (BlockPos support : dependent.supports())
+			{
+				this.supportQueue.remove(new SupportCheck(object.id(), support));
+				Set<UUID> ids = this.bySupport.get(support);
+				ids.remove(object.id());
+				if (!ids.isEmpty())
+					continue;
+				this.bySupport.remove(support);
+				long chunk = chunkAt(support);
+				Set<BlockPos> positions = this.supportsByChunk.get(chunk);
+				positions.remove(support);
+				if (positions.isEmpty())
+					this.supportsByChunk.remove(chunk);
+			}
+	}
+
+	private void refreshTick(WorldObject object)
+	{
+		if (object instanceof WorldObject.Tickable && isActive(object.id()))
+			this.tickQueue.add(object.id());
+		else
+			this.tickQueue.remove(object.id());
+	}
+
+	private void seedLoaded(long chunk)
+	{
+		if (chunkReady(chunk))
+			this.loadedChunks.add(chunk);
+	}
+
+	private boolean chunkReady(long chunk)
+	{
+		return this.level.getChunkSource().getChunkNow(ChunkPos.getX(chunk), ChunkPos.getZ(chunk)) != null;
+	}
+
+	void chunkLoading(long chunk)
+	{
+		this.pendingChunks.add(chunk);
+	}
+
+	void chunkUnloading(long chunk)
+	{
+		this.pendingChunks.remove(chunk);
+		this.loadedChunks.remove(chunk);
+		for (WorldObjectSnapshot snapshot : this.index.inChunk(chunk))
+			refreshTick(snapshot.object());
+	}
+
+	void supportChanged(BlockPos position)
+	{
+		Set<UUID> dependents = this.bySupport.get(position);
+		if (dependents != null)
+		{
+			BlockPos stable = position.immutable();
+			for (UUID id : dependents)
+				this.supportQueue.add(new SupportCheck(id, stable));
+		}
+	}
+
+	void watch(ServerPlayer player, long chunk)
+	{
+		if (!this.tracking.watch(player, chunk))
+			return;
+		for (WorldObjectSnapshot object : this.index.inChunk(chunk))
+			if (!this.tracking.sees(player, this.index.chunks(object.id()), chunk))
+				queueSync(player, object.id(), Optional.of(object));
+	}
+
+	void unwatch(ServerPlayer player, long chunk)
+	{
+		if (!this.tracking.unwatch(player, chunk))
+			return;
+		for (WorldObjectSnapshot object : this.index.inChunk(chunk))
+			if (!this.tracking.sees(player, this.index.chunks(object.id()), null))
+				queueSync(player, object.id(), Optional.empty());
+	}
+
+	void forget(ServerPlayer player)
+	{
+		this.tracking.forget(player);
+		this.syncQueue.remove(player);
+		this.actedThisTick.remove(player.getUUID());
+	}
+
+	private void publish(UUID id, Set<Long> previous, Optional<WorldObjectSnapshot> snapshot)
+	{
+		Set<Long> current = this.index.chunks(id);
+		for (ServerPlayer player : this.tracking.observing(previous, current))
+			queueSync(player, id, this.tracking.sees(player, current, null) ? snapshot : Optional.empty());
+	}
+
+	private void queueSync(ServerPlayer player, UUID id, Optional<WorldObjectSnapshot> snapshot)
+	{
+		this.syncQueue.computeIfAbsent(player, key -> new LinkedHashMap<>()).put(id, snapshot);
+	}
+
+	void tick()
+	{
+		this.actedThisTick.clear();
+		int checks = Math.min(CHUNK_BUDGET, this.pendingChunks.size());
+		for (int index = 0; index < checks; index++)
+		{
+			long chunk = this.pendingChunks.removeFirst();
+			if (!chunkReady(chunk))
+			{
+				this.pendingChunks.add(chunk);
+				continue;
+			}
+			this.loadedChunks.add(chunk);
+			for (WorldObjectSnapshot snapshot : this.index.inChunk(chunk))
+				refreshTick(snapshot.object());
+			for (BlockPos support : this.supportsByChunk.getOrDefault(chunk, Set.of()))
+				supportChanged(support);
+		}
+
+		for (int index = 0; index < SUPPORT_BUDGET && !this.supportQueue.isEmpty(); index++)
+			checkSupport(this.supportQueue.removeFirst());
+
+		for (int index = 0; index < SUPPORT_BUDGET && !this.attachmentQueue.isEmpty(); index++)
+		{
+			UUID id = this.attachmentQueue.removeFirst();
+			this.index.get(id).ifPresent(snapshot ->
+			{
+				if (snapshot.object() instanceof WorldObject.Attachable attachable)
+					attachable.attachmentPolicy().ifPresent(policy -> policy.parentChanged(attachable, context(snapshot)));
+			});
+		}
+
+		int ticks = Math.min(TICK_BUDGET, this.tickQueue.size());
+		List<UUID> due = new ArrayList<>(ticks);
+		for (int index = 0; index < ticks; index++)
+		{
+			UUID id = this.tickQueue.removeFirst();
+			due.add(id);
+			this.tickQueue.add(id);
+		}
+		for (UUID id : due)
+			this.index.get(id).ifPresent(snapshot ->
+			{
+				if (snapshot.object() instanceof WorldObject.Tickable tickable && isActive(id))
+					tickable.tick(context(snapshot));
+			});
+		flushSync();
+	}
+
+	private void checkSupport(SupportCheck check)
+	{
+		BlockPos position = check.position();
+		long chunk = chunkAt(position);
+		if (!this.loadedChunks.contains(chunk) || !chunkReady(chunk))
+			return;
+		this.index.get(check.id()).ifPresent(snapshot ->
+		{
+			if (snapshot.object() instanceof WorldObject.SupportDependent dependent &&
+					dependent.supports().contains(position) && !dependent.isSupported(this.level, position))
+				dependent.onSupportLost(context(snapshot), position);
+		});
+	}
+
+	private void flushSync()
+	{
+		int budget = SYNC_BUDGET;
+		while (budget > 0 && !this.syncQueue.isEmpty())
+		{
+			var player = this.syncQueue.pollFirstEntry();
+			if (player.getKey().serverLevel() != this.level)
+				continue;
+			var updates = player.getValue().entrySet().iterator();
+			for (int quota = Math.min(64, budget); quota > 0 && updates.hasNext(); quota--)
+			{
+				var update = updates.next();
+				NetworkEngine.sendToPlayer(player.getKey(), new S2CWorldObject(this.level.dimension().location(), update.getKey(), update.getValue()));
+				updates.remove();
+				budget--;
+			}
+			if (!player.getValue().isEmpty())
+				this.syncQueue.put(player.getKey(), player.getValue());
+		}
+	}
+
+	private WorldObject.ObjectContext context(WorldObjectSnapshot snapshot)
+	{
+		return new WorldObject.ObjectContext(this, this.level, snapshot.revision());
+	}
+
+	private static long chunkAt(BlockPos position)
+	{
+		return ChunkPos.asLong(SectionPos.blockToSectionCoord(position.getX()), SectionPos.blockToSectionCoord(position.getZ()));
+	}
+
+	private record SupportCheck(UUID id, BlockPos position)
+	{
+	}
+}

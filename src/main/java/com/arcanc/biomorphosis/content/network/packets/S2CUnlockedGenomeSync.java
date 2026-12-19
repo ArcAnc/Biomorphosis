@@ -32,7 +32,7 @@ import java.util.List;
 
 public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInstance> newGenes) implements IPacket
 {
-	public static final Type<S2CUnlockedGenomeSync> TYPE = new Type<>(Database.rl("s2c_unlocked_genome_sync"));
+	public static final Type<S2CUnlockedGenomeSync> TYPE = new Type<>(Database.Network.S2C_UNLOCKED_GENOME_SYNC);
 	public static final StreamCodec<FriendlyByteBuf, S2CUnlockedGenomeSync> STREAM_CODEC = StreamCodec.composite(
 			UnlockedGenome.STREAM_CODEC,
 			S2CUnlockedGenomeSync :: unlockedGenome,

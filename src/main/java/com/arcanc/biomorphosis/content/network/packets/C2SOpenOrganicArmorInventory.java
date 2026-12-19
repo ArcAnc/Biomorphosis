@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SOpenOrganicArmorInventory() implements IPacket
 {
-	public static final Type<C2SOpenOrganicArmorInventory> TYPE = new Type<>(Database.rl("c2s_open_organic_armor_inventory"));
+	public static final Type<C2SOpenOrganicArmorInventory> TYPE = new Type<>(Database.Network.C2S_OPEN_ORGANIC_ARMOR_INVENTORY);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SOpenOrganicArmorInventory> STREAM_CODEC = StreamCodec.unit(new C2SOpenOrganicArmorInventory());
 
 	@Override

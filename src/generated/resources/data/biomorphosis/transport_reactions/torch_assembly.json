@@ -1,0 +1,52 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:consume",
+      "amount": 1,
+      "participant": "fuel"
+    },
+    {
+      "type": "biomorphosis:consume",
+      "amount": 1,
+      "participant": "handle"
+    },
+    {
+      "type": "biomorphosis:create_cargo",
+      "origin": "handle",
+      "resource": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "count": 4,
+          "id": "minecraft:torch"
+        }
+      }
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 1,
+      "name": "fuel",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:coal"
+      }
+    },
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 1,
+      "name": "handle",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:stick"
+      }
+    }
+  ],
+  "priority": 90
+}

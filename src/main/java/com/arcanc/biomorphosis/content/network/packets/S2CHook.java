@@ -23,7 +23,7 @@ import java.util.UUID;
 
 public record S2CHook(UUID ownerId, Vec3 origin, Vec3 direction, double speedPerTick, double range) implements IPacket
 {
-	public static final Type<S2CHook> TYPE = new Type<>(Database.rl("s2c_hook"));
+	public static final Type<S2CHook> TYPE = new Type<>(Database.Network.S2C_HOOK);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CHook> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			S2CHook :: ownerId,

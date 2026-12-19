@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.data.model;
 
 import com.arcanc.biomorphosis.content.block.*;
 import com.arcanc.biomorphosis.content.block.block_entity.EggsDeco;
+import com.arcanc.biomorphosis.content.block.block_entity.ber.BallisticOrganRenderer;
 import com.arcanc.biomorphosis.content.block.multiblock.*;
 import com.arcanc.biomorphosis.content.block.norph.NorphBlock;
 import com.arcanc.biomorphosis.content.block.norph.NorphOverlay;
@@ -59,6 +60,8 @@ public class BioBlockStateProvider extends BlockStateProvider
 		
 		createFluidStorage();
 		createFluidTransmitter();
+		registerBallisticOrgan(Registration.BlockReg.BALLISTIC_LAUNCHER.get());
+		registerBallisticOrgan(Registration.BlockReg.BALLISTIC_RECEIVER.get());
 		createCrusherModel();
 		createStomachModel();
 		createCatcherModel();
@@ -6087,6 +6090,14 @@ public class BioBlockStateProvider extends BlockStateProvider
 				parent(model);
 	}
 	
+	private void registerBallisticOrgan(Block block)
+	{
+		var model = models().getBuilder(blockPrefix(name(block))).texture("particle", BallisticOrganRenderer.TEXTURE);
+		simpleBlock(block, model);
+		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc("item/template_shulker_box")).
+				texture("particle", BallisticOrganRenderer.TEXTURE);
+	}
+
 	private void registerSimpleBlock(Block block)
 	{
 		ModelFile model = models().

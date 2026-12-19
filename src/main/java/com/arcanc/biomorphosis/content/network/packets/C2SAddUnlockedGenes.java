@@ -30,7 +30,7 @@ import java.util.UUID;
 
 public record C2SAddUnlockedGenes(UUID playerUUID, GenomeInstance genome) implements IPacket
 {
-	public static final Type<C2SAddUnlockedGenes> TYPE = new Type<>(Database.rl("c2s_add_unlocked_genes"));
+	public static final Type<C2SAddUnlockedGenes> TYPE = new Type<>(Database.Network.C2S_ADD_UNLOCKED_GENES);
 	public static final StreamCodec<FriendlyByteBuf, C2SAddUnlockedGenes> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			C2SAddUnlockedGenes :: playerUUID,

@@ -44,6 +44,7 @@ public class BioItemModelProvider extends ItemModelProvider
 		withExistingParent(Registration.ItemReg.SQUAD_COMMANDER.getId().getPath(), Database.mineRl("item/generated")).
 				texture("layer0", Database.rl("item/antennas"));
 		basicItem(Registration.ItemReg.WRENCH.get());
+		basicItem(Registration.ItemReg.RECEPTOR_FILTER.get());
 		basicItem(Registration.ItemReg.BOOK.get());
 		basicItem(Registration.ItemReg.FORGE_UPGRADE.get());
 		createFluidCapsule();

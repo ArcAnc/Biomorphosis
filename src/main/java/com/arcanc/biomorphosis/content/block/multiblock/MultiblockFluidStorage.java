@@ -9,7 +9,6 @@
 
 package com.arcanc.biomorphosis.content.block.multiblock;
 
-import com.arcanc.biomorphosis.content.block.BlockInterfaces;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.DynamicMultiblockPart;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
 import com.arcanc.biomorphosis.content.registration.Registration;
@@ -22,21 +21,15 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
-public class MultiblockFluidStorage extends DynamicMultiblockPart implements BlockInterfaces.IWrencheable
+public class MultiblockFluidStorage extends DynamicMultiblockPart
 {
 	private static final int CAPACITY_PER_PART = 10000;
 	private final FluidSidedStorage handler;
@@ -184,35 +177,4 @@ public class MultiblockFluidStorage extends DynamicMultiblockPart implements Blo
 			tag.put(Database.Capabilities.Fluids.HANDLER, this.handler.serializeNBT(registries));
 	}
 
-	@Override
-	public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-	{
-		Player player = ctx.getPlayer();
-
-		if (player != null)
-		{
-			if (player.isCrouching())
-			{
-				Level level = ctx.getLevel();
-				if (level.isClientSide())
-					return InteractionResult.SUCCESS;
-
-				List<Vec3> positions = stack.has(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-						? stack.get(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA)
-						: new ArrayList<>();
-				if (positions == null)
-					positions = new ArrayList<>();
-				while (positions.size() <= 1)
-					positions.add(Vec3.ZERO);
-
-				if (positions.getFirst() == Vec3.ZERO)
-					positions.set(0, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
-				else
-					positions.set(1, getMasterPos().orElse(BlockPos.ZERO).getBottomCenter());
-				stack.set(Registration.DataComponentsReg.FLUID_TRANSMIT_DATA, positions);
-				return InteractionResult.SUCCESS;
-			}
-		}
-		return InteractionResult.PASS;
-	}
 }

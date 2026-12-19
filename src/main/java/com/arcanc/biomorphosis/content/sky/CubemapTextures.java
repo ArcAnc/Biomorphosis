@@ -19,7 +19,6 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Owns cubemap GPU objects and replaces them atomically on every client resource reload. */
 final class CubemapTextures
 {
 	private static final Map<CubemapDefinition, CubemapTexture> TEXTURES = new LinkedHashMap<>();

@@ -19,7 +19,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SWingsFlightInput(float strafe, float forward, boolean jumping, boolean descending) implements IPacket
 {
-	public static final Type<C2SWingsFlightInput> TYPE = new Type<>(Database.rl("c2s_wings_flight_input"));
+	public static final Type<C2SWingsFlightInput> TYPE = new Type<>(Database.Network.C2S_WINGS_FLIGHT_INPUT);
 	public static final StreamCodec<RegistryFriendlyByteBuf, C2SWingsFlightInput> STREAM_CODEC = StreamCodec.composite(
 			ByteBufCodecs.FLOAT, C2SWingsFlightInput :: strafe,
 			ByteBufCodecs.FLOAT, C2SWingsFlightInput :: forward,

@@ -22,7 +22,7 @@ import java.util.UUID;
 
 public record S2CAbilityCast(UUID playerId, ResourceLocation abilityId, ResourceLocation animationId, long startedAt, int castTimeTicks, boolean active) implements IPacket
 {
-	public static final Type<S2CAbilityCast> TYPE = new Type<>(Database.rl("s2c_ability_cast"));
+	public static final Type<S2CAbilityCast> TYPE = new Type<>(Database.Network.S2C_ABILITY_CAST);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CAbilityCast> STREAM_CODEC = StreamCodec.composite(
 			UUIDUtil.STREAM_CODEC,
 			S2CAbilityCast :: playerId,

@@ -7,6 +7,7 @@
     "ArmorItemMixin",
     "ChrysalisPlayerMixin",
     "ChrysalisServerInputMixin",
+    "DamageSourceLocalizationMixin",
     "DiscreteVoxelShapeExpander",
     "EquipableMixin",
     "FluidTypeRarityAccessor",
@@ -16,6 +17,7 @@
     "MutationTicker",
     "OctahedralGroupAccessor",
     "OctahedralGroupExpander",
+    "SummonSuggestionMixin",
     "SymmetricGroup3Expander",
     "WingsLivingEntityMixin",
     "WingsPlayerMixin",
@@ -29,7 +31,8 @@
     "SwarmArmyEntityMixin",
     "OrientedLivingEntityMixin",
     "OrientedBodyRotationMixin",
-    "OrientedLevelMixin"
+    "OrientedLevelMixin",
+    "WorldObjectSupportMixin"
   ],
   "minVersion": "0.8",
   "client": [
@@ -50,6 +53,7 @@
     "client.RenderSystemLightingAccessor",
     "client.EntityRenderDispatcherAccessor",
     "client.LevelRendererMixin",
+    "client.OptionsKeyMappingMixin",
     "client.RecipeUpdateMixin",
     "client.WingsEntityTurnMixin",
     "client.WingsPlayerModelMixin",

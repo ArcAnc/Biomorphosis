@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.block;
 
+import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +26,14 @@ public class GlowMossBlock extends MultifaceBlock implements BlockInterfaces.IWr
     {
         super(props);
     }
+
+	@Override
+	public String getDescriptionId()
+	{
+		if (this.descriptionId == null)
+			this.descriptionId = Database.blockDescriptionKey(this);
+		return this.descriptionId;
+	}
 
     @Override
     public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)

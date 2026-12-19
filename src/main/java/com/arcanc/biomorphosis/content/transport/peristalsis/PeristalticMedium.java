@@ -1,0 +1,152 @@
+/**
+ * @author ArcAnc
+ * Created at: 16.12.2026
+ * Copyright (c) 2026
+ * <p>
+ * This code is licensed under "Arc's License of Common Sense"
+ * Details can be found in the license file in the root folder of this project
+ */
+
+package com.arcanc.biomorphosis.content.transport.peristalsis;
+
+import com.arcanc.biomorphosis.content.transport.*;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.core.UUIDUtil;
+import net.minecraft.server.level.ServerLevel;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public final class PeristalticMedium implements TransportMedium<PeristalticMedium.State>
+{
+	@Override
+	public MapCodec<State> stateCodec()
+	{
+		return State.CODEC;
+	}
+
+	@Override
+	public boolean canSend(ServerLevel level, TransportCargo cargo, Launch launch)
+	{
+		return begin(level, cargo, launch).isPresent();
+	}
+
+	@Override
+	public Optional<State> begin(ServerLevel level, TransportCargo cargo, Launch launch)
+	{
+		if (!(cargo.origin().endpoint().orElse(null) instanceof BlockTransportEndpoint source) ||
+				!(launch.recipient().orElse(null) instanceof BlockTransportEndpoint destination))
+			return Optional.empty();
+		return PeristalticNetwork.get(level).prepare(source, destination, cargo.resource()).
+				filter(admission -> admission.position().equals(cargo.position())).
+				map(PeristalticNetwork.Admission :: state);
+	}
+
+	@Override
+	public Step<State> advance(ServerLevel level, TransportCargo cargo, State state)
+	{
+		return PeristalticNetwork.get(level).advance(cargo, state);
+	}
+
+	@Override
+	public List<LumenContact> contacts(ServerLevel level, TransportCargo cargo, Step<State> step, int limit)
+	{
+		return PeristalticNetwork.get(level).contacts(cargo, step, limit);
+	}
+
+	public record LumenContact(UUID cargo, TransportLocation position) implements Contact
+	{
+	}
+
+	public record Leg(UUID vessel, int version, boolean forward)
+	{
+		static final Codec<Leg> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				UUIDUtil.CODEC.fieldOf("vessel").forGetter(Leg :: vessel),
+				Codec.intRange(1, Integer.MAX_VALUE).fieldOf("version").forGetter(Leg :: version),
+				Codec.BOOL.fieldOf("forward").forGetter(Leg :: forward)).
+				apply(instance, Leg :: new));
+	}
+
+	public record Turn(int leg, double distance)
+	{
+		private static final Codec<Turn> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.intRange(0, VesselTopology.MAX_ROUTE_EDGES - 2).fieldOf("leg").forGetter(Turn :: leg),
+				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).fieldOf("distance").forGetter(Turn :: distance)).
+				apply(instance, Turn :: new));
+	}
+
+	public record State(List<Leg> legs, int cursor, double distance, double entryDistance, List<Turn> turns) implements TransportMedium.State
+	{
+		private static final MapCodec<State> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				Leg.CODEC.listOf(1, VesselTopology.MAX_ROUTE_EDGES).fieldOf("legs").forGetter(State :: legs),
+				Codec.intRange(0, VesselTopology.MAX_ROUTE_EDGES - 1).fieldOf("cursor").forGetter(State :: cursor),
+				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).fieldOf("distance").forGetter(State :: distance),
+				Codec.doubleRange(0, VesselPath.MAX_STORED_LENGTH).optionalFieldOf("entry_distance", 0d).forGetter(State :: entryDistance),
+				Turn.CODEC.sizeLimitedListOf(VesselTopology.MAX_ROUTE_EDGES).optionalFieldOf("turns", List.of()).forGetter(State :: turns)).
+				apply(instance, State :: new));
+
+		public State
+		{
+			legs = List.copyOf(legs);
+			turns = List.copyOf(turns);
+			if (legs.size() > VesselTopology.MAX_ROUTE_EDGES || cursor < 0 || cursor >= legs.size() ||
+					!(distance >= 0 && distance <= VesselPath.MAX_STORED_LENGTH) || !(entryDistance >= 0 && entryDistance <= VesselPath.MAX_STORED_LENGTH))
+				throw new IllegalArgumentException("Invalid peristaltic movement state");
+			int previous = -1;
+			for (Turn turn : turns)
+			{
+				int leg = turn.leg();
+				if (leg <= previous || leg >= legs.size() - 1 || !legs.get(leg).vessel().equals(legs.get(leg + 1).vessel()) ||
+						legs.get(leg).version() != legs.get(leg + 1).version() || legs.get(leg).forward() == legs.get(leg + 1).forward())
+					throw new IllegalArgumentException("Invalid change of direction in peristaltic movement");
+				previous = leg;
+			}
+		}
+
+		public Leg leg()
+		{
+			return this.legs.get(this.cursor);
+		}
+
+		public State(List<Leg> legs, int cursor, double distance)
+		{
+			this(legs, cursor, distance, 0, List.of());
+		}
+
+		public State(List<Leg> legs, int cursor, double distance, double entryDistance)
+		{
+			this(legs, cursor, distance, entryDistance, List.of());
+		}
+
+		double legStart(int index, double length)
+		{
+			return index == 0 ? this.entryDistance : turn(index - 1).map(turn -> length - turn.distance()).orElse(0d);
+		}
+
+		double legEnd(int index, double length)
+		{
+			return turn(index).map(Turn :: distance).orElse(length);
+		}
+
+		Optional<Turn> turn(int index)
+		{
+			return this.turns.stream().filter(turn -> turn.leg() == index).findFirst();
+		}
+
+		State at(int index, double distance)
+		{
+			return new State(this.legs, index, distance, this.entryDistance, this.turns);
+		}
+
+
+		@Override
+		public TransportMedium<?> medium()
+		{
+			return TransportRegistries.PERISTALTIC.get();
+		}
+	}
+}

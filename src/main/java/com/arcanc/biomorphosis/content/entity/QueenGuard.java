@@ -225,9 +225,7 @@ public class QueenGuard extends Monster implements PAnimatable<QueenGuard>
         if (this.level() instanceof ServerLevel serverLevel)
         {
             syncBrainMemories();
-            serverLevel.getProfiler().push("queenGuardBrain");
             this.getBrain().tick(serverLevel, this);
-            serverLevel.getProfiler().pop();
         }
         super.customServerAiStep();
     }

@@ -1,0 +1,9 @@
+{
+  "radius": 0.052,
+  "integrity": 24,
+  "surface_rule": "biomorphosis:collision_surface",
+  "maintenance_per_block": 0.075,
+  "movement_cost": 0.35,
+  "speed": 0.2,
+  "volume_per_block": 12
+}

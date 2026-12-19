@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.integration.pulselib;
 import com.arcanc.biomorphosis.content.ability.hook.client.HookClientHandler;
 import com.arcanc.biomorphosis.content.ability.spike.client.SpikeBarrageClientHandler;
 import com.arcanc.biomorphosis.content.ability.wave.client.WaveClientHandler;
+import com.arcanc.biomorphosis.content.block.block_entity.ber.BallisticOrganRenderer;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.BioCatcherRenderer;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.BioChestRenderer;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.BioCrusherRenderer;
@@ -64,6 +65,7 @@ public final class BioPulseLibClientPlugin implements IPulseClientPlugin
 	public void registerModels(PModelRegistrar registrar)
 	{
 		RenderHelper.GenomeRenderer.registerTextures(registrar);
+		BallisticOrganRenderer.registerTextures(registrar);
 		BioCatcherRenderer.registerTextures(registrar);
 		BioChestRenderer.registerTextures(registrar);
 		BioCrusherRenderer.registerTextures(registrar);

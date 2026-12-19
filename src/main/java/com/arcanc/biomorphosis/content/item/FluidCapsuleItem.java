@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.item;
 
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
 import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -143,12 +144,12 @@ public class FluidCapsuleItem extends BioBaseItem
 		FluidStack fluid = getFluid(stack);
 		if (fluid.isEmpty())
 		{
-			tooltipComponents.add(Component.translatable("item.biomorphosis.fluid_capsule.empty").withStyle(ChatFormatting.DARK_GRAY));
+			tooltipComponents.add(Component.translatable(Database.GUI.FluidCapsule.EMPTY).withStyle(ChatFormatting.DARK_GRAY));
 			return;
 		}
 
 		tooltipComponents.add(Component.translatable(fluid.getDescriptionId()).withStyle(ChatFormatting.AQUA));
-		tooltipComponents.add(Component.translatable("item.biomorphosis.fluid_capsule.amount", fluid.getAmount(), DEFAULT_CAPACITY).withStyle(ChatFormatting.GRAY));
+		tooltipComponents.add(Component.translatable(Database.GUI.FluidCapsule.AMOUNT, fluid.getAmount(), DEFAULT_CAPACITY).withStyle(ChatFormatting.GRAY));
 	}
 
 	public static FluidStack getFluid(ItemStack stack)

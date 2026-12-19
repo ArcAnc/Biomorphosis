@@ -21,7 +21,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SGuiData(int containerId, CompoundTag tag) implements IPacket
 {
-    public static final Type<C2SGuiData> TYPE = new Type<>(Database.rl("c2s_gui_data"));
+    public static final Type<C2SGuiData> TYPE = new Type<>(Database.Network.C2S_GUI_DATA);
     public static final StreamCodec<FriendlyByteBuf, C2SGuiData> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.INT,
             C2SGuiData :: containerId,

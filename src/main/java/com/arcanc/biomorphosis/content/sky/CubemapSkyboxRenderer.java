@@ -27,7 +27,6 @@ import org.lwjgl.opengl.GL13C;
 
 import java.io.IOException;
 
-/** Renders the six faces only as interpolation geometry; colour comes exclusively from samplerCube directions. */
 final class CubemapSkyboxRenderer
 {
 	private static final float SKYBOX_SIZE = 100.0F;

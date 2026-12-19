@@ -20,7 +20,7 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record S2CWave(Vec3 origin, Vec3 direction, double height, double speedPerTick, double range) implements IPacket
 {
-	public static final Type<S2CWave> TYPE = new Type<>(Database.rl("s2c_wave"));
+	public static final Type<S2CWave> TYPE = new Type<>(Database.Network.S2C_WAVE);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CWave> STREAM_CODEC = StreamCodec.composite(
 			BioCodecs.VEC_3_STREAM_CODEC,
 			S2CWave :: origin,
