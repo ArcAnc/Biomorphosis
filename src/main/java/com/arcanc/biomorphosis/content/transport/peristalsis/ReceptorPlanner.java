@@ -8,6 +8,7 @@
  */
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicate;
@@ -435,7 +436,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		return result;
 	}
 
-	OptionalDouble rejection(Leg leg, double length, double from, double to, TransportResource resource)
+	OptionalDouble rejection(Leg leg, VesselObject vessel, double length, double from, double to, TransportResource resource)
 	{
 		var indexed = this.byVessel.get(leg.vessel());
 		if (indexed == null || from >= to)
@@ -446,7 +447,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		int checked = 0;
 		for (var slice : section.entrySet())
 			for (var restriction : slice.getValue().values())
-				if (restriction.object.anchor().geometryVersion() == leg.version() &&
+				if (restriction.object.anchor().geometryVersion() == vessel.geometryVersion() &&
 						(++checked > PASSAGE_LIMIT || !restriction.passage.allows(this.level, resource, leg.forward())))
 					return OptionalDouble.of(leg.forward() ? slice.getKey() : length - slice.getKey());
 		return OptionalDouble.empty();

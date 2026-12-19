@@ -37,7 +37,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public record VesselObject(UUID id, UUID owner, ResourceLocation profile, VesselProfiles.Vessel tissue, VesselPath path,
-                           List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int geometryVersion,
+                           List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int topologyVersion, int geometryVersion,
                            Optional<DyeColor> dye)
 		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.SupportDependent, SpatialAttachment.PathHost
 {
@@ -51,6 +51,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 			SpatialAttachment.CODEC.sizeLimitedListOf(MAX_ANCHORS).fieldOf("anchors").forGetter(VesselObject :: anchors),
 			SupportContact.CODEC.sizeLimitedListOf(256).fieldOf("supports").forGetter(VesselObject :: contacts),
 			Codec.floatRange(0, 1000).fieldOf("integrity").forGetter(VesselObject :: integrity),
+			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("topology_version").forGetter(VesselObject :: topologyVersion),
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("geometry_version").forGetter(VesselObject :: geometryVersion),
 			DyeColor.CODEC.optionalFieldOf("dye").forGetter(VesselObject :: dye)).
 			apply(instance, VesselObject :: new));
@@ -60,7 +61,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 		anchors = List.copyOf(anchors);
 		contacts = List.copyOf(contacts);
 		if (anchors.size() < 2 || anchors.size() > MAX_ANCHORS || contacts.size() > 256 ||
-				path.radius() != tissue.radius() || !(integrity > 0 && integrity <= tissue.integrity()) || geometryVersion < 1)
+				path.radius() != tissue.radius() || !(integrity > 0 && integrity <= tissue.integrity()) || topologyVersion < 1 || geometryVersion < 1)
 			throw new IllegalArgumentException("Invalid vessel state");
 	}
 
@@ -177,7 +178,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 
 		var context = interaction.context();
 		var painted = new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
-				this.anchors, this.contacts, this.integrity, this.geometryVersion, Optional.of(color));
+				this.anchors, this.contacts, this.integrity, this.topologyVersion, this.geometryVersion, Optional.of(color));
 		if (context.objects().replace(painted, context.revision()).isPresent())
 		{
 			stack.consume(1, interaction.player());
@@ -192,7 +193,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 			context.objects().remove(this.id, context.revision());
 		else
 			context.objects().replace(new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
-					this.anchors, this.contacts, this.integrity - amount, this.geometryVersion, this.dye), context.revision());
+					this.anchors, this.contacts, this.integrity - amount, this.topologyVersion, this.geometryVersion, this.dye), context.revision());
 	}
 
 	public record SupportContact(BlockPos block, Vec3 point)

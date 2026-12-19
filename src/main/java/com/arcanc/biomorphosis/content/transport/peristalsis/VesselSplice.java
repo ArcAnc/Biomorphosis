@@ -21,7 +21,7 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 {
 	boolean changes(Leg leg)
 	{
-		return leg.vessel().equals(this.original.id()) && leg.version() == this.original.geometryVersion();
+		return leg.vessel().equals(this.original.id()) && leg.topologyVersion() == this.original.topologyVersion();
 	}
 
 	Optional<State> remap(State state)
@@ -52,9 +52,9 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 			double end = physical(state.legEnd(index, originalLength), originalLength, forward);
 			var from = section(start);
 			var to = section(end);
-			legs.add(new Leg(from.id(), from.geometryVersion(), forward));
+			legs.add(new Leg(from.id(), from.topologyVersion(), forward));
 			if (from != to)
-				legs.add(new Leg(to.id(), to.geometryVersion(), forward));
+				legs.add(new Leg(to.id(), to.topologyVersion(), forward));
 			if (index == 0)
 				entry = remapDistance(start, from, forward);
 			if (index == state.cursor())

@@ -129,7 +129,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 			return false;
 		var edge = this.topology.edge(plan.contact().space());
 		if (edge == null || !this.topology.isLoaded(edge.vessel().id()) ||
-				!this.topology.exists(new Leg(edge.vessel().id(), edge.vessel().geometryVersion(), true)))
+				!this.topology.exists(new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), true)))
 			return false;
 		var changes = new LinkedHashMap<UUID, Optional<PeristalticData.Shipment>>();
 		for (var change : plan.changes().values())
@@ -240,7 +240,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 									 TransportResource resource)
 	{
 		var current = state.leg();
-		var leg = new Leg(current.vessel(), current.version(), forward);
+		var leg = new Leg(current.vessel(), current.topologyVersion(), forward);
 		var prefix = new ArrayList<>(state.legs().subList(0, state.cursor() + 1));
 		var turns = new ArrayList<>(state.turns().stream().filter(turn -> turn.leg() < state.cursor()).toList());
 		double distance = state.distance();
@@ -294,11 +294,11 @@ final class PeristalticReactions implements InteractionEngine.Host
 		boolean forward = direction.map(explicit -> explicit.dot(plan.contact().axis()) >= 0).orElse(true);
 		if (recipient.isPresent())
 		{
-			continuation = suffix(edge, new Leg(vessel.id(), vessel.geometryVersion(), forward), recipient, resource);
+			continuation = suffix(edge, new Leg(vessel.id(), vessel.topologyVersion(), forward), recipient, resource);
 			if (continuation.isEmpty() && direction.isEmpty())
 			{
 				forward = !forward;
-				continuation = suffix(edge, new Leg(vessel.id(), vessel.geometryVersion(), forward), recipient, resource);
+				continuation = suffix(edge, new Leg(vessel.id(), vessel.topologyVersion(), forward), recipient, resource);
 			}
 			if (continuation.isEmpty() || !(recipient.get() instanceof BlockTransportEndpoint endpoint) ||
 					!reserveRecipient(endpoint, resource, assigned))
@@ -321,7 +321,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 		}
 
 		var route = new ArrayList<Leg>();
-		route.add(new Leg(vessel.id(), vessel.geometryVersion(), forward));
+		route.add(new Leg(vessel.id(), vessel.topologyVersion(), forward));
 		continuation.ifPresent(route :: addAll);
 		if (route.size() > VesselTopology.MAX_ROUTE_EDGES)
 			return Optional.empty();
@@ -357,7 +357,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 	private ReceptorPlanner.ReceiverSearch receiver(TransportCargo cargo, VesselTopology.Edge edge, boolean forward,
 													Map<BlockTransportEndpoint, Integer> assigned)
 	{
-		var leg = new Leg(edge.vessel().id(), edge.vessel().geometryVersion(), forward);
+		var leg = new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), forward);
 		var search = this.network.reactionReceiver(cargo, edge, leg);
 		if (search.target().filter(choice -> assigned.containsKey(choice.endpoint())).isPresent())
 			return new ReceptorPlanner.ReceiverSearch(Optional.empty(), true);

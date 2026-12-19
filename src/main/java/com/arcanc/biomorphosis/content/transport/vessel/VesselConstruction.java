@@ -125,7 +125,7 @@ public final class VesselConstruction
 		if (supports.isEmpty() || supports.size() > 256)
 			return Optional.empty();
 		return Optional.of(new VesselObject(id, owner, profile, tissue, path, resolvedAnchors,
-				List.copyOf(supports), tissue.integrity(), 1, Optional.empty()));
+				List.copyOf(supports), tissue.integrity(), 1, 1, Optional.empty()));
 	}
 
 	/** Checks exact segments when stepping onto the surface grid would make the path too long. */
@@ -172,7 +172,7 @@ public final class VesselConstruction
 									  Predicate<BlockPos> permitted)
 	{
 		var definition = VesselProfiles.node(level, VesselProfiles.DEFAULT);
-		if (definition.isEmpty() || vessel.geometryVersion() == Integer.MAX_VALUE)
+		if (definition.isEmpty() || vessel.geometryVersion() == Integer.MAX_VALUE || vessel.topologyVersion() == Integer.MAX_VALUE)
 			return Optional.empty();
 		var tissue = definition.get();
 		var path = vessel.path();
@@ -266,7 +266,7 @@ public final class VesselConstruction
 		var contacts = parent.contacts().stream().
 				filter(contact -> onSection(parent.path().distanceAt(contact.point()), cut, first)).toList();
 		return new VesselObject(id, parent.owner(), parent.profile(), parent.tissue(), end.path(), anchors, contacts,
-				parent.integrity(), version, parent.dye());
+				parent.integrity(), first ? parent.topologyVersion() + 1 : 1, version, parent.dye());
 	}
 
 	private static boolean onSection(double distance, double cut, boolean first)

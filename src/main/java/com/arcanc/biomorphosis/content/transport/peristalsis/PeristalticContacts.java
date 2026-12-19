@@ -198,7 +198,7 @@ final class PeristalticContacts
 	{
 		return this.network.cargo(id).filter(cargo -> !cargo.returning() &&
 				cargo.movement().filter(state -> state instanceof PeristalticMedium.State move &&
-						move.leg().vessel().equals(edge.vessel().id()) && move.leg().version() == edge.vessel().geometryVersion()).isPresent()).
+						move.leg().vessel().equals(edge.vessel().id()) && move.leg().topologyVersion() == edge.vessel().topologyVersion()).isPresent()).
 				orElse(null);
 	}
 

@@ -330,7 +330,7 @@ public final class PeristalticNetwork
 	private Optional<List<Leg>> initialLeg(BlockTransportEndpoint source)
 	{
 		return this.topology.terminal(source).flatMap(end -> Optional.ofNullable(this.topology.edge(end.vessel())).
-				map(edge -> List.of(new Leg(end.vessel(), edge.vessel().geometryVersion(), !end.last()))));
+				map(edge -> List.of(new Leg(end.vessel(), edge.vessel().topologyVersion(), !end.last()))));
 	}
 
 	private int spaceFor(List<Leg> legs, TransportResource resource)
@@ -382,7 +382,7 @@ public final class PeristalticNetwork
 		for (var leg : legs)
 		{
 			var edge = this.topology.edge(leg.vessel());
-			if (edge == null || edge.vessel().geometryVersion() != leg.version() ||
+			if (edge == null || edge.vessel().topologyVersion() != leg.topologyVersion() ||
 					blocked.contains(new VesselTopology.Directed(leg)) ||
 					this.reserved.getOrDefault(leg.vessel(), 0.0) + volume >
 							edge.vessel().path().length() * edge.vessel().tissue().volumePerBlock())
@@ -453,7 +453,7 @@ public final class PeristalticNetwork
 			return;
 		if (!cargo.returning())
 		{
-			var rejected = this.receptors.rejection(leg, length, state.distance(), step.state().distance(), cargo.resource());
+			var rejected = this.receptors.rejection(leg, edge.vessel(), length, state.distance(), step.state().distance(), cargo.resource());
 			if (rejected.isPresent())
 			{
 				double distance = rejected.getAsDouble();
@@ -484,7 +484,7 @@ public final class PeristalticNetwork
 		float strength = (float)(0.55 + 0.45 * Math.min(1, Math.sqrt(volume / 12)));
 		var type = TransportRegistries.RESOURCES.getKey(resource.type());
 		if (type != null)
-			this.flowSamples.add(new FlowSample(position, leg.vessel(), leg.version(), new S2CVesselFlow.Appearance(type, resource.variant()),
+			this.flowSamples.add(new FlowSample(position, leg.vessel(), edge.vessel().geometryVersion(), new S2CVesselFlow.Appearance(type, resource.variant()),
 					new S2CVesselFlow.Motion(from, to, strength, (float)volume)));
 	}
 
@@ -541,7 +541,7 @@ public final class PeristalticNetwork
 		boolean forward = selection.forward();
 		double distance = forward == leg.forward() ? state.distance() : edge.vessel().path().length() - state.distance();
 		var route = new ArrayList<Leg>();
-		route.add(new Leg(leg.vessel(), leg.version(), forward));
+		route.add(new Leg(leg.vessel(), leg.topologyVersion(), forward));
 		route.addAll(target.legs());
 		var movement = new PeristalticMedium.State(route, 0, distance, distance);
 		var routed = new TransportCargo(cargo.id(), cargo.resource(), cargo.origin(), Optional.of(target.endpoint()), cargo.position(),
@@ -554,7 +554,7 @@ public final class PeristalticNetwork
 	{
 		var edge = this.topology.edge(state.leg().vessel());
 		var power = edge == null ? null : power(edge);
-		if (power == null || power.remaining <= EPSILON || edge.vessel().geometryVersion() != state.leg().version())
+		if (power == null || power.remaining <= EPSILON || edge.vessel().topologyVersion() != state.leg().topologyVersion())
 			return new TransportMedium.Step<>(state, List.of(cargo.position().position()), false);
 
 		var path = edge.vessel().path();
@@ -719,7 +719,7 @@ public final class PeristalticNetwork
 		var edge = this.topology.edge(vessel);
 		if (edge == null || !(distance >= 0 && distance <= edge.vessel().path().length()))
 			return Optional.empty();
-		var leg = new Leg(vessel, edge.vessel().geometryVersion(), forward);
+		var leg = new Leg(vessel, edge.vessel().topologyVersion(), forward);
 		if (spaceFor(List.of(leg), resource) < resource.amount())
 			return Optional.empty();
 		double along = forward ? distance : edge.vessel().path().length() - distance;

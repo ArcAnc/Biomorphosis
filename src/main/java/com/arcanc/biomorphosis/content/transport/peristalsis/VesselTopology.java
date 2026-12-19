@@ -68,8 +68,8 @@ final class VesselTopology
 		var before = change.before().map(WorldObjectSnapshot :: object);
 		if (after.orElse(null) instanceof VesselObject vessel)
 		{
-			if (before.orElse(null) instanceof VesselObject old && old.path() == vessel.path() &&
-					old.anchors().equals(vessel.anchors()) && old.geometryVersion() == vessel.geometryVersion() &&
+			if (before.orElse(null) instanceof VesselObject old && old.geometryVersion() == vessel.geometryVersion() &&
+					old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
 					old.tissue().equals(vessel.tissue()))
 				return;
 			this.changes.add(vessel.id());
@@ -309,7 +309,7 @@ final class VesselTopology
 	{
 		return this.objects.find(leg.vessel()).map(WorldObjectSnapshot :: object).
 				filter(VesselObject.class :: isInstance).map(VesselObject.class :: cast).
-				filter(vessel -> vessel.geometryVersion() == leg.version()).isPresent();
+				filter(vessel -> vessel.topologyVersion() == leg.topologyVersion()).isPresent();
 	}
 
 	boolean isLoaded(UUID id)
@@ -343,7 +343,7 @@ final class VesselTopology
 	{
 		return this.adjacency.getOrDefault(vertex, Map.of()).values().stream().
 				filter(edge -> !edge.vessel.id().equals(incoming)).
-				map(edge -> new Leg(edge.vessel.id(), edge.vessel.geometryVersion(), edge.first.equals(vertex))).toList();
+				map(edge -> new Leg(edge.vessel.id(), edge.vessel.topologyVersion(), edge.first.equals(vertex))).toList();
 	}
 
 	private void updateComponents()
@@ -547,7 +547,7 @@ final class VesselTopology
 				if (cost < this.distances.getOrDefault(next, Double.POSITIVE_INFINITY))
 				{
 					this.distances.put(next, cost);
-					this.parents.put(next, new Parent(visit.vertex, new Leg(edge.vessel.id(), edge.vessel.geometryVersion(), forward)));
+					this.parents.put(next, new Parent(visit.vertex, new Leg(edge.vessel.id(), edge.vessel.topologyVersion(), forward)));
 					this.open.add(new Visit(next, cost, this.order++));
 				}
 			}

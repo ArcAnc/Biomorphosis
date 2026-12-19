@@ -62,11 +62,11 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 	{
 	}
 
-	public record Leg(UUID vessel, int version, boolean forward)
+	public record Leg(UUID vessel, int topologyVersion, boolean forward)
 	{
 		static final Codec<Leg> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				UUIDUtil.CODEC.fieldOf("vessel").forGetter(Leg :: vessel),
-				Codec.intRange(1, Integer.MAX_VALUE).fieldOf("version").forGetter(Leg :: version),
+				Codec.intRange(1, Integer.MAX_VALUE).fieldOf("topology_version").forGetter(Leg :: topologyVersion),
 				Codec.BOOL.fieldOf("forward").forGetter(Leg :: forward)).
 				apply(instance, Leg :: new));
 	}
@@ -101,7 +101,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 			{
 				int leg = turn.leg();
 				if (leg <= previous || leg >= legs.size() - 1 || !legs.get(leg).vessel().equals(legs.get(leg + 1).vessel()) ||
-						legs.get(leg).version() != legs.get(leg + 1).version() || legs.get(leg).forward() == legs.get(leg + 1).forward())
+						legs.get(leg).topologyVersion() != legs.get(leg + 1).topologyVersion() || legs.get(leg).forward() == legs.get(leg + 1).forward())
 					throw new IllegalArgumentException("Invalid change of direction in peristaltic movement");
 				previous = leg;
 			}
