@@ -20,7 +20,7 @@ import static com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap.p
 
 record VesselSplice(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
 {
-	boolean changes(Leg leg)
+	private boolean changes(Leg leg)
 	{
 		return leg.vessel().equals(this.original.id()) && leg.topologyVersion() == this.original.topologyVersion();
 	}

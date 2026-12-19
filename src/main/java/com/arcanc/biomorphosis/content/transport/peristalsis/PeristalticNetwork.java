@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
+import java.util.function.Function;
 
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.EXECUTE;
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.SIMULATE;
@@ -108,48 +109,45 @@ public final class PeristalticNetwork
 	/** All coordinates are prepared before the world object batch can become visible. */
 	public Optional<Runnable> prepareRepair(VesselObject old, VesselObject replacement, VesselPathRemap map)
 	{
-		if (!this.data.writable())
+		return prepareMovement(old, replacement, replacement,
+				state -> Optional.of(state.remap(old.id(), old.topologyVersion(), map)));
+	}
+
+	public Optional<Runnable> prepareSplice(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
+	{
+		var splice = new VesselSplice(original, first, second, firstEnd, secondStart);
+		return prepareMovement(original, first, second, splice :: remap);
+	}
+
+	private Optional<Runnable> prepareMovement(VesselObject original, VesselObject first, VesselObject second,
+			Function<PeristalticMedium.State, Optional<PeristalticMedium.State>> transform)
+	{
+		if (!this.level.getServer().isSameThread() || !this.data.writable())
 			return Optional.empty();
 		List<Runnable> updates = new ArrayList<>();
-		for (UUID id : this.routesByVessel.getOrDefault(old.id(), Set.of()))
+		for (UUID id : this.routesByVessel.getOrDefault(original.id(), Set.of()))
 		{
 			var shipment = this.data.shipments.get(id);
 			var cargo = shipment.cargo();
 			var state = (PeristalticMedium.State)cargo.movement().orElseThrow();
-			var moved = state.remap(old.id(), old.topologyVersion(), map);
-			var position = cargo.position();
-			if (state.leg().vessel().equals(old.id()) && state.leg().topologyVersion() == old.topologyVersion())
+			var movement = transform.apply(state);
+			if (movement.isEmpty())
 			{
-				double physical = VesselPathRemap.physical(moved.distance(), replacement.path().length(), moved.leg().forward());
-				position = new TransportLocation(this.level.dimension(), replacement.along(physical, 0).orElseThrow().position());
+				updates.add(() -> strand(shipment));
+				continue;
+			}
+			var moved = movement.get();
+			var position = cargo.position();
+			if (state.leg().vessel().equals(original.id()) && state.leg().topologyVersion() == original.topologyVersion())
+			{
+				var path = moved.leg().vessel().equals(first.id()) ? first.path() : second.path();
+				double physical = VesselPathRemap.physical(moved.distance(), path.length(), moved.leg().forward());
+				position = new TransportLocation(this.level.dimension(), path.position(physical));
 			}
 			var updated = copy(cargo, cargo.resource(), position, cargo.returning(), Optional.of(moved));
 			updates.add(() -> replace(shipment, updated, shipment.reservedVolume()));
 		}
 		return Optional.of(() -> updates.forEach(Runnable :: run));
-	}
-
-	public void vesselSpliced(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
-	{
-		if (!this.level.getServer().isSameThread())
-			throw new IllegalStateException("Peristaltic transport requires the server thread");
-		if (!this.data.writable())
-			return;
-		var splice = new VesselSplice(original, first, second, firstEnd, secondStart);
-		for (UUID id : List.copyOf(this.routesByVessel.getOrDefault(original.id(), Set.of())))
-		{
-			var shipment = this.data.shipments.get(id);
-			var cargo = shipment.cargo();
-			if (!(cargo.movement().orElse(null) instanceof PeristalticMedium.State state) ||
-					state.legs().stream().noneMatch(splice :: changes))
-				continue;
-			var movement = splice.remap(state);
-			if (movement.isPresent())
-				replace(shipment, copy(cargo, cargo.resource(), cargo.position(), cargo.returning(), Optional.of(movement.get())),
-						shipment.reservedVolume());
-			else
-				strand(shipment);
-		}
 	}
 
 	public boolean canConnect(BlockTransportEndpoint endpoint)

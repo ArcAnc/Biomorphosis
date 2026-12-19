@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.worldobject;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
@@ -95,6 +96,15 @@ public final class WorldObjectIndex
 			if (ids.isEmpty())
 				this.byChunk.remove(chunk);
 		}
+	}
+
+	boolean hasNearbyChunk(BlockPos position)
+	{
+		for (int x = (position.getX() - 1) >> 4; x <= (position.getX() + 1) >> 4; x++)
+			for (int z = (position.getZ() - 1) >> 4; z <= (position.getZ() + 1) >> 4; z++)
+				if (this.byChunk.containsKey(ChunkPos.asLong(x, z)))
+					return true;
+		return false;
 	}
 
 	public List<WorldObjectSnapshot> query(AABB bounds)

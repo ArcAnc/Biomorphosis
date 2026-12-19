@@ -10,8 +10,6 @@
 package com.arcanc.biomorphosis.content.transport.vessel;
 
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
-import com.mojang.authlib.GameProfile;
-import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
@@ -22,6 +20,7 @@ import com.arcanc.biomorphosis.util.geometry.GeometryDistances;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import com.arcanc.biomorphosis.util.geometry.SurfacePathFinder;
+import com.mojang.authlib.GameProfile;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +29,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -66,8 +66,9 @@ public final class VesselConstruction
 	{
 		var level = context.level();
 		for (var anchor : old.anchors())
-			if (anchor instanceof Attachments.Surface surface && !LoadedBlockShapes.loaded(level, surface.block()) ||
-					anchor instanceof Attachments.Port port && !context.objects().isActive(port.object()))
+			if (anchor instanceof Attachments.Surface surface && !LoadedBlockShapes.loaded(level, surface.block()))
+				return context.objects().waitForChunk(old.id(), surface.block());
+			else if (anchor instanceof Attachments.Port port && !context.objects().isActive(port.object()))
 				return false;
 		var player = level.getServer().getPlayerList().getPlayer(old.owner());
 		var owner = player != null ? player : FakePlayerFactory.get(level, new GameProfile(old.owner(), "Vessel"));
@@ -98,8 +99,8 @@ public final class VesselConstruction
 		var candidate = plan(level, old.id(), old.owner(), old.profile(), anchors, permitted, old.tissue(), old, space);
 		if (candidate.isEmpty())
 		{
-			if (space.missing)
-				return false;
+			if (space.missing != null)
+				return context.objects().waitForChunk(old.id(), space.missing);
 			return context.objects().remove(old.id(), context.revision());
 		}
 		var plan = candidate.get();
@@ -125,8 +126,8 @@ public final class VesselConstruction
 					updates.add(new WorldObjectManager.Update(moved, OptionalLong.of(child.revision())));
 					space.obstacles.add(new Obstacle(moved.bounds(), sphere));
 				}
-				else if (space.missing)
-					return false;
+				else if (space.missing != null)
+					return context.objects().waitForChunk(old.id(), space.missing);
 				else
 					removals.add(child);
 			}
@@ -493,7 +494,7 @@ public final class VesselConstruction
 		private final ResourceLocation rule;
 		private final Predicate<BlockPos> permitted;
 		private final List<Obstacle> obstacles;
-		private boolean missing;
+		private @Nullable BlockPos missing;
 		private final Map<BlockPos, Optional<BlockGeometry>> blocks = new HashMap<>();
 		private final Map<BlockPos, Boolean> supports = new HashMap<>();
 		private final Map<BlockPos, Boolean> permissions = new HashMap<>();
@@ -527,7 +528,7 @@ public final class VesselConstruction
 					return Optional.of(new BlockGeometry(Shapes.empty(), List.of()));
 				var shapeAt = LoadedBlockShapes.collision(this.level, key);
 				if (shapeAt.isEmpty())
-					this.missing = true;
+					this.missing = key;
 				return shapeAt.
 						map(shape -> new BlockGeometry(shape, shape.toAabbs().stream().
 								map(box -> box.move(key.getX(), key.getY(), key.getZ())).

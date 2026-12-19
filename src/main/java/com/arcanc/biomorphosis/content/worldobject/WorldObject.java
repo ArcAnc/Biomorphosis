@@ -101,13 +101,13 @@ public interface WorldObject
 	{
 		boolean intersects(AABB box);
 
-		/** Returns false if the required chunks are unavailable. */
+		/** Return false for a delayed retry, or register a chunk wait and return true. */
 		boolean repair(ObjectContext context);
 
 		@Override
 		default void onSupportLost(ObjectContext context, BlockPos support)
 		{
-			context.objects().repairs.add(id());
+			context.objects().requestRepair(id());
 		}
 	}
 

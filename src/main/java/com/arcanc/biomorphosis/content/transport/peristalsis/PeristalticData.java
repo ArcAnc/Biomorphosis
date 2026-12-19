@@ -56,7 +56,7 @@ final class PeristalticData extends SavedData
 		return level.getDataStorage().computeIfAbsent(FACTORY, Database.Transport.PERISTALTIC_DATA);
 	}
 
-	private static PeristalticData load(CompoundTag tag, HolderLookup.Provider registries)
+	static PeristalticData load(CompoundTag tag, HolderLookup.Provider registries)
 	{
 		PeristalticData data = new PeristalticData();
 		try

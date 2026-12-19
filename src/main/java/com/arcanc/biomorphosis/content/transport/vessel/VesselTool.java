@@ -469,12 +469,13 @@ public final class VesselTool
 			return;
 		}
 		var level = player.serverLevel();
-		if (!WorldObjectManager.get(level).apply(plan.updates()))
+		var transfer = PeristalticNetwork.get(level).prepareSplice(plan.original(), splice.first(), splice.second(),
+				splice.firstEnd(), splice.secondStart());
+		if (transfer.isEmpty() || !WorldObjectManager.get(level).apply(plan.updates(), List.of(), transfer.get()))
 		{
 			message(player, Database.GUI.Construction.CAPACITY);
 			return;
 		}
-		PeristalticNetwork.get(level).vesselSpliced(plan.original(), splice.first(), splice.second(), splice.firstEnd(), splice.secondStart());
 		clearDraft(player);
 		send(player, Preview.EMPTY);
 		message(player, Database.GUI.Construction.BUILT);

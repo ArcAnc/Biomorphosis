@@ -33,6 +33,7 @@ public final class WorldObjectManager
 	private static final int MAX_ATTACHMENTS = 32;
 	private static final int CHUNK_BUDGET = 32;
 	private static final int SUPPORT_BUDGET = 256;
+	private static final int REPAIR_BUDGET = 2;
 	private static final int TICK_BUDGET = 512;
 	private static final int SYNC_BUDGET = 512;
 	private static final Map<ServerLevel, WorldObjectManager> LEVELS = new HashMap<>();
@@ -47,7 +48,11 @@ public final class WorldObjectManager
 	private final Map<Long, Set<BlockPos>> supportsByChunk = new HashMap<>();
 	private final LinkedHashSet<SupportCheck> supportQueue = new LinkedHashSet<>();
 	private final LinkedHashSet<BlockPos> changedBlocks = new LinkedHashSet<>();
-	final LinkedHashSet<UUID> repairs = new LinkedHashSet<>();
+	private int adaptiveCount;
+	private final LinkedHashSet<UUID> repairs = new LinkedHashSet<>();
+	private final LinkedHashSet<UUID> inspections = new LinkedHashSet<>();
+	private final Map<Long, Set<UUID>> waiting = new HashMap<>();
+	private final Map<UUID, Long> waitingChunk = new HashMap<>();
 	private final LinkedHashMap<UUID, Long> deferred = new LinkedHashMap<>();
 	private final Map<UUID, Set<UUID>> byParent = new HashMap<>();
 	private final LinkedHashSet<UUID> attachmentQueue = new LinkedHashSet<>();
@@ -62,7 +67,11 @@ public final class WorldObjectManager
 		this.data = WorldObjectSavedData.get(level);
 		this.index = this.data.index();
 		for (WorldObjectSnapshot snapshot : this.index.all())
+		{
 			attach(snapshot.object(), supports(snapshot.object()));
+			if (snapshot.object() instanceof WorldObject.Adaptive && isActive(snapshot.id()))
+				this.inspections.add(snapshot.id());
+		}
 	}
 
 	public static WorldObjectManager get(ServerLevel level)
@@ -371,8 +380,6 @@ public final class WorldObjectManager
 		return parents;
 	}
 
-	private int adaptiveCount;
-
 	private void attach(WorldObject object, Set<BlockPos> supports)
 	{
 		if (object instanceof WorldObject.Adaptive)
@@ -401,7 +408,13 @@ public final class WorldObjectManager
 		if (object instanceof WorldObject.Adaptive)
 		{
 			this.adaptiveCount--;
-			this.deferred.remove(object.id());
+			if (this.index.get(object.id()).isEmpty())
+			{
+				clearWait(object.id());
+				this.inspections.remove(object.id());
+				this.deferred.remove(object.id());
+				this.repairs.remove(object.id());
+			}
 		}
 		this.tickQueue.remove(object.id());
 		this.attachmentQueue.remove(object.id());
@@ -463,7 +476,7 @@ public final class WorldObjectManager
 
 	void supportChanged(BlockPos position)
 	{
-		if (this.adaptiveCount != 0)
+		if (this.adaptiveCount != 0 && this.index.hasNearbyChunk(position))
 			this.changedBlocks.add(position.immutable());
 		Set<UUID> dependents = this.bySupport.get(position);
 		if (dependents != null)
@@ -524,8 +537,18 @@ public final class WorldObjectManager
 				continue;
 			}
 			this.loadedChunks.add(chunk);
+			var waiting = this.waiting.remove(chunk);
+			if (waiting != null)
+			{
+				waiting.forEach(this.waitingChunk :: remove);
+				this.repairs.addAll(waiting);
+			}
 			for (WorldObjectSnapshot snapshot : this.index.inChunk(chunk))
+			{
 				refreshTick(snapshot.object());
+				if (snapshot.object() instanceof WorldObject.Adaptive)
+					this.inspections.add(snapshot.id());
+			}
 			for (BlockPos support : this.supportsByChunk.getOrDefault(chunk, Set.of()))
 				supportChanged(support);
 		}
@@ -562,6 +585,57 @@ public final class WorldObjectManager
 		flushSync();
 	}
 
+	void requestRepair(UUID id)
+	{
+		this.repairs.add(id);
+	}
+
+	/** Resume only when the missing chunk is available, even outside the old object bounds. */
+	public boolean waitForChunk(UUID id, BlockPos position)
+	{
+		requireServerThread(this.level);
+		long chunk = chunkAt(position);
+		if (chunkReady(chunk))
+			return false;
+		clearWait(id);
+		this.waitingChunk.put(id, chunk);
+		this.waiting.computeIfAbsent(chunk, unused -> new LinkedHashSet<>()).add(id);
+		return true;
+	}
+
+	private void clearWait(UUID id)
+	{
+		var chunk = this.waitingChunk.remove(id);
+		if (chunk != null)
+			this.waiting.computeIfPresent(chunk, (key, ids) ->
+			{
+				ids.remove(id);
+				return ids.isEmpty() ? null : ids;
+			});
+	}
+
+	/** Block events queued just before an unload or save may never have been processed. */
+	private void inspect(WorldObject.Adaptive adaptive)
+	{
+		var bounds = adaptive.bounds().inflate(1);
+		for (var position : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
+		{
+			var shape = LoadedBlockShapes.collision(this.level, position);
+			if (shape.isEmpty() || shape.get().isEmpty())
+				continue;
+			for (var local : shape.get().toAabbs())
+			{
+				var box = local.move(position);
+				if (adaptive.bounds().intersects(box) && adaptive.intersects(box))
+				{
+					this.repairs.add(adaptive.id());
+					return;
+				}
+			}
+		}
+	}
+
 	private void repairObjects()
 	{
 		for (int i = 0; i < SUPPORT_BUDGET && !this.changedBlocks.isEmpty(); i++)
@@ -582,12 +656,20 @@ public final class WorldObjectManager
 				}
 			});
 		}
+		for (int i = 0; i < REPAIR_BUDGET && !this.inspections.isEmpty(); i++)
+		{
+			var id = this.inspections.removeFirst();
+			if (!this.repairs.contains(id) && isActive(id))
+				this.index.get(id).map(WorldObjectSnapshot :: object).filter(WorldObject.Adaptive.class :: isInstance).
+						map(WorldObject.Adaptive.class :: cast).ifPresent(this :: inspect);
+		}
 		long now = this.level.getGameTime();
 		for (int i = 0; i < SUPPORT_BUDGET && !this.deferred.isEmpty() && this.deferred.firstEntry().getValue() <= now; i++)
 			this.repairs.add(this.deferred.pollFirstEntry().getKey());
-		for (int i = 0; i < 2 && !this.repairs.isEmpty(); i++)
+		for (int i = 0; i < REPAIR_BUDGET && !this.repairs.isEmpty(); i++)
 		{
 			UUID id = this.repairs.removeFirst();
+			clearWait(id);
 			this.deferred.remove(id);
 			this.index.get(id).ifPresent(snapshot ->
 			{
@@ -606,7 +688,7 @@ public final class WorldObjectManager
 		this.index.get(check.id()).ifPresent(snapshot ->
 		{
 			if (snapshot.object() instanceof WorldObject.SupportDependent dependent &&
-					dependent.supports().contains(position) && !dependent.isSupported(this.level, position))
+					this.bySupport.getOrDefault(position, Set.of()).contains(check.id()) && !dependent.isSupported(this.level, position))
 				dependent.onSupportLost(context(snapshot), position);
 		});
 	}
