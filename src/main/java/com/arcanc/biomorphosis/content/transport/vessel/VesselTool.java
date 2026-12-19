@@ -262,6 +262,8 @@ public final class VesselTool
 		if (!canBuild(player) || mode(player.getMainHandItem()) != Mode.NODE ||
 				!player.hasPermissions(2) && !player.getUUID().equals(vessel.owner()))
 			return;
+		if (!storageAvailable(player))
+			return;
 		var draft = draft(player, Mode.NODE);
 		if (!allowSearch(player, draft))
 			return;
@@ -322,8 +324,20 @@ public final class VesselTool
 		return Optional.of(VesselConstruction.remount(receptor, vessel, Math.clamp(along, 0, vessel.path().length())));
 	}
 
+	private static boolean storageAvailable(ServerPlayer player)
+	{
+		if (WorldObjectManager.get(player.serverLevel()).writable())
+			return true;
+		clearDraft(player);
+		send(player, Preview.EMPTY);
+		message(player, Database.GUI.Construction.READ_ONLY);
+		return false;
+	}
+
 	private static void select(ServerPlayer player, Mode selected, SpatialAttachment anchor, boolean finish)
 	{
+		if (!storageAvailable(player))
+			return;
 		Draft draft = draft(player, selected);
 		draft.splice = null;
 		if (!finish)
@@ -401,7 +415,8 @@ public final class VesselTool
 	{
 		Draft draft = draft(player, mode);
 		long now = player.serverLevel().getGameTime();
-		if (draft.preview == null || draft.request.isEmpty() && draft.splice == null || now < draft.nextConfirmation)
+		if (draft.preview == null || draft.request.isEmpty() && draft.splice == null || now < draft.nextConfirmation ||
+				!storageAvailable(player))
 			return;
 
 		Vec3 terminal = draft.preview.points().getLast();

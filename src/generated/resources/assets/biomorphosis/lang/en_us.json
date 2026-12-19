@@ -395,6 +395,7 @@
   "biomorphosis.message.construction.port_busy": "This node port already has a vessel.",
   "biomorphosis.message.construction.port_endpoint": "Use this port as the start or sneak-use it as the end.",
   "biomorphosis.message.construction.preview": "Preview ready. Use Confirm vessel construction.",
+  "biomorphosis.message.construction.read_only": "World object storage is read-only. Check the server log before building vessels or nodes.",
   "biomorphosis.message.construction.select_start": "Select a starting point before the end.",
   "biomorphosis.message.construction.splice_blocked": "Choose a supported part of the vessel away from ends and receptors.",
   "biomorphosis.message.construction.unreachable": "Move within reach of the end with a clear line of sight.",

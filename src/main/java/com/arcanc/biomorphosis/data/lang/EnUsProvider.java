@@ -369,6 +369,7 @@ public class EnUsProvider extends LanguageProvider
 		this.add(Database.GUI.Construction.BLOCKED, "No clear, supported construction path. Adjust the selected points.");
 		this.add(Database.GUI.Construction.SPLICE_BLOCKED, "Choose a supported part of the vessel away from ends and receptors.");
 		this.add(Database.GUI.Construction.BUILT, "Tissue grown.");
+		this.add(Database.GUI.Construction.READ_ONLY, "World object storage is read-only. Check the server log before building vessels or nodes.");
 		this.add(Database.GUI.Construction.CAPACITY, "The area has reached its spatial object limit.");
 		this.add(Database.GUI.Construction.CHANGED, "The path changed. Check the new preview and confirm again.");
 		this.add(Database.GUI.Construction.CLEARED, "Construction draft cleared.");

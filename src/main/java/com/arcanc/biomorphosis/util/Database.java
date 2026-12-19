@@ -164,6 +164,7 @@ public class Database
 			public static final String SPLICE_BLOCKED = message("splice_blocked");
 			public static final String BUILT = message("built");
 			public static final String CAPACITY = message("capacity");
+			public static final String READ_ONLY = message("read_only");
 			public static final String CHANGED = message("changed");
 			public static final String CLEARED = message("cleared");
 			public static final String INVALID_SURFACE = message("invalid_surface");

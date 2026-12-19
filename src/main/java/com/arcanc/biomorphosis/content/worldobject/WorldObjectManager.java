@@ -150,6 +150,12 @@ public final class WorldObjectManager
 		return false;
 	}
 
+	public boolean writable()
+	{
+		requireServerThread(this.level);
+		return this.data.writable();
+	}
+
 	public Optional<WorldObjectSnapshot> add(WorldObject object)
 	{
 		requireServerThread(this.level);
@@ -178,7 +184,7 @@ public final class WorldObjectManager
 	public boolean apply(List<Update> updates, List<WorldObjectSnapshot> removals, Runnable commit)
 	{
 		requireServerThread(this.level);
-		if (updates.isEmpty())
+		if (!this.data.writable() || updates.isEmpty())
 			return false;
 		Set<UUID> ids = new HashSet<>();
 		for (var update : updates)
@@ -252,7 +258,7 @@ public final class WorldObjectManager
 	{
 		requireServerThread(this.level);
 		Optional<WorldObjectSnapshot> before = this.index.get(id).filter(snapshot -> snapshot.revision() == expectedRevision);
-		if (before.isEmpty())
+		if (!this.data.writable() || before.isEmpty())
 			return false;
 
 		long revision = this.data.nextRevision();
@@ -271,7 +277,7 @@ public final class WorldObjectManager
 		requireServerThread(this.level);
 		Optional<WorldObjectSnapshot> snapshot = this.index.get(id).
 				filter(entry -> entry.revision() == expectedRevision && isActive(id));
-		if (!Float.isFinite(amount) || amount <= 0 || snapshot.isEmpty() ||
+		if (!this.data.writable() || !Float.isFinite(amount) || amount <= 0 || snapshot.isEmpty() ||
 				!(snapshot.get().object() instanceof WorldObject.Damageable damageable))
 			return false;
 		damageable.damage(context(snapshot.get()), source, amount);
@@ -311,6 +317,8 @@ public final class WorldObjectManager
 
 	private Optional<WorldObjectSnapshot> write(WorldObject object, Optional<WorldObjectSnapshot> before)
 	{
+		if (!this.data.writable())
+			return Optional.empty();
 		if (WorldObjectTypes.REGISTRY.getKey(object.type()) == null)
 			throw new IllegalArgumentException("World object type is unregistered");
 		Set<BlockPos> supports = supports(object);

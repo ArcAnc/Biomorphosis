@@ -89,9 +89,14 @@ final class WorldObjectSavedData extends SavedData
 		return this.index;
 	}
 
+	boolean writable()
+	{
+		return this.writable && this.revision < Long.MAX_VALUE - 1;
+	}
+
 	long nextRevision()
 	{
-		if (!this.writable || this.revision == Long.MAX_VALUE - 1)
+		if (!writable())
 			throw new IllegalStateException("World object store cannot accept changes");
 		return this.revision + 1;
 	}

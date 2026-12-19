@@ -17,6 +17,7 @@ import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.L
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -239,7 +240,7 @@ public final class PeristalticNetwork
 	void tick()
 	{
 		long time = this.level.getGameTime();
-		if (this.lastTick == time || !this.data.writable())
+		if (this.lastTick == time || !this.data.writable() || !WorldObjectManager.get(this.level).writable())
 			return;
 		this.lastTick = time;
 		this.topology.update();
