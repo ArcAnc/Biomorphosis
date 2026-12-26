@@ -18,6 +18,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jetbrains.annotations.Nullable;
 
 public abstract class BioBallisticOrganBlock extends BioNorphDependentBlock<BioBallisticOrganBlockEntity> implements BlockInterfaces.IWrencheable
 {
@@ -85,6 +87,15 @@ public abstract class BioBallisticOrganBlock extends BioNorphDependentBlock<BioB
 	}
 
 	protected abstract void configure(ItemStack stack, ServerLevel level, BlockPos pos, Player player);
+
+	@Override
+	public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack)
+	{
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (level instanceof ServerLevel && placer instanceof Player player &&
+				level.getBlockEntity(pos) instanceof BioBallisticOrganBlockEntity organ)
+			organ.setOwner(player.getUUID());
+	}
 
 	@Override
 	protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moving)

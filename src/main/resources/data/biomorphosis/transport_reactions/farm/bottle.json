@@ -1,0 +1,39 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:glass_bottle"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_fluid",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:water"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "output": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "id": "minecraft:potion",
+          "count": 1,
+          "components": {
+            "minecraft:potion_contents": {
+              "potion": "minecraft:water"
+            }
+          }
+        }
+      },
+      "target": "target"
+    }
+  ]
+}

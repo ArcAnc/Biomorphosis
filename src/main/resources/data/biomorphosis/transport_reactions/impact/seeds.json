@@ -1,0 +1,30 @@
+{
+  "priority": 70,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "biomorphosis:transport/seeds"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:burst",
+      "radius": 2,
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ]
+}

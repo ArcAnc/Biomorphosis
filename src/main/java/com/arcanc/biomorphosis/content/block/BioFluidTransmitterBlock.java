@@ -20,10 +20,12 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -33,87 +35,127 @@ import java.util.Map;
 
 public class BioFluidTransmitterBlock extends BioNorphDependentBlock<BioFluidTransmitter>
 {
-    public static final MapCodec<BioFluidTransmitterBlock> CODEC = simpleCodec(BioFluidTransmitterBlock :: new);
-    public static final EnumProperty<Direction> FACING = BlockHelper.BlockProperties.FACING;
+	public static final MapCodec<BioFluidTransmitterBlock> CODEC = simpleCodec(BioFluidTransmitterBlock :: new);
+	public static final EnumProperty<Direction> FACING = BlockHelper.BlockProperties.FACING;
 
-    private static final Map<Direction, VoxelShape> BY_DIRECTION = new EnumMap<>(Direction.class);
-    private static final VoxelShape SHAPE = Shapes.or(
-            box(4, 0, 4, 12, 2, 12),
-            box(12, 0, 4, 14, 1, 12),
-            box(2, 0, 4, 4, 1, 12),
-            box(4, 0, 2, 12, 1, 4),
-            box(4, 0, 12, 12, 1, 14),
-            box(5, 2, 10, 6, 3, 11),
-            box(11, 2, 8, 12, 3, 9),
-            box(6, 2, 4, 7, 3, 5),
-            box(4, 2, 6, 6, 4, 8),
-            box(8, 2, 10, 10, 4, 12),
-            box(8, 2, 4, 11, 5, 7),
-            box(3, 1, 9, 4, 4, 10),
-            box(9, 1, 3, 10, 4, 4),
-            box(5, 1, 3, 6, 4, 4),
-            box(12, 1, 5, 13, 4, 6),
-            box(12, 1, 10, 13, 4, 11),
-            box(6, 1, 12, 7, 4, 13));
+	public static final EnumProperty<Rotation> ROLL = EnumProperty.create("roll", Rotation.class);
 
-    public BioFluidTransmitterBlock(Properties blockProps)
-    {
-        super(BioFluidTransmitter :: new, blockProps);
+	private static final Map<Direction, OctahedralGroup> MOUNTS = Map.of(
+			Direction.DOWN, OctahedralGroup.IDENTITY,
+			Direction.UP, OctahedralGroup.ROT_180_FACE_YZ,
+			Direction.NORTH, OctahedralGroup.ROT_90_X_POS,
+			Direction.SOUTH, OctahedralGroup.ROT_90_X_NEG,
+			Direction.EAST, OctahedralGroup.ROT_90_Z_POS,
+			Direction.WEST, OctahedralGroup.ROT_90_Z_NEG);
+	private static final Map<Rotation, Map<Direction, VoxelShape>> SHAPES = createShapes();
 
-        BY_DIRECTION.put(Direction.DOWN, SHAPE);
-        BY_DIRECTION.put(Direction.UP, VoxelShapeHelper.rotate(SHAPE, OctahedralGroup.INVERT_Y));
-        BY_DIRECTION.put(Direction.NORTH, VoxelShapeHelper.rotate(SHAPE, VoxelShapeHelper.BLOCK_ROT_X_90));
-        BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotate(SHAPE, VoxelShapeHelper.BLOCK_ROT_X_270));
-        BY_DIRECTION.put(Direction.EAST, VoxelShapeHelper.rotate(SHAPE, VoxelShapeHelper.BLOCK_ROT_Z_270));
-        BY_DIRECTION.put(Direction.WEST, VoxelShapeHelper.rotate(SHAPE, VoxelShapeHelper.BLOCK_ROT_Z_90));
-    }
+	private static Map<Rotation, Map<Direction, VoxelShape>> createShapes()
+	{
+		VoxelShape shape = Shapes.or(
+				box(0.5, 0, 0.5, 15.5, 1, 15.5),
+				box(1, 1, 1, 15, 4, 15),
+				box(3, 4, 3.5, 8, 8.5, 12.5),
+				box(8, 4, 3.5, 13, 7.5, 12.5),
+				box(4, 6, 4, 12, 11, 12),
+				box(5, 11, 7, 11.5, 16, 10));
+		for (int x : new int[]{1, 12})
+			for (int z : new int[]{1, 12})
+			{
+				int postX = x == 1 ? 1 : 13;
+				int postZ = z == 1 ? 1 : 13;
+				shape = Shapes.or(shape, box(x, 4, z, x + 3, 5.5, z + 3),
+						box(postX, 5.5, postZ, postX + 2, 11, postZ + 2));
+			}
 
-    @Override
-    protected BlockState getInitDefaultState()
-    {
-        BlockState state = super.getInitDefaultState();
-        if (state.hasProperty(FACING))
-            state = state.setValue(FACING, Direction.NORTH);
-        return state;
-    }
+		Map<Rotation, Map<Direction, VoxelShape>> shapes = new EnumMap<>(Rotation.class);
+		for (Rotation roll : Rotation.values())
+		{
+			var turned = VoxelShapeHelper.rotate(shape, roll.rotation());
+			Map<Direction, VoxelShape> mounted = new EnumMap<>(Direction.class);
+			MOUNTS.forEach((support, mount) -> mounted.put(support, VoxelShapeHelper.rotate(turned, mount)));
+			shapes.put(roll, mounted);
+		}
+		return shapes;
+	}
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        Direction dir = context.getClickedFace();
-        return super.getStateForPlacement(context).setValue(FACING, dir.getOpposite());
-    }
+	public BioFluidTransmitterBlock(Properties blockProps)
+	{
+		super(BioFluidTransmitter :: new, blockProps);
+	}
 
-    @Override
-    protected BlockState mirror(BlockState state, Mirror mirror)
-    {
-        return state.rotate(mirror.getRotation(state.getValue(FACING)));
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected BlockState rotate(BlockState state, Rotation rotation)
-    {
-        return BlockHelper.nextDirection(state);
-    }
+	@Override
+	protected BlockState getInitDefaultState()
+	{
+		BlockState state = super.getInitDefaultState();
+		if (state.hasProperty(FACING))
+			state = state.setValue(FACING, Direction.NORTH).setValue(ROLL, Rotation.NONE);
+		return state;
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                           BlockGetter level,
-                                           BlockPos pos,
-                                           CollisionContext context)
-    {
-        return BY_DIRECTION.get(state.getValue(FACING));
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		Direction support = context.getClickedFace().getOpposite();
+		Direction front = context.getHorizontalDirection().getOpposite();
+		if (support.getAxis().isHorizontal())
+		{
+			Vec3 offset = context.getClickLocation().subtract(Vec3.atCenterOf(context.getClickedPos())).
+					with(support.getAxis(), 0);
+			front = offset.lengthSqr() < 1e-8 ? Direction.UP : Direction.getNearest(offset.x, offset.y, offset.z);
+		}
+		return orient(super.getStateForPlacement(context), support, front);
+	}
+	
+	public static Direction front(BlockState state)
+	{
+		return MOUNTS.get(state.getValue(FACING)).rotate(state.getValue(ROLL).rotate(Direction.NORTH));
+	}
 
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        builder.add(FACING);
-    }
+	private static BlockState orient(BlockState state, Direction support, Direction front)
+	{
+		Direction local = MOUNTS.get(support).inverse().rotate(front);
+		for (Rotation roll : Rotation.values())
+			if (roll.rotate(Direction.NORTH) == local)
+				return state.setValue(FACING, support).setValue(ROLL, roll);
+		throw new IllegalArgumentException("Transmitter front must be perpendicular to its support");
+	}
 
-    @Override
-    protected MapCodec<BioFluidTransmitterBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror)
+	{
+		return orient(state, mirror.mirror(state.getValue(FACING)), mirror.mirror(front(state)));
+	}
+
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation)
+	{
+		return orient(state, rotation.rotate(state.getValue(FACING)), rotation.rotate(front(state)));
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state,
+								  BlockGetter level,
+								  BlockPos pos,
+								  CollisionContext context)
+	{
+		return SHAPES.get(state.getValue(ROLL)).get(state.getValue(FACING));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		builder.add(FACING, ROLL);
+	}
+
+	@Override
+	protected MapCodec<BioFluidTransmitterBlock> codec()
+	{
+		return CODEC;
+	}
 }

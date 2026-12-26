@@ -1,0 +1,27 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:use_item_ability",
+      "block": "block",
+      "item": "tool"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "tool",
+      "predicate": {
+        "type": "biomorphosis:has_item_ability"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "block",
+      "predicate": {
+        "type": "biomorphosis:participant_type",
+        "participant_type": "biomorphosis:block"
+      }
+    }
+  ],
+  "priority": -10
+}

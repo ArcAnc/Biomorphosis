@@ -10,12 +10,18 @@
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.*;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
+import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.UUIDUtil;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 import java.util.List;
@@ -24,6 +30,24 @@ import java.util.UUID;
 
 public final class PeristalticMedium implements TransportMedium<PeristalticMedium.State>
 {
+	private static final ResourceLocation ITEM_COLLECTORS = Database.rl("transport/item_collectors");
+	private static final ResourceLocation FLUID_COLLECTORS = Database.rl("transport/fluid_collectors");
+
+	private static boolean collecting(InteractionParticipant.Cargo actor, ResourceLocation tag)
+	{
+		return !actor.cargo().returning() && actor.velocity().lengthSqr() > 0 && actor.cargo().resource().isInTag(tag);
+	}
+
+	public static double pickupRadius(InteractionParticipant.Cargo actor)
+	{
+		return collecting(actor, ITEM_COLLECTORS) ? Math.sqrt(Math.min(1, actor.volume())) : 0;
+	}
+
+	public static boolean collectsFluid(InteractionParticipant.Cargo actor)
+	{
+		return collecting(actor, FLUID_COLLECTORS);
+	}
+
 	@Override
 	public MapCodec<State> stateCodec()
 	{
@@ -33,18 +57,22 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 	@Override
 	public boolean canSend(ServerLevel level, TransportCargo cargo, Launch launch)
 	{
-		return begin(level, cargo, launch).isPresent();
+		return prepare(level, cargo, launch).isPresent();
 	}
 
 	@Override
 	public Optional<State> begin(ServerLevel level, TransportCargo cargo, Launch launch)
 	{
+		return prepare(level, cargo, launch).map(PeristalticNetwork.Admission :: commit);
+	}
+
+	private Optional<PeristalticNetwork.Admission> prepare(ServerLevel level, TransportCargo cargo, Launch launch)
+	{
 		if (!(cargo.origin().endpoint().orElse(null) instanceof BlockTransportEndpoint source) ||
 				!(launch.recipient().orElse(null) instanceof BlockTransportEndpoint destination))
 			return Optional.empty();
 		return PeristalticNetwork.get(level).prepare(source, destination, cargo.resource()).
-				filter(admission -> admission.position().equals(cargo.position())).
-				map(PeristalticNetwork.Admission :: state);
+				filter(admission -> admission.position().equals(cargo.position()));
 	}
 
 	@Override
@@ -65,6 +93,12 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 
 	public record Leg(UUID vessel, int topologyVersion, boolean forward)
 	{
+		public static final StreamCodec<ByteBuf, List<Leg>> ROUTE_CODEC = StreamCodec.composite(
+				UUIDUtil.STREAM_CODEC, Leg :: vessel,
+				ByteBufCodecs.VAR_INT, Leg :: topologyVersion,
+				ByteBufCodecs.BOOL, Leg :: forward,
+				Leg :: new).apply(ByteBufCodecs.list(VesselTopology.MAX_ROUTE_EDGES));
+
 		static final Codec<Leg> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				UUIDUtil.CODEC.fieldOf("vessel").forGetter(Leg :: vessel),
 				Codec.intRange(1, Integer.MAX_VALUE).fieldOf("topology_version").forGetter(Leg :: topologyVersion),

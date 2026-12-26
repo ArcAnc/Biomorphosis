@@ -31,7 +31,7 @@ public record ShellProfile(double capacity,
                            double strength,
                            double elasticity,
                            boolean permeable,
-                           double resistance)
+                           double resistance, boolean portal)
 {
 	public static final ResourceLocation STANDARD = Database.rl("standard");
 	private static final Map<ResourceManager, Map<ResourceLocation, ShellProfile>> CATALOGS =
@@ -41,7 +41,8 @@ public record ShellProfile(double capacity,
 			Codec.doubleRange(0.01, 1024).fieldOf("strength").forGetter(ShellProfile :: strength),
 			Codec.doubleRange(0, 1).fieldOf("elasticity").forGetter(ShellProfile :: elasticity),
 			Codec.BOOL.fieldOf("permeable").forGetter(ShellProfile :: permeable),
-			Codec.doubleRange(0, 1).fieldOf("resistance").forGetter(ShellProfile :: resistance)).
+			Codec.doubleRange(0, 1).fieldOf("resistance").forGetter(ShellProfile :: resistance),
+			Codec.BOOL.optionalFieldOf("portal", false).forGetter(ShellProfile :: portal)).
 			apply(instance, ShellProfile :: new));
 
 	public static Optional<ShellProfile> get(ServerLevel level, ResourceLocation id)

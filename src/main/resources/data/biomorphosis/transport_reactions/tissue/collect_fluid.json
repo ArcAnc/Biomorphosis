@@ -1,0 +1,29 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "biomorphosis:transport/fluid_collectors"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_fluid"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:collect_fluid",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ]
+}

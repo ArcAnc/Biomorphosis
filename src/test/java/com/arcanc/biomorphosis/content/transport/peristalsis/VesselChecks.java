@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorBloom;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
 import com.mojang.serialization.JsonOps;
@@ -23,6 +24,7 @@ public final class VesselChecks
 {
 	public static void main(String[] args)
 	{
+		checkReceptorBloom();
 		var a = new Vec3(1, 0, 0);
 		var b = new Vec3(2, 0, 0);
 		var c = new Vec3(3, 0, 0);
@@ -92,6 +94,27 @@ public final class VesselChecks
 		credited.clear();
 		check(a.generation(10, credited, pos -> false), 0);
 		check(a.generation(10, credited, pos -> true), 20);
+	}
+
+	private static void checkReceptorBloom()
+	{
+		var bloom = new ReceptorBloom();
+		check(bloom.openness(0, 1), 0);
+		for (int tick = 0; tick < 4; tick++)
+			bloom.tick(true);
+		check(bloom.openness(0, 0.5f), 0.5);
+		double before = bloom.openness(0, 1);
+		bloom.tick(false);
+		check(bloom.openness(0, 0), before);
+		check(bloom.openness(0, 0.5f), 0.5);
+		for (int tick = 0; tick < 10; tick++)
+			bloom.tick(true);
+		check(bloom.openness(25, 1), 1);
+		check(bloom.openness(49, 1), 0.5);
+		check(bloom.openness(81, 1), 0);
+		bloom.clear();
+		check(bloom.openness(0, 0), 0);
+		check(bloom.openness(0, 1), 0);
 	}
 
 	private static void check(double actual, double expected)

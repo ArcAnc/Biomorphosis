@@ -15,7 +15,6 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionBehavior
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionEffects;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionReaction;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.data.recipe.builders.InteractionReactionBuilder;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
@@ -68,6 +67,21 @@ public record BioInteractionReactionProvider(PackOutput pack, CompletableFuture<
 
 	private static void buildReactions(BiConsumer<ResourceLocation, InteractionReaction> output)
 	{
+		var tool = InteractionReactionBuilder.participant("tool", InteractionTypes.CARGO.get(), InteractionBehaviors.hasItemAbility());
+		var trunk = InteractionReactionBuilder.participant("trunk", InteractionTypes.TRUNK.get(),
+				InteractionBehaviors.participantType(InteractionTypes.TRUNK.get()));
+		InteractionReactionBuilder.newBuilder().
+				addParticipants(tool, trunk).
+				addEffects(InteractionEffects.fellTree(tool, trunk)).
+				save(output, Database.rl("fell_tree"));
+
+		var block = InteractionReactionBuilder.participant("block", InteractionTypes.BLOCK.get(),
+				InteractionBehaviors.participantType(InteractionTypes.BLOCK.get()));
+		InteractionReactionBuilder.newBuilder().priority(-10).
+				addParticipants(tool, block).
+				addEffects(InteractionEffects.useItemAbility(tool, block)).
+				save(output, Database.rl("item_ability"));
+
 		var fibres = InteractionReactionBuilder.item("fibres", Items.SUGAR_CANE, 2);
 		var solvent = InteractionReactionBuilder.fluid("solvent", Fluids.WATER, 100);
 		peristalticReaction().priority(90).
@@ -83,16 +97,6 @@ public record BioInteractionReactionProvider(PackOutput pack, CompletableFuture<
 				addEffects(InteractionEffects.consume(fuel), InteractionEffects.consume(handle),
 						InteractionEffects.createCargo(new StackResources.Item(new ItemStack(Items.TORCH, 4)), handle)).
 				save(output, Database.rl("torch_assembly"));
-
-		var hotFluid = InteractionReactionBuilder.fluid("hot_fluid", Fluids.LAVA, 100);
-		var vessel = InteractionReactionBuilder.participant("vessel", InteractionTypes.WORLD_OBJECT.get(),
-				InteractionBehaviors.objectType(VesselTypes.VESSEL.get()));
-		peristalticReaction().priority(100).
-				addParticipants(hotFluid, vessel).
-				addConditions(InteractionBehaviors.not(InteractionBehaviors.objectProfileTag(vessel, Database.rl("heat_resistant")))).
-				trigger(InteractionBehaviors.periodicContact(20)).
-				addEffects(InteractionEffects.damageObject(vessel, 10)).
-				save(output, Database.rl("lava_tissue"));
 
 		var water = InteractionReactionBuilder.fluid("water", Fluids.WATER);
 		var plant = InteractionReactionBuilder.participant("plant", InteractionTypes.BLOCK.get(),

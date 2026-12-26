@@ -1,0 +1,26 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:fell_tree",
+      "block": "trunk",
+      "item": "tool"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "tool",
+      "predicate": {
+        "type": "biomorphosis:has_item_ability"
+      }
+    },
+    {
+      "type": "biomorphosis:trunk",
+      "name": "trunk",
+      "predicate": {
+        "type": "biomorphosis:participant_type",
+        "participant_type": "biomorphosis:trunk"
+      }
+    }
+  ]
+}

@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -62,7 +63,22 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		if (cargo.movement().isPresent())
 			return Optional.empty();
 		return begin(level, cargo, launch).map(flight ->
-				BallisticNetwork.rewrite(cargo, cargo.resource(), launch.recipient(), Optional.of(flight)));
+		{
+			if (!cargo.position().equals(cargo.origin().position()) || launcher(cargo) == null)
+				return BallisticNetwork.rewrite(cargo, cargo.resource(), launch.recipient(), Optional.of(flight));
+			var muzzle = BallisticSweep.muzzle(cargo.position().position(), flight.velocity());
+			return cargo.revise(cargo.resource(), launch.recipient(), new TransportLocation(level.dimension(), muzzle),
+					cargo.returning(), Optional.of(flight));
+		});
+	}
+
+	private static @Nullable BlockPos launcher(TransportCargo cargo)
+	{
+		if (cargo.origin().endpoint().orElse(null) instanceof BlockTransportEndpoint endpoint &&
+				endpoint.block().dimension().equals(cargo.position().dimension()) &&
+				BallisticSweep.pivot(endpoint.block().pos()).equals(cargo.origin().position().position()))
+			return endpoint.block().pos();
+		return null;
 	}
 
 	@Override
@@ -76,7 +92,8 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		var id = profileId(level, cargo);
 		return ShellProfile.get(level, id).
 				filter(profile -> cargo.resource().volume(TransportDefinitions.get(level)) <= profile.capacity()).
-				flatMap(profile -> trajectory(level, cargo.position().position(), endpoint.block().pos(), launch.direction().y > 0).
+				flatMap(profile -> trajectory(level, cargo.position().position(), endpoint.block().pos(), launch.direction().y > 0,
+						cargo.position().equals(cargo.origin().position()) ? launcher(cargo) : null).
 						map(velocity -> new Flight(velocity, Optional.of(id), profile, profile.strength(), 0)));
 	}
 
@@ -87,30 +104,37 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 				map(endpoint -> BallisticNetwork.get(level).organ(endpoint.block().pos()).profile()).orElse(ShellProfile.STANDARD);
 	}
 
-	static Optional<Vec3> trajectory(ServerLevel level, Vec3 from, BlockPos receiver, boolean high)
+	static Optional<Vec3> trajectory(ServerLevel level, Vec3 from, BlockPos receiver, boolean high, @Nullable BlockPos launcher)
 	{
-		Vec3 delta = BallisticSweep.mouth(receiver).subtract(from);
-		if (delta.lengthSqr() > MAX_RANGE * MAX_RANGE)
+		Vec3 delta = BallisticSweep.receiverRim(receiver).subtract(from);
+		if ((launcher == null ? delta.lengthSqr() : launcher.distSqr(receiver)) > MAX_RANGE * MAX_RANGE)
 			return Optional.empty();
 		int direction = high ? -1 : 1;
 		for (int ticks = high ? MAX_TICKS : MIN_TICKS; ticks >= MIN_TICKS && ticks <= MAX_TICKS; ticks += direction)
 		{
-			Vec3 velocity = delta.scale(1d / ticks).add(0, GRAVITY * (ticks - 1) * 0.5, 0);
+			// The muzzle lies on the initial velocity axis. Remove the barrel length before dividing by flight time.
+			Vec3 displacement = delta.add(0, GRAVITY * ticks * (ticks - 1) * 0.5, 0);
+			double distance = displacement.length();
+			if (launcher != null && distance <= BallisticSweep.BARREL_LENGTH)
+				continue;
+			double fraction = launcher == null ? 1 : 1 - BallisticSweep.BARREL_LENGTH / distance;
+			Vec3 velocity = displacement.scale(fraction / ticks);
+			Vec3 start = launcher == null ? from : BallisticSweep.muzzle(from, velocity);
 			Vec3 landing = velocity.add(0, -GRAVITY * (ticks - 1), 0);
 			if (velocity.lengthSqr() > MAX_SPEED * MAX_SPEED || landing.lengthSqr() > MAX_SPEED * MAX_SPEED || landing.y >= 0)
 				continue;
-			if (clear(level, from, velocity, ticks))
+			if (clear(level, start, velocity, ticks, launcher))
 				return Optional.of(velocity);
 		}
 		return Optional.empty();
 	}
 
-	private static boolean clear(ServerLevel level, Vec3 from, Vec3 velocity, int ticks)
+	private static boolean clear(ServerLevel level, Vec3 from, Vec3 velocity, int ticks, @Nullable BlockPos launcher)
 	{
 		for (int step = 0; step < ticks; step++)
 		{
 			Vec3 to = from.add(velocity);
-			var sweep = BallisticSweep.scan(level, from, to, false);
+			var sweep = BallisticSweep.scan(level, from, to, false, step == 0 ? launcher : null);
 			if (sweep.isEmpty() || sweep.get().hit().isPresent())
 				return false;
 			from = to;
@@ -130,7 +154,8 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		if (limit <= 0 || step.sweep().size() < 2)
 			return List.of();
-		var sweep = BallisticSweep.scan(level, step.sweep().getFirst(), step.sweep().getLast(), true);
+		var sweep = BallisticSweep.scan(level, step.sweep().getFirst(), step.sweep().getLast(), true,
+				cargo.movement().orElse(null) instanceof Flight flight && flight.age() == 0 ? launcher(cargo) : null);
 		if (sweep.isEmpty())
 			return List.of();
 		var samples = new ArrayList<>(sweep.get().touches());
@@ -144,7 +169,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		Vec3 from = cargo.position().position();
 		Vec3 to = from.add(flight.velocity());
-		var scan = BallisticSweep.scan(level, from, to, true);
+		var scan = BallisticSweep.scan(level, from, to, true, flight.age() == 0 ? launcher(cargo) : null);
 		if (scan.isEmpty() || !cargo.position().isAvailable(level))
 			return new Motion(new Step<>(flight, List.of(from), false), Optional.empty(), Optional.empty(), List.of());
 		var sweep = scan.get();

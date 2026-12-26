@@ -9,13 +9,10 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
-import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
-import com.arcanc.biomorphosis.content.transport.ResourcePredicate;
+import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportEndpoint;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
@@ -23,33 +20,29 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.phys.Vec3;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 final class PeristalticData extends SavedData
 {
-	static final int MAX_ORDERS = 256;
 	static final int MAX_SHIPMENTS = 2048;
 	private static final Factory<PeristalticData> FACTORY = new Factory<>(PeristalticData :: new, PeristalticData :: load);
-	private static final Codec<BlockTransportEndpoint> ENDPOINT = TransportEndpoint.CODEC.comapFlatMap(endpoint ->
-			endpoint instanceof BlockTransportEndpoint block ? DataResult.success(block) :
-					DataResult.error(() -> "This peristaltic controller requires a block face"), endpoint -> endpoint);
 	private static final Codec<Contents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			Order.CODEC.sizeLimitedListOf(MAX_ORDERS).fieldOf("orders").forGetter(Contents :: orders),
 			Shipment.CODEC.sizeLimitedListOf(MAX_SHIPMENTS).fieldOf("shipments").forGetter(Contents :: shipments),
-			UUIDUtil.CODEC.sizeLimitedListOf(32768).optionalFieldOf("paused_receptors", List.of()).forGetter(Contents :: paused)).
+			UUIDUtil.CODEC.sizeLimitedListOf(32768).optionalFieldOf("paused_receptors", List.of()).forGetter(Contents :: paused),
+			CargoRecovery.Entry.CODEC.sizeLimitedListOf(MAX_SHIPMENTS).optionalFieldOf("spleens", List.of()).forGetter(Contents :: spleens)).
 			apply(instance, Contents :: new));
 
-	final Map<UUID, Order> orders = new LinkedHashMap<>();
 	final Map<UUID, Shipment> shipments = new LinkedHashMap<>();
 	final Set<UUID> pausedReceptors = new HashSet<>();
 	private boolean writable = true;
+	final CargoRecovery spleens = new CargoRecovery(this, () -> this.writable);
 
 	static PeristalticData get(ServerLevel level)
 	{
@@ -62,13 +55,14 @@ final class PeristalticData extends SavedData
 		try
 		{
 			Contents contents = CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-			for (Order order : contents.orders)
-				if (data.orders.putIfAbsent(order.id, order) != null)
-					throw new IllegalArgumentException("Duplicate peristaltic order " + order.id);
 			for (Shipment shipment : contents.shipments)
 				if (data.shipments.putIfAbsent(shipment.cargo.id(), shipment) != null)
 					throw new IllegalArgumentException("Duplicate cargo " + shipment.cargo.id());
 			data.pausedReceptors.addAll(contents.paused);
+			data.spleens.load(contents.spleens(), data.shipments.keySet(),
+					cargo -> data.shipments.put(cargo.id(), new Shipment(Optional.empty(), cargo, 0)));
+			if (data.resources() > MAX_SHIPMENTS)
+				throw new IllegalArgumentException("Too many peristaltic resources");
 			return data;
 		}
 		catch (RuntimeException exception)
@@ -77,6 +71,11 @@ final class PeristalticData extends SavedData
 			data.writable = false;
 			return data;
 		}
+	}
+
+	int resources()
+	{
+		return this.shipments.size() + this.spleens.size();
 	}
 
 	boolean writable()
@@ -88,64 +87,74 @@ final class PeristalticData extends SavedData
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries)
 	{
 		return (CompoundTag)CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
-				new Contents(List.copyOf(this.orders.values()), List.copyOf(this.shipments.values()), List.copyOf(this.pausedReceptors))).getOrThrow();
+				new Contents(List.copyOf(this.shipments.values()), List.copyOf(this.pausedReceptors), this.spleens.save())).getOrThrow();
 	}
 
-	record Order(UUID id, UUID owner, BlockTransportEndpoint source, BlockTransportEndpoint destination, ResourcePredicate predicate,
-				 int amount, int interval, int priority, boolean paused)
+	/** Heat is evaluated lazily. Repeated samples in a tick contribute only the strongest source. */
+	record Heat(double stored, long tick, double rate)
 	{
-		private static final Codec<Order> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				UUIDUtil.CODEC.fieldOf("id").forGetter(Order :: id),
-				UUIDUtil.CODEC.fieldOf("owner").forGetter(Order :: owner),
-				ENDPOINT.fieldOf("source").forGetter(Order :: source),
-				ENDPOINT.fieldOf("destination").forGetter(Order :: destination),
-				ResourcePredicate.CODEC.fieldOf("predicate").forGetter(Order :: predicate),
-				Codec.intRange(1, 64000).fieldOf("amount").forGetter(Order :: amount),
-				Codec.intRange(1, 1200).fieldOf("interval").forGetter(Order :: interval),
-				Codec.intRange(-1000, 1000).fieldOf("priority").forGetter(Order :: priority),
-				Codec.BOOL.optionalFieldOf("paused", false).forGetter(Order :: paused)).
-				apply(instance, Order :: new));
+		static final Heat COLD = new Heat(0, -1, 0);
+		static final double REQUIRED = 12;
+		private static final double COOLING = 0.25;
+		private static final Codec<Heat> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.doubleRange(0, REQUIRED).fieldOf("stored").forGetter(Heat :: stored),
+				Codec.LONG.fieldOf("tick").forGetter(Heat :: tick),
+				Codec.doubleRange(0, 64).fieldOf("rate").forGetter(Heat :: rate)).
+				apply(instance, Heat :: new));
 
-		Order pause()
+		double remaining(long now)
 		{
-			return new Order(this.id, this.owner, this.source, this.destination, this.predicate, this.amount,
-					this.interval, this.priority, true);
+			return Math.max(0, this.stored - COOLING * Math.max(0L, now - this.tick));
+		}
+
+		Heat expose(long now, double power)
+		{
+			if (now == this.tick && power <= this.rate)
+				return this;
+			double previous = now == this.tick ? this.stored - this.rate : remaining(now - 1);
+			return new Heat(Math.min(REQUIRED, previous + power), now, power);
 		}
 	}
 
-	record Shipment(UUID order, TransportCargo cargo, double reservedVolume, boolean automatic, Vec3 preferred, long expires,
-					boolean reactionProduct, boolean awaitingReceiver)
+	record Shipment(Optional<UUID> receptor, TransportCargo cargo, long expires,
+					boolean reactionProduct, boolean awaitingReceiver, Heat heat)
 	{
 		private static final Codec<Shipment> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				UUIDUtil.CODEC.fieldOf("order").forGetter(Shipment :: order),
+				UUIDUtil.CODEC.optionalFieldOf("receptor").forGetter(Shipment :: receptor),
 				TransportCargo.CODEC.fieldOf("cargo").forGetter(Shipment :: cargo),
-				Codec.doubleRange(0, 1e16).fieldOf("reserved_volume").forGetter(Shipment :: reservedVolume),
-				Codec.BOOL.optionalFieldOf("automatic", false).forGetter(Shipment :: automatic),
-				Vec3.CODEC.optionalFieldOf("preferred", Vec3.ZERO).forGetter(Shipment :: preferred),
 				Codec.LONG.optionalFieldOf("expires", 0L).forGetter(Shipment :: expires),
 				Codec.BOOL.optionalFieldOf("reaction_product", false).forGetter(Shipment :: reactionProduct),
-				Codec.BOOL.optionalFieldOf("awaiting_receiver", false).forGetter(Shipment :: awaitingReceiver)).
+				Codec.BOOL.optionalFieldOf("awaiting_receiver", false).forGetter(Shipment :: awaitingReceiver),
+				Heat.CODEC.optionalFieldOf("heat", Heat.COLD).forGetter(Shipment :: heat)).
 				apply(instance, Shipment :: new));
 
-		Shipment(UUID order, TransportCargo cargo, double reservedVolume, boolean automatic, Vec3 preferred, long expires)
+		Shipment(Optional<UUID> receptor, TransportCargo cargo, long expires)
 		{
-			this(order, cargo, reservedVolume, automatic, preferred, expires, false, false);
+			this(receptor, cargo, expires, false, false, Heat.COLD);
 		}
 
-		Shipment withCargo(TransportCargo cargo, double volume)
+		Shipment withHeat(Heat heat)
 		{
-			return new Shipment(this.order, cargo, volume, this.automatic, this.preferred, this.expires, this.reactionProduct,
-					this.awaitingReceiver && cargo.recipient().isEmpty() && !cargo.returning());
+			return new Shipment(this.receptor, this.cargo, this.expires,
+					this.reactionProduct, this.awaitingReceiver, heat);
+		}
+
+		Shipment withCargo(TransportCargo cargo)
+		{
+			return new Shipment(this.receptor, cargo, this.expires, this.reactionProduct,
+					this.awaitingReceiver && cargo.recipient().isEmpty() && !cargo.returning(),
+					this.heat == Heat.COLD || this.cargo.resource() == cargo.resource() ||
+							this.cargo.resource().sameVariant(cargo.resource()) ? this.heat : Heat.COLD);
 		}
 
 		Shipment resolvedReceiver()
 		{
-			return new Shipment(this.order, this.cargo, this.reservedVolume, this.automatic, this.preferred, this.expires,
-					this.reactionProduct, false);
+			return new Shipment(this.receptor, this.cargo, this.expires,
+					this.reactionProduct, false, this.heat);
 		}
 	}
 
-	private record Contents(List<Order> orders, List<Shipment> shipments, List<UUID> paused)
+	private record Contents(List<Shipment> shipments, List<UUID> paused, List<CargoRecovery.Entry> spleens)
 	{
 	}
 }

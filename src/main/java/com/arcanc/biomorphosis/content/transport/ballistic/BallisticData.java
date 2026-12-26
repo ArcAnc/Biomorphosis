@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
+import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.util.Database;
@@ -32,12 +33,14 @@ final class BallisticData extends SavedData
 	private static final Factory<BallisticData> FACTORY = new Factory<>(BallisticData :: new, BallisticData :: load);
 	private static final Codec<Contents> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Organ.CODEC.sizeLimitedListOf(MAX_ORGANS).fieldOf("organs").forGetter(Contents :: organs),
-			TransportCargo.CODEC.sizeLimitedListOf(MAX_RESOURCES).fieldOf("cargoes").forGetter(Contents :: cargoes)).
+			TransportCargo.CODEC.sizeLimitedListOf(MAX_RESOURCES).fieldOf("cargoes").forGetter(Contents :: cargoes),
+			CargoRecovery.Entry.CODEC.sizeLimitedListOf(MAX_RESOURCES).optionalFieldOf("spleens", List.of()).forGetter(Contents :: spleens)).
 			apply(instance, Contents :: new));
 
 	final Map<BlockPos, Organ> organs = new LinkedHashMap<>();
 	final Map<UUID, TransportCargo> cargoes = new LinkedHashMap<>();
 	boolean writable = true;
+	final CargoRecovery spleens = new CargoRecovery(this, () -> this.writable);
 
 	static BallisticData get(ServerLevel level)
 	{
@@ -56,6 +59,8 @@ final class BallisticData extends SavedData
 			for (var cargo : contents.cargoes())
 				if (data.cargoes.putIfAbsent(cargo.id(), cargo) != null)
 					throw new IllegalArgumentException("Duplicate ballistic cargo " + cargo.id());
+			data.spleens.load(contents.spleens(), data.cargoes.keySet(),
+					cargo -> data.cargoes.put(cargo.id(), cargo));
 			if (data.resources() > MAX_RESOURCES)
 				throw new IllegalArgumentException("Too many ballistic resources");
 		}
@@ -69,7 +74,7 @@ final class BallisticData extends SavedData
 
 	int resources()
 	{
-		int count = this.cargoes.size();
+		int count = this.cargoes.size() + this.spleens.size();
 		for (var organ : this.organs.values())
 		{
 			if (organ.items().isPresent())
@@ -84,7 +89,7 @@ final class BallisticData extends SavedData
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries)
 	{
 		return (CompoundTag)CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
-				new Contents(List.copyOf(this.organs.values()), List.copyOf(this.cargoes.values()))).getOrThrow();
+				new Contents(List.copyOf(this.organs.values()), List.copyOf(this.cargoes.values()), this.spleens.save())).getOrThrow();
 	}
 
 	public record Organ(BlockPos pos, Optional<BlockPos> receiver, ResourceLocation profile, boolean high, int storedSugar, Optional<TransportResource> items,
@@ -134,7 +139,7 @@ final class BallisticData extends SavedData
 		}
 	}
 
-	private record Contents(List<Organ> organs, List<TransportCargo> cargoes)
+	private record Contents(List<Organ> organs, List<TransportCargo> cargoes, List<CargoRecovery.Entry> spleens)
 	{
 	}
 }

@@ -53,6 +53,7 @@ void main()
 	float contraction = 0.0;
 	float relaxation = 0.0;
 	float coverage = 0.0;
+	float emission = 0.0;
 	float totalWeight = 0.0;
 	vec3 mixedColor = vec3(0.0);
 	for (uint index = 0u; index < uint(flow.z); index++)
@@ -62,7 +63,9 @@ void main()
 		vec4 pigment = FrameData[row + 1u];
 		float offset = distanceAlong - pulse.x;
 		float local = falloff(offset, shape.x) * pulse.z;
-		float weight = local * pulse.w;
+		float weight = local * abs(pulse.w);
+		if (pulse.w < 0.0)
+			emission = max(emission, local);
 		coverage = max(coverage, local);
 		totalWeight += weight;
 		mixedColor += weight * pigment.rgb;
@@ -84,6 +87,6 @@ void main()
 	vec3 position = origin.xyz + Position + radius * Normal;
 	gl_Position = ProjMat * ModelViewMat * vec4(position, 1.0);
 	vertexDistance = fog_distance(position, FogShape);
-	vertexColor = mix(color, Appearance.rgb, tint.a) * UV0.y;
+	vertexColor = mix(color, Appearance.rgb, tint.a) * mix(UV0.y, 1.0, emission * taper);
 	vesselOpacity = Appearance.a;
 }

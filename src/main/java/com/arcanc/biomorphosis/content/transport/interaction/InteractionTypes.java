@@ -47,6 +47,8 @@ public final class InteractionTypes
 			PARTICIPANT_TYPES.register(Database.Interactions.CARGO.getPath(), InteractionParticipant.Type :: new);
 	public static final DeferredHolder<InteractionParticipant.Type, InteractionParticipant.Type> WORLD_OBJECT =
 			PARTICIPANT_TYPES.register(Database.Interactions.WORLD_OBJECT.getPath(), InteractionParticipant.Type :: new);
+	public static final DeferredHolder<InteractionParticipant.Type, InteractionParticipant.Type> TRUNK =
+			PARTICIPANT_TYPES.register(Database.Interactions.TRUNK.getPath(), InteractionParticipant.Type :: new);
 	public static final DeferredHolder<InteractionParticipant.Type, InteractionParticipant.Type> BLOCK =
 			PARTICIPANT_TYPES.register(Database.Interactions.BLOCK.getPath(), InteractionParticipant.Type :: new);
 	public static final DeferredHolder<InteractionParticipant.Type, InteractionParticipant.Type> WORLD_FLUID =

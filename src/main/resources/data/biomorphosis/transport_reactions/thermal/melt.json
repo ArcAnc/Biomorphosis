@@ -1,0 +1,39 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:ice"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_fluid",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:lava"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "output": {
+        "type": "biomorphosis:fluid",
+        "stack": {
+          "id": "minecraft:water",
+          "amount": 1000
+        }
+      },
+      "target": "target"
+    }
+  ],
+  "trigger": {
+    "type": "biomorphosis:accumulated_contact",
+    "decay": 0.25,
+    "ticks": 5
+  }
+}

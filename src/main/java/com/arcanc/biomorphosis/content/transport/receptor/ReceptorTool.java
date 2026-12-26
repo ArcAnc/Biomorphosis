@@ -172,6 +172,19 @@ public final class ReceptorTool
 		return sample.isPresent() ? List.of(sample) : List.of();
 	}
 
+	public static List<ReceptorFilterRules.Rule> sampleTags(ItemStack stack)
+	{
+		var resource = sample(stack).orElse(null);
+		Stream<ResourceLocation> tags;
+		if (resource instanceof StackResources.Fluid fluid)
+			tags = fluid.stack().getFluid().builtInRegistryHolder().tags().map(tag -> tag.location());
+		else if (resource instanceof StackResources.Item)
+			tags = stack.getTags().map(tag -> tag.location());
+		else
+			return List.of();
+		return tags.sorted().map(id -> new ReceptorFilterRules.Rule(ReceptorFilterRules.Kind.TAG, id)).toList();
+	}
+
 	private static Optional<TransportResource> sample(ItemStack stack)
 	{
 		if (stack.isEmpty())

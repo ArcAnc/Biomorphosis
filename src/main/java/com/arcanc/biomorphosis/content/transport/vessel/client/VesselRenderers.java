@@ -9,12 +9,20 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel.client;
 
+import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus.Face;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorBloom;
+import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorInspection;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
+import com.arcanc.biomorphosis.content.transport.vessel.NodeInduction;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectIndex;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectRenderers;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -22,6 +30,7 @@ import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
@@ -30,7 +39,9 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 
 import java.util.UUID;
@@ -40,6 +51,7 @@ public final class VesselRenderers
 	static final float OPACITY = 0.7f;
 	static final float HIGHLIGHT_STRENGTH = 0.48f;
 	static final int HIGHLIGHT_COLOR = MathHelper.ColorHelper.color(113, 62, 38);
+	private static final ReceptorBloom BLOOM = new ReceptorBloom();
 	private static final int SIDES = 8;
 	private static final int LATITUDES = 6;
 	private static final int NORPH_COLOR = MathHelper.ColorHelper.color(68, 23, 11);
@@ -60,6 +72,17 @@ public final class VesselRenderers
 	public static void init(IEventBus modEventBus)
 	{
 		VesselShaderRenderer.register(modEventBus);
+		NeoForge.EVENT_BUS.addListener(VesselRenderers :: tick);
+	}
+
+	private static void tick(ClientTickEvent.Post event)
+	{
+		var game = RenderHelper.mc();
+		if (game.isPaused())
+			return;
+		var player = game.player;
+		BLOOM.tick(player != null && !player.isSpectator() &&
+				(VesselTool.isWrench(player.getMainHandItem()) || VesselTool.isWrench(player.getOffhandItem())));
 	}
 
 	public static void register()
@@ -87,6 +110,7 @@ public final class VesselRenderers
 
 	public static void clear()
 	{
+		BLOOM.clear();
 		VesselShaderRenderer.clear();
 	}
 
@@ -99,11 +123,184 @@ public final class VesselRenderers
 					new Mesh(context, TRANSLUCENT_TISSUE));
 	}
 
+	/** Gold chevrons point toward increasing path distance, independent of any cargo. */
+	public static void direction(VesselObject vessel, Vec3 hit, WorldObjectRenderers.Context context)
+	{
+		if (VesselToolClient.previewing())
+			return;
+		var path = vessel.path();
+		double size = Math.min(0.1, path.length() / 6);
+		double center = Math.clamp(path.distanceAt(hit), 3 * size, Math.max(3 * size, path.length() - 3 * size));
+		var mesh = new Mesh(context);
+		if (vessel.wall().mode() != VesselWall.Mode.CLOSED)
+			pores(mesh, path, center, vessel.wall().mode() == VesselWall.Mode.SELECTIVE);
+		for (int marker = -1; marker <= 1; marker++)
+		{
+			double distance = Math.min(path.length(), center + marker * 2 * size);
+			marker(mesh, path, distance, true, size, 0xffffda62);
+		}
+	}
+
+	/** Small diagnostic marks alongside the direction arrows, fixed to path distances. */
+	private static void pores(Mesh mesh, VesselPath path, double center, boolean selective)
+	{
+		double radius = path.radius();
+		double spacing = Math.max(0.24, radius * 5);
+		int first = Math.max(0, (int)Math.floor((center - 1.5) / spacing));
+		double end = Math.min(path.length(), center + 1.5);
+		for (double at = (first + 0.5) * spacing; at < end; at += spacing)
+		{
+			if (Math.abs(at - center) < 0.34)
+				continue;
+			var frame = path.along(at, 0).orElseThrow();
+			var forward = frame.forward();
+			var side = forward.cross(mesh.camera.subtract(frame.position())).normalize();
+			if (side.lengthSqr() < 0.5)
+				continue;
+			var normal = side.cross(forward);
+			var point = frame.position().add(normal.scale(radius * 1.78 + 0.004));
+			var length = forward.scale(radius * 0.80);
+			var width = side.scale(radius * (selective ? 0.31 : 0.56));
+			mesh.quad(point.subtract(length), point.add(width), point.add(length), point.subtract(width),
+					selective ? 0xff68d9ff : 0xff7af3ac);
+			point = point.add(normal.scale(0.001));
+			length = length.scale(0.62);
+			width = width.scale(0.50);
+			mesh.quad(point.subtract(length), point.add(width), point.add(length), point.subtract(width), 0xff341823);
+		}
+	}
+
+	private static void marker(Mesh mesh, VesselPath path, double distance, boolean positive, double size, int color)
+	{
+		var frame = path.along(distance, 0).orElseThrow();
+		var forward = frame.forward();
+		var side = forward.cross(mesh.camera.subtract(frame.position())).normalize();
+		if (side.lengthSqr() < 0.5)
+			side = frame.up();
+		var normal = side.cross(forward);
+		var origin = frame.position().add(normal.scale(path.radius() * 1.78 + 0.006));
+		if (!positive)
+		{
+			forward = forward.reverse();
+			side = side.reverse();
+		}
+		chevron(mesh, origin, forward, side, size, 0.68, 0xff411f19);
+		chevron(mesh, origin.add(normal.scale(0.002)), forward, side, size * 0.84, 0.44, color);
+	}
+
+	public static void links(ReceptorObject receptor, WorldObjectSnapshot snapshot, ClientLevel level,
+							 WorldObjectIndex index, WorldObjectRenderers.Context context)
+	{
+		if (VesselToolClient.previewing())
+			return;
+		var info = ReceptorInspection.inspect(snapshot);
+		if (info == null)
+			return;
+		var mesh = new Mesh(context);
+		if (receptor.configuration().mode() == ReceptorTypes.FILTER.get())
+		{
+			var anchor = receptor.anchor();
+			var parent = index.get(anchor.object()).orElse(null);
+			if (parent == null || !(parent.object() instanceof VesselObject vessel) || vessel.geometryVersion() != anchor.geometryVersion())
+				return;
+			var path = vessel.path();
+			double size = Math.min(0.1, path.length() / 8);
+			double center = Math.clamp(anchor.distance(), 3 * size, path.length() - 3 * size);
+			int color = info.deny() ? 0xffff755d : 0xff68ffac;
+			if (info.direction().allows(true))
+				marker(mesh, path, center + 2 * size, true, size, color);
+			if (info.direction().allows(false))
+				marker(mesh, path, center - 2 * size, false, size, color);
+			return;
+		}
+
+		double phase = (level.getGameTime() % 32 + context.partialTick()) / 32;
+		Vec3 center = receptor.geometry().center();
+		for (Face source : info.sources())
+			link(mesh, level, center, source, 0xff4afac8, 1 - phase);
+		info.destination().ifPresent(target -> link(mesh, level, center, target, 0xffbf91ff, phase));
+
+		int budget = 96;
+		for (var leg : info.route())
+		{
+			var current = index.get(leg.vessel()).orElse(null);
+			if (current == null || !(current.object() instanceof VesselObject vessel) || vessel.topologyVersion() != leg.topologyVersion())
+				continue;
+			var path = vessel.path();
+			double spacing = path.length() / Math.ceil(path.length() / 1.5);
+			for (double offset = phase * spacing; offset < path.length(); offset += spacing)
+			{
+				double distance = leg.forward() ? offset : path.length() - offset;
+				marker(mesh, path, distance, leg.forward(), Math.min(0.08, spacing / 4), 0xffffda62);
+				if (--budget == 0)
+					return;
+			}
+		}
+	}
+
+	/** Dotted guides identify configured faces even when there is no active cargo. */
+	private static void link(Mesh mesh, ClientLevel level, Vec3 origin, Face face, int color, double phase)
+	{
+		var pos = face.pos();
+		if (!level.hasChunkAt(pos) || !pos.closerToCenterThan(mesh.camera, 128))
+			return;
+		var shape = level.getBlockState(pos).getShape(level, pos);
+		var bounds = shape.isEmpty() ? new AABB(pos) : shape.bounds().move(pos);
+		var normal = Vec3.atLowerCornerOf(face.side().getNormal());
+		double depth = face.side().getAxis().choose(bounds.getXsize(), bounds.getYsize(), bounds.getZsize());
+		var center = bounds.getCenter().add(normal.scale(0.01 + depth / 2));
+		var up = SpatialAttachment.Frame.oriented(center, normal, 0).up();
+		var side = normal.cross(up);
+		for (int edge = 0; edge < 4; edge++)
+		{
+			var a = center.add(up.scale(0.24));
+			var b = center.add(up.scale(0.20));
+			var half = side.scale(0.24);
+			mesh.quad(a.subtract(half), a.add(half), b.add(half), b.subtract(half), color);
+			var previous = up;
+			up = side;
+			side = previous.reverse();
+		}
+		var delta = center.subtract(origin);
+		var across = delta.cross(mesh.camera.subtract(origin)).normalize();
+		if (across.lengthSqr() < 0.5)
+			return;
+		int count = Math.clamp((int)(delta.length() * 4), 2, 48);
+		for (int i = 0; i < count; i++)
+		{
+			double t = (i + 0.5) / count;
+			double width = 0.012 + 0.025 * Math.max(0, 1 - Math.abs(t - phase) * 6);
+			var half = across.scale(width);
+			var a = origin.add(delta.scale(t - 0.23 / count));
+			var b = origin.add(delta.scale(t + 0.23 / count));
+			mesh.quad(a.subtract(half), a.add(half), b.add(half), b.subtract(half), color);
+		}
+	}
+
+	private static void chevron(Mesh mesh, Vec3 origin, Vec3 forward, Vec3 side, double size, double width, int color)
+	{
+		var tip = origin.add(forward.scale(size * 0.8));
+		var notch = tip.subtract(forward.scale(size * width));
+		var wings = origin.subtract(forward.scale(size * 0.8));
+		var inner = wings.add(forward.scale(size * width));
+		var spread = side.scale(size);
+		mesh.quad(tip, inner.subtract(spread), wings.subtract(spread), notch, color);
+		mesh.quad(notch, wings.add(spread), inner.add(spread), tip, color);
+	}
+
 	private static void node(TrophicNodeObject object, WorldObjectRenderers.Context context)
 	{
 		int color = translucentColor(NORPH_COLOR, context.targeted());
 		Mesh mesh = new Mesh(context, TRANSLUCENT_TISSUE);
 		sphere(object.center(), object.tissue().radius(), UP, color, color, mesh);
+		var player = RenderHelper.mc().player;
+		boolean active = object.induction().isPresent();
+		if (active || context.targeted() && player != null && NodeInduction.matches(player.registryAccess(), player.getMainHandItem()))
+		{
+			var organ = object.organ();
+			int tint = MathHelper.ColorHelper.color(active ? 224 : 105, 0x992448);
+			sphere(organ.center(), organ.radius(), UP, tint, tint, mesh);
+		}
 		for (int index = 0; index < object.tissue().ports(); index++)
 		{
 			SpatialAttachment.Frame port = object.port(index, 0.028).orElseThrow();
@@ -128,11 +325,50 @@ public final class VesselRenderers
 		var geometry = object.geometry();
 		var mode = object.configuration().mode();
 		int color = color(mode.color(), context.targeted());
-		int rim = MathHelper.ColorHelper.scaleRGB(color, 0.66f);
-		double phase = (RenderHelper.mc().level.getGameTime() + context.partialTick() + (object.id().hashCode() & 31)) *
+		var game = RenderHelper.mc();
+		double open = game.player == null ? 0 :
+				BLOOM.openness(game.player.getEyePosition(context.partialTick()).distanceToSqr(geometry.center()), context.partialTick());
+		double phase = (game.level.getGameTime() + (double)context.partialTick() + (object.id().hashCode() & 31)) *
 				0.11 * Math.clamp(mode.shape(), 0.7, 1.8);
-		int lens = MathHelper.ColorHelper.lerp((float)(0.06 + 0.05 * Math.sin(phase)), color, 0xfffff1af);
-		sphere(geometry.center(), geometry.radius(), object.radial(), rim, lens, new Mesh(context));
+		double pulse = Math.sin(phase);
+		int rim = MathHelper.ColorHelper.scaleRGB(color, (float)(0.66 + 0.24 * open));
+		int lens = MathHelper.ColorHelper.lerp((float)(0.06 + 0.05 * pulse + open * (0.34 + 0.09 * pulse)), color, 0xfffff1af);
+		var mesh = new Mesh(context);
+		var axis = object.radial();
+		double lift = geometry.radius() * open * 0.23;
+		// Grow outwards so the base of the lens stays embedded in the vessel.
+		sphere(geometry.center().add(axis.scale(lift)), geometry.radius() + lift, axis, rim, lens, mesh);
+		if (open > 0)
+			petals(mesh, geometry.center(), axis, geometry.radius(), open, color, lens);
+	}
+
+	private static void petals(Mesh mesh, Vec3 center, Vec3 axis, double radius, double open, int color, int lens)
+	{
+		var direction = SpatialAttachment.Frame.oriented(center, axis, 0).up();
+		var root = center.add(axis.scale(radius * 0.36));
+		var shoulder = center.add(axis.scale(radius * (0.55 + 0.22 * open)));
+		// The tips rise over the lens before spreading sideways.
+		var crown = center.add(axis.scale(radius * (0.84 + open * (1.9 - 2.22 * open))));
+		double spread = radius * (0.18 + 1.72 * open);
+		double width = radius * 0.56 * open;
+		int shade = MathHelper.ColorHelper.scaleRGB(color, 0.58f);
+		int edge = MathHelper.ColorHelper.scaleRGB(color, 0.82f);
+		for (int petal = 0; petal < 6; petal++)
+		{
+			var tangent = axis.cross(direction);
+			var base = root.add(direction.scale(radius * 0.64));
+			var middle = shoulder.add(direction.scale(radius * (0.44 + 0.95 * open)));
+			var ridge = middle.add(axis.scale(radius * 0.20 * open));
+			var tip = crown.add(direction.scale(spread));
+			var wing = tangent.scale(width);
+			var left = middle.subtract(wing);
+			var right = middle.add(wing);
+			mesh.quad(base, left, ridge, ridge, shade);
+			mesh.quad(base, ridge, right, right, edge);
+			mesh.quad(left, tip, ridge, ridge, color);
+			mesh.quad(ridge, tip, right, right, lens);
+			direction = direction.scale(0.5).add(tangent.scale(Math.sqrt(3) / 2));
+		}
 	}
 
 	static void tube(VesselPath path, int color, WorldObjectRenderers.Context context)

@@ -9,6 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel.client;
 
+import com.arcanc.biomorphosis.content.network.NetworkEngine;
+import com.arcanc.biomorphosis.content.network.packets.C2SInspectTransport;
+import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselFlow;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import net.minecraft.client.Minecraft;
@@ -27,9 +30,45 @@ public final class VesselFlowClient
 	static final int MAX_VESSEL_PULSES = 8;
 	private static final Map<UUID, Frame> FRAMES = new HashMap<>();
 	private static @Nullable ClientLevel level;
+	private static @Nullable UUID inspected;
+	private static @Nullable S2CVesselContents contents;
+	private static long nextRequest;
+	private static long receivedAt;
 
 	private VesselFlowClient()
 	{
+	}
+
+	/** Poll only while the tooltip is being collected. A missing reply is distinct from an empty vessel. */
+	public static @Nullable S2CVesselContents inspect(UUID vessel)
+	{
+		var current = Minecraft.getInstance().level;
+		changeLevel(current);
+		if (current == null)
+			return null;
+		long now = current.getGameTime();
+		if (!vessel.equals(inspected))
+		{
+			inspected = vessel;
+			contents = null;
+		}
+		if (now >= nextRequest)
+		{
+			nextRequest = now + 4;
+			NetworkEngine.sendToServer(new C2SInspectTransport(current.dimension().location(), vessel));
+		}
+		return now - receivedAt <= 12 ? contents : null;
+	}
+
+	public static void receive(S2CVesselContents message)
+	{
+		var current = Minecraft.getInstance().level;
+		if (current != null && current == level && current.dimension().location().equals(message.dimension()) &&
+				message.vessel().equals(inspected))
+		{
+			contents = message;
+			receivedAt = current.getGameTime();
+		}
 	}
 
 	public static void receive(S2CVesselFlow message)
@@ -66,6 +105,9 @@ public final class VesselFlowClient
 		if (current != level)
 		{
 			FRAMES.clear();
+			contents = null;
+			inspected = null;
+			nextRequest = 0;
 			level = current;
 		}
 	}
@@ -89,7 +131,8 @@ public final class VesselFlowClient
 			var motion = pulse.motion();
 			float distance = Mth.clamp(Mth.lerp(progress, motion.from(), motion.to()), 0, limit);
 			Vector3fc color = VesselResourceColors.get(pulse.appearance());
-			data.put(distance).put(Mth.clamp(motion.strength(), 0, 1)).put(fade).put(motion.volume());
+			data.put(distance).put(Mth.clamp(motion.strength(), 0, 1)).put(fade).
+					put(VesselResourceColors.luminous(pulse.appearance()) ? -motion.volume() : motion.volume());
 			data.put(color.x()).put(color.y()).put(color.z()).put(Math.signum(motion.to() - motion.from()));
 			count++;
 		}

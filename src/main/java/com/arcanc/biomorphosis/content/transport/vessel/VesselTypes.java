@@ -13,6 +13,7 @@ import com.arcanc.biomorphosis.content.worldobject.WorldObjectType;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectTypes;
 import com.arcanc.biomorphosis.util.Database;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -31,5 +32,7 @@ public final class VesselTypes
 	public static void register(IEventBus bus)
 	{
 		TYPES.register(bus);
+		bus.addListener((DataPackRegistryEvent.NewRegistry event) ->
+				event.dataPackRegistry(NodeInduction.KEY, NodeInduction.CODEC, NodeInduction.CODEC));
 	}
 }

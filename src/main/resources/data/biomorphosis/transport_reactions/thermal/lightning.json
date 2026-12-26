@@ -1,0 +1,53 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:copper_ingot"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:lightning_rod",
+        "properties": {
+          "powered": "true"
+        }
+      }
+    },
+    {
+      "name": "host",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "output": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "id": "minecraft:gold_ingot",
+          "count": 1
+        }
+      },
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "host",
+      "tag": "biomorphosis:conductive",
+      "host": true
+    }
+  ]
+}

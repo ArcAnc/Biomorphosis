@@ -1,0 +1,25 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:lava"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:burn",
+      "amount": 25,
+      "power": 5,
+      "target": "target"
+    }
+  ]
+}

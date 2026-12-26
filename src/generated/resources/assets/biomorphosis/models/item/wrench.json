@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "biomorphosis:item/wrench"
+    "layer0": "biomorphosis:item/wrench",
+    "layer1": "biomorphosis:item/wrench_mode"
   }
 }

@@ -18,6 +18,7 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -25,6 +26,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.FluidUtil;
@@ -50,6 +52,17 @@ public final class StackResources
 			if (stack.isEmpty() || stack.getCount() > Math.min(MAX_COUNT, stack.getMaxStackSize()))
 				throw new IllegalArgumentException("Invalid transported item count " + stack.getCount());
 			this.stack = stack.copy();
+		}
+
+		public boolean canPerformAction(ItemAbility ability)
+		{
+			return this.stack.canPerformAction(ability);
+		}
+
+		@Override
+		public Component displayName()
+		{
+			return this.stack.getHoverName();
 		}
 
 		public ItemStack stack()
@@ -151,6 +164,12 @@ public final class StackResources
 			if (stack.isEmpty())
 				throw new IllegalArgumentException("Empty transported fluid");
 			this.stack = stack.copy();
+		}
+
+		@Override
+		public Component displayName()
+		{
+			return this.stack.getHoverName();
 		}
 
 		public FluidStack stack()

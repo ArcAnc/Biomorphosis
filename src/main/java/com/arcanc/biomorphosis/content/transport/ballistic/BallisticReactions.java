@@ -17,11 +17,15 @@ import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
+import com.arcanc.biomorphosis.content.transport.interaction.TransportTree;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan.ExternalStep;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
@@ -35,7 +39,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-final class BallisticReactions implements InteractionEngine.Host
+final class BallisticReactions implements InteractionEngine.ExposureHost
 {
 	private final BallisticNetwork network;
 	private final InteractionEngine engine = new InteractionEngine();
@@ -73,17 +77,26 @@ final class BallisticReactions implements InteractionEngine.Host
 	{
 		var participants = new LinkedHashMap<InteractionParticipant.Key, InteractionParticipant>();
 		actors(cargo, participants);
+		if (neighbors.isEmpty() && participants.get(new InteractionParticipant.Key(InteractionTypes.CARGO.get(), cargo.id()))
+				instanceof InteractionParticipant.Cargo item &&
+				InteractionCatalog.get(this.network.level).containsParticipantType(InteractionTypes.TRUNK.get()))
+		{
+			var trunk = TransportTree.nearby(this.network.level, at, item);
+			if (trunk != null)
+				participants.put(trunk.key(), trunk);
+		}
 		for (var neighbor : neighbors)
 			actors(neighbor, participants);
 		for (var actor : environment)
 			if (participants.size() < InteractionContact.MAX_PARTICIPANTS)
 				participants.putIfAbsent(actor.key(), actor);
 		var level = this.network.level;
-		var weather = new InteractionContact.Environment(level.getGameTime(), level.isRainingAt(BlockPos.containing(at)),
-				level.isThundering(), level.getMaxLocalRawBrightness(BlockPos.containing(at)));
+		var pos = BlockPos.containing(at);
+		var weather = new InteractionContact.Environment(level.getGameTime(), level.isRainingAt(pos),
+				level.isThundering(), level.getMaxLocalRawBrightness(pos), level.isDay() && level.canSeeSky(pos));
 		var axis = ((Flight)cargo.movement().orElseThrow()).velocity().normalize();
 		return new InteractionContact(cargo.id(), this.network.location(at), TransportRegistries.BALLISTIC.get(),
-				axis, weather, List.copyOf(participants.values()));
+				axis, weather, List.copyOf(participants.values()), VesselProfiles.Exchange.STANDARD);
 	}
 
 	private void actors(TransportCargo cargo, Map<InteractionParticipant.Key, InteractionParticipant> participants)
@@ -114,7 +127,15 @@ final class BallisticReactions implements InteractionEngine.Host
 		return participant.present(this.network.level);
 	}
 
-	private Optional<TransportCargo> current(UUID id)
+	@Override
+	public void recordExposure(UUID id, TransportCargo.Exposure exposure)
+	{
+		this.network.data.cargoes.computeIfPresent(id, (key, cargo) -> cargo.withExposure(exposure));
+		this.network.data.setDirty();
+	}
+
+	@Override
+	public Optional<TransportCargo> current(UUID id)
 	{
 		return Optional.ofNullable(this.network.data.cargoes.get(id)).
 				filter(cargo -> cargo.movement().orElse(null) instanceof Flight && cargo.position().isAvailable(this.network.level));
@@ -145,6 +166,17 @@ final class BallisticReactions implements InteractionEngine.Host
 				changes.put(id, edited);
 			}
 		}
+		var redirect = plan.deflection();
+		if (redirect != null)
+		{
+			var id = redirect.cargo().id();
+			var cargo = changes.getOrDefault(id, Optional.empty()).orElse(null);
+			if (cargo == null || !(cargo.movement().orElse(null) instanceof Flight flight))
+				return false;
+			var next = new Flight(BallisticMedium.limit(redirect.velocity()), flight.shell(), flight.profile(), flight.integrity(), flight.age());
+			changes.put(id, Optional.of(cargo.revise(cargo.resource(), cargo.recipient(),
+					this.network.location(redirect.position()), cargo.returning(), Optional.of(next))));
+		}
 		var external = new ArrayList<ExternalStep>();
 		for (var impact : plan.impacts())
 			if (!impact(impact, changes, external))
@@ -163,7 +195,7 @@ final class BallisticReactions implements InteractionEngine.Host
 				this.network.flights() + spawned - deleted > BallisticNetwork.MAX_FLIGHTS)
 			return false;
 		external.addAll(plan.externalSteps());
-		if (!external.stream().allMatch(step -> step.validate().test(this.network.level)))
+		if (!external.stream().allMatch(step -> step.validate().test(this.network.level)) || !plan.applyAction())
 			return false;
 		var ledger = this.network.data.cargoes;
 		changes.forEach((id, cargo) ->
@@ -223,9 +255,7 @@ final class BallisticReactions implements InteractionEngine.Host
 
 	private Optional<TransportCargo> product(InteractionExecutionPlan plan, InteractionExecutionPlan.Product request, TransportLocation location)
 	{
-		var source = request.origin().filter(InteractionParticipant.Cargo.class :: isInstance).
-				map(InteractionParticipant.Cargo.class :: cast).map(actor -> actor.cargo().origin()).
-				orElseGet(() -> new TransportCargo.Origin(location, Optional.empty()));
+		var source = plan.productOrigin(request);
 		var cargo = TransportCargo.create(request.resource(), source, request.route().recipient(), 0);
 		var at = new TransportCargo(cargo.id(), cargo.resource(), cargo.origin(), cargo.recipient(), location, 0,
 				false, List.of(), Optional.empty());
@@ -246,7 +276,7 @@ final class BallisticReactions implements InteractionEngine.Host
 					!BioBallisticOrganBlock.isReceiver(this.network.level, endpoint.block().pos()))
 				return Optional.empty();
 			if (route.direction().isEmpty())
-				return BallisticMedium.trajectory(this.network.level, location.position(), endpoint.block().pos(), false);
+				return BallisticMedium.trajectory(this.network.level, location.position(), endpoint.block().pos(), false, null);
 		}
 		return Optional.of(route.direction().map(direction -> direction.normalize().scale(Math.max(0.35, fallback.length()))).
 				map(BallisticMedium :: limit).orElse(fallback));

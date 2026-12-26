@@ -127,8 +127,30 @@ public final class VesselProfiles
 				apply(instance, Animation :: new));
 	}
 
+	public record Exchange(boolean external, double reach, List<ResourceLocation> allow, List<ResourceLocation> deny)
+	{
+		public static final Exchange STANDARD = new Exchange(true, 0.015, List.of(), List.of());
+		private static final Codec<Exchange> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+				Codec.BOOL.optionalFieldOf("external", true).forGetter(Exchange :: external),
+				Codec.doubleRange(0, 1).optionalFieldOf("reach", 0.015).forGetter(Exchange :: reach),
+				ResourceLocation.CODEC.sizeLimitedListOf(256).optionalFieldOf("allow", List.of()).forGetter(Exchange :: allow),
+				ResourceLocation.CODEC.sizeLimitedListOf(256).optionalFieldOf("deny", List.of()).forGetter(Exchange :: deny)).
+				apply(instance, Exchange :: new));
+
+		public Exchange
+		{
+			allow = List.copyOf(allow);
+			deny = List.copyOf(deny);
+		}
+
+		public boolean permits(ResourceLocation id)
+		{
+			return (this.allow.isEmpty() || this.allow.contains(id)) && !this.deny.contains(id);
+		}
+	}
+
 	public record Vessel(double radius, float integrity, ResourceLocation surfaceRule,
-						 double maintenance, double movementCost, double speed, double volumePerBlock, Animation animation, List<ResourceLocation> tags)
+						 double maintenance, double movementCost, double speed, Animation animation, Exchange exchange, List<ResourceLocation> tags)
 	{
 		public static final Codec<Vessel> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.doubleRange(0.025, 0.06).fieldOf("radius").forGetter(Vessel :: radius),
@@ -137,8 +159,8 @@ public final class VesselProfiles
 				Codec.doubleRange(0, 1024).optionalFieldOf("maintenance_per_block", 0.075).forGetter(Vessel :: maintenance),
 				Codec.doubleRange(0.0001, 1024).optionalFieldOf("movement_cost", 0.35).forGetter(Vessel :: movementCost),
 				Codec.doubleRange(0.01, 1).optionalFieldOf("speed", 0.2).forGetter(Vessel :: speed),
-				Codec.doubleRange(0.001, 1000000).optionalFieldOf("volume_per_block", 12d).forGetter(Vessel :: volumePerBlock),
 				Animation.CODEC.fieldOf("animation").forGetter(Vessel :: animation),
+				Exchange.CODEC.optionalFieldOf("exchange", Exchange.STANDARD).forGetter(Vessel :: exchange),
 				ResourceLocation.CODEC.sizeLimitedListOf(32).optionalFieldOf("tags", List.of()).forGetter(Vessel :: tags)).
 				apply(instance, Vessel :: new));
 

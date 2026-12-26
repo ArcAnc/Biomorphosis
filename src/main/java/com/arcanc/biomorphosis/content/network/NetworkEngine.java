@@ -32,14 +32,18 @@ public class NetworkEngine
     {
         final PayloadRegistrar registrar = event.registrar(Database.MOD_ID);
 
+		registerMessage(registrar, S2CVesselWall.STREAM_CODEC, S2CVesselWall.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, C2SVesselWall.STREAM_CODEC, C2SVesselWall.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SVesselToolAction.STREAM_CODEC, C2SVesselToolAction.TYPE, PacketFlow.SERVERBOUND);
-		registerMessage(registrar, C2STransportSourceChoice.STREAM_CODEC, C2STransportSourceChoice.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SReceptorEdit.STREAM_CODEC, C2SReceptorEdit.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, C2SReceptorFilterRules.STREAM_CODEC, C2SReceptorFilterRules.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, S2CReceptorView.STREAM_CODEC, S2CReceptorView.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CVesselPreview.STREAM_CODEC, S2CVesselPreview.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CBallisticFlight.STREAM_CODEC, S2CBallisticFlight.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, C2SInspectTransport.STREAM_CODEC, C2SInspectTransport.TYPE, PacketFlow.SERVERBOUND);
+		registerMessage(registrar, S2CReceptorStatus.STREAM_CODEC, S2CReceptorStatus.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CVesselContents.STREAM_CODEC, S2CVesselContents.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CVesselFlow.STREAM_CODEC, S2CVesselFlow.TYPE, PacketFlow.CLIENTBOUND);
-		registerMessage(registrar, S2CTransportSourceChoice.STREAM_CODEC, S2CTransportSourceChoice.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, C2SWorldObjectAction.STREAM_CODEC, C2SWorldObjectAction.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, S2CWorldObject.STREAM_CODEC, S2CWorldObject.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, C2SSquadAbility.STREAM_CODEC, C2SSquadAbility.TYPE, PacketFlow.SERVERBOUND);

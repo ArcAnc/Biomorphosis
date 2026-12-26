@@ -1,0 +1,31 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "biomorphosis:transport/copper"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_fluid",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:water"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:weather",
+      "target": "target"
+    }
+  ],
+  "trigger": {
+    "type": "biomorphosis:accumulated_contact",
+    "ticks": 10
+  }
+}

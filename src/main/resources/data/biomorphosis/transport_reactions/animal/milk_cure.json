@@ -1,0 +1,23 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:milk_bucket"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:cleanse",
+      "target": "target"
+    }
+  ]
+}

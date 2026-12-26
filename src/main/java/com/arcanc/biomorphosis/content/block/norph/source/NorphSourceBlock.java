@@ -39,36 +39,36 @@ import java.util.Map;
 
 public class NorphSourceBlock extends BioBaseEntityBlock<NorphSource>
 {
-    private static final VoxelShape SHAPE = Shapes.or(
-            Shapes.box(0.11875, -0.25, 0, 0.11875, 0.5625, 0.1875),
-            Shapes.box(0.25, 0.4378125, 0.3125, 0.6875, 0.8753125, 0.6875),
-            Shapes.box(0.125, -0.1246875, 0.375, 0.5625, 0.5003125, 0.625),
-            Shapes.box(0.375, -0.1246875, 0.4375, 0.8125, 0.1253125, 0.9375),
-            Shapes.box(0.375, -0.18339625, 0.15245875, 0.8125, 0.31660375, 0.40245875),
-            Shapes.box(0.477903125, -0.1246875, 0.281028125, 0.915403125, 0.6878125, 0.718528125),
-            Shapes.box(0.203125, 0.0003125, 0.53125, 0.390625, 0.6878125, 0.890625),
-            Shapes.box(0.109375, 0.0003125, 0.21875, 0.46875, 0.6878125, 0.40625),
-            Shapes.box(0.0625, 0.5, 0.0625, 0.1875, 0.625, 0.25),
-            Shapes.box(0.18125, -0.25, 0.8125, 0.18125, 0.5625, 1),
-            Shapes.box(0.125, 0.5, 0.75, 0.25, 0.625, 0.9375));
-
-    private final Map<Direction, VoxelShape> BY_DIRECTION;// = new EnumMap<>(Direction.class);
+	private static final Map<Direction, VoxelShape> BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(Shapes.or(
+			box(4, 7, 5, 11, 14, 11),
+			box(6, 0, 4.5, 15.5, 3, 11.5),
+			box(6, 3, 4.5, 14, 6, 11.5),
+			box(6, 6, 4.5, 13, 9, 11.5),
+			box(8, 9, 4.5, 11.5, 11.5, 11.5),
+			box(6, 0, 1, 13, 2, 15),
+			box(6, 2, 3.5, 13, 4, 12.5),
+			box(2, 0, 6, 9, 3, 10),
+			box(3, 3, 6, 10, 6, 10),
+			box(4, 6, 6, 8, 8.5, 10),
+			box(2, 0, 3, 5, 11, 5.5),
+			box(3.5, 0, 4, 6.5, 11, 7),
+			box(5, 0, 5.5, 8, 11, 8.5),
+			box(2, 0, 10.5, 5, 11, 13.5),
+			box(3.5, 0, 9, 6.5, 11, 12),
+			box(5, 0, 8, 8, 11, 10.5),
+			box(0.75, 8, 2, 3, 10, 4),
+			box(2, 8, 1, 4, 10, 3),
+			box(1, 8, 12.5, 3, 10, 14.5),
+			box(2.5, 8, 13.5, 4.5, 10, 15.5)));
 
     public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
 
     public static final MapCodec<NorphSourceBlock> CODEC = simpleCodec(NorphSourceBlock :: new);
 
-    public NorphSourceBlock(Properties props)
-    {
-        super(Registration.BETypeReg.BE_NORPH_SOURCE, props);
-
-        this.BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
-        
-        /*BY_DIRECTION.put(Direction.NORTH, SHAPE);
-        BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));
-        BY_DIRECTION.put(Direction.WEST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.WEST));
-        BY_DIRECTION.put(Direction.EAST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.EAST));*/
-    }
+	public NorphSourceBlock(Properties props)
+	{
+		super(Registration.BETypeReg.BE_NORPH_SOURCE, props);
+	}
 
     @Override
     public void setPlacedBy(Level level,

@@ -13,6 +13,7 @@ import com.arcanc.biomorphosis.content.worldobject.attachment.AttachmentTypes;
 import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
@@ -56,6 +57,11 @@ public interface WorldObject
 		default boolean accepts(Action action, ItemStack held)
 		{
 			return accepts(action);
+		}
+
+		default boolean accepts(Action action, ItemStack held, RegistryAccess registries)
+		{
+			return accepts(action, held);
 		}
 
 		boolean canInteract(Action action, PlayerInteraction interaction);

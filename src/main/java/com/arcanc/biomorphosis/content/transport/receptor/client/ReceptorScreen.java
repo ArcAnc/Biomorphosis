@@ -31,11 +31,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
 
 public final class ReceptorScreen extends Screen
 {
+	private static final int SOURCE_ROWS = 8;
 	private static final int WIDTH = 292;
 	private static final int FORM_TOP = 48;
 	private static final int ROW_HEIGHT = 24;
@@ -51,7 +53,9 @@ public final class ReceptorScreen extends Screen
 	private ReceptorFilterRules rules;
 	private Optional<ResourceLocation> legacyPredicate;
 	private int sampleSlot = ReceptorTool.KEEP_SAMPLE;
-	private Optional<BlockTransportEndpoint> source, recipient, restriction = Optional.empty();
+	private Optional<BlockTransportEndpoint> source, recipient;
+	private List<BlockTransportEndpoint> sourceOptions = List.of();
+	private int sourcePage = -1;
 	private ReceptorMode mode;
 	private ReceptorSettings.Direction direction;
 	private boolean deny;
@@ -99,10 +103,15 @@ public final class ReceptorScreen extends Screen
 		this.scene.close();
 		int formBottom = FORM_TOP + this.mode.fields().size() * ROW_HEIGHT;
 		boolean hasSamples = this.mode.fields().contains(ReceptorMode.Field.SAMPLE);
-		this.panelHeight = formBottom + (hasSamples ? 142 : 50);
+		this.panelHeight = this.sourcePage >= 0 ? 288 : formBottom + (hasSamples ? 142 : 50);
 		this.scene = new GuiScene(WIDTH, this.panelHeight);
 		this.scene.add(new GuiPanel(WIDTH, this.panelHeight, 0xff81576e));
 		this.scene.add(new GuiPanel(WIDTH - 2, this.panelHeight - 2, 0xff261b24)).position(1, 1);
+		if (this.sourcePage >= 0)
+		{
+			sourceList();
+			return;
+		}
 		label(this.title.getString(), 12, 13);
 		var status = this.view.paused() ? Database.GUI.Receptors.PAUSED :
 				this.view.powered() ? Database.GUI.Receptors.ONLINE : Database.GUI.Receptors.OFFLINE;
@@ -125,23 +134,7 @@ public final class ReceptorScreen extends Screen
 					this.recipient = cycle(this.recipient);
 					rebuild();
 				});
-				case SOURCES ->
-				{
-					button(Component.literal(describe(this.restriction)), 112, row, 109, () ->
-					{
-						this.restriction = cycle(this.restriction);
-						rebuild();
-					});
-					button(Component.translatable(Database.GUI.Receptors.SOURCE_COUNT, this.sources.size()), 225, row, 54, () ->
-					{
-						this.restriction.ifPresent(value ->
-						{
-							if (!this.sources.remove(value) && this.sources.size() < ReceptorSettings.MAX_SOURCES)
-								this.sources.add(value);
-						});
-						rebuild();
-					});
-				}
+				case SOURCES -> button(sourceSummary(), 112, row, 167, this :: openSources);
 				case DIRECTION -> button(Component.translatable(this.direction.translationKey()),
 						112, row, 167, () ->
 						{
@@ -169,6 +162,82 @@ public final class ReceptorScreen extends Screen
 			inventory(formBottom);
 		button(Component.translatable(Database.GUI.Receptors.REFRESH), 12, this.panelHeight - 28, 105, () -> send(true));
 		button(Component.translatable(Database.GUI.Receptors.APPLY), 173, this.panelHeight - 28, 106, () -> send(false));
+	}
+
+	private Component sourceSummary()
+	{
+		return this.sources.isEmpty() ? Component.translatable(Database.GUI.Receptors.SOURCE_ALL) :
+				Component.translatable(Database.GUI.Receptors.SOURCE_COUNT, this.sources.size(), ReceptorSettings.MAX_SOURCES);
+	}
+
+	private void openSources()
+	{
+		// Keep the order stable while toggling rows, including saved endpoints outside the current view.
+		var options = new LinkedHashSet<>(this.sources);
+		for (var endpoint : this.view.endpoints())
+			if (this.recipient.filter(endpoint :: sameFace).isEmpty())
+				options.add(endpoint);
+		this.sourceOptions = List.copyOf(options);
+		this.sourcePage = 0;
+		rebuild();
+	}
+
+	private void closeSources()
+	{
+		this.sourcePage = -1;
+		rebuild();
+	}
+
+	private void sourceList()
+	{
+		label(Component.translatable(Database.GUI.Receptors.SOURCES).getString(), 12, 12);
+		label(sourceSummary().getString(), 151, 12);
+		label(Component.translatable(Database.GUI.Receptors.SOURCE_HELP).getString(), 12, 29);
+		int first = this.sourcePage * SOURCE_ROWS;
+		if (this.sourceOptions.isEmpty())
+			label(Component.translatable(Database.GUI.Receptors.SOURCE_EMPTY).getString(), 12, FORM_TOP);
+		for (int index = first; index < Math.min(first + SOURCE_ROWS, this.sourceOptions.size()); index++)
+		{
+			var endpoint = this.sourceOptions.get(index);
+			boolean selected = this.sources.contains(endpoint);
+			boolean available = this.view.endpoints().contains(endpoint) && this.recipient.filter(endpoint :: sameFace).isEmpty();
+			boolean enabled = selected || available && this.sources.size() < ReceptorSettings.MAX_SOURCES;
+			var text = Component.literal(selected ? "[x]  " : "[ ]  ").append(describe(Optional.of(endpoint)));
+			if (!available)
+				text.append("  ").append(Component.translatable(Database.GUI.Receptors.SOURCE_UNAVAILABLE));
+			int color = !available ? 0xffffb492 : enabled ? TEXT : 0xff9d8995;
+			var row = this.scene.add(new GuiButton(this.font, text, WIDTH - 24, 19, selected ? 0xff285953 : 0xff53384a,
+					selected ? 0xff39776e : 0xff80556d, color, () ->
+			{
+				if (!enabled)
+					return;
+				if (!this.sources.remove(endpoint))
+					this.sources.add(endpoint);
+				rebuild();
+			}));
+			row.position(12, FORM_TOP + (index - first) * 22);
+		}
+		int pages = Math.max(1, Math.ceilDiv(this.sourceOptions.size(), SOURCE_ROWS));
+		if (this.sourcePage > 0)
+			button(Component.literal("<"), 12, 228, 30, () -> changeSourcePage(-1));
+		if (this.sourcePage + 1 < pages)
+			button(Component.literal(">"), WIDTH - 42, 228, 30, () -> changeSourcePage(1));
+		label((this.sourcePage + 1) + " / " + pages, 130, 233);
+		button(Component.translatable(Database.GUI.Receptors.SOURCE_RESET), 12, 258, 128, () ->
+		{
+			this.sources.clear();
+			openSources();
+		});
+		button(Component.translatable("gui.done"), 152, 258, 128, this :: closeSources);
+	}
+
+	private void changeSourcePage(int delta)
+	{
+		int page = this.sourcePage + delta;
+		if (page < 0 || page * SOURCE_ROWS >= this.sourceOptions.size())
+			return;
+		this.sourcePage = page;
+		rebuild();
 	}
 
 	private void nextMode()
@@ -290,8 +359,24 @@ public final class ReceptorScreen extends Screen
 	}
 
 	@Override
+	public boolean mouseScrolled(double x, double y, double horizontal, double vertical)
+	{
+		if (this.sourcePage >= 0 && vertical != 0)
+		{
+			changeSourcePage(vertical > 0 ? -1 : 1);
+			return true;
+		}
+		return super.mouseScrolled(x, y, horizontal, vertical);
+	}
+
+	@Override
 	public boolean keyPressed(int key, int scanCode, int modifiers)
 	{
+		if (this.sourcePage >= 0 && key == GLFW.GLFW_KEY_ESCAPE)
+		{
+			closeSources();
+			return true;
+		}
 		return this.scene.keyPressed(key, scanCode, modifiers) || super.keyPressed(key, scanCode, modifiers);
 	}
 
@@ -399,7 +484,7 @@ public final class ReceptorScreen extends Screen
 				{
 					var lines = new ArrayList<Component>();
 					legacyPredicate.ifPresent(id -> lines.add(Component.literal(id.toString())));
-					resources.stream().map(SampleSlot :: resourceName).forEach(lines :: add);
+					resources.stream().map(TransportResource :: displayName).forEach(lines :: add);
 					rules.entries().stream().map(ReceptorFilterScreen :: ruleLabel).forEach(lines :: add);
 					context.tooltip(font, lines, Optional.empty(), ItemStack.EMPTY,
 							(int)this.document.pointerX(), (int)this.document.pointerY());
@@ -427,15 +512,6 @@ public final class ReceptorScreen extends Screen
 					context.tooltip(font, getTooltipFromItem(Minecraft.getInstance(), stack), stack.getTooltipImage(), stack,
 							(int)this.document.pointerX(), (int)this.document.pointerY());
 			}
-		}
-
-		private static Component resourceName(TransportResource resource)
-		{
-			if (resource instanceof StackResources.Item item)
-				return item.stack().getHoverName();
-			if (resource instanceof StackResources.Fluid fluid)
-				return fluid.stack().getHoverName();
-			return Component.literal(resource.variant().toString());
 		}
 	}
 }

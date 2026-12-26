@@ -12,7 +12,10 @@ package com.arcanc.biomorphosis.content.worldobject.client;
 import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiClient;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SWorldObjectAction;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
+import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorInspection;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselRenderers;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectIndex;
@@ -32,6 +35,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -45,6 +49,7 @@ public final class WorldObjectClient
 {
 	private static final int RENDER_DISTANCE = 128;
 	private static @Nullable ClientLevel level;
+	private static boolean removingReceptor;
 	private static WorldObjectIndex index = new WorldObjectIndex();
 
 	private WorldObjectClient()
@@ -54,6 +59,7 @@ public final class WorldObjectClient
 	public static void register(IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: render);
+		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: releaseAttack);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOW, WorldObjectClient :: interact);
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: logout);
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: respawn);
@@ -92,15 +98,32 @@ public final class WorldObjectClient
 		{
 			WorldObject object = snapshot.object();
 			AABB bounds = object instanceof VesselObject vessel ? VesselRenderers.renderBounds(vessel) : object.bounds();
+			if (object instanceof ReceptorObject)
+				bounds = bounds.inflate(ReceptorObject.RADIUS);
 			if (event.getFrustum().isVisible(bounds))
 			{
 				boolean targeted = hit.isPresent() && hit.get().snapshot().id().equals(snapshot.id());
-				WorldObjectRenderers.render(object, new WorldObjectRenderers.Context(event.getPoseStack(), buffers, camera, targeted, partial));
+				var context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers, camera, targeted, partial);
+				WorldObjectRenderers.render(object, context);
+				if (targeted && game.player != null && !game.options.hideGui && game.screen == null &&
+						(VesselTool.isWrench(game.player.getMainHandItem()) || VesselTool.isWrench(game.player.getOffhandItem())))
+				{
+					if (object instanceof VesselObject vessel)
+						VesselRenderers.direction(vessel, hit.orElseThrow().position(), context);
+					else if (object instanceof ReceptorObject receptor)
+						VesselRenderers.links(receptor, snapshot, level, index, context);
+				}
 			}
 		}
 		buffers.endBatch(RenderType.lines());
 		buffers.endBatch(RenderType.debugQuads());
 		VesselRenderers.flush(event, buffers, camera, partial);
+	}
+
+	private static void releaseAttack(ClientTickEvent.Post event)
+	{
+		if (removingReceptor && !RenderHelper.mc().options.keyAttack.isDown())
+			removingReceptor = false;
 	}
 
 	private static void interact(InputEvent.InteractionKeyMappingTriggered event)
@@ -109,6 +132,14 @@ public final class WorldObjectClient
 		LocalPlayer player = game.player;
 		if (player == null || player.isSpectator() || level == null || game.level != level || game.screen != null)
 			return;
+
+		// A held attack can fire again after the server removes the receptor under the crosshair.
+		if (event.isAttack() && removingReceptor)
+		{
+			event.setCanceled(true);
+			event.setSwingHand(false);
+			return;
+		}
 
 		Optional<WorldObjectRaycast.Hit> hit = pick(game, player, 1);
 		if (hit.isEmpty() || !(hit.get().snapshot().object() instanceof WorldObject.Interactable object))
@@ -124,19 +155,23 @@ public final class WorldObjectClient
 		else
 			return;
 
-		if (!object.accepts(action, player.getMainHandItem()))
+		if (!object.accepts(action, player.getMainHandItem(), player.registryAccess()))
 			return;
 		event.setCanceled(true);
 		event.setSwingHand(false);
 		if (event.getHand() == InteractionHand.MAIN_HAND)
 		{
+			if (action == WorldObject.Action.DESTROY && object instanceof ReceptorObject)
+				removingReceptor = true;
 			WorldObjectSnapshot target = hit.get().snapshot();
 			NetworkEngine.sendToServer(new C2SWorldObjectAction(level.dimension().location(), target.id(), target.revision(), action));
 		}
 	}
 
-	private static Optional<WorldObjectRaycast.Hit> pick(Minecraft game, LocalPlayer player, float partialTick)
+	public static Optional<WorldObjectRaycast.Hit> pick(Minecraft game, LocalPlayer player, float partialTick)
 	{
+		if (level == null || game.level != level)
+			return Optional.empty();
 		Optional<WorldObjectRaycast.Hit> hit = WorldObjectRaycast.pick(index, player, partialTick, snapshot -> true);
 		if (game.hitResult != null && game.hitResult.getType() == HitResult.Type.ENTITY && hit.isPresent())
 		{
@@ -166,7 +201,9 @@ public final class WorldObjectClient
 	private static void clear()
 	{
 		level = null;
+		removingReceptor = false;
 		index = new WorldObjectIndex();
+		ReceptorInspection.clear();
 		VesselRenderers.clear();
 	}
 }

@@ -16,8 +16,11 @@ import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
@@ -30,12 +33,19 @@ import java.util.Map;
 
 final class VesselResourceColors
 {
+	private static final TagKey<Item> LUMINOUS = TagKey.create(Registries.ITEM, Database.rl("transport/luminous"));
 	private static final int WHITE = 0xffffffff;
 	private static final int SAMPLES_PER_AXIS = 32;
 	private static final Map<Appearance, Vector3fc> COLORS = new HashMap<>();
 
 	private VesselResourceColors()
 	{
+	}
+
+	static boolean luminous(Appearance appearance)
+	{
+		return appearance.type().equals(Database.Transport.ITEM) &&
+				BuiltInRegistries.ITEM.get(appearance.variant()).builtInRegistryHolder().is(LUMINOUS);
 	}
 
 	static Vector3fc get(Appearance appearance)

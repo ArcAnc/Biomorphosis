@@ -76,6 +76,12 @@ public final class InteractionEffects
 	private static final Definition<Quantity> RELEASE = new Definition<>(
 			Database.Interactions.RELEASE, Quantity.CODEC, quantity -> Set.of(quantity.participant()),
 			(quantity, plan) -> plan.release(quantity.participant(), quantity.amount()));
+	private static final Definition<Tool> FELL_TREE = new Definition<>(
+			Database.Interactions.FELL_TREE, Tool.CODEC, tool -> Set.of(tool.item(), tool.block()),
+			(tool, plan) -> plan.fellTree(tool.item(), tool.block()));
+	private static final Definition<Tool> USE_ITEM_ABILITY = new Definition<>(
+			Database.Interactions.USE_ITEM_ABILITY, Tool.CODEC, tool -> Set.of(tool.item(), tool.block()),
+			(tool, plan) -> plan.useItemAbility(tool.item(), tool.block()));
 	private static final Definition<String> RANDOM_TICK_BLOCK = new Definition<>(
 			Database.Interactions.RANDOM_TICK_BLOCK, PARTICIPANT, Set :: of,
 			(role, plan) -> plan.participant(role).orElse(null) instanceof InteractionParticipant.BlockView block &&
@@ -102,8 +108,9 @@ public final class InteractionEffects
 
 	static void register()
 	{
+		WorldAction.register();
 		List.of(CONSUME, CREATE_CARGO, CHANGE_AMOUNT, CHANGE_COMPONENTS, MERGE, SPLIT, DAMAGE_OBJECT, RUPTURE_VESSEL,
-				DAMAGE_SHELL, OPEN_SHELL, RELEASE, RANDOM_TICK_BLOCK, CHANGE_DIRECTION, REDIRECT, SOUND, PARTICLES).
+				DAMAGE_SHELL, OPEN_SHELL, RELEASE, FELL_TREE, USE_ITEM_ABILITY, RANDOM_TICK_BLOCK, CHANGE_DIRECTION, REDIRECT, SOUND, PARTICLES).
 				forEach(Definition :: register);
 	}
 
@@ -172,6 +179,16 @@ public final class InteractionEffects
 	public static InteractionEffect release(InteractionReaction.Role participant, int amount)
 	{
 		return RELEASE.create(new Quantity(participant.name(), amount));
+	}
+
+	public static InteractionEffect fellTree(InteractionReaction.Role axe, InteractionReaction.Role trunk)
+	{
+		return FELL_TREE.create(new Tool(axe.name(), trunk.name()));
+	}
+
+	public static InteractionEffect useItemAbility(InteractionReaction.Role item, InteractionReaction.Role block)
+	{
+		return USE_ITEM_ABILITY.create(new Tool(item.name(), block.name()));
 	}
 
 	public static InteractionEffect randomTickBlock(InteractionReaction.Role participant)
@@ -248,6 +265,13 @@ public final class InteractionEffects
 		{
 			return this.definition.build().test(this.data, plan);
 		}
+	}
+
+	private record Tool(String item, String block)
+	{
+		private static final MapCodec<Tool> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				InteractionCodecs.NAME.fieldOf("item").forGetter(Tool :: item),
+				InteractionCodecs.NAME.fieldOf("block").forGetter(Tool :: block)).apply(instance, Tool :: new));
 	}
 
 	private record Quantity(String participant, int amount)

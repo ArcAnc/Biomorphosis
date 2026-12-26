@@ -36,6 +36,7 @@ public final class InteractionReactionBuilder
 	private final List<InteractionCondition> conditions = new ArrayList<>();
 	private final List<InteractionEffect> effects = new ArrayList<>();
 	private int priority;
+	private boolean reserveContact = true;
 	private InteractionTrigger trigger = InteractionBehaviors.onContact();
 	private InteractionRouting.Target result = InteractionRouting.Target.DEFAULT;
 	private InteractionRouting.Policy routing = InteractionBehaviors.dominantFlow();
@@ -110,6 +111,12 @@ public final class InteractionReactionBuilder
 		return this;
 	}
 
+	public InteractionReactionBuilder reserveContact(boolean reserve)
+	{
+		this.reserveContact = reserve;
+		return this;
+	}
+
 	public InteractionReactionBuilder routing(InteractionRouting.Policy routing)
 	{
 		this.routing = routing;
@@ -118,7 +125,7 @@ public final class InteractionReactionBuilder
 
 	public InteractionReaction build()
 	{
-		return new InteractionReaction(this.priority, this.participants, this.conditions, this.trigger, this.effects, this.result, this.routing);
+		return new InteractionReaction(this.priority, this.participants, this.conditions, this.trigger, this.effects, this.result, this.routing, this.reserveContact);
 	}
 
 	public void save(BiConsumer<ResourceLocation, InteractionReaction> output, ResourceLocation id)

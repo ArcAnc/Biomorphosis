@@ -1,0 +1,27 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:sponge"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_fluid",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:water"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:absorb_water",
+      "target": "target"
+    }
+  ]
+}

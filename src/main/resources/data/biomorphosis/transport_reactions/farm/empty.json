@@ -1,0 +1,43 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "biomorphosis:transport/buckets"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block"
+    },
+    {
+      "name": "host",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:empty_bucket",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    },
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "host",
+      "tag": "biomorphosis:dispenser",
+      "host": true
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:douse",
+      "amount": 25,
+      "target": "target"
+    }
+  ]
+}

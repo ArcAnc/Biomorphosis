@@ -1,0 +1,43 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:flint_and_steel"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:tnt"
+      }
+    },
+    {
+      "name": "host",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:prime",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "host",
+      "tag": "biomorphosis:igniter",
+      "host": true
+    }
+  ]
+}

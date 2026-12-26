@@ -36,8 +36,10 @@ import com.arcanc.biomorphosis.content.transport.ballistic.BallisticCommands;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import com.arcanc.biomorphosis.content.transport.ballistic.ShellProfile;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticEvents;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.worldgen.biome.OverworldRegion;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSurfaceRuleData;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectEvents;
@@ -199,7 +201,9 @@ public class CommonEvents
 	{
 		NeoForge.EVENT_BUS.addListener(TransportDefinitions :: addReloadListener);
 		NeoForge.EVENT_BUS.addListener(InteractionCatalog :: addReloadListener);
+		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, InteractionExecutionPlan :: positionDrop);
 		NeoForge.EVENT_BUS.addListener(VesselProfiles :: addReloadListener);
+		NeoForge.EVENT_BUS.addListener(VesselTool :: updatePreviews);
 		NeoForge.EVENT_BUS.addListener(ShellProfile :: addReloadListener);
 	}
 }

@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
+import com.arcanc.biomorphosis.content.block.BioBallisticLauncherBlock;
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
@@ -22,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,10 +54,10 @@ final class BallisticSweep
 		this.bounds = new AABB(from, to).inflate(RADIUS);
 	}
 
-	static Optional<BallisticSweep> scan(ServerLevel level, Vec3 from, Vec3 to, boolean flight)
+	static Optional<BallisticSweep> scan(ServerLevel level, Vec3 from, Vec3 to, boolean flight, @Nullable BlockPos launcher)
 	{
 		var sweep = new BallisticSweep(level, from, to);
-		if (!sweep.blocks(flight))
+		if (!sweep.blocks(flight, launcher))
 			return Optional.empty();
 		sweep.objects();
 		if (flight)
@@ -63,12 +65,30 @@ final class BallisticSweep
 		return Optional.of(sweep);
 	}
 
-	static Vec3 mouth(BlockPos pos)
+	// Model coordinates in sixteenths of a block, measured from the base.
+	static final double BARREL_LENGTH = (14.35 - 7.6) / 16;
+
+	static Vec3 pivot(BlockPos pos)
 	{
-		return Vec3.atCenterOf(pos).add(0, 0.78, 0);
+		return Vec3.atBottomCenterOf(pos).add(0, 7.6 / 16, 0);
 	}
 
-	private boolean blocks(boolean flight)
+	static Vec3 muzzle(Vec3 pivot, Vec3 velocity)
+	{
+		return pivot.add(velocity.normalize().scale(BARREL_LENGTH));
+	}
+
+	static Vec3 receiverRim(BlockPos pos)
+	{
+		return Vec3.atBottomCenterOf(pos).add(0, 11.125 / 16, 0);
+	}
+
+	static Vec3 membrane(BlockPos pos)
+	{
+		return Vec3.atBottomCenterOf(pos).add(0, 5.0 / 16, 0);
+	}
+
+	private boolean blocks(boolean flight, @Nullable BlockPos launcher)
 	{
 		if (!this.level.isInWorldBounds(BlockPos.containing(this.to)) ||
 				!this.level.getWorldBorder().isWithinBounds(BlockPos.containing(this.to)))
@@ -83,12 +103,12 @@ final class BallisticSweep
 			if (chunk == null)
 				return false;
 			var state = chunk.getBlockState(cursor);
-			if (state.isAir())
+			if (state.isAir() || cursor.equals(launcher) && state.getBlock() instanceof BioBallisticLauncherBlock)
 				continue;
 			BlockPos pos = cursor.immutable();
 			if (flight && BioBallisticOrganBlock.isReceiver(state))
 			{
-				double time = new Geometries.Sphere(mouth(pos), CAPTURE_RADIUS).clip(this.from, this.to);
+				double time = new Geometries.Sphere(receiverRim(pos), CAPTURE_RADIUS).clip(this.from, this.to);
 				if (time < this.capture.map(Capture :: time).orElse(Double.POSITIVE_INFINITY))
 					this.capture = Optional.of(new Capture(time, pos));
 			}

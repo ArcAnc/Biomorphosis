@@ -1,0 +1,29 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "biomorphosis:fluids/adrenaline/still"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:status",
+      "amount": 25,
+      "effect": {
+        "id": "minecraft:speed",
+        "duration": 200,
+        "amplifier": 1
+      },
+      "target": "target"
+    }
+  ]
+}

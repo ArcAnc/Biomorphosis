@@ -1,0 +1,27 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:redstone"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:buttons"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:pulse",
+      "target": "target"
+    }
+  ]
+}

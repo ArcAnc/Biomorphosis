@@ -1,0 +1,32 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:torch"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:plant",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:not",
+      "predicate": {
+        "type": "biomorphosis:environment",
+        "min_light": 8
+      }
+    }
+  ]
+}

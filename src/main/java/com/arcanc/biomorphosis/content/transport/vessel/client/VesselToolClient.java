@@ -10,9 +10,7 @@
 package com.arcanc.biomorphosis.content.transport.vessel.client;
 
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
-import com.arcanc.biomorphosis.content.network.packets.C2STransportSourceChoice;
 import com.arcanc.biomorphosis.content.network.packets.C2SVesselToolAction;
-import com.arcanc.biomorphosis.content.network.packets.S2CTransportSourceChoice;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselPreview;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
@@ -22,10 +20,8 @@ import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.network.chat.Component;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -81,7 +77,7 @@ public final class VesselToolClient
 			return;
 		if (cycle)
 			NetworkEngine.sendToServer(new C2SVesselToolAction((byte)0));
-		if (confirm && preview != null && level == game.level)
+		if (confirm && preview != null && !preview.live() && previewing())
 			NetworkEngine.sendToServer(new C2SVesselToolAction((byte)1));
 		if (clear && VesselTool.mode(game.player.getMainHandItem()) != VesselTool.Mode.NORMAL)
 			NetworkEngine.sendToServer(new C2SVesselToolAction((byte)2));
@@ -93,40 +89,8 @@ public final class VesselToolClient
 		if (current == null || !current.dimension().location().equals(message.dimension()))
 			return;
 		level = current;
-		preview = message.points().isEmpty() ? null : message;
+		preview = message.points().isEmpty() && !message.live() ? null : message;
 		previewPath = message.points().size() > 1 ? new VesselPath(message.points(), message.radius()) : null;
-	}
-
-	public static void chooseTransportSource(S2CTransportSourceChoice message)
-	{
-		var game = RenderHelper.mc();
-		if (game.player == null || game.level == null || game.screen != null ||
-				!game.level.dimension().equals(message.source().dimension()) ||
-				!VesselTool.isWrench(game.player.getMainHandItem()) ||
-				VesselTool.mode(game.player.getMainHandItem()) != VesselTool.Mode.TRANSPORT)
-			return;
-		game.setScreen(new ConfirmScreen(items ->
-		{
-			NetworkEngine.sendToServer(new C2STransportSourceChoice(message.source(), message.face(), !items));
-			game.setScreen(null);
-		}, Component.translatable(Database.GUI.Peristalsis.SOURCE_CHOICE), Component.empty(),
-				Component.translatable(Database.GUI.Receptors.ITEM), Component.translatable(Database.GUI.Receptors.FLUID))
-		{
-			@Override
-			public boolean keyPressed(int key, int scanCode, int modifiers)
-			{
-				if (key != GLFW.GLFW_KEY_ESCAPE)
-					return super.keyPressed(key, scanCode, modifiers);
-				onClose();
-				return true;
-			}
-
-			@Override
-			public boolean isPauseScreen()
-			{
-				return false;
-			}
-		});
 	}
 
 	private static void unload(LevelEvent.Unload event)
@@ -139,22 +103,33 @@ public final class VesselToolClient
 		}
 	}
 
-	private static void render(RenderLevelStageEvent event)
+	static boolean previewing()
 	{
 		Minecraft game = RenderHelper.mc();
-		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || game.level != level ||
-				preview == null || game.player == null || !VesselTool.isWrench(game.player.getMainHandItem()) ||
-				VesselTool.mode(game.player.getMainHandItem()) == VesselTool.Mode.NORMAL)
+		return preview != null && game.level == level && game.player != null && VesselTool.isWrench(game.player.getMainHandItem()) &&
+				VesselTool.mode(game.player.getMainHandItem()) == (preview.live() || previewPath != null ?
+						VesselTool.Mode.VESSEL : VesselTool.Mode.NODE);
+	}
+
+	private static void render(RenderLevelStageEvent event)
+	{
+		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || !previewing() || preview == null)
 			return;
 
-		var buffers = game.renderBuffers().bufferSource();
+		var buffers = RenderHelper.mc().renderBuffers().bufferSource();
 		WorldObjectRenderers.Context context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers,
 				event.getCamera().getPosition(), false, event.getPartialTick().getGameTimeDeltaPartialTick(false));
-		int color = 0x9655e7bf;
-		if (previewPath == null)
-			VesselRenderers.sphere(preview.points().getFirst(), preview.radius(), color, context);
-		else
-			VesselRenderers.tube(previewPath, color, context);
+		double radius = preview.radius();
+		if (previewPath != null)
+			VesselRenderers.tube(previewPath, preview.live() ? 0xa54ce593 : 0xb350dcff, context);
+		else if (!preview.live())
+			VesselRenderers.sphere(preview.points().getFirst(), radius, 0x9655e7bf, context);
+		for (var marker : preview.waypoints())
+			VesselRenderers.sphere(marker, radius * 1.4, 0xeaffd66b, context);
+		if (preview.blocked().isPresent())
+			VesselRenderers.sphere(preview.blocked().get(), radius * 1.6, 0xeeff514b, context);
+		else if (preview.live() && previewPath != null && !preview.points().getLast().equals(preview.waypoints().getLast()))
+			VesselRenderers.sphere(preview.points().getLast(), radius * 1.25, 0xd875ffbf, context);
 		buffers.endBatch(RenderType.debugQuads());
 	}
 }

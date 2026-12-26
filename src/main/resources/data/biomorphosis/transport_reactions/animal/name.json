@@ -1,0 +1,23 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:name_tag"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:name",
+      "target": "target"
+    }
+  ]
+}

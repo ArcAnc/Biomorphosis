@@ -73,6 +73,13 @@ public record ReceptorObject(UUID id, UUID owner, Attachments.Along anchor, Vec3
 		return new Geometries.Sphere(this.center.subtract(this.radial.scale(ANCHOR_OFFSET + WALL_INSET)), RADIUS);
 	}
 
+	public Geometries.Sphere selectionGeometry(Vec3 eye)
+	{
+		var sphere = geometry();
+		double spread = ReceptorBloom.rangeFactor(eye.distanceToSqr(sphere.center()));
+		return spread == 0 ? sphere : new Geometries.Sphere(sphere.center(), RADIUS * (1 + spread));
+	}
+
 	Vec3 interactionPoint()
 	{
 		return geometry().center().add(this.radial.scale(RADIUS * 0.8));

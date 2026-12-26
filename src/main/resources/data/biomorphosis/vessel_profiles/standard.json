@@ -5,7 +5,6 @@
   "maintenance_per_block": 0.075,
   "movement_cost": 0.35,
   "speed": 0.2,
-  "volume_per_block": 12,
   "animation": {
     "resting": 0.03,
     "expansion": 0.78,

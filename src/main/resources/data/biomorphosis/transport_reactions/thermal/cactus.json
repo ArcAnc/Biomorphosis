@@ -1,0 +1,31 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:cactus"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:abrade",
+      "target": "target"
+    }
+  ],
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 10
+  }
+}

@@ -58,6 +58,7 @@ public final class WorldObjectManager
 	private final LinkedHashSet<UUID> attachmentQueue = new LinkedHashSet<>();
 	private final WorldObjectTracking<ServerPlayer> tracking = new WorldObjectTracking<>();
 	private final LinkedHashMap<ServerPlayer, Map<UUID, Optional<WorldObjectSnapshot>>> syncQueue = new LinkedHashMap<>();
+	private final Map<UUID, Long> nextInspection = new HashMap<>();
 	private final Set<UUID> actedThisTick = new HashSet<>();
 	private final List<Consumer<Change>> observers = new ArrayList<>();
 
@@ -284,6 +285,26 @@ public final class WorldObjectManager
 		return true;
 	}
 
+	/** Read-only inspection has a separate budget so it cannot block a player's tool action. */
+	public Optional<WorldObjectSnapshot> inspect(ServerPlayer player, UUID id)
+	{
+		return inspectHit(player, id).map(WorldObjectRaycast.Hit :: snapshot);
+	}
+
+	public Optional<WorldObjectRaycast.Hit> inspectHit(ServerPlayer player, UUID id)
+	{
+		requireServerThread(this.level);
+		long now = this.level.getGameTime();
+		if (player.serverLevel() != this.level || !player.isAlive() ||
+				this.nextInspection.getOrDefault(player.getUUID(), Long.MIN_VALUE) > now)
+			return Optional.empty();
+		this.nextInspection.put(player.getUUID(), now + 2);
+		if (!this.tracking.sees(player, this.index.chunks(id), null))
+			return Optional.empty();
+		return WorldObjectRaycast.pick(this.index, player, 1, snapshot -> isActive(snapshot.id())).
+				filter(hit -> hit.snapshot().id().equals(id));
+	}
+
 	public boolean interact(ServerPlayer player, UUID id, long revision, WorldObject.Action action)
 	{
 		requireServerThread(this.level);
@@ -299,7 +320,7 @@ public final class WorldObjectManager
 		WorldObjectRaycast.Hit target = hit.get();
 		WorldObjectSnapshot snapshot = target.snapshot();
 		if (!snapshot.id().equals(id) || snapshot.revision() != revision ||
-				!(snapshot.object() instanceof WorldObject.Interactable interactable) || !interactable.accepts(action, player.getMainHandItem()))
+				!(snapshot.object() instanceof WorldObject.Interactable interactable) || !interactable.accepts(action, player.getMainHandItem(), player.registryAccess()))
 			return false;
 
 		if ((action == WorldObject.Action.EDIT || action == WorldObject.Action.DESTROY) && !player.mayBuild())
@@ -518,6 +539,7 @@ public final class WorldObjectManager
 		this.tracking.forget(player);
 		this.syncQueue.remove(player);
 		this.actedThisTick.remove(player.getUUID());
+		this.nextInspection.remove(player.getUUID());
 	}
 
 	private void publish(UUID id, Set<Long> previous, Optional<WorldObjectSnapshot> snapshot)

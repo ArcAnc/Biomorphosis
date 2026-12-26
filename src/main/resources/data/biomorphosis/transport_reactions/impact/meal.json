@@ -1,0 +1,30 @@
+{
+  "priority": 70,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:bone_meal"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:burst",
+      "radius": 2,
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ]
+}

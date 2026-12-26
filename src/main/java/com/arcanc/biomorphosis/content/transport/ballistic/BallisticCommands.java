@@ -15,6 +15,7 @@ import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.UuidArgument;
 import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
@@ -34,6 +35,21 @@ public final class BallisticCommands
 	{
 		event.getDispatcher().register(Commands.literal("biomorphosis_ballistics").
 				requires(source -> source.hasPermission(2)).
+				then(Commands.literal("profile").then(Commands.argument("launcher", BlockPosArgument.blockPos()).
+						then(Commands.argument("id", ResourceLocationArgument.id()).executes(context ->
+						{
+							var network = BallisticNetwork.get(context.getSource().getLevel());
+							var pos = BlockPosArgument.getLoadedBlockPos(context, "launcher");
+							var organ = network.organ(pos);
+							var id = ResourceLocationArgument.getId(context, "id");
+							if (organ.receiver().filter(receiver -> network.configure(pos, receiver, id, organ.high())).isEmpty())
+							{
+								context.getSource().sendFailure(BioBallisticOrganBlock.message("profile_failed", id.toString()));
+								return 0;
+							}
+							context.getSource().sendSuccess(() -> BioBallisticOrganBlock.message("profile", id.toString()), true);
+							return 1;
+						})))).
 				then(Commands.literal("held").executes(context -> held(context.getSource()))).
 				then(Commands.literal("recover").then(Commands.argument("cargo", UuidArgument.uuid()).
 						then(Commands.argument("position", BlockPosArgument.blockPos()).

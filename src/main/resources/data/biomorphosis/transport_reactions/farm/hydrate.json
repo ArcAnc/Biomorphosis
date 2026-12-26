@@ -1,0 +1,28 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:farmland"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:hydrate",
+      "amount": 10,
+      "target": "target"
+    }
+  ]
+}

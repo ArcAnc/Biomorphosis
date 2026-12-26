@@ -1,0 +1,36 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:slime_ball"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:repair",
+      "power": 2,
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "target",
+      "tag": "biomorphosis:coagulant",
+      "host": true
+    }
+  ]
+}

@@ -80,35 +80,13 @@ public final class PeristalticEvents
 	{
 		event.getDispatcher().register(Commands.literal(Database.Transport.PERISTALTIC_COMMAND).
 				requires(source -> source.hasPermission(2)).
-				then(Commands.literal("orders").executes(context -> inspectOrders(context.getSource()))).
 				then(Commands.literal("held").executes(context -> inspectHeld(context.getSource()))).
-				then(Commands.literal("remove").then(Commands.argument("order", UuidArgument.uuid()).executes(context ->
-				{
-					UUID id = UuidArgument.getUuid(context, "order");
-					CommandSourceStack source = context.getSource();
-					return result(source, id, PeristalticNetwork.get(source.getLevel()).removeOrder(id));
-				}))).
 				then(Commands.literal("recover").then(Commands.argument("cargo", UuidArgument.uuid()).
 						then(Commands.argument("position", BlockPosArgument.blockPos()).
 								then(Commands.argument("face", StringArgumentType.word()).executes(context ->
 										recover(context.getSource(), UuidArgument.getUuid(context, "cargo"),
 												BlockPosArgument.getLoadedBlockPos(context, "position"),
 												StringArgumentType.getString(context, "face"))))))));
-	}
-
-	private static int inspectOrders(CommandSourceStack source)
-	{
-		var orders = PeristalticNetwork.get(source.getLevel()).orders();
-		source.sendSuccess(() -> Component.translatable(Database.GUI.Peristalsis.COUNT, orders.size()), false);
-		for (var order : orders)
-			source.sendSuccess(() -> Component.translatable(Database.GUI.Peristalsis.ORDER, order.id().toString(), describe(order.source()),
-					describe(order.destination()), order.paused(), order.shipments()), false);
-		return orders.size();
-	}
-
-	private static String describe(BlockTransportEndpoint endpoint)
-	{
-		return endpoint.block().pos().toShortString() + " " + endpoint.side().getName();
 	}
 
 	private static int inspectHeld(CommandSourceStack source)

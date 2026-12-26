@@ -63,6 +63,13 @@ public class Database
             }
             public static final class Translations
             {
+				public static final String NETWORK_DEFICIT = rl("jade.network.deficit").toLanguageKey();
+				public static final String NETWORK_FREE = rl("jade.network.free").toLanguageKey();
+				public static final String NETWORK_GENERATION = rl("jade.network.generation").toLanguageKey();
+				public static final String NETWORK_LOAD = rl("jade.network.load").toLanguageKey();
+				public static final String NETWORK_MAINTENANCE = rl("jade.network.maintenance").toLanguageKey();
+				public static final String NETWORK_MOVEMENT = rl("jade.network.movement").toLanguageKey();
+				public static final String NETWORK_UNAVAILABLE = rl("jade.network.unavailable").toLanguageKey();
                 public static final String FLUID_AMOUNT = rl("jade.fluid").toLanguageKey();
             }
         }
@@ -172,8 +179,11 @@ public class Database
 			public static final String MODE_NODE = message("mode.node");
 			public static final String MODE_NORMAL = message("mode.normal");
 			public static final String MODE_VESSEL = message("mode.vessel");
-			public static final String MODE_TRANSPORT = message("mode.transport");
 			public static final String MODE_RECEPTOR = message("mode.receptor");
+			public static final String SPLEEN_TITLE = message("spleen.title");
+			public static final String SPLEEN_BLOCKED = message("spleen.blocked");
+			public static final String SPLEEN_OCCUPIED = message("spleen.occupied");
+			public static final String SPLEEN_HINT = message("spleen.hint");
 			public static final String PORT_BUSY = message("port_busy");
 			public static final String PORT_ENDPOINT = message("port_endpoint");
 			public static final String PREVIEW = message("preview");
@@ -200,6 +210,9 @@ public class Database
 			public static final String FILTER_COPY = key("filter_copy");
 			public static final String FILTER_CLEAR = key("filter_clear");
 			public static final String FILTER_COUNT = key("filter_count");
+			public static final String FILTER_TAG_HELP = key("filter_tag_help");
+			public static final String FILTER_TAGS = key("filter_tags");
+			public static final String FILTER_NO_TAGS = key("filter_no_tags");
 			public static final String FILTER_RULES = key("filter_rules");
 			public static final String FILTER_KIND = key("filter_kind.");
 			public static final String FILTER_ANY = key("filter_any");
@@ -212,7 +225,19 @@ public class Database
 			public static final String OFFLINE = key("unpowered");
 			public static final String INVALID = key("invalid");
 			public static final String ENDPOINT = key("endpoint");
+			public static final String SOURCE_ALL = key("source_all");
+			public static final String SOURCE_EMPTY = key("source_empty");
+			public static final String SOURCE_HELP = key("source_help");
+			public static final String SOURCE_RESET = key("source_reset");
+			public static final String SOURCE_UNAVAILABLE = key("source_unavailable");
 			public static final String SOURCE_COUNT = key("source_count");
+			public static final String STATUS = key("status.");
+			public static final String BATCH_INFO = key("batch_info");
+			public static final String ACTIVE_INFO = key("active_info");
+			public static final String STOCK_INFO = key("stock_info");
+			public static final String TARGET_INFO = key("target_info");
+			public static final String LIMIT_INFO = key("limit_info");
+			public static final String RULE_INFO = key("rule_info");
 			public static final String PAUSED = key("paused");
 			public static final String SOURCE = key("source");
 			public static final String RECIPIENT = key("recipient");
@@ -241,13 +266,6 @@ public class Database
 
 		public static final class Peristalsis
 		{
-			public static final String INVALID_TERMINAL = message("invalid_terminal");
-			public static final String SOURCE_SELECTED = message("source_selected");
-			public static final String SOURCE_CHOICE = message("source_choice");
-			public static final String CONFIGURED = message("configured");
-			public static final String CONFIGURE_FAILED = message("configure_failed");
-			public static final String ORDER_REMOVED = message("order_removed");
-			public static final String ORDER = message("order");
 			public static final String HELD = message("held");
 			public static final String COUNT = message("count");
 			public static final String CHANGE_RESULT = message("change_result");
@@ -282,6 +300,13 @@ public class Database
 		public static final class WorldObjects
 		{
 			public static final String NODE_SELECTED = rl("message.trophic_node.selected").toLanguageKey();
+			public static final String VESSEL_CARGO = rl("message.vessel.cargo").toLanguageKey();
+			public static final String VESSEL_STATE = rl("message.vessel.state").toLanguageKey();
+			public static final String VESSEL_EMPTY = rl("message.vessel.empty").toLanguageKey();
+			public static final String VESSEL_FLUID = rl("message.vessel.fluid").toLanguageKey();
+			public static final String VESSEL_MORE = rl("message.vessel.more").toLanguageKey();
+			public static final String WALL = rl("message.vessel.wall").toLanguageKey();
+			public static final String VESSEL_INTEGRITY = rl("message.vessel.integrity").toLanguageKey();
 			public static final String VESSEL_SELECTED = rl("message.vessel.selected").toLanguageKey();
 			public static final String INSPECT_COUNT = rl("message.world_object.inspect.count").toLanguageKey();
 			public static final String INSPECT_ENTRY = rl("message.world_object.inspect.entry").toLanguageKey();
@@ -713,6 +738,7 @@ public class Database
 
 	public static final class Interactions
 	{
+		public static final String WALL_GROUPS = "transport_wall_groups";
 		public static final String REACTIONS = "transport_reactions";
 		public static final ResourceLocation PARTICIPANTS = rl("interaction_participant_type");
 		public static final ResourceLocation PREDICATES = rl("interaction_predicate_type");
@@ -747,6 +773,7 @@ public class Database
 		public static final ResourceLocation ON_CONTACT = rl("on_contact");
 		public static final ResourceLocation PERIODIC_CONTACT = rl("periodic_contact");
 		public static final ResourceLocation ON_SEPARATION = rl("on_separation");
+		public static final ResourceLocation ACCUMULATED_CONTACT = rl("accumulated_contact");
 		public static final ResourceLocation AFTER_CONTACT = rl("after_contact");
 		public static final ResourceLocation DOMINANT_FLOW = rl("dominant_flow");
 		public static final ResourceLocation CONSUME = rl("consume");
@@ -760,6 +787,10 @@ public class Database
 		public static final ResourceLocation DAMAGE_SHELL = rl("damage_shell");
 		public static final ResourceLocation OPEN_SHELL = rl("open_shell");
 		public static final ResourceLocation RELEASE = rl("release");
+		public static final ResourceLocation TRUNK = rl("trunk");
+		public static final ResourceLocation FELL_TREE = rl("fell_tree");
+		public static final ResourceLocation HAS_ITEM_ABILITY = rl("has_item_ability");
+		public static final ResourceLocation USE_ITEM_ABILITY = rl("use_item_ability");
 		public static final ResourceLocation RANDOM_TICK_BLOCK = rl("random_tick_block");
 		public static final ResourceLocation CHANGE_DIRECTION = rl("change_direction");
 		public static final ResourceLocation REDIRECT = rl("redirect");
@@ -810,7 +841,6 @@ public class Database
 		public static final ResourceLocation C2S_RECIPE_REQUEST = rl("c2s_recipe_request");
 		public static final ResourceLocation C2S_SQUAD_ABILITY = rl("c2s_squad_ability");
 		public static final ResourceLocation C2S_SQUAD_CONTROL = rl("c2s_squad_control");
-		public static final ResourceLocation C2S_TRANSPORT_SOURCE_CHOICE = rl("c2s_transport_source_choice");
 		public static final ResourceLocation C2S_VESSEL_TOOL_ACTION = rl("c2s_vessel_tool_action");
 		public static final ResourceLocation C2S_WINGS = rl("c2s_wings");
 		public static final ResourceLocation C2S_WINGS_FLIGHT_INPUT = rl("c2s_wings_flight_input");
@@ -829,8 +859,13 @@ public class Database
 		public static final ResourceLocation S2C_SQUAD_CONTROL = rl("s2c_squad_control");
 		public static final ResourceLocation S2C_UNLOCKED_ABILITIES = rl("s2c_unlocked_abilities");
 		public static final ResourceLocation S2C_UNLOCKED_GENOME_SYNC = rl("s2c_unlocked_genome_sync");
-		public static final ResourceLocation S2C_TRANSPORT_SOURCE_CHOICE = rl("s2c_transport_source_choice");
 		public static final ResourceLocation S2C_VESSEL_PREVIEW = rl("s2c_vessel_preview");
+		public static final ResourceLocation S2C_BALLISTIC_FLIGHT = rl("s2c_ballistic_flight");
+		public static final ResourceLocation S2C_VESSEL_WALL = rl("s2c_vessel_wall");
+		public static final ResourceLocation C2S_VESSEL_WALL = rl("c2s_vessel_wall");
+		public static final ResourceLocation C2S_INSPECT_TRANSPORT = rl("c2s_inspect_transport");
+		public static final ResourceLocation S2C_RECEPTOR_STATUS = rl("s2c_receptor_status");
+		public static final ResourceLocation S2C_VESSEL_CONTENTS = rl("s2c_vessel_contents");
 		public static final ResourceLocation S2C_VESSEL_FLOW = rl("s2c_vessel_flow");
 		public static final ResourceLocation S2C_WAVE = rl("s2c_wave");
 		public static final ResourceLocation S2C_WINGS = rl("s2c_wings");

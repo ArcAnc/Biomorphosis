@@ -15,6 +15,11 @@ import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
+import com.arcanc.pulselib.content.animatable.AnimManagerKey;
+import com.arcanc.pulselib.content.animatable.PAnimatable;
+import com.arcanc.pulselib.content.animatable.PAnimationManager;
+import com.arcanc.pulselib.content.model.animation.PRawAnimation;
+import com.arcanc.pulselib.util.helpers.PLibHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -26,13 +31,33 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInterfaces.IWrencheable
+public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInterfaces.IWrencheable, PAnimatable<BioFluidTransmitter>
 {
+	public static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
+	private static final PRawAnimation PUMP = PRawAnimation.begin().thenLoop("pump").build();
+
+	private final PAnimationManager<BioFluidTransmitter> manager = PLibHelper.createManager(this);
 	private boolean enabled = true;
 
 	public BioFluidTransmitter(BlockPos pos, BlockState state)
 	{
 		super(Registration.BETypeReg.BE_FLUID_TRANSMITTER.get(), pos, state);
+	}
+
+	@Override
+	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<BioFluidTransmitter> registrar)
+	{
+		registrar.add(() -> state ->
+		{
+			state.controller().play(this.enabled ? PUMP : IDLE);
+			return state.controller().getState();
+		});
+	}
+
+	@Override
+	public PAnimationManager<BioFluidTransmitter> getAnimationManager(AnimManagerKey key)
+	{
+		return this.manager;
 	}
 
 	@Override

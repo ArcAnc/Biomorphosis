@@ -1,0 +1,27 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "minecraft:saplings"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:dirt"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:plant",
+      "target": "target"
+    }
+  ]
+}

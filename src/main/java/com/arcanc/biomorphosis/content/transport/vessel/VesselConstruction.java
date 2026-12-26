@@ -38,7 +38,7 @@ import java.util.function.Predicate;
 public final class VesselConstruction
 {
 	static final double SUPPORT_GAP = 0.14;
-	private static final double SURFACE_CLEARANCE = 0.008;
+	static final double SURFACE_CLEARANCE = 0.008;
 	private static final double MAX_PORT_TRANSITION = 0.48;
 	private static final int SAMPLES_PER_BLOCK = 8;
 	private static final int SEARCH_VISITS = 5_000;
@@ -108,7 +108,7 @@ public final class VesselConstruction
 		if (!changed && plan.contacts().equals(old.contacts()) && plan.anchors().equals(old.anchors()))
 			return true;
 		var vessel = new VesselObject(old.id(), old.owner(), old.profile(), old.tissue(), plan.path(), plan.anchors(),
-				plan.contacts(), old.integrity(), old.topologyVersion(), old.geometryVersion() + (changed ? 1 : 0), old.dye());
+				plan.contacts(), old.integrity(), old.topologyVersion(), old.geometryVersion() + (changed ? 1 : 0), old.dye(), old.wall());
 		var updates = new ArrayList<WorldObjectManager.Update>();
 		updates.add(new WorldObjectManager.Update(vessel, OptionalLong.of(context.revision())));
 		if (!changed)
@@ -274,7 +274,7 @@ public final class VesselConstruction
 		if (supports.isEmpty() || supports.size() > 256)
 			return Optional.empty();
 		return Optional.of(new VesselObject(id, owner, profile, tissue, path, resolvedAnchors,
-				List.copyOf(supports), tissue.integrity(), 1, 1, Optional.empty()));
+				List.copyOf(supports), tissue.integrity(), 1, 1, Optional.empty(), VesselWall.OPEN));
 	}
 
 	/** Checks exact segments when stepping onto the surface grid would make the path too long. */
@@ -296,6 +296,13 @@ public final class VesselConstruction
 			}
 		}
 		return points;
+	}
+
+	static boolean fitsOrgan(ServerLevel level, TrophicNodeObject node, Predicate<BlockPos> permitted)
+	{
+		var organ = node.organ();
+		var space = new Space(level, organ.bounds().inflate(1), node.tissue().surfaceRule(), permitted, Set.of(node.id()));
+		return space.obstacles.size() <= MAX_OBSTACLES && space.clear(organ.center(), organ.center(), organ.radius());
 	}
 
 	public static Optional<TrophicNodeObject> planNode(ServerLevel level, UUID id, UUID owner, ResourceLocation profile,
@@ -415,7 +422,7 @@ public final class VesselConstruction
 		var contacts = parent.contacts().stream().
 				filter(contact -> onSection(parent.path().distanceAt(contact.point()), cut, first)).toList();
 		return new VesselObject(id, parent.owner(), parent.profile(), parent.tissue(), end.path(), anchors, contacts,
-				parent.integrity(), first ? parent.topologyVersion() + 1 : 1, version, parent.dye());
+				parent.integrity(), first ? parent.topologyVersion() + 1 : 1, version, parent.dye(), parent.wall());
 	}
 
 	private static boolean onSection(double distance, double cut, boolean first)

@@ -1,0 +1,29 @@
+{
+  "priority": 70,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:sand"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:burst",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ]
+}

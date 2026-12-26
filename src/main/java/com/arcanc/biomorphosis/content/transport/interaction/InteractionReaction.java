@@ -21,7 +21,7 @@ import java.util.Set;
 /** Roles are distinct identities, even when two roles use the same type or predicate. */
 public record InteractionReaction(int priority, List<Role> participants, List<InteractionCondition> conditions,
 								  InteractionTrigger trigger, List<InteractionEffect> effects,
-								  InteractionRouting.Target result, InteractionRouting.Policy routing)
+								  InteractionRouting.Target result, InteractionRouting.Policy routing, boolean reserveContact)
 {
 	public static final Codec<InteractionReaction> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.<InteractionReaction>create(instance -> instance.group(
 			Codec.intRange(-10000, 10000).optionalFieldOf("priority", 0).forGetter(InteractionReaction :: priority),
@@ -30,7 +30,8 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 			InteractionTrigger.CODEC.optionalFieldOf("trigger", InteractionBehaviors.OnContact.INSTANCE).forGetter(InteractionReaction :: trigger),
 			InteractionCodecs.nonempty(InteractionEffect.CODEC, 32).fieldOf("effects").forGetter(InteractionReaction :: effects),
 			InteractionRouting.Target.CODEC.optionalFieldOf("result", InteractionRouting.Target.DEFAULT).forGetter(InteractionReaction :: result),
-			InteractionRouting.Policy.CODEC.optionalFieldOf("routing", InteractionBehaviors.DominantFlow.INSTANCE).forGetter(InteractionReaction :: routing)).
+			InteractionRouting.Policy.CODEC.optionalFieldOf("routing", InteractionBehaviors.DominantFlow.INSTANCE).forGetter(InteractionReaction :: routing),
+			Codec.BOOL.optionalFieldOf("reserve_contact", true).forGetter(InteractionReaction :: reserveContact)).
 			apply(instance, InteractionReaction :: new)).validate(InteractionReaction :: validate));
 
 	public InteractionReaction
@@ -46,6 +47,9 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 		for (Role role : this.participants)
 			if (!names.add(role.name()))
 				return DataResult.error(() -> "Duplicate interaction role " + role.name());
+		if (this.trigger instanceof InteractionBehaviors.Accumulated exposure && this.participants.stream().
+				noneMatch(role -> role.name().equals(exposure.participant()) && role.type() == InteractionTypes.CARGO.get()))
+			return DataResult.error(() -> "Accumulated contact requires a cargo role: " + exposure.participant());
 		Set<String> references = new HashSet<>();
 		this.effects.forEach(effect -> references.addAll(effect.references()));
 		this.conditions.forEach(condition -> references.addAll(condition.references()));

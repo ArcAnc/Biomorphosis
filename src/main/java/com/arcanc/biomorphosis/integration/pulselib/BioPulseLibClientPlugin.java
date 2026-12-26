@@ -22,6 +22,7 @@ import com.arcanc.biomorphosis.content.block.block_entity.ber.BioStomachRenderer
 import com.arcanc.biomorphosis.content.block.block_entity.ber.EggsDecoRenderer;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.LureCampfireRenderer;
 import com.arcanc.biomorphosis.content.block.block_entity.ber.NorphSourceRenderer;
+import com.arcanc.biomorphosis.content.block.block_entity.ber.TransmitterRenderer;
 import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockChamberRenderer;
 import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockChrysalisRenderer;
 import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockMorpherRenderer;
@@ -66,6 +67,7 @@ public final class BioPulseLibClientPlugin implements IPulseClientPlugin
 	{
 		RenderHelper.GenomeRenderer.registerTextures(registrar);
 		BallisticOrganRenderer.registerTextures(registrar);
+		TransmitterRenderer.registerTextures(registrar);
 		BioCatcherRenderer.registerTextures(registrar);
 		BioChestRenderer.registerTextures(registrar);
 		BioCrusherRenderer.registerTextures(registrar);

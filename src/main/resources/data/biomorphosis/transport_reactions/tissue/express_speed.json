@@ -1,0 +1,48 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "biomorphosis:fluids/biomass/still"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity"
+    },
+    {
+      "name": "host",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "amount": 25,
+      "output": {
+        "type": "biomorphosis:fluid",
+        "stack": {
+          "id": "biomorphosis:fluids/adrenaline/still",
+          "amount": 25
+        }
+      },
+      "gene": "biomorphosis:speed",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "host",
+      "tag": "biomorphosis:sampler",
+      "host": true
+    }
+  ]
+}

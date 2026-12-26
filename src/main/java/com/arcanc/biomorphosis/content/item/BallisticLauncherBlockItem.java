@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.Block;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-public final class BallisticLauncherBlockItem extends BallisticOrganBlockItem
+public final class BallisticLauncherBlockItem extends TransportOrganBlockItem
 {
 	public BallisticLauncherBlockItem(Block block, Properties properties, boolean addToCreative)
 	{

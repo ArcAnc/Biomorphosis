@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.TransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
@@ -22,21 +21,14 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticip
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.State;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Turn;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
-final class PeristalticReactions implements InteractionEngine.Host
+final class PeristalticReactions implements InteractionEngine.ExposureHost
 {
 	private static final int COLLISION_BUDGET = 64;
 	private static final int PRODUCT_LIFETIME = 4800;
@@ -70,7 +62,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 	{
 		var catalog = InteractionCatalog.get(this.level);
 		var batch = this.contacts.collect(catalog);
-		var matched = this.engine.process(catalog, this.level.getGameTime(), batch.samples(), this);
+		var matched = this.engine.process(catalog, this.level, batch.samples(), this);
 		var pairs = batch.collisions().entrySet().stream().
 				sorted(Map.Entry.comparingByKey(Comparator.comparing(InteractionEngine.Pair :: first).thenComparing(InteractionEngine.Pair :: second))).
 				limit(COLLISION_BUDGET).toList();
@@ -91,7 +83,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 			first = collision.second();
 			second = collision.first();
 		}
-		var merge = InteractionEngine.mergePlan(collision.contact(), first, second);
+		var merge = InteractionEngine.mergePlan(this.level, collision.contact(), first, second);
 		if (!merge.changes().isEmpty() && commit(merge))
 			return;
 		this.network.shipment(second.cargo().id()).ifPresent(this.network :: returnUnreacted);
@@ -106,6 +98,25 @@ final class PeristalticReactions implements InteractionEngine.Host
 		if (firstProduct != secondProduct)
 			return firstProduct;
 		return first.id().compareTo(second.id()) < 0;
+	}
+
+	@Override
+	public Optional<TransportCargo> current(UUID id)
+	{
+		return this.network.cargo(id).filter(cargo -> cargo.movement().isPresent());
+	}
+
+	@Override
+	public void recordExposure(UUID id, TransportCargo.Exposure exposure)
+	{
+		this.network.recordExposure(id, exposure);
+	}
+
+	@Override
+	public VesselWall wall(UUID space)
+	{
+		var edge = this.topology.edge(space);
+		return edge == null ? VesselWall.CLOSED : edge.vessel().wall();
 	}
 
 	@Override
@@ -170,7 +181,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 		}
 		external.addAll(plan.externalSteps());
 		if (!external.stream().allMatch(step -> step.validate().test(this.level)) ||
-				!this.network.commitReaction(changes, products))
+				!this.network.commitReaction(edge, plan, changes, products))
 			return false;
 		finish(plan, products, external);
 		return true;
@@ -232,8 +243,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 				return Optional.empty();
 			state = redirected.get();
 		}
-		return Optional.of(shipment.withCargo(new TransportCargo(cargo.id(), resource, cargo.origin(), recipient,
-				cargo.position(), cargo.priority(), false, cargo.history(), Optional.of(state)), volume(resource)));
+		return Optional.of(shipment.withCargo(cargo.revise(resource, recipient, cargo.position(), false, Optional.of(state))));
 	}
 
 	private Optional<State> redirect(State state, VesselTopology.Edge edge, boolean forward, Optional<TransportEndpoint> recipient,
@@ -271,8 +281,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 													 VesselTopology.Edge edge, Map<BlockTransportEndpoint, Integer> assigned)
 	{
 		var at = plan.contact().location();
-		var origin = product.origin().filter(InteractionParticipant.Cargo.class :: isInstance).map(InteractionParticipant.Cargo.class :: cast).
-				map(actor -> actor.cargo().origin()).orElseGet(() -> new TransportCargo.Origin(at, Optional.empty()));
+		var origin = plan.productOrigin(product);
 		int priority = plan.roles().values().stream().filter(InteractionParticipant.Cargo.class :: isInstance).
 				map(InteractionParticipant.Cargo.class :: cast).mapToInt(actor -> actor.cargo().priority()).max().orElse(0);
 		var resource = product.resource();
@@ -282,7 +291,7 @@ final class PeristalticReactions implements InteractionEngine.Host
 			if (!resource.canReleaseAt(this.level, at))
 				return Optional.empty();
 			var held = new TransportCargo(cargo.id(), resource, origin, Optional.empty(), at, priority, true, List.of(), Optional.empty());
-			return Optional.of(new PeristalticData.Shipment(cargo.id(), held, 0, true, Vec3.ZERO, 0));
+			return Optional.of(new PeristalticData.Shipment(Optional.empty(), held, 0));
 		}
 
 		var vessel = edge.vessel();
@@ -316,6 +325,23 @@ final class PeristalticReactions implements InteractionEngine.Host
 				continuation = Optional.of(receiver.legs());
 				assigned.merge(receiver.endpoint(), resource.amount(), Math :: addExact);
 			}
+			else if (product.kind() == InteractionExecutionPlan.ProductKind.COLLECTION)
+			{
+				// Keep the source in the world until a complete delivery can be reserved.
+				if (awaitingReceiver || !(product.origin().orElse(null) instanceof InteractionParticipant.Cargo actor))
+					return Optional.empty();
+				var collector = this.network.cargo(actor.cargo().id()).orElse(null);
+				if (collector == null || collector.returning() ||
+						!(collector.movement().orElse(null) instanceof State movement) ||
+						!movement.leg().vessel().equals(vessel.id()) ||
+						!(collector.recipient().orElse(null) instanceof BlockTransportEndpoint endpoint))
+					return Optional.empty();
+				recipient = collector.recipient();
+				forward = movement.leg().forward();
+				continuation = suffix(edge, movement.leg(), recipient, resource);
+				if (continuation.isEmpty() || !reserveRecipient(endpoint, resource, assigned))
+					return Optional.empty();
+			}
 			else
 				forward = plan.routing().direction(plan.contact(), plan.roles().values(), this.level.random).dot(plan.contact().axis()) >= 0;
 		}
@@ -328,8 +354,8 @@ final class PeristalticReactions implements InteractionEngine.Host
 		double start = forward ? distance : vessel.path().length() - distance;
 		var state = new State(route, 0, start, start);
 		var moved = new TransportCargo(cargo.id(), resource, origin, recipient, at, priority, false, List.of(), Optional.of(state));
-		return Optional.of(new PeristalticData.Shipment(cargo.id(), moved, volume(resource), true, Vec3.ZERO,
-				this.level.getGameTime() + PRODUCT_LIFETIME, true, awaitingReceiver));
+		return Optional.of(new PeristalticData.Shipment(Optional.empty(), moved,
+				this.level.getGameTime() + PRODUCT_LIFETIME, true, awaitingReceiver, PeristalticData.Heat.COLD));
 	}
 
 	private boolean reserveRecipient(BlockTransportEndpoint endpoint, TransportResource resource, Map<BlockTransportEndpoint, Integer> assigned)
@@ -372,10 +398,5 @@ final class PeristalticReactions implements InteractionEngine.Host
 	{
 		int priority = Integer.compare(second.receptor().configuration().settings().priority(), first.receptor().configuration().settings().priority());
 		return priority != 0 ? priority : Double.compare(first.cost(), second.cost());
-	}
-
-	private double volume(TransportResource resource)
-	{
-		return resource.volume(TransportDefinitions.get(this.level));
 	}
 }

@@ -1,0 +1,39 @@
+{
+  "priority": 35,
+  "reserve_contact": false,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "name": "fuel",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:lava"
+      },
+      "amount": 125
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:consume",
+      "participant": "fuel",
+      "amount": 125
+    },
+    {
+      "type": "biomorphosis:smelt"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ]
+}

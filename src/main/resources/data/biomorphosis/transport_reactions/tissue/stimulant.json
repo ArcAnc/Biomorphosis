@@ -1,0 +1,40 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "biomorphosis:fluids/adrenaline/still"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:world_object",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:stimulate",
+      "power": 1.5,
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "participant": "target",
+      "tag": "biomorphosis:muscle",
+      "host": true
+    }
+  ],
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 10
+  }
+}

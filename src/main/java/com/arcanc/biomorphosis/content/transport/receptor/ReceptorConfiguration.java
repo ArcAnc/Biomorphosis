@@ -13,6 +13,14 @@ import com.mojang.serialization.Codec;
 
 public record ReceptorConfiguration(ReceptorMode mode, ReceptorSettings settings)
 {
+	public ReceptorConfiguration
+	{
+		if (settings.direction() != ReceptorSettings.Direction.BOTH && !mode.fields().contains(ReceptorMode.Field.DIRECTION))
+			settings = new ReceptorSettings(settings.source(), settings.recipient(), settings.predicate(), settings.samples(),
+					settings.rules(), settings.amount(), settings.interval(), settings.priority(), settings.stock(),
+					ReceptorSettings.Direction.BOTH, settings.deny(), settings.sources());
+	}
+
 	public static final Codec<ReceptorConfiguration> CODEC = Codec.lazyInitialized(() ->
 			ReceptorTypes.MODES.byNameCodec().dispatch(ReceptorConfiguration :: mode,
 					mode -> mode.settingsCodec().xmap(settings -> new ReceptorConfiguration(mode, settings), ReceptorConfiguration :: settings)));

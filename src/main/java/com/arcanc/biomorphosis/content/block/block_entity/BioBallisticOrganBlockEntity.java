@@ -37,6 +37,9 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Optional;
+import java.util.UUID;
+
 public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements PAnimatable<BioBallisticOrganBlockEntity>
 {
 	public static final PRawAnimation LAUNCHER_IDLE = PRawAnimation.begin().thenLoop("animation.ballistic_sender.idle").build();
@@ -56,6 +59,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 	private static final AnimationSample LAUNCHER_REST = new AnimationSample(LAUNCHER_IDLE, -1);
 	private static final AnimationSample RECEIVER_REST = new AnimationSample(RECEIVER_IDLE, -1);
 	private final PAnimationManager<BioBallisticOrganBlockEntity> manager = PLibHelper.createManager(this);
+	private Optional<UUID> owner = Optional.empty();
 	private Activity activity = Activity.IDLE;
 	private long animationStart;
 	private @Nullable Aim lastShotAim;
@@ -65,6 +69,17 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 	public BioBallisticOrganBlockEntity(BlockPos pos, BlockState state)
 	{
 		super(Registration.BETypeReg.BE_BALLISTIC_ORGAN.get(), pos, state);
+	}
+
+	public Optional<UUID> owner()
+	{
+		return this.owner;
+	}
+
+	public void setOwner(UUID owner)
+	{
+		this.owner = Optional.of(owner);
+		setChanged();
 	}
 
 	public boolean isLauncher()
@@ -208,6 +223,8 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 	@Override
 	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
+		if (!descrPacket)
+			this.owner = tag.hasUUID("owner") ? Optional.of(tag.getUUID("owner")) : Optional.empty();
 		this.lastShotAim = Aim.read(tag, "last_shot_aim");
 		if (!descrPacket)
 			return;
@@ -221,6 +238,8 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 	@Override
 	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
+		if (!descrPacket)
+			this.owner.ifPresent(id -> tag.putUUID("owner", id));
 		if (this.lastShotAim != null)
 			tag.put("last_shot_aim", this.lastShotAim.save());
 		if (!descrPacket)

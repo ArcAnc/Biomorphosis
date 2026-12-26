@@ -9,12 +9,17 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.transport.StackResources;
+import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant.Key;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,8 +34,15 @@ import java.util.function.Predicate;
 /** Private draft for a single, deterministic role binding. A rejected plan is discarded in full. */
 public final class InteractionExecutionPlan
 {
+	private static final ThreadLocal<InteractionExecutionPlan> ACTIVE_ACTION = new ThreadLocal<>();
 	private static final int MAX_PRODUCTS = 32;
 	private static final int MAX_EXTERNAL = 32;
+	private final ServerLevel level;
+	private @Nullable List<ItemEntity> drops;
+	private @Nullable BooleanSupplier action;
+	private @Nullable Deflection deflection;
+	private @Nullable TransportToolUse tool;
+	private @Nullable TransportTree.Cut cut;
 	private final InteractionContact contact;
 	private final Map<String, InteractionParticipant> roles;
 	private final Map<Key, Change> changes = new LinkedHashMap<>();
@@ -41,9 +53,10 @@ public final class InteractionExecutionPlan
 	private final InteractionRouting.Target defaults;
 	private final InteractionRouting.Policy routing;
 
-	InteractionExecutionPlan(InteractionContact contact, Map<String, InteractionParticipant> roles,
+	InteractionExecutionPlan(ServerLevel level, InteractionContact contact, Map<String, InteractionParticipant> roles,
 							 InteractionRouting.Target defaults, InteractionRouting.Policy routing)
 	{
+		this.level = level;
 		this.contact = contact;
 		this.roles = Map.copyOf(roles);
 		this.defaults = defaults;
@@ -95,6 +108,18 @@ public final class InteractionExecutionPlan
 		return this.routing;
 	}
 
+	/** An unaddressed product may inherit recovery rights only when every contributing cargo agrees. */
+	public TransportCargo.Origin productOrigin(Product product)
+	{
+		if (product.origin().orElse(null) instanceof InteractionParticipant.Cargo source)
+			return source.cargo().origin();
+		var owners = this.roles.values().stream().filter(InteractionParticipant.Cargo.class :: isInstance).
+				map(InteractionParticipant.Cargo.class :: cast).map(actor -> actor.cargo().origin().owner()).
+				distinct().limit(2).toList();
+		return new TransportCargo.Origin(this.contact.location(), Optional.empty(),
+				owners.size() == 1 ? owners.getFirst() : Optional.empty());
+	}
+
 	public Optional<TransportResource> resource(String role)
 	{
 		return participant(role).flatMap(this :: resource);
@@ -104,6 +129,129 @@ public final class InteractionExecutionPlan
 	{
 		var change = this.changes.get(participant.key());
 		return change == null ? participant.resource() : change.remaining();
+	}
+
+	public ServerLevel level()
+	{
+		return this.level;
+	}
+
+	public boolean replaceResource(String role, TransportResource result)
+	{
+		return this.roles.get(role) instanceof InteractionParticipant.Cargo cargo && resource(role).isPresent() &&
+				cargo.cargo().recipient().filter(endpoint -> !endpoint.resourceTypes().contains(result.type())).isEmpty() &&
+				change(role, Optional.of(result));
+	}
+
+	/** One guarded world mutation, executed after capacity checks and before writing cargo. */
+	public boolean act(BooleanSupplier action)
+	{
+		if (this.action != null || this.tool != null || this.cut != null)
+			return false;
+		this.action = Objects.requireNonNull(action);
+		return true;
+	}
+
+	boolean fellTree(String item, String block)
+	{
+		if (this.action != null || this.tool != null || this.cut != null || !(this.roles.get(item) instanceof InteractionParticipant.Cargo) ||
+				!(this.roles.get(block) instanceof TransportTree trunk) ||
+				!(resource(item).orElse(null) instanceof StackResources.Item resource))
+			return false;
+		var remaining = resource.stack();
+		this.cut = trunk.plan(this.level, remaining);
+		if (this.cut == null)
+			return false;
+		// Leaf callbacks must not interrupt the commit of the axe's durability.
+		if (this.cut.complete() && !defer(new ExternalStep(level -> true, this.cut :: clearLeaves)))
+			return false;
+		return change(item, remaining.isEmpty() ? Optional.empty() : Optional.of(new StackResources.Item(remaining)));
+	}
+
+	boolean useItemAbility(String item, String block)
+	{
+		if (this.action != null || this.tool != null || this.cut != null || !(this.roles.get(item) instanceof InteractionParticipant.Cargo) ||
+				!(this.roles.get(block) instanceof InteractionParticipant.BlockView target) ||
+				!(resource(item).orElse(null) instanceof StackResources.Item resource))
+			return false;
+		var stack = resource.stack();
+		this.tool = TransportToolUse.simulate(this.level, target, this.contact.location().position(), stack);
+		if (this.tool == null)
+			return false;
+		var remaining = resource.stack();
+		this.tool.charge(this.level, remaining);
+		return change(item, remaining.isEmpty() ? Optional.empty() : Optional.of(new StackResources.Item(remaining)));
+	}
+
+	public record Deflection(Key cargo, Vec3 position, Vec3 velocity)
+	{
+	}
+
+	boolean deflect(String role, Vec3 position, Vec3 velocity)
+	{
+		if (this.deflection != null || resource(role).isEmpty() || !change(role, resource(role)))
+			return false;
+		this.deflection = new Deflection(this.roles.get(role).key(), position, velocity);
+		return true;
+	}
+
+	public @Nullable Deflection deflection()
+	{
+		return this.deflection;
+	}
+
+	int commitCost()
+	{
+		return this.cut == null ? 1 : this.cut.logs().size();
+	}
+
+	/** Called after validating storage and immediately before writing the prepared cargo changes. */
+	public boolean applyAction()
+	{
+		if (this.action != null)
+			return withDropPoint(this.action);
+		if (this.cut != null)
+			return withDropPoint(() -> this.cut.apply(this.level));
+		return this.tool == null || withDropPoint(() -> this.tool.apply(this.level));
+	}
+
+	/** Position new loot before the level indexes it. Never search for or move existing drops. */
+	public static void positionDrop(EntityJoinLevelEvent event)
+	{
+		if (!(event.getEntity() instanceof ItemEntity item) || event.loadedFromDisk() || event.getLevel().isClientSide())
+			return;
+		var plan = ACTIVE_ACTION.get();
+		if (plan == null || plan.level != event.getLevel())
+			return;
+		item.setPos(plan.contact.location().position());
+		item.setDeltaMovement(Vec3.ZERO);
+		if (plan.drops == null)
+			plan.drops = new ArrayList<>();
+		plan.drops.add(item);
+	}
+
+	private boolean withDropPoint(BooleanSupplier operation)
+	{
+		var previous = ACTIVE_ACTION.get();
+		ACTIVE_ACTION.set(this);
+		try
+		{
+			return operation.getAsBoolean();
+		}
+		finally
+		{
+			if (previous == null)
+				ACTIVE_ACTION.remove();
+			else
+				ACTIVE_ACTION.set(previous);
+			// Shearing and other callbacks can add scatter after addFreshEntity returns.
+			if (this.drops != null)
+			{
+				for (var item : this.drops)
+					item.setDeltaMovement(Vec3.ZERO);
+				this.drops.clear();
+			}
+		}
 	}
 
 	public boolean consume(String role, int amount)
@@ -170,7 +318,16 @@ public final class InteractionExecutionPlan
 		var resolved = resolve(route.equals(InteractionRouting.Target.DEFAULT) ? this.defaults : route);
 		if (resolved.isEmpty() || origin.filter(name -> !this.roles.containsKey(name)).isPresent() || this.products.size() >= MAX_PRODUCTS)
 			return false;
-		this.products.add(new Product(resource, origin.map(this.roles :: get), resolved.get(), false));
+		this.products.add(new Product(resource, origin.map(this.roles :: get), resolved.get(), ProductKind.TRANSPORT));
+		return true;
+	}
+
+	boolean collect(String role, TransportResource resource)
+	{
+		var collector = participant(role);
+		if (!(collector.orElse(null) instanceof InteractionParticipant.Cargo) || this.products.size() >= MAX_PRODUCTS)
+			return false;
+		this.products.add(new Product(resource, collector, Route.DEFAULT, ProductKind.COLLECTION));
 		return true;
 	}
 
@@ -182,7 +339,7 @@ public final class InteractionExecutionPlan
 		var releasing = resource.withAmount(amount);
 		if (!releasing.canRelease() || !consume(role, amount))
 			return false;
-		this.products.add(new Product(releasing, participant(role), Route.DEFAULT, true));
+		this.products.add(new Product(releasing, participant(role), Route.DEFAULT, ProductKind.RELEASE));
 		return true;
 	}
 
@@ -237,7 +394,9 @@ public final class InteractionExecutionPlan
 	 */
 	public boolean defer(ExternalStep step)
 	{
-		return this.external.size() < MAX_EXTERNAL && this.external.add(Objects.requireNonNull(step));
+		if (this.external.size() >= MAX_EXTERNAL)
+			return false;
+		return this.external.add(new ExternalStep(step.validate(), level -> withDropPoint(() -> step.apply().test(level))));
 	}
 
 	public record Change(InteractionParticipant participant, Optional<TransportResource> remaining, Optional<Route> route)
@@ -249,8 +408,17 @@ public final class InteractionExecutionPlan
 		public static final Route DEFAULT = new Route(Optional.empty(), Optional.empty());
 	}
 
-	public record Product(TransportResource resource, Optional<InteractionParticipant> origin, Route route, boolean release)
+	public enum ProductKind
 	{
+		TRANSPORT, RELEASE, COLLECTION
+	}
+
+	public record Product(TransportResource resource, Optional<InteractionParticipant> origin, Route route, ProductKind kind)
+	{
+		public boolean release()
+		{
+			return this.kind == ProductKind.RELEASE;
+		}
 	}
 
 	public record Impact(InteractionParticipant participant, float damage, boolean rupture)

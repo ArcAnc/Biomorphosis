@@ -1,0 +1,33 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "biomorphosis:transport/item_collectors"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity",
+      "predicate": {
+        "type": "biomorphosis:entity_type",
+        "entity": "minecraft:item"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:collect",
+      "target": "target"
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ]
+}

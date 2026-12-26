@@ -28,15 +28,18 @@ import com.arcanc.biomorphosis.content.gui.framework.world.WorldGuiInputClient;
 import com.arcanc.biomorphosis.content.gui.larva.client.LarvaMorphGui;
 import com.arcanc.biomorphosis.content.gui.morpher.client.MorpherGuiClient;
 import com.arcanc.biomorphosis.content.gui.screen.container.OrganicArmorInventoryScreen;
+import com.arcanc.biomorphosis.content.gui.screen.container.SpleenScreen;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.mutations.wings.client.WingsClient;
 import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
 import com.arcanc.biomorphosis.content.terrain.AnimatedTerrainShader;
+import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticFlightRenderer;
 import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorFilterScreen;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselFlowClient;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselRenderers;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselToolClient;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectClient;
 import com.arcanc.biomorphosis.data.*;
@@ -116,6 +119,8 @@ public final class ClientEvents
 		
 	    WorldObjectClient.register(modEventBus);
 		
+		NeoForge.EVENT_BUS.addListener(BallisticFlightRenderer :: tick);
+		NeoForge.EVENT_BUS.addListener(BallisticFlightRenderer :: render);
 		NeoForge.EVENT_BUS.addListener(VesselFlowClient :: tick);
 
 		WorldGuiClient.register(modEventBus);
@@ -187,6 +192,7 @@ public final class ClientEvents
 				forEach(item ->
 				event.register(new DynamicFluidContainerModel.Colors(), item));
 		event.register(new DynamicFluidContainerModel.Colors(), Registration.ItemReg.FLUID_CAPSULE.get());
+		event.register((stack, layer) -> layer == 1 ? VesselTool.mode(stack).color() : -1, Registration.ItemReg.WRENCH.get());
 	}
 	
     private static void registerClientExtensions(final RegisterClientExtensionsEvent event)
@@ -235,6 +241,7 @@ public final class ClientEvents
     {
 		event.register(Registration.MenuTypeReg.ORGANIC_ARMOR_INVENTORY.getType(), OrganicArmorInventoryScreen :: new);
 		event.register(Registration.MenuTypeReg.RECEPTOR_FILTER.get(), ReceptorFilterScreen :: new);
+		event.register(Registration.MenuTypeReg.SPLEEN.get(), SpleenScreen :: new);
 
         Registration.BETypeReg.BLOCK_ENTITIES.getEntries().stream().map(DeferredHolder :: get).
                 filter(type -> type instanceof Registration.BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>).

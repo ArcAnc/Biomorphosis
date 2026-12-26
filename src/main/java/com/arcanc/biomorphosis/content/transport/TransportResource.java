@@ -13,6 +13,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -29,6 +30,11 @@ public interface TransportResource
 	TransportResourceType<?> type();
 
 	ResourceLocation variant();
+
+	default Component displayName()
+	{
+		return Component.literal(variant().toString());
+	}
 
 	int amount();
 

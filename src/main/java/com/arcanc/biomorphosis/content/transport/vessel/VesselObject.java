@@ -9,6 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel;
 
+import com.arcanc.biomorphosis.content.network.NetworkEngine;
+import com.arcanc.biomorphosis.content.network.packets.S2CVesselWall;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTool;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectType;
@@ -40,7 +43,7 @@ import java.util.stream.Collectors;
 
 public record VesselObject(UUID id, UUID owner, ResourceLocation profile, VesselProfiles.Vessel tissue, VesselPath path,
                            List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int topologyVersion, int geometryVersion,
-                           Optional<DyeColor> dye)
+                           Optional<DyeColor> dye, VesselWall wall)
 		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.Adaptive, SpatialAttachment.PathHost
 {
 	public static final int MAX_ANCHORS = 12;
@@ -55,7 +58,8 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 			Codec.floatRange(0, 1000).fieldOf("integrity").forGetter(VesselObject :: integrity),
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("topology_version").forGetter(VesselObject :: topologyVersion),
 			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("geometry_version").forGetter(VesselObject :: geometryVersion),
-			DyeColor.CODEC.optionalFieldOf("dye").forGetter(VesselObject :: dye)).
+			DyeColor.CODEC.optionalFieldOf("dye").forGetter(VesselObject :: dye),
+			VesselWall.CODEC.optionalFieldOf("wall", VesselWall.OPEN).forGetter(VesselObject :: wall)).
 			apply(instance, VesselObject :: new));
 
 	public VesselObject
@@ -147,12 +151,14 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 	@Override
 	public boolean accepts(Action action)
 	{
-		return action == Action.SELECT || action == Action.DESTROY || action == Action.USE;
+		return action == Action.SELECT || action == Action.DESTROY || action == Action.USE || action == Action.EDIT;
 	}
 
 	@Override
 	public boolean accepts(Action action, ItemStack stack)
 	{
+		if (action == Action.EDIT)
+			return VesselTool.isWrench(stack) && VesselTool.mode(stack) == VesselTool.Mode.NORMAL;
 		if (action == Action.USE && stack.getItem() instanceof DyeItem)
 			return true;
 		return action == Action.SELECT || VesselTool.isWrench(stack) &&
@@ -174,6 +180,12 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 	{
 		if (action == Action.DESTROY)
 			interaction.context().objects().remove(this.id, interaction.context().revision());
+		else if (action == Action.EDIT)
+		{
+			var level = interaction.context().level();
+			NetworkEngine.sendToPlayer(interaction.player(), new S2CVesselWall(level.dimension().location(), this.id,
+					interaction.context().revision(), this.path.distanceAt(interaction.hit()), this.wall, InteractionCatalog.get(level).wallGroups()));
+		}
 		else if (action == Action.USE)
 		{
 			ItemStack stack = interaction.player().getMainHandItem();
@@ -189,6 +201,12 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 					String.format(Locale.ROOT, "%.2f", this.path.length()), this.integrity), true);
 	}
 
+	public VesselObject withWall(VesselWall wall)
+	{
+		return new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path, this.anchors, this.contacts,
+				this.integrity, this.topologyVersion, this.geometryVersion, this.dye, wall);
+	}
+
 	private void dye(DyeColor color, ItemStack stack, PlayerInteraction interaction)
 	{
 		if (this.dye.orElse(null) == color)
@@ -196,7 +214,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 
 		var context = interaction.context();
 		var painted = new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
-				this.anchors, this.contacts, this.integrity, this.topologyVersion, this.geometryVersion, Optional.of(color));
+				this.anchors, this.contacts, this.integrity, this.topologyVersion, this.geometryVersion, Optional.of(color), this.wall);
 		if (context.objects().replace(painted, context.revision()).isPresent())
 		{
 			stack.consume(1, interaction.player());
@@ -211,7 +229,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 			context.objects().remove(this.id, context.revision());
 		else
 			context.objects().replace(new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
-					this.anchors, this.contacts, this.integrity - amount, this.topologyVersion, this.geometryVersion, this.dye), context.revision());
+					this.anchors, this.contacts, this.integrity - amount, this.topologyVersion, this.geometryVersion, this.dye, this.wall), context.revision());
 	}
 
 	public record SupportContact(BlockPos block, Vec3 point)

@@ -1,0 +1,39 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:magma_block"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:heat",
+      "target": "target",
+      "power": 0.25
+    }
+  ],
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    }
+  ],
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 1,
+    "immediate": true
+  }
+}

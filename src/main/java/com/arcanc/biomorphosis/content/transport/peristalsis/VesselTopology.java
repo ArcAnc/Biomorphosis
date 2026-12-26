@@ -69,7 +69,17 @@ final class VesselTopology
 			if (before.orElse(null) instanceof VesselObject old && old.geometryVersion() == vessel.geometryVersion() &&
 					old.contacts().equals(vessel.contacts()) && old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
 					old.tissue().equals(vessel.tissue()))
+			{
+				// Refresh the edge snapshot without retiring the component or its routes.
+				if (!old.wall().equals(vessel.wall()) && !this.changes.contains(vessel.id()))
+				{
+					this.vessels.put(vessel.id(), vessel);
+					var edge = this.edges.get(vessel.id());
+					if (edge != null)
+						putEdge(new Edge(vessel, edge.first, edge.last));
+				}
 				return;
+			}
 			queue(vessel.id());
 		}
 		else if (before.orElse(null) instanceof VesselObject old)
@@ -216,10 +226,16 @@ final class VesselTopology
 				invalidate(replacement.first);
 				invalidate(replacement.last);
 			}
-			this.edges.put(id, replacement);
-			this.adjacency.computeIfAbsent(replacement.first, unused -> new LinkedHashMap<>()).put(id, replacement);
-			this.adjacency.computeIfAbsent(replacement.last, unused -> new LinkedHashMap<>()).put(id, replacement);
+			putEdge(replacement);
 		}
+	}
+
+	private void putEdge(Edge edge)
+	{
+		var id = edge.vessel.id();
+		this.edges.put(id, edge);
+		this.adjacency.computeIfAbsent(edge.first, unused -> new LinkedHashMap<>()).put(id, edge);
+		this.adjacency.computeIfAbsent(edge.last, unused -> new LinkedHashMap<>()).put(id, edge);
 	}
 
 	private static double maintenance(Edge edge)
@@ -320,6 +336,12 @@ final class VesselTopology
 		return new End(vessel.id(), last);
 	}
 
+	boolean connected(UUID node, BlockTransportEndpoint source)
+	{
+		var origin = terminal(source).map(this :: component).orElse(null);
+		return origin != null && component(new Junction(node)) == origin;
+	}
+
 	Optional<End> terminal(BlockTransportEndpoint endpoint)
 	{
 		if (!endpoint.block().dimension().equals(this.level.dimension()))
@@ -359,6 +381,11 @@ final class VesselTopology
 	@Nullable Component component(Edge edge)
 	{
 		return edge(edge.vessel.id()) == edge ? component(edge.first) : null;
+	}
+
+	@Nullable Component transmitterComponent(BlockPos position)
+	{
+		return component(new Organ(position));
 	}
 
 	private @Nullable Component component(Vertex vertex)
@@ -472,7 +499,10 @@ final class VesselTopology
 	boolean routePending(Vertex from, End to, Set<Directed> blocked)
 	{
 		var component = component(from);
-		return component == null || component.searches.containsKey(new RouteKey(from, to, blocked));
+		var destination = component(to);
+		// A full search queue also leaves the request pending until a later planning pass.
+		return component == null || destination == null ||
+				component == destination && !from.equals(to) && !component.routes.containsKey(new RouteKey(from, to, blocked));
 	}
 
 	private void updateRoutes()
@@ -571,9 +601,14 @@ final class VesselTopology
 
 		double generation(double power, Set<BlockPos> credited, java.util.function.Predicate<BlockPos> active)
 		{
+			return generation(power, pos -> active.test(pos) && credited.add(pos));
+		}
+
+		double generation(double power, java.util.function.Predicate<BlockPos> active)
+		{
 			double generated = 0;
 			for (var pos : this.organs)
-				if (active.test(pos) && credited.add(pos))
+				if (active.test(pos))
 					generated += power;
 			return generated;
 		}

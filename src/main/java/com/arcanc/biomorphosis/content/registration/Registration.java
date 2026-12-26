@@ -800,11 +800,13 @@ public final class Registration
                         accept(properties),
                 ItemReg.baseProps);
 
-        public static final DeferredBlock<BioFluidTransmitterBlock> FLUID_TRANSMITTER = register("fluid_transmitter", BioFluidTransmitterBlock :: new,
-                properties -> baseProps.
-                        andThen(BlockBehaviour.Properties :: noOcclusion).
-                        accept(properties),
-                ItemReg.baseProps);
+		public static final DeferredBlock<BioFluidTransmitterBlock> FLUID_TRANSMITTER = register("fluid_transmitter", BioFluidTransmitterBlock :: new,
+				properties -> baseProps.
+						andThen(BlockBehaviour.Properties :: noOcclusion).
+						accept(properties),
+				TransmitterBlockItem :: new,
+				ItemReg.baseProps,
+				true);
 
 		public static final DeferredBlock<BioBallisticLauncherBlock> BALLISTIC_LAUNCHER = register("ballistic_launcher",
 				BioBallisticLauncherBlock :: new,
@@ -1047,7 +1049,6 @@ public final class Registration
 			                return null;
 
 		                if (itemAbility == BioHoeItem.BIO_HOE_TILL &&
-				                !simulate &&
 				                context.getLevel().getBlockState(context.getClickedPos().below()).isEmpty())
 			                return BlockReg.BIO_FARMLAND.get().defaultBlockState();
 		                else
@@ -1447,11 +1448,11 @@ public final class Registration
 						FMLLoader.getDist().isClient() ? BioFluidStorageRenderer :: new : null,
                          BlockReg.FLUID_STORAGE));
 
-        public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioFluidTransmitter>> BE_FLUID_TRANSMITTER = BLOCK_ENTITIES.register(
-                "fluid_transmitter",
-                makeType(BioFluidTransmitter :: new,
-                        null,
-                        BlockReg.FLUID_TRANSMITTER));
+		public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BioFluidTransmitter>> BE_FLUID_TRANSMITTER = BLOCK_ENTITIES.register(
+				"fluid_transmitter",
+				makeType(BioFluidTransmitter :: new,
+						FMLLoader.getDist().isClient() ? TransmitterRenderer :: new : null,
+						BlockReg.FLUID_TRANSMITTER));
 
         public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<NorphSource>> BE_NORPH_SOURCE = BLOCK_ENTITIES.register(
                 "norph_source",
@@ -1989,6 +1990,9 @@ public final class Registration
     public static class MenuTypeReg
     {
         public static final DeferredRegister<MenuType<?>> MENU_TYPES = DeferredRegister.create(BuiltInRegistries.MENU, Database.MOD_ID);
+
+		public static final DeferredHolder<MenuType<?>, MenuType<SpleenMenu>> SPLEEN = MENU_TYPES.register(
+				"spleen", () -> IMenuTypeExtension.create((id, inventory, data) -> new SpleenMenu(id, inventory, null)));
 
 		public static final DeferredHolder<MenuType<?>, MenuType<ReceptorFilterMenu>> RECEPTOR_FILTER = MENU_TYPES.register(
 				"receptor_filter", () -> IMenuTypeExtension.create(ReceptorFilterMenu :: fromNetwork));

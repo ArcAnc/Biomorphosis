@@ -65,6 +65,8 @@ public final class InteractionBehaviors
 	private static final PredicateDefinition<ResourceLocation> OBJECT_PROFILE_TAG_PREDICATE = new PredicateDefinition<>(
 			Database.Interactions.OBJECT_PROFILE_TAG, ResourceLocation.CODEC.fieldOf("tag"),
 			(tag, actor) -> actor instanceof InteractionParticipant.ObjectView view && view.profileTags().contains(tag));
+	private static final PredicateDefinition<Boolean> HAS_ITEM_ABILITY = new PredicateDefinition<>(
+			Database.Interactions.HAS_ITEM_ABILITY, MapCodec.unit(true), (ignored, actor) -> TransportToolUse.supported(actor));
 	private static final PredicateDefinition<BlockMatch> BLOCK_STATE_PREDICATE = new PredicateDefinition<>(
 			Database.Interactions.BLOCK_STATE, BlockMatch.CODEC, (match, actor) ->
 			actor instanceof InteractionParticipant.BlockView view && match.test(view.state()));
@@ -107,7 +109,7 @@ public final class InteractionBehaviors
 	private static final ConditionDefinition<ProfileTag> OBJECT_PROFILE_TAG_CONDITION = new ConditionDefinition<>(
 			Database.Interactions.OBJECT_PROFILE_TAG, ProfileTag.CODEC, match -> Set.of(match.participant()),
 			(match, contact, roles, time) -> roles.get(match.participant()) instanceof InteractionParticipant.ObjectView view &&
-					view.profileTags().contains(match.tag()));
+					(!match.host() || view.id().equals(contact.space())) && view.profileTags().contains(match.tag()));
 	private static final ConditionDefinition<RelativeSpeed> RELATIVE_SPEED_CONDITION = new ConditionDefinition<>(
 			Database.Interactions.RELATIVE_SPEED, RelativeSpeed.CODEC, match -> Set.copyOf(List.of(match.first(), match.second())),
 			(match, contact, roles, time) ->
@@ -125,7 +127,8 @@ public final class InteractionBehaviors
 			Database.Interactions.ENVIRONMENT, EnvironmentMatch.CODEC, ignored -> Set.of(),
 			(match, contact, roles, time) -> match.dimension().map(contact.location().dimension().location() :: equals).orElse(true) &&
 					match.raining().map(rain -> rain == contact.environment().raining()).orElse(true) &&
-					contact.environment().light() >= match.minLight());
+					contact.environment().light() >= match.minLight() &&
+					match.daylight().map(day -> day == contact.environment().daylight()).orElse(true));
 
 	private InteractionBehaviors()
 	{
@@ -135,7 +138,7 @@ public final class InteractionBehaviors
 	{
 		List.of(ALL_OF_PREDICATE, ANY_OF_PREDICATE, NOT_PREDICATE, PARTICIPANT_TYPE_PREDICATE, OBJECT_TYPE_PREDICATE,
 				OBJECT_PROFILE_PREDICATE, OBJECT_PROFILE_TAG_PREDICATE, BLOCK_STATE_PREDICATE, FLUID_STATE_PREDICATE,
-				ENTITY_TYPE_PREDICATE, SHELL_PROPERTY_PREDICATE).forEach(PredicateDefinition :: register);
+				ENTITY_TYPE_PREDICATE, SHELL_PROPERTY_PREDICATE, HAS_ITEM_ABILITY).forEach(PredicateDefinition :: register);
 		List.of(ALL_OF_CONDITION, ANY_OF_CONDITION, NOT_CONDITION, MEDIUM_CONDITION, PARTICIPANT_CONDITION,
 				OBJECT_PROFILE_TAG_CONDITION, RELATIVE_SPEED_CONDITION, DIRECTION_CONDITION, DURATION_CONDITION,
 				ENVIRONMENT_CONDITION).forEach(ConditionDefinition :: register);
@@ -143,7 +146,16 @@ public final class InteractionBehaviors
 		InteractionTypes.trigger(Database.Interactions.ON_CONTACT, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnContact.INSTANCE)));
 		InteractionTypes.trigger(Database.Interactions.ON_SEPARATION, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnSeparation.INSTANCE)));
 		InteractionTypes.trigger(Database.Interactions.PERIODIC_CONTACT, () -> new InteractionTrigger.Type<>(
-				InteractionCodecs.TICKS.fieldOf("interval_ticks").xmap(Periodic :: new, Periodic :: interval)));
+				RecordCodecBuilder.<Periodic>mapCodec(instance -> instance.group(
+						InteractionCodecs.TICKS.fieldOf("interval_ticks").forGetter(Periodic :: interval),
+						Codec.BOOL.optionalFieldOf("immediate", false).forGetter(Periodic :: immediate)).
+						apply(instance, Periodic :: new))));
+		InteractionTypes.trigger(Database.Interactions.ACCUMULATED_CONTACT, () -> new InteractionTrigger.Type<>(
+				RecordCodecBuilder.<Accumulated>mapCodec(instance -> instance.group(
+						InteractionCodecs.NAME.optionalFieldOf("participant", "cargo").forGetter(Accumulated :: participant),
+						InteractionCodecs.TICKS.fieldOf("ticks").forGetter(Accumulated :: ticks),
+						Codec.doubleRange(0, 72000).optionalFieldOf("decay", 0.0).forGetter(Accumulated :: decay)).
+						apply(instance, Accumulated :: new))));
 		InteractionTypes.trigger(Database.Interactions.AFTER_CONTACT, () -> new InteractionTrigger.Type<>(
 				InteractionCodecs.TICKS.fieldOf("ticks").xmap(After :: new, After :: ticks)));
 		InteractionTypes.routing(Database.Interactions.DOMINANT_FLOW, () -> new InteractionRouting.Policy.Type<>(MapCodec.unit(DominantFlow.INSTANCE)));
@@ -162,6 +174,11 @@ public final class InteractionBehaviors
 	public static InteractionPredicate not(InteractionPredicate predicate)
 	{
 		return NOT_PREDICATE.create(predicate);
+	}
+
+	public static InteractionPredicate hasItemAbility()
+	{
+		return HAS_ITEM_ABILITY.create(true);
 	}
 
 	public static InteractionPredicate participantType(InteractionParticipant.Type type)
@@ -238,7 +255,7 @@ public final class InteractionBehaviors
 
 	public static InteractionCondition objectProfileTag(InteractionReaction.Role participant, ResourceLocation tag)
 	{
-		return OBJECT_PROFILE_TAG_CONDITION.create(new ProfileTag(participant.name(), tag));
+		return OBJECT_PROFILE_TAG_CONDITION.create(new ProfileTag(participant.name(), tag, false));
 	}
 
 	public static InteractionCondition relativeSpeed(InteractionReaction.Role first, InteractionReaction.Role second, double min, double max)
@@ -258,7 +275,7 @@ public final class InteractionBehaviors
 
 	public static InteractionCondition environment(Optional<ResourceLocation> dimension, Optional<Boolean> raining, int minLight)
 	{
-		return ENVIRONMENT_CONDITION.create(new EnvironmentMatch(dimension, raining, minLight));
+		return ENVIRONMENT_CONDITION.create(new EnvironmentMatch(dimension, raining, minLight, Optional.empty()));
 	}
 
 	public static InteractionTrigger onContact()
@@ -273,7 +290,7 @@ public final class InteractionBehaviors
 
 	public static InteractionTrigger periodicContact(int interval)
 	{
-		return new Periodic(interval);
+		return new Periodic(interval, false);
 	}
 
 	public static InteractionTrigger afterContact(int ticks)
@@ -425,11 +442,12 @@ public final class InteractionBehaviors
 				InteractionPredicate.CODEC.fieldOf("predicate").forGetter(RolePredicate :: predicate)).apply(instance, RolePredicate :: new));
 	}
 
-	private record ProfileTag(String participant, ResourceLocation tag)
+	private record ProfileTag(String participant, ResourceLocation tag, boolean host)
 	{
 		private static final MapCodec<ProfileTag> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				InteractionCodecs.NAME.fieldOf("participant").forGetter(ProfileTag :: participant),
-				ResourceLocation.CODEC.fieldOf("tag").forGetter(ProfileTag :: tag)).apply(instance, ProfileTag :: new));
+				ResourceLocation.CODEC.fieldOf("tag").forGetter(ProfileTag :: tag),
+				Codec.BOOL.optionalFieldOf("host", false).forGetter(ProfileTag :: host)).apply(instance, ProfileTag :: new));
 	}
 
 	private record RelativeSpeed(String first, String second, double min, double max)
@@ -448,12 +466,13 @@ public final class InteractionBehaviors
 				Codec.BOOL.optionalFieldOf("forward", true).forGetter(TravelDirection :: forward)).apply(instance, TravelDirection :: new));
 	}
 
-	private record EnvironmentMatch(Optional<ResourceLocation> dimension, Optional<Boolean> raining, int minLight)
+	private record EnvironmentMatch(Optional<ResourceLocation> dimension, Optional<Boolean> raining, int minLight, Optional<Boolean> daylight)
 	{
 		private static final MapCodec<EnvironmentMatch> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
 				ResourceLocation.CODEC.optionalFieldOf("dimension").forGetter(EnvironmentMatch :: dimension),
 				Codec.BOOL.optionalFieldOf("raining").forGetter(EnvironmentMatch :: raining),
-				Codec.intRange(0, 15).optionalFieldOf("min_light", 0).forGetter(EnvironmentMatch :: minLight)).apply(instance, EnvironmentMatch :: new));
+				Codec.intRange(0, 15).optionalFieldOf("min_light", 0).forGetter(EnvironmentMatch :: minLight),
+				Codec.BOOL.optionalFieldOf("daylight").forGetter(EnvironmentMatch :: daylight)).apply(instance, EnvironmentMatch :: new));
 	}
 
 	enum OnContact implements InteractionTrigger
@@ -490,7 +509,7 @@ public final class InteractionBehaviors
 		}
 	}
 
-	private record Periodic(int interval) implements InteractionTrigger
+	private record Periodic(int interval, boolean immediate) implements InteractionTrigger
 	{
 		@Override
 		public Type<?> type()
@@ -501,8 +520,24 @@ public final class InteractionBehaviors
 		@Override
 		public boolean fires(Timing time)
 		{
-			return !time.ending() && time.duration() >= this.interval &&
+			return !time.ending() && (this.immediate || time.duration() >= this.interval) &&
 					(time.lastApplied() < 0 || time.duration() - time.lastApplied() >= this.interval);
+		}
+	}
+
+	/** Duration is the accumulated exposure of the named cargo, across contact identities. */
+	public record Accumulated(String participant, int ticks, double decay) implements InteractionTrigger
+	{
+		@Override
+		public Type<?> type()
+		{
+			return InteractionTypes.TRIGGERS.get(Database.Interactions.ACCUMULATED_CONTACT);
+		}
+
+		@Override
+		public boolean fires(Timing time)
+		{
+			return !time.ending() && time.duration() >= this.ticks;
 		}
 	}
 

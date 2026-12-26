@@ -9,15 +9,12 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
+import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents.Condition;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportRegistries;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
+import com.arcanc.biomorphosis.content.transport.interaction.*;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
@@ -25,32 +22,34 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
+import com.arcanc.biomorphosis.util.geometry.GeometryDistances;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
+import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.NavigableMap;
-import java.util.Optional;
-import java.util.OptionalDouble;
-import java.util.Set;
-import java.util.TreeMap;
-import java.util.UUID;
+import java.util.*;
 
 /** Builds bounded contact samples from the swept distances of a single movement tick. */
 final class PeristalticContacts
 {
+	private static final TagKey<Block> COLD = TagKey.create(Registries.BLOCK, Database.rl("transport/cold"));
+	private static final TagKey<Block> FURNACES = TagKey.create(Registries.BLOCK, Database.rl("transport/furnaces"));
+	private static final double CONTACT_SATURATION_VOLUME = 12;
 	private static final int MAX_SAMPLES = 256;
 	private static final int MAX_CARGO_PER_LUMEN_QUERY = 48;
 	private static final int MAX_PAIR_CHECKS = 2048;
@@ -221,7 +220,7 @@ final class PeristalticContacts
 	private double overlap(VesselTopology.Edge edge, TransportCargo first, TransportCargo second)
 	{
 		var tissue = edge.vessel().tissue();
-		return Math.max(tissue.radius(), Math.min(0.5, (volume(first) + volume(second)) / (2 * tissue.volumePerBlock())));
+		return Math.max(tissue.radius(), Math.min(0.5, 0.5 * (volume(first) + volume(second)) / CONTACT_SATURATION_VOLUME));
 	}
 
 	private static OptionalDouble contactDistance(Sweep first, Sweep second, double time, double overlap)
@@ -257,13 +256,26 @@ final class PeristalticContacts
 		var vessel = edge.vessel();
 		var frame = vessel.along(distance, 0).orElseThrow();
 		var position = frame.position();
+		var exchange = VesselProfiles.vessel(this.level, vessel.profile()).orElse(vessel.tissue()).exchange();
+		boolean external = exchange.external() && vessel.wall().external();
+		boolean entitiesAllowed = external && catalog.samplesExternal(InteractionTypes.ENTITY.get(), vessel.wall());
+		double pickup = entitiesAllowed && participants.size() == 1 &&
+				participants.getFirst() instanceof InteractionParticipant.Cargo actor ? PeristalticMedium.pickupRadius(actor) : 0;
+		if (external && participants.size() == 1 && catalog.samplesExternal(InteractionTypes.TRUNK.get(), vessel.wall()) &&
+				participants.getFirst() instanceof InteractionParticipant.Cargo cargo)
+		{
+			var trunk = TransportTree.nearby(this.level, position, cargo);
+			if (trunk != null)
+				participants.add(trunk);
+		}
 		var center = BlockPos.containing(position);
-		double radius = vessel.path().radius() + 0.015;
+		double radius = vessel.path().radius() + exchange.reach();
 		var bounds = new AABB(position, position).inflate(radius);
 		if (catalog.containsParticipantType(InteractionTypes.WORLD_OBJECT.get()))
 		{
 			this.objects.find(vessel.id()).ifPresent(snapshot -> participants.add(object(snapshot)));
-			for (var near : this.objects.query(bounds))
+			boolean nearby = external && catalog.samplesExternal(InteractionTypes.WORLD_OBJECT.get(), vessel.wall());
+			for (var near : nearby ? this.objects.query(bounds) : List.<WorldObjectSnapshot>of())
 			{
 				if (participants.size() >= 10)
 					break;
@@ -273,39 +285,106 @@ final class PeristalticContacts
 					participants.add(object(near));
 			}
 		}
-		boolean blocks = catalog.containsParticipantType(InteractionTypes.BLOCK.get());
-		boolean fluids = catalog.containsParticipantType(InteractionTypes.WORLD_FLUID.get());
+		boolean blocks = external && catalog.samplesExternal(InteractionTypes.BLOCK.get(), vessel.wall());
+		boolean fluids = external && catalog.samplesExternal(InteractionTypes.WORLD_FLUID.get(), vessel.wall());
 		if (blocks || fluids)
-			environment(center, bounds, participants, blocks, fluids);
-		if (catalog.containsParticipantType(InteractionTypes.ENTITY.get()))
+			environment(this.level, center, bounds, participants, blocks, fluids);
+		if (entitiesAllowed)
 		{
 			List<Entity> entities = new ArrayList<>();
-			this.level.getEntities(EntityTypeTest.forClass(Entity.class), bounds, Entity :: isAlive, entities,
+			var search = pickup > radius ? new AABB(position, position).inflate(pickup) : bounds;
+			this.level.getEntities(EntityTypeTest.forClass(Entity.class), search, entity -> entity.isAlive() &&
+					(pickup <= radius || bounds.intersects(entity.getBoundingBox()) ||
+							entity instanceof ItemEntity drop && !drop.hasPickUpDelay() && drop.getTarget() == null &&
+									drop.getBoundingBox().distanceToSqr(position) <= pickup * pickup), entities,
 					InteractionContact.MAX_PARTICIPANTS - participants.size());
 			entities.sort(Comparator.comparing(Entity :: getUUID));
 			for (var entity : entities)
 				participants.add(new InteractionParticipant.EntityView(entity.getUUID(), entity.getType().builtInRegistryHolder(), entity.getDeltaMovement()));
 		}
 		var environment = new InteractionContact.Environment(this.level.getGameTime(), this.level.isRaining(),
-				this.level.isThundering(), this.level.getMaxLocalRawBrightness(center));
+				this.level.isThundering(), this.level.getMaxLocalRawBrightness(center),
+				this.level.isDay() && this.level.canSeeSky(center));
 		return new InteractionContact(vessel.id(), new TransportLocation(this.level.dimension(), position), TransportRegistries.PERISTALTIC.get(),
-				frame.forward(), environment, participants);
+				frame.forward(), environment, participants, exchange);
 	}
 
-	private void environment(BlockPos center, AABB bounds, List<InteractionParticipant> participants, boolean blocks, boolean fluids)
+	static EnumSet<Condition> conditions(ServerLevel level, VesselObject vessel, Vec3 hit)
+	{
+		var result = EnumSet.noneOf(Condition.class);
+		var exchange = VesselProfiles.vessel(level, vessel.profile()).orElse(vessel.tissue()).exchange();
+		if (!exchange.external() || !vessel.wall().external())
+			return result;
+		var path = vessel.path();
+		var point = path.position(path.distanceAt(hit));
+		var bounds = new AABB(point, point).inflate(path.radius() + exchange.reach());
+		var contacts = new ArrayList<InteractionParticipant>();
+		environment(level, BlockPos.containing(point), bounds, contacts, true, true);
+		for (var contact : contacts)
+			if (contact instanceof InteractionParticipant.BlockView block)
+			{
+				var state = block.state();
+				if (state.is(COLD))
+					result.add(Condition.CHILLED);
+				if (state.is(Blocks.MAGMA_BLOCK) || (state.is(FURNACES) || state.is(BlockTags.CAMPFIRES)) &&
+						state.getOptionalValue(BlockStateProperties.LIT).orElse(false))
+					result.add(Condition.HEATED);
+			}
+			else if (contact instanceof InteractionParticipant.FluidView fluid)
+			{
+				if (fluid.state().is(FluidTags.LAVA))
+					result.add(Condition.HEATED);
+				if (fluid.state().is(FluidTags.WATER))
+					result.add(Condition.WET);
+			}
+		// The submerged section is often hidden behind the lava surface.
+		if (!result.contains(Condition.HEATED) && touchesLava(level, path.points(), path.radius() + exchange.reach()))
+			result.add(Condition.HEATED);
+		return result;
+	}
+
+	private static boolean touchesLava(ServerLevel level, List<Vec3> points, double radius)
+	{
+		for (int i = 1; i < points.size(); i++)
+		{
+			var from = points.get(i - 1);
+			var to = points.get(i);
+			var bounds = new AABB(from, to).inflate(radius);
+			for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+					BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
+			{
+				var state = LoadedBlockShapes.state(level, pos).orElse(null);
+				if (state == null || !state.getFluidState().is(FluidTags.LAVA) || !level.isAreaLoaded(pos, 1))
+					continue;
+				var lava = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
+						pos.getY() + state.getFluidState().getHeight(level, pos), pos.getZ() + 1);
+				if (GeometryDistances.segmentToBoxSquared(from, to, lava) < radius * radius)
+					return true;
+			}
+		}
+		return false;
+	}
+
+	private static void environment(ServerLevel level, BlockPos center, AABB bounds,
+									List<InteractionParticipant> participants, boolean blocks, boolean fluids)
 	{
 		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
 				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
 		{
 			if (participants.size() >= 12)
 				break;
-			var state = LoadedBlockShapes.state(this.level, pos).orElse(null);
+			var state = LoadedBlockShapes.state(level, pos).orElse(null);
 			if (state == null)
 				continue;
 			// The path can cross plant blocks whose collision shape is empty.
-			if (blocks && !state.isAir() && (pos.equals(center) || state.getCollisionShape(this.level, pos).toAabbs().stream().
-					anyMatch(box -> box.move(pos).intersects(bounds))))
-				participants.add(new InteractionParticipant.BlockView(pos.immutable(), state));
+			if (blocks && !state.isAir() && level.isAreaLoaded(pos, 1))
+			{
+				var shape = state.getCollisionShape(level, pos);
+				if (shape.isEmpty())
+					shape = state.getShape(level, pos);
+				if (pos.equals(center) || shape.toAabbs().stream().anyMatch(box -> box.move(pos).intersects(bounds)))
+					participants.add(new InteractionParticipant.BlockView(pos.immutable(), state));
+			}
 			var fluid = state.getFluidState();
 			if (fluids && !fluid.isEmpty() && new AABB(pos.getX(), pos.getY(), pos.getZ(),
 					pos.getX() + 1, pos.getY() + fluid.getOwnHeight(), pos.getZ() + 1).intersects(bounds))

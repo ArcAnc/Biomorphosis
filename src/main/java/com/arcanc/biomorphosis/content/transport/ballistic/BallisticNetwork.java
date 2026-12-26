@@ -11,6 +11,8 @@ package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlockEntity;
+import com.arcanc.biomorphosis.content.network.NetworkEngine;
+import com.arcanc.biomorphosis.content.network.packets.S2CBallisticFlight;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticData.Organ;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
@@ -22,12 +24,16 @@ import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
@@ -177,17 +183,46 @@ public final class BallisticNetwork
 		this.data.setDirty();
 	}
 
+	private Optional<UUID> owner(BlockPos pos)
+	{
+		return this.level.getBlockEntity(pos) instanceof BioBallisticOrganBlockEntity organ ? organ.owner() : Optional.empty();
+	}
+
 	private void hold(BlockPos pos, TransportResource resource)
 	{
-		var cargo = TransportCargo.create(resource, new TransportCargo.Origin(location(Vec3.atCenterOf(pos)), Optional.empty()),
-				Optional.empty(), 0);
+		var origin = new TransportCargo.Origin(location(Vec3.atCenterOf(pos)), Optional.empty(), owner(pos));
+		var cargo = TransportCargo.create(resource, origin, Optional.empty(), 0);
 		this.data.cargoes.put(cargo.id(), cargo);
 		Database.LOGGER.debug("Retained ballistic resource {} at {}", cargo.id(), pos);
+	}
+
+	public Optional<TransportCargo> cargo(UUID id)
+	{
+		return Optional.ofNullable(this.data.cargoes.get(id));
 	}
 
 	public List<TransportCargo> held()
 	{
 		return this.data.cargoes.values().stream().filter(cargo -> cargo.movement().isEmpty()).toList();
+	}
+
+	public CargoRecovery spleens()
+	{
+		return this.data.spleens;
+	}
+
+	public boolean storeInSpleen(UUID node, int slot, TransportCargo cargo)
+	{
+		if (this.data.cargoes.get(cargo.id()) != cargo || !this.data.spleens.store(node, slot, cargo))
+			return false;
+		this.data.cargoes.remove(cargo.id());
+		return true;
+	}
+
+	public void releaseSpleen(UUID node)
+	{
+		for (var cargo : this.data.spleens.release(node))
+			this.data.cargoes.put(cargo.id(), cargo);
 	}
 
 	public boolean recover(UUID id, TransportEndpoint endpoint)
@@ -313,8 +348,8 @@ public final class BallisticNetwork
 			return null;
 		if (amount < stock.amount() && this.data.resources() >= BallisticData.MAX_RESOURCES)
 			return null;
-		var origin = new TransportCargo.Origin(location(BallisticSweep.mouth(organ.pos())),
-				Optional.of(endpoint(organ.pos(), liquid, Direction.NORTH)));
+		var origin = new TransportCargo.Origin(location(BallisticSweep.pivot(organ.pos())),
+				Optional.of(endpoint(organ.pos(), liquid, Direction.NORTH)), owner(organ.pos()));
 		var receiver = endpoint(receiverPos, liquid, Direction.NORTH);
 		var split = stock.split(amount);
 		var cargo = TransportCargo.create(split.taken(), origin, Optional.of(receiver), 0);
@@ -399,6 +434,53 @@ public final class BallisticNetwork
 		}
 	}
 
+	// A phase shell only uses already loaded, aligned portal pairs. Never ask PortalForcer to locate or create a portal.
+	private boolean transfer(Movement move, TransportCargo cargo, Flight flight)
+	{
+		if (this.level.dimension() != Level.OVERWORLD && this.level.dimension() != Level.NETHER)
+			return false;
+		var from = move.before().position().position();
+		var to = cargo.position().position();
+		int steps = Math.max(1, (int)Math.ceil(from.distanceTo(to) * 3));
+		for (int i = 0; i <= steps; i++)
+		{
+			var entry = BlockPos.containing(from.lerp(to, (double)i / steps));
+			if (LoadedBlockShapes.state(this.level, entry).filter(state -> state.is(Blocks.NETHER_PORTAL)).isEmpty())
+				continue;
+			var other = this.level.getServer().getLevel(this.level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
+			if (other == null)
+				return false;
+			double scale = DimensionType.getTeleportationScale(this.level.dimensionType(), other.dimensionType());
+			var center = BlockPos.containing((entry.getX() + 0.5) * scale, entry.getY(), (entry.getZ() + 0.5) * scale);
+			for (var cursor : BlockPos.withinManhattan(center, 4, 2, 4))
+			{
+				var portal = LoadedBlockShapes.state(other, cursor).orElse(null);
+				if (portal == null || !portal.is(Blocks.NETHER_PORTAL))
+					continue;
+				var speed = flight.velocity();
+				var side = portal.getValue(NetherPortalBlock.AXIS) == Direction.Axis.X ?
+						(speed.z < 0 ? Direction.NORTH : Direction.SOUTH) : (speed.x < 0 ? Direction.WEST : Direction.EAST);
+				var exit = cursor.relative(side);
+				var at = Vec3.atCenterOf(exit);
+				if (!other.isInWorldBounds(exit) || !other.isAreaLoaded(exit, 1) || !other.getWorldBorder().isWithinBounds(exit) ||
+						!other.noCollision(AABB.ofSize(at, 0.28, 0.28, 0.28)) || other.getBlockState(exit).is(Blocks.NETHER_PORTAL))
+					continue;
+				var target = get(other);
+				if (!target.data.writable || target.data.resources() >= BallisticData.MAX_RESOURCES || target.flights() >= MAX_FLIGHTS ||
+						target.data.cargoes.containsKey(cargo.id()) || this.data.cargoes.get(cargo.id()) != cargo)
+					return false;
+				var moved = cargo.revise(cargo.resource(), cargo.recipient(), target.location(at), cargo.returning(), cargo.movement());
+				this.data.cargoes.remove(cargo.id());
+				target.data.cargoes.put(cargo.id(), moved);
+				target.data.setDirty();
+				this.data.setDirty();
+				return true;
+			}
+			return false;
+		}
+		return false;
+	}
+
 	int flights()
 	{
 		return (int)this.data.cargoes.values().stream().filter(cargo -> cargo.movement().isPresent()).count();
@@ -442,12 +524,16 @@ public final class BallisticNetwork
 			}
 		}
 		this.reactions.process(samples);
+		var caught = new HashSet<UUID>();
 		for (var move : moves)
 		{
 			var cargo = this.data.cargoes.get(move.before().id());
 			if (cargo == null || cargo.movement().isEmpty())
 				continue;
 			var flight = (Flight)cargo.movement().orElseThrow();
+			if (flight.profile().portal() && flight.age() < BallisticMedium.MAX_AGE && !collisions.containsKey(cargo.id()) &&
+					sameFlight(cargo, moments.get(cargo.id())) && transfer(move, cargo, flight))
+				continue;
 			if (flight.age() == BallisticMedium.MAX_AGE)
 			{
 				this.data.cargoes.put(cargo.id(), cargo.withoutMovement());
@@ -458,7 +544,10 @@ public final class BallisticNetwork
 			{
 				var capture = move.motion().capture();
 				if (capture.filter(receiver -> catchCargo(receiver.pos(), cargo)).isPresent())
+				{
+					caught.add(cargo.id());
 					continue;
+				}
 				if (capture.isEmpty() && move.motion().step().arrived())
 				{
 					this.data.cargoes.put(cargo.id(), cargo.withoutMovement());
@@ -466,13 +555,40 @@ public final class BallisticNetwork
 					continue;
 				}
 			}
-			if (Math.floorMod(this.level.getGameTime(), 2) == 0)
-			{
-				var point = cargo.position().position();
-				this.level.sendParticles(ParticleTypes.WAX_ON, point.x, point.y, point.z, 1, 0, 0, 0, 0);
-			}
 		}
+		if (!moves.isEmpty() && !this.level.players().isEmpty())
+			sendFlights(moves, moments, caught);
 		serviceOrgans();
+	}
+
+	/** Recording exposure alone must not prevent portal travel. */
+	private static boolean sameFlight(TransportCargo current, TransportCargo moved)
+	{
+		return current == moved || current.resource() == moved.resource() && current.movement().equals(moved.movement()) &&
+				current.position().equals(moved.position()) && current.recipient().equals(moved.recipient());
+	}
+
+	// Include the final segment even when a reaction or receiver consumes the cargo this tick.
+	private void sendFlights(List<Movement> moves, Map<UUID, TransportCargo> moments, Set<UUID> caught)
+	{
+		var segments = new ArrayList<S2CBallisticFlight.Segment>(moves.size());
+		for (var move : moves)
+		{
+			// Only a successful catch pulls the capsule from the capture boundary into the cup.
+			var end = caught.contains(move.before().id()) ? BallisticSweep.membrane(move.motion().capture().orElseThrow().pos()) :
+					moments.get(move.before().id()).position().position();
+			var flight = (Flight)move.before().movement().orElseThrow();
+			segments.add(new S2CBallisticFlight.Segment(move.start(), end.subtract(move.start()).toVector3f(), flight.age()));
+		}
+		for (var player : this.level.players())
+		{
+			var visible = new ArrayList<S2CBallisticFlight.Segment>();
+			for (var segment : segments)
+				if (player.distanceToSqr(segment.start()) <= 64 * 64)
+					visible.add(segment);
+			if (!visible.isEmpty())
+				NetworkEngine.sendToPlayer(player, new S2CBallisticFlight(this.level.dimension().location(), visible));
+		}
 	}
 
 	private static Map<UUID, Collision> pairCollisions(List<Movement> moves)
@@ -537,8 +653,7 @@ public final class BallisticNetwork
 	static TransportCargo rewrite(TransportCargo cargo, TransportResource resource, Optional<TransportEndpoint> recipient,
 								  Optional<TransportMedium.State> movement)
 	{
-		return new TransportCargo(cargo.id(), resource, cargo.origin(), recipient, cargo.position(), cargo.priority(),
-				cargo.returning(), cargo.history(), movement);
+		return cargo.revise(resource, recipient, cargo.position(), cargo.returning(), movement);
 	}
 
 	record Movement(TransportCargo before, Motion motion)

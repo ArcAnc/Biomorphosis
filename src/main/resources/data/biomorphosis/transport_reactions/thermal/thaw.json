@@ -1,0 +1,31 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:lava"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:block",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "biomorphosis:transport/cold"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:change_block",
+      "amount": 50,
+      "state": {
+        "Name": "minecraft:water"
+      },
+      "target": "target"
+    }
+  ]
+}

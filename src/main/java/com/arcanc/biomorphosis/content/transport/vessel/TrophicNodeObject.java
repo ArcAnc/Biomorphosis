@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel;
 
+import com.arcanc.biomorphosis.content.gui.container_menu.SpleenMenu;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
@@ -17,14 +18,17 @@ import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.Geometries;
+import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -35,7 +39,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Surface attachment, ResourceLocation profile,
-                                VesselProfiles.Node tissue, float integrity, int geometryVersion)
+                                VesselProfiles.Node tissue, float integrity, int geometryVersion, Optional<NodeInduction.State> induction)
 		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.SupportDependent, SpatialAttachment.PortHost
 {
 	private static final double PORT_GAP = 0.008;
@@ -47,8 +51,15 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 			ResourceLocation.CODEC.fieldOf("profile").forGetter(TrophicNodeObject :: profile),
 			VesselProfiles.Node.CODEC.fieldOf("tissue").forGetter(TrophicNodeObject :: tissue),
 			Codec.floatRange(0, 1000).fieldOf("integrity").forGetter(TrophicNodeObject :: integrity),
-			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("geometry_version").forGetter(TrophicNodeObject :: geometryVersion)).
+			Codec.intRange(1, Integer.MAX_VALUE).fieldOf("geometry_version").forGetter(TrophicNodeObject :: geometryVersion),
+			NodeInduction.State.CODEC.optionalFieldOf("spleen").forGetter(TrophicNodeObject :: induction)).
 			apply(instance, TrophicNodeObject :: new));
+
+	public TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Surface attachment, ResourceLocation profile,
+							 VesselProfiles.Node tissue, float integrity, int geometryVersion)
+	{
+		this(id, owner, center, attachment, profile, tissue, integrity, geometryVersion, Optional.empty());
+	}
 
 	public TrophicNodeObject
 	{
@@ -63,9 +74,16 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	}
 
 	@Override
-	public Geometries.Sphere geometry()
+	public ObjectGeometry geometry()
 	{
-		return new Geometries.Sphere(this.center, this.tissue.radius());
+		var core = new Geometries.Sphere(this.center, this.tissue.radius());
+		return this.induction.isEmpty() ? core : new Geometries.Compound(List.of(core, organ()));
+	}
+
+	public Geometries.Sphere organ()
+	{
+		var normal = Vec3.atLowerCornerOf(this.attachment.face().getNormal());
+		return new Geometries.Sphere(this.center.add(normal.scale(this.tissue.radius() * 1.9)), this.tissue.radius() * 1.15);
 	}
 
 	@Override
@@ -139,8 +157,18 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	@Override
 	public boolean accepts(Action action, ItemStack stack)
 	{
+		if (this.induction.isPresent() && (action == Action.USE && stack.isEmpty() ||
+				action == Action.EDIT && VesselTool.isWrench(stack) && VesselTool.mode(stack) == VesselTool.Mode.NORMAL))
+			return true;
 		return action == Action.SELECT || VesselTool.isWrench(stack) &&
 				(action == Action.DESTROY || VesselTool.mode(stack) == VesselTool.Mode.VESSEL);
+	}
+
+	@Override
+	public boolean accepts(Action action, ItemStack stack, RegistryAccess registries)
+	{
+		return accepts(action, stack) || action == Action.USE && this.induction.isEmpty() &&
+				!VesselTool.isWrench(stack) && NodeInduction.matches(registries, stack);
 	}
 
 	@Override
@@ -152,6 +180,38 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	@Override
 	public void interact(Action action, PlayerInteraction interaction)
 	{
+		var player = interaction.player();
+		var stack = player.getMainHandItem();
+		var context = interaction.context();
+		if (action == Action.USE && !VesselTool.isWrench(stack))
+		{
+			if (this.induction.isPresent())
+			{
+				var inventory = new SpleenInventory(context.level(), this);
+				player.openMenu(new SimpleMenuProvider((id, slots, owner) -> new SpleenMenu(id, slots, inventory),
+						Component.translatable(Database.GUI.Construction.SPLEEN_TITLE)));
+			}
+			else if (player.mayBuild() && NodeInduction.matches(player.registryAccess(), stack) &&
+					isSupported(context.level(), this.attachment.block()) &&
+					VesselConstruction.fitsOrgan(context.level(), this, pos -> context.level().mayInteract(player, pos)))
+			{
+				var state = new NodeInduction.State(player.isCreative() ? Optional.empty() : Optional.of(stack.copyWithCount(1)));
+				if (specialize(context, Optional.of(state)))
+					stack.consume(1, player);
+			}
+			else
+				player.displayClientMessage(Component.translatable(Database.GUI.Construction.SPLEEN_BLOCKED), true);
+			return;
+		}
+		if (action == Action.EDIT && this.induction.isPresent() && VesselTool.isWrench(stack) &&
+				VesselTool.mode(stack) == VesselTool.Mode.NORMAL)
+		{
+			if (new SpleenInventory(context.level(), this).occupied() > 0)
+				player.displayClientMessage(Component.translatable(Database.GUI.Construction.SPLEEN_OCCUPIED), true);
+			else if (player.mayBuild() && specialize(context, Optional.empty()))
+				this.induction.get().refund().ifPresent(item -> player.getInventory().placeItemBackInInventory(item.copy()));
+			return;
+		}
 		int port = closestPort(interaction.hit());
 		switch (action)
 		{
@@ -162,6 +222,13 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 		}
 	}
 
+	private boolean specialize(ObjectContext context, Optional<NodeInduction.State> state)
+	{
+		var node = new TrophicNodeObject(this.id, this.owner, this.center, this.attachment,
+				this.profile, this.tissue, this.integrity, this.geometryVersion, state);
+		return context.objects().replace(node, context.revision()).isPresent();
+	}
+
 	@Override
 	public void damage(ObjectContext context, DamageSource source, float amount)
 	{
@@ -169,6 +236,6 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 			context.objects().remove(this.id, context.revision());
 		else
 			context.objects().replace(new TrophicNodeObject(this.id, this.owner, this.center, this.attachment,
-					this.profile, this.tissue, this.integrity - amount, this.geometryVersion), context.revision());
+					this.profile, this.tissue, this.integrity - amount, this.geometryVersion, this.induction), context.revision());
 	}
 }

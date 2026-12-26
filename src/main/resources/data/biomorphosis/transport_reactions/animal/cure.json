@@ -1,0 +1,27 @@
+{
+  "priority": 10,
+  "participants": [
+    {
+      "name": "cargo",
+      "type": "biomorphosis:cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:golden_apple"
+      }
+    },
+    {
+      "name": "target",
+      "type": "biomorphosis:entity",
+      "predicate": {
+        "type": "biomorphosis:entity_type",
+        "entity": "minecraft:zombie_villager"
+      }
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:cure",
+      "target": "target"
+    }
+  ]
+}

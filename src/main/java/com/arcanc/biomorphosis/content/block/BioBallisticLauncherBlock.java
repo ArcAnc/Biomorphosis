@@ -24,14 +24,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class BioBallisticLauncherBlock extends BioBallisticOrganBlock
 {
+	// The chamber and barrel stay on the vertical axis. Only the renderer applies aim_pitch.
 	private static final VoxelShape SHAPE = Shapes.or(BASE_SHAPE,
 			box(7.25, 1, 2.125, 8.75, 5.125, 4.125),
-			box(2.75, 2.5, 3, 13.25, 5.5, 13),
-			box(3, 5.5, 3.5, 13, 8.25, 12.5),
-			box(2.625, 7.25, 3.25, 13.375, 10.75, 11.375),
-			box(2.625, 10.75, 1.625, 13.375, 13.25, 10.75),
-			box(3.75, 13.25, 4, 12.25, 14.25, 10),
-			box(3.75, 14.25, 6.25, 12.25, 15.5, 10));
+			box(3, 2.5, 3, 13, 4, 13),
+			box(3.25, 4, 3.25, 12.75, 6, 12.75),
+			box(3.625, 6, 3.625, 12.375, 7.75, 12.375),
+			box(2.75, 2.5, 4.125, 13.25, 8.25, 11.875),
+			box(3.875, 7.75, 3.875, 12.125, 14.375, 12.125),
+			box(2.625, 8.25, 5.25, 13.375, 9.625, 10.75),
+			box(2.75, 12.625, 5.375, 13.25, 13.5, 10.625));
 
 	public BioBallisticLauncherBlock(Properties props)
 	{
