@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.block.block_entity.ber;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlockEntity;
 import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlockEntity.Aim;
+import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticAimScreen;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.animatable.PAnimationController;
@@ -80,8 +81,9 @@ public final class BallisticOrganRenderer extends PBlockRenderer<BioBallisticOrg
 		boolean yaw = "aim_yaw".equals(bone.name());
 		if (yaw || "aim_pitch".equals(bone.name()))
 		{
-			var start = organ.aimStart();
-			var target = organ.aimTarget();
+			var preview = BallisticAimScreen.preview(organ.getBlockPos());
+			var start = preview == null ? organ.aimStart() : preview;
+			var target = preview == null ? organ.aimTarget() : null;
 			var model = getModel(organ);
 			if (model != null && (start != null || target != null))
 			{

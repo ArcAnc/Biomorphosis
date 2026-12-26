@@ -471,6 +471,61 @@ public final class TopologyGameTests
 	}
 
 	@GameTest(template = "vessel")
+	public static void servoRoundRobin(GameTestHelper test)
+	{
+		servoExtraction(test, ReceptorSettings.Extraction.ROUND_ROBIN);
+	}
+
+	@GameTest(template = "vessel")
+	public static void servoRandom(GameTestHelper test)
+	{
+		servoExtraction(test, ReceptorSettings.Extraction.RANDOM);
+	}
+
+	private static void servoExtraction(GameTestHelper test, ReceptorSettings.Extraction mode)
+	{
+		var level = test.getLevel();
+		var start = test.absolutePos(new BlockPos(2, 1, 4));
+		var vessel = poweredVessel(test, start);
+		var source = barrel(test, start.east(7));
+		var storage = (Container)level.getBlockEntity(start.east(7));
+		var items = List.of(Items.COAL, Items.DIAMOND, Items.DIAMOND, Items.STICK, Items.GOLD_INGOT, Items.IRON_INGOT);
+		for (int i = 0; i < items.size(); i++)
+			storage.setItem(i, new ItemStack(items.get(i), i == 4 ? 1 : 8));
+		var samples = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND).stream().
+				map(item -> Optional.<TransportResource>of(new StackResources.Item(item.getDefaultInstance()))).toList();
+		var settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), samples,
+				ReceptorFilterRules.EMPTY, 1, 4, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of(), mode);
+		var variants = source.variants(level, settings.filterPredicate(), 1);
+		test.assertTrue(variants.size() == 3 && storage.countItem(Items.DIAMOND) == 16, "Filtered variants duplicated or consumed");
+		var config = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings);
+		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		var decoded = ReceptorConfiguration.CODEC.parse(ops, ReceptorConfiguration.CODEC.encodeStart(ops, config).getOrThrow()).getOrThrow();
+		test.assertTrue(decoded.settings().extraction() == mode, "Lost extraction mode");
+		var servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
+				vessel.path().radius(), decoded);
+		test.runAfterDelay(5, () -> WorldObjectManager.get(level).add(servo).orElseThrow());
+		test.onEachTick(() ->
+		{
+			int diamonds = 16 - storage.countItem(Items.DIAMOND);
+			int gold = 1 - storage.countItem(Items.GOLD_INGOT);
+			int iron = 8 - storage.countItem(Items.IRON_INGOT);
+			int sent = diamonds + gold + iron;
+			test.assertTrue(storage.countItem(Items.COAL) == 8 && storage.countItem(Items.STICK) == 8,
+					"Servo bypassed its filter");
+			if (mode == ReceptorSettings.Extraction.ROUND_ROBIN)
+			{
+				test.assertTrue(diamonds == (sent >= 4 ? 2 : sent >= 1 ? 1 : 0), "Expected diamond first and fourth");
+				test.assertTrue(gold == (sent >= 2 ? 1 : 0), "Duplicate diamond stack received a second turn");
+				test.assertTrue(iron == (sent >= 3 ? 1 : 0), "Skipped iron after gold ran out");
+			}
+			if (sent == 4)
+				test.succeed();
+		});
+	}
+
+	@GameTest(template = "vessel")
 	public static void receptorDiagnostics(GameTestHelper test)
 	{
 		var level = test.getLevel();

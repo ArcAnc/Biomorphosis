@@ -15,12 +15,15 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticip
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.util.geometry.Geometries;
 import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -29,14 +32,15 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Function;
 
-final class BallisticSweep
+public final class BallisticSweep
 {
 	static final double RADIUS = 0.14;
 	private static final double CAPTURE_RADIUS = 0.34;
 	private static final double EPSILON = 1e-6;
 
-	private final ServerLevel level;
+	private final Level level;
 	private final Vec3 from;
 	private final Vec3 to;
 	private final Vec3 delta;
@@ -45,7 +49,7 @@ final class BallisticSweep
 	private Optional<Hit> hit = Optional.empty();
 	private Optional<Capture> capture = Optional.empty();
 
-	private BallisticSweep(ServerLevel level, Vec3 from, Vec3 to)
+	private BallisticSweep(Level level, Vec3 from, Vec3 to)
 	{
 		this.level = level;
 		this.from = from;
@@ -59,7 +63,10 @@ final class BallisticSweep
 		var sweep = new BallisticSweep(level, from, to);
 		if (!sweep.blocks(flight, launcher))
 			return Optional.empty();
-		sweep.objects();
+		var objects = WorldObjectManager.get(level);
+		for (var snapshot : objects.query(sweep.bounds))
+			if (objects.isActive(snapshot.id()))
+				sweep.object(snapshot);
 		if (flight)
 			sweep.entities();
 		return Optional.of(sweep);
@@ -68,7 +75,7 @@ final class BallisticSweep
 	// Model coordinates in sixteenths of a block, measured from the base.
 	static final double BARREL_LENGTH = (14.35 - 7.6) / 16;
 
-	static Vec3 pivot(BlockPos pos)
+	public static Vec3 pivot(BlockPos pos)
 	{
 		return Vec3.atBottomCenterOf(pos).add(0, 7.6 / 16, 0);
 	}
@@ -86,6 +93,76 @@ final class BallisticSweep
 	static Vec3 membrane(BlockPos pos)
 	{
 		return Vec3.atBottomCenterOf(pos).add(0, 5.0 / 16, 0);
+	}
+
+	public enum Outcome
+	{
+		RECEIVER, IMPACT, PORTAL, UNLOADED, LIMIT
+	}
+
+	public record Prediction(List<Vec3> points, Outcome outcome, Optional<BlockPos> receiver)
+	{
+		public Prediction
+		{
+			points = List.copyOf(points);
+		}
+	}
+
+	/** Predict the first impact in loaded terrain. Moving actors and other flights can still intercept a shot. */
+	public static List<Vec3> preview(Level level, BlockPos launcher, Vec3 velocity, boolean phase,
+									 Function<AABB, List<WorldObjectSnapshot>> objects)
+	{
+		return predict(level, launcher, velocity, phase, objects).points();
+	}
+
+	public static Prediction predict(Level level, BlockPos launcher, Vec3 velocity, boolean phase,
+									 Function<AABB, List<WorldObjectSnapshot>> objects)
+	{
+		var points = new ArrayList<Vec3>();
+		var from = muzzle(pivot(launcher), velocity);
+		points.add(from);
+		for (int tick = 0; tick < 100; tick++)
+		{
+			var to = from.add(velocity);
+			var sweep = new BallisticSweep(level, from, to);
+			if (!sweep.blocks(true, tick == 0 ? launcher : null))
+				return new Prediction(points, Outcome.UNLOADED, Optional.empty());
+			for (var snapshot : objects.apply(sweep.bounds))
+				sweep.object(snapshot);
+			var capture = velocity.y <= 0 ? sweep.capture() : Optional.<Capture>empty();
+			double stop = capture.map(Capture :: time).orElseGet(() -> sweep.hit.map(Hit :: time).orElse(1d));
+			var end = from.lerp(to, stop);
+			if (phase)
+			{
+				var entry = portalEntry(level, from, end);
+				if (entry.isPresent())
+				{
+					points.add(entry.get());
+					return new Prediction(points, Outcome.PORTAL, Optional.empty());
+				}
+			}
+			points.add(end);
+			if (capture.isPresent())
+				return new Prediction(points, Outcome.RECEIVER, capture.map(Capture :: pos));
+			if (sweep.hit.isPresent())
+				return new Prediction(points, Outcome.IMPACT, Optional.empty());
+			from = to;
+			velocity = BallisticMedium.nextVelocity(velocity);
+		}
+		return new Prediction(points, Outcome.LIMIT, Optional.empty());
+	}
+
+	static Optional<Vec3> portalEntry(Level level, Vec3 from, Vec3 to)
+	{
+		int steps = Math.max(1, (int)Math.ceil(from.distanceTo(to) * 3));
+		for (int i = 0; i <= steps; i++)
+		{
+			var point = from.lerp(to, (double)i / steps);
+			var pos = BlockPos.containing(point);
+			if (level.hasChunkAt(pos) && level.getBlockState(pos).is(Blocks.NETHER_PORTAL))
+				return Optional.of(point);
+		}
+		return Optional.empty();
 	}
 
 	private boolean blocks(boolean flight, @Nullable BlockPos launcher)
@@ -131,22 +208,18 @@ final class BallisticSweep
 		return true;
 	}
 
-	private void objects()
+	private void object(WorldObjectSnapshot snapshot)
 	{
-		var objects = WorldObjectManager.get(this.level);
-		for (var snapshot : objects.query(this.bounds))
-		{
-			if (!objects.isActive(snapshot.id()) || !(snapshot.object() instanceof WorldObject.Raytraceable object))
-				continue;
-			var geometry = object.geometry();
-			double time = firstOverlap(geometry);
-			if (!Double.isFinite(time))
-				continue;
-			var view = new InteractionParticipant.ObjectView(snapshot.id(), snapshot.revision(), object.type(),
-					object instanceof VesselObject vessel ? Optional.of(vessel.profile()) : Optional.empty(),
-					object instanceof VesselObject vessel ? Set.copyOf(vessel.tissue().tags()) : Set.of(), object instanceof WorldObject.Damageable);
-			hit(time, normal(geometry.bounds().inflate(RADIUS), time), 0, view);
-		}
+		if (!(snapshot.object() instanceof WorldObject.Raytraceable object))
+			return;
+		var geometry = object.geometry();
+		double time = firstOverlap(geometry);
+		if (!Double.isFinite(time))
+			return;
+		var view = new InteractionParticipant.ObjectView(snapshot.id(), snapshot.revision(), object.type(),
+				object instanceof VesselObject vessel ? Optional.of(vessel.profile()) : Optional.empty(),
+				object instanceof VesselObject vessel ? Set.copyOf(vessel.tissue().tags()) : Set.of(), object instanceof WorldObject.Damageable);
+		hit(time, normal(geometry.bounds().inflate(RADIUS), time), 0, view);
 	}
 
 	private double firstOverlap(ObjectGeometry geometry)

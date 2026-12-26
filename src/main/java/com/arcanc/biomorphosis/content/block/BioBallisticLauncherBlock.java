@@ -9,15 +9,19 @@
 
 package com.arcanc.biomorphosis.content.block;
 
+import com.arcanc.biomorphosis.content.network.NetworkEngine;
+import com.arcanc.biomorphosis.content.network.packets.S2CBallisticAim;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -52,10 +56,18 @@ public final class BioBallisticLauncherBlock extends BioBallisticOrganBlock
 		var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
 		if (!data.contains(RECEIVER) || !level.dimension().location().toString().equals(data.getString(DIMENSION)))
 		{
-			player.displayClientMessage(message("select_first"), true);
+			var network = BallisticNetwork.get(level);
+			if (player instanceof ServerPlayer server)
+				NetworkEngine.sendToPlayer(server, new S2CBallisticAim(level.dimension().location(), pos,
+						network.aim(pos).orElseGet(() -> Vec3.directionFromRotation(-25, player.getYRot()).scale(1.2)), network.phase(pos)));
 			return;
 		}
 		BlockPos target = BlockPos.of(data.getLong(RECEIVER));
+		CustomData.update(DataComponents.CUSTOM_DATA, stack, tag ->
+		{
+			tag.remove(RECEIVER);
+			tag.remove(DIMENSION);
+		});
 		boolean high = player.isShiftKeyDown();
 		if (!BallisticNetwork.get(level).configure(pos, target, high))
 			player.displayClientMessage(message("invalid_receiver"), true);

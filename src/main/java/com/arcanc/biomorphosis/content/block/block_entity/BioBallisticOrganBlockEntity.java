@@ -104,6 +104,14 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 		return getLevel() instanceof ServerLevel level ? new FluidPort(BallisticNetwork.get(level), getBlockPos(), isLauncher()) : null;
 	}
 
+	public void aim(Vec3 velocity)
+	{
+		this.lastShotAim = Aim.fromVelocity(velocity);
+		setChanged();
+		if (this.level instanceof ServerLevel server)
+			server.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+	}
+
 	public void charge(Vec3 velocity)
 	{
 		this.chargeStartAim = this.activity == Activity.CHARGE ? this.chargeTargetAim : this.lastShotAim;
@@ -254,7 +262,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 
 	public record Aim(float yaw, float pitch)
 	{
-		private static Aim fromVelocity(Vec3 velocity)
+		public static Aim fromVelocity(Vec3 velocity)
 		{
 			return new Aim((float)Math.atan2(-velocity.x, -velocity.z),
 					(float)-Math.atan2(velocity.horizontalDistance(), velocity.y));

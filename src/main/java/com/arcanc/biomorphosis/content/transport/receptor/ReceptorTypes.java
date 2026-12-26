@@ -32,7 +32,7 @@ public final class ReceptorTypes
 
 	public static final DeferredHolder<ReceptorMode, ReceptorMode> SERVO = TYPES.register(Database.Receptors.SERVO.getPath(), () ->
 			new Mode(Database.GUI.Receptors.SERVO, 0xffa14d, 1.35, 4, List.of(SOURCE, RECIPIENT, SAMPLE, AMOUNT,
-					INTERVAL, PRIORITY, RESERVE), (object, planner) -> planner.offer(object)));
+					INTERVAL, PRIORITY, RESERVE, EXTRACTION), (object, planner) -> planner.offer(object)));
 	public static final DeferredHolder<ReceptorMode, ReceptorMode> FILTER = TYPES.register(Database.Receptors.FILTER.getPath(), () ->
 			new Mode(Database.GUI.Receptors.FILTER, 0xc477dd, 0.72, 64000, List.of(SAMPLE, AMOUNT, DIRECTION, DENY),
 					(object, planner) -> planner.restrict(object, (level, resource, forward) ->

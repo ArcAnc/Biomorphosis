@@ -18,6 +18,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -26,8 +27,12 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapter<?> adapter) implements TransportEndpoint
@@ -97,6 +102,18 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		return this.adapter.insert(level, this, resource, action);
 	}
 
+	/** Distinct extractable variants in output order, respecting the same side and batch limit as extraction. */
+	public List<TransportResource> variants(ServerLevel level, ResourcePredicate predicate, int limit)
+	{
+		return limit <= 0 ? List.of() : variants(level, this.adapter, predicate, limit);
+	}
+
+	private <H> List<TransportResource> variants(ServerLevel level, BlockAdapter<H> adapter, ResourcePredicate predicate, int limit)
+	{
+		return access(level, adapter).filter(Access :: output).
+				map(access -> adapter.variants(access.handler(), predicate, limit)).orElse(List.of());
+	}
+
 	/** Counts visible stock on the selected side, including insert-only receivers. */
 	public int stock(ServerLevel level, ResourcePredicate predicate, int limit, boolean input)
 	{
@@ -136,6 +153,29 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		protected abstract Optional<H> handler(ServerLevel level, BlockTransportEndpoint endpoint);
 
 		protected abstract Optional<TransportResource> extract(H handler, ResourcePredicate predicate, int limit, Action action);
+
+		protected List<TransportResource> variants(H handler, ResourcePredicate predicate, int limit)
+		{
+			return extract(handler, predicate, limit, Action.SIMULATE).stream().toList();
+		}
+
+		protected static Predicate<TransportResource> collectVariants(ResourcePredicate predicate, List<TransportResource> variants)
+		{
+			var groups = new HashMap<ResourceLocation, List<TransportResource>>();
+			return candidate ->
+			{
+				if (!predicate.test(candidate))
+					return false;
+				var group = groups.computeIfAbsent(candidate.variant(), ignored -> new ArrayList<>());
+				if (group.stream().noneMatch(candidate :: sameVariant))
+				{
+					group.add(candidate);
+					variants.add(candidate);
+				}
+				// Keep scanning after each simulated extraction.
+				return false;
+			};
+		}
 
 		protected abstract Optional<TransportResource> insert(H handler, TransportResource resource, Action action);
 
@@ -193,6 +233,19 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		@Override
 		protected Optional<TransportResource> extract(IItemHandler handler, ResourcePredicate predicate, int limit, Action action)
 		{
+			return find(handler, predicate, limit, action);
+		}
+
+		@Override
+		protected List<TransportResource> variants(IItemHandler handler, ResourcePredicate predicate, int limit)
+		{
+			var variants = new ArrayList<TransportResource>();
+			find(handler, collectVariants(predicate, variants), limit, Action.SIMULATE);
+			return variants;
+		}
+
+		private static Optional<TransportResource> find(IItemHandler handler, Predicate<TransportResource> predicate, int limit, Action action)
+		{
 			int count = Math.min(limit, StackResources.Item.MAX_COUNT);
 			if (handler instanceof ItemStackSidedStorage sided)
 			{
@@ -215,7 +268,7 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 			return Optional.empty();
 		}
 
-		private static boolean matches(ItemStack stack, ResourcePredicate predicate)
+		private static boolean matches(ItemStack stack, Predicate<TransportResource> predicate)
 		{
 			return !stack.isEmpty() && predicate.test(new StackResources.Item(stack));
 		}
@@ -277,6 +330,19 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		@Override
 		protected Optional<TransportResource> extract(IFluidHandler handler, ResourcePredicate predicate, int limit, Action action)
 		{
+			return find(handler, predicate, limit, action);
+		}
+
+		@Override
+		protected List<TransportResource> variants(IFluidHandler handler, ResourcePredicate predicate, int limit)
+		{
+			var variants = new ArrayList<TransportResource>();
+			find(handler, collectVariants(predicate, variants), limit, Action.SIMULATE);
+			return variants;
+		}
+
+		private static Optional<TransportResource> find(IFluidHandler handler, Predicate<TransportResource> predicate, int limit, Action action)
+		{
 			if (handler instanceof FluidSidedStorage sided)
 			{
 				for (var tank : sided.getHoldersForAccess(FaceMode.OUTPUT))
@@ -299,7 +365,7 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		}
 
 		private static Optional<TransportResource> extractVariant(IFluidHandler handler, FluidStack candidate,
-																   ResourcePredicate predicate, int limit, Action action)
+																   Predicate<TransportResource> predicate, int limit, Action action)
 		{
 			if (candidate.isEmpty())
 				return Optional.empty();

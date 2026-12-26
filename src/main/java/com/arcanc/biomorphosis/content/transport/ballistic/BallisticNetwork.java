@@ -133,6 +133,32 @@ public final class BallisticNetwork
 		return true;
 	}
 
+	public Optional<Vec3> aim(BlockPos launcher)
+	{
+		return organ(launcher).velocity();
+	}
+
+	public boolean aim(BlockPos launcher, Vec3 velocity, ResourceLocation profile)
+	{
+		if (!BallisticMedium.validVelocity(velocity) || !live(launcher, true) || !organSlot(launcher) ||
+				ShellProfile.get(this.level, profile).isEmpty())
+			return false;
+		put(organ(launcher).aimed(velocity, profile));
+		if (this.level.getBlockEntity(launcher) instanceof BioBallisticOrganBlockEntity entity)
+			entity.aim(velocity);
+		return true;
+	}
+
+	public boolean aim(BlockPos launcher, Vec3 velocity)
+	{
+		return aim(launcher, velocity, organ(launcher).profile());
+	}
+
+	public boolean phase(BlockPos launcher)
+	{
+		return ShellProfile.get(this.level, organ(launcher).profile()).map(ShellProfile :: portal).orElse(false);
+	}
+
 	private static boolean liquid(TransportResource resource)
 	{
 		return resource.type() == TransportRegistries.FLUID.get();
@@ -336,7 +362,7 @@ public final class BallisticNetwork
 	{
 		var receiverPos = organ.receiver().orElse(null);
 		var profile = ShellProfile.get(this.level, organ.profile()).orElse(null);
-		if (receiverPos == null || profile == null || !live(receiverPos, false))
+		if (profile == null || organ.velocity().isEmpty() && (receiverPos == null || !live(receiverPos, false)))
 			return null;
 		boolean liquid = organ.fluidNext() ? organ.fluid().isPresent() : organ.items().isEmpty();
 		var stock = organ.resource(liquid).orElse(null);
@@ -350,12 +376,12 @@ public final class BallisticNetwork
 			return null;
 		var origin = new TransportCargo.Origin(location(BallisticSweep.pivot(organ.pos())),
 				Optional.of(endpoint(organ.pos(), liquid, Direction.NORTH)), owner(organ.pos()));
-		var receiver = endpoint(receiverPos, liquid, Direction.NORTH);
+		var receiver = organ.receiver().<TransportEndpoint>map(pos -> endpoint(pos, liquid, Direction.NORTH));
 		var split = stock.split(amount);
-		var cargo = TransportCargo.create(split.taken(), origin, Optional.of(receiver), 0);
+		var cargo = TransportCargo.create(split.taken(), origin, receiver, 0);
 		var medium = TransportRegistries.BALLISTIC.get();
-		var fired = medium.start(this.level, cargo, new TransportMedium.Launch(Optional.of(receiver),
-				organ.high() ? new Vec3(0, 1, 0) : Vec3.ZERO));
+		var fired = medium.start(this.level, cargo, new TransportMedium.Launch(receiver,
+				organ.velocity().orElse(organ.high() ? new Vec3(0, 1, 0) : Vec3.ZERO)));
 		return fired.map(shot -> new Shot(shot, liquid, split.remainder())).orElse(null);
 	}
 
@@ -417,7 +443,7 @@ public final class BallisticNetwork
 				continue;
 			}
 			var organ = organ(pos);
-			if (!live(pos, true) || organ.receiver().filter(receiver -> live(receiver, false)).isEmpty())
+			if (!live(pos, true) || organ.velocity().isEmpty() && organ.receiver().filter(receiver -> live(receiver, false)).isEmpty())
 				continue;
 			pullPayload(pos, false);
 			pullPayload(pos, true);
@@ -441,42 +467,37 @@ public final class BallisticNetwork
 			return false;
 		var from = move.before().position().position();
 		var to = cargo.position().position();
-		int steps = Math.max(1, (int)Math.ceil(from.distanceTo(to) * 3));
-		for (int i = 0; i <= steps; i++)
-		{
-			var entry = BlockPos.containing(from.lerp(to, (double)i / steps));
-			if (LoadedBlockShapes.state(this.level, entry).filter(state -> state.is(Blocks.NETHER_PORTAL)).isEmpty())
-				continue;
-			var other = this.level.getServer().getLevel(this.level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
-			if (other == null)
-				return false;
-			double scale = DimensionType.getTeleportationScale(this.level.dimensionType(), other.dimensionType());
-			var center = BlockPos.containing((entry.getX() + 0.5) * scale, entry.getY(), (entry.getZ() + 0.5) * scale);
-			for (var cursor : BlockPos.withinManhattan(center, 4, 2, 4))
-			{
-				var portal = LoadedBlockShapes.state(other, cursor).orElse(null);
-				if (portal == null || !portal.is(Blocks.NETHER_PORTAL))
-					continue;
-				var speed = flight.velocity();
-				var side = portal.getValue(NetherPortalBlock.AXIS) == Direction.Axis.X ?
-						(speed.z < 0 ? Direction.NORTH : Direction.SOUTH) : (speed.x < 0 ? Direction.WEST : Direction.EAST);
-				var exit = cursor.relative(side);
-				var at = Vec3.atCenterOf(exit);
-				if (!other.isInWorldBounds(exit) || !other.isAreaLoaded(exit, 1) || !other.getWorldBorder().isWithinBounds(exit) ||
-						!other.noCollision(AABB.ofSize(at, 0.28, 0.28, 0.28)) || other.getBlockState(exit).is(Blocks.NETHER_PORTAL))
-					continue;
-				var target = get(other);
-				if (!target.data.writable || target.data.resources() >= BallisticData.MAX_RESOURCES || target.flights() >= MAX_FLIGHTS ||
-						target.data.cargoes.containsKey(cargo.id()) || this.data.cargoes.get(cargo.id()) != cargo)
-					return false;
-				var moved = cargo.revise(cargo.resource(), cargo.recipient(), target.location(at), cargo.returning(), cargo.movement());
-				this.data.cargoes.remove(cargo.id());
-				target.data.cargoes.put(cargo.id(), moved);
-				target.data.setDirty();
-				this.data.setDirty();
-				return true;
-			}
+		var entry = BallisticSweep.portalEntry(this.level, from, to).map(BlockPos :: containing).orElse(null);
+		if (entry == null)
 			return false;
+		var other = this.level.getServer().getLevel(this.level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
+		if (other == null)
+			return false;
+		double scale = DimensionType.getTeleportationScale(this.level.dimensionType(), other.dimensionType());
+		var center = BlockPos.containing((entry.getX() + 0.5) * scale, entry.getY(), (entry.getZ() + 0.5) * scale);
+		for (var cursor : BlockPos.withinManhattan(center, 4, 2, 4))
+		{
+			var portal = LoadedBlockShapes.state(other, cursor).orElse(null);
+			if (portal == null || !portal.is(Blocks.NETHER_PORTAL))
+				continue;
+			var speed = flight.velocity();
+			var side = portal.getValue(NetherPortalBlock.AXIS) == Direction.Axis.X ?
+					(speed.z < 0 ? Direction.NORTH : Direction.SOUTH) : (speed.x < 0 ? Direction.WEST : Direction.EAST);
+			var exit = cursor.relative(side);
+			var at = Vec3.atCenterOf(exit);
+			if (!other.isInWorldBounds(exit) || !other.isAreaLoaded(exit, 1) || !other.getWorldBorder().isWithinBounds(exit) ||
+					!other.noCollision(AABB.ofSize(at, 0.28, 0.28, 0.28)) || other.getBlockState(exit).is(Blocks.NETHER_PORTAL))
+				continue;
+			var target = get(other);
+			if (!target.data.writable || target.data.resources() >= BallisticData.MAX_RESOURCES || target.flights() >= MAX_FLIGHTS ||
+					target.data.cargoes.containsKey(cargo.id()) || this.data.cargoes.get(cargo.id()) != cargo)
+				return false;
+			var moved = cargo.revise(cargo.resource(), Optional.empty(), target.location(at), cargo.returning(), cargo.movement());
+			this.data.cargoes.remove(cargo.id());
+			target.data.cargoes.put(cargo.id(), moved);
+			target.data.setDirty();
+			this.data.setDirty();
+			return true;
 		}
 		return false;
 	}

@@ -22,6 +22,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
@@ -93,7 +94,7 @@ final class BallisticData extends SavedData
 	}
 
 	public record Organ(BlockPos pos, Optional<BlockPos> receiver, ResourceLocation profile, boolean high, int storedSugar, Optional<TransportResource> items,
-				 Optional<TransportResource> fluid, boolean fluidNext)
+				 Optional<TransportResource> fluid, boolean fluidNext, Optional<Vec3> velocity)
 	{
 		private static final Codec<Organ> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				BlockPos.CODEC.fieldOf("position").forGetter(Organ :: pos),
@@ -103,12 +104,19 @@ final class BallisticData extends SavedData
 				Codec.intRange(0, 64).optionalFieldOf("fuel", 0).forGetter(Organ :: storedSugar),
 				TransportResource.CODEC.optionalFieldOf("items").forGetter(Organ :: items),
 				TransportResource.CODEC.optionalFieldOf("fluid").forGetter(Organ :: fluid),
-				Codec.BOOL.optionalFieldOf("fluid_next", false).forGetter(Organ :: fluidNext)).
+				Codec.BOOL.optionalFieldOf("fluid_next", false).forGetter(Organ :: fluidNext),
+				Vec3.CODEC.optionalFieldOf("velocity").forGetter(Organ :: velocity)).
 				apply(instance, Organ :: new));
+
+		public Organ
+		{
+			if (velocity.isPresent() && (receiver.isPresent() || !BallisticMedium.validVelocity(velocity.get())))
+				throw new IllegalArgumentException("Invalid manual launch settings");
+		}
 
 		public Organ(BlockPos pos)
 		{
-			this(pos.immutable(), Optional.empty(), ShellProfile.STANDARD, false, 0, Optional.empty(), Optional.empty(), false);
+			this(pos.immutable(), Optional.empty(), ShellProfile.STANDARD, false, 0, Optional.empty(), Optional.empty(), false, Optional.empty());
 		}
 
 		Optional<TransportResource> resource(boolean liquid)
@@ -119,23 +127,28 @@ final class BallisticData extends SavedData
 		Organ withResource(boolean liquid, Optional<TransportResource> resource)
 		{
 			return new Organ(this.pos, this.receiver, this.profile, this.high, this.storedSugar, liquid ? this.items : resource,
-					liquid ? resource : this.fluid, this.fluidNext);
+					liquid ? resource : this.fluid, this.fluidNext, this.velocity);
 		}
 
 		Organ configured(BlockPos target, ResourceLocation profile, boolean high)
 		{
-			return new Organ(this.pos, Optional.of(target.immutable()), profile, high, this.storedSugar, this.items, this.fluid, this.fluidNext);
+			return new Organ(this.pos, Optional.of(target.immutable()), profile, high, this.storedSugar, this.items, this.fluid, this.fluidNext, Optional.empty());
+		}
+
+		Organ aimed(Vec3 velocity, ResourceLocation profile)
+		{
+			return new Organ(this.pos, Optional.empty(), profile, false, this.storedSugar, this.items, this.fluid, this.fluidNext, Optional.of(velocity));
 		}
 
 		Organ launched(boolean liquid, Optional<TransportResource> remainder)
 		{
 			return new Organ(this.pos, this.receiver, this.profile, this.high, this.storedSugar, liquid ? this.items : remainder,
-					liquid ? remainder : this.fluid, !liquid);
+					liquid ? remainder : this.fluid, !liquid, this.velocity);
 		}
 
 		boolean empty()
 		{
-			return this.receiver.isEmpty() && this.storedSugar == 0 && this.items.isEmpty() && this.fluid.isEmpty();
+			return this.velocity.isEmpty() && this.receiver.isEmpty() && this.storedSugar == 0 && this.items.isEmpty() && this.fluid.isEmpty();
 		}
 	}
 

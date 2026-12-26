@@ -35,7 +35,8 @@ import java.util.Optional;
 public final class BallisticMedium implements TransportMedium<BallisticMedium.Flight>
 {
 	static final double GRAVITY = 0.065;
-	static final double MAX_SPEED = 1.65;
+	public static final double MIN_SPEED = 0.2;
+	public static final double MAX_SPEED = 1.65;
 	static final int MAX_AGE = 400;
 	private static final int MIN_TICKS = 4;
 	private static final int MAX_TICKS = 48;
@@ -84,6 +85,18 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	@Override
 	public Optional<Flight> begin(ServerLevel level, TransportCargo cargo, Launch launch)
 	{
+		if (launch.recipient().isEmpty())
+		{
+			var pos = launcher(cargo);
+			if (pos == null || !cargo.position().equals(cargo.origin().position()) || !cargo.position().isAvailable(level) ||
+					!BioBallisticOrganBlock.isLauncher(level, pos) || !validVelocity(launch.direction()) ||
+					BallisticNetwork.get(level).aim(pos).filter(launch.direction() :: equals).isEmpty())
+				return Optional.empty();
+			var profile = profileId(level, cargo);
+			return ShellProfile.get(level, profile).
+					filter(shell -> cargo.resource().volume(TransportDefinitions.get(level)) <= shell.capacity()).
+					map(shell -> new Flight(launch.direction(), Optional.of(profile), shell, shell.strength(), 0));
+		}
 		if (!(launch.recipient().orElse(null) instanceof BlockTransportEndpoint endpoint) ||
 				!endpoint.block().dimension().equals(level.dimension()) || !cargo.position().isAvailable(level) ||
 				!endpoint.resourceTypes().contains(cargo.resource().type()) ||
@@ -95,6 +108,12 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 				flatMap(profile -> trajectory(level, cargo.position().position(), endpoint.block().pos(), launch.direction().y > 0,
 						cargo.position().equals(cargo.origin().position()) ? launcher(cargo) : null).
 						map(velocity -> new Flight(velocity, Optional.of(id), profile, profile.strength(), 0)));
+	}
+
+	public static boolean validVelocity(Vec3 velocity)
+	{
+		double speed = velocity.lengthSqr();
+		return speed >= MIN_SPEED * MIN_SPEED - 1e-8 && speed <= MAX_SPEED * MAX_SPEED + 1e-8;
 	}
 
 	private static ResourceLocation profileId(ServerLevel level, TransportCargo cargo)
@@ -178,7 +197,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 				BallisticNetwork.get(level).canCatch(candidate.pos(), cargo));
 		double stop = capture.map(BallisticSweep.Capture :: time).orElseGet(() -> hit.map(BallisticSweep.Hit :: time).orElse(1d));
 		Vec3 end = from.lerp(to, Math.max(0, stop - (capture.isEmpty() && hit.isPresent() ? 1e-5 : 0)));
-		Vec3 velocity = limit(flight.velocity().add(0, -GRAVITY, 0));
+		Vec3 velocity = nextVelocity(flight.velocity());
 		double integrity = flight.integrity();
 		boolean resting = false;
 		if (capture.isEmpty() && hit.isPresent())
@@ -203,6 +222,11 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		double into = Math.min(0, velocity.dot(normal));
 		return velocity.subtract(normal.scale((1 + elasticity) * into)).scale(0.76);
+	}
+
+	static Vec3 nextVelocity(Vec3 velocity)
+	{
+		return limit(velocity.add(0, -GRAVITY, 0));
 	}
 
 	static Vec3 limit(Vec3 velocity)

@@ -35,6 +35,7 @@ import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
 import com.arcanc.biomorphosis.content.terrain.AnimatedTerrainShader;
+import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticAimScreen;
 import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticFlightRenderer;
 import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorFilterScreen;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselFlowClient;
@@ -121,6 +122,9 @@ public final class ClientEvents
 		
 		NeoForge.EVENT_BUS.addListener(BallisticFlightRenderer :: tick);
 		NeoForge.EVENT_BUS.addListener(BallisticFlightRenderer :: render);
+		NeoForge.EVENT_BUS.addListener(BallisticAimScreen :: renderTrajectory);
+		NeoForge.EVENT_BUS.addListener(BallisticAimScreen :: hideHands);
+		NeoForge.EVENT_BUS.addListener(BallisticAimScreen :: hideOperator);
 		NeoForge.EVENT_BUS.addListener(VesselFlowClient :: tick);
 
 		WorldGuiClient.register(modEventBus);

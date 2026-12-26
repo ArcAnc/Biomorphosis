@@ -64,6 +64,7 @@ public interface ReceptorMode
 		PRIORITY(Database.GUI.Receptors.PRIORITY),
 		RESERVE(Database.GUI.Receptors.RESERVE),
 		TARGET_STOCK(Database.GUI.Receptors.TARGET_STOCK),
+		EXTRACTION(Database.GUI.Receptors.EXTRACTION),
 		DIRECTION(Database.GUI.Receptors.DIRECTION),
 		DENY(Database.GUI.Receptors.DENY),
 		SOURCES(Database.GUI.Receptors.SOURCES);

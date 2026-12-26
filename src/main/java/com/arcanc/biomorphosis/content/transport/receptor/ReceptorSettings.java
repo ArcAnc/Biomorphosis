@@ -28,7 +28,7 @@ public record ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional
 							   Optional<ResourceLocation> predicate, List<Optional<TransportResource>> samples,
 							   ReceptorFilterRules rules,
 							   int amount, int interval, int priority, int stock, Direction direction,
-							   boolean deny, List<BlockTransportEndpoint> sources)
+							   boolean deny, List<BlockTransportEndpoint> sources, Extraction extraction)
 {
 	public static final int MAX_SOURCES = 16;
 	public static final int MAX_SAMPLES = 9;
@@ -51,10 +51,18 @@ public record ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional
 			Codec.intRange(0, 64000).optionalFieldOf("stock", 0).forGetter(ReceptorSettings :: stock),
 			Direction.CODEC.optionalFieldOf("direction", Direction.BOTH).forGetter(ReceptorSettings :: direction),
 			Codec.BOOL.optionalFieldOf("deny", false).forGetter(ReceptorSettings :: deny),
-			ENDPOINT.sizeLimitedListOf(MAX_SOURCES).optionalFieldOf("sources", List.of()).forGetter(ReceptorSettings :: sources)).
-			apply(instance, (source, recipient, predicate, legacy, samples, rules, amount, interval, priority, stock, direction, deny, sources) ->
+			ENDPOINT.sizeLimitedListOf(MAX_SOURCES).optionalFieldOf("sources", List.of()).forGetter(ReceptorSettings :: sources),
+			Extraction.CODEC.optionalFieldOf("extraction", Extraction.FIRST).forGetter(ReceptorSettings :: extraction)).
+			apply(instance, (source, recipient, predicate, legacy, samples, rules, amount, interval, priority, stock, direction, deny, sources, extraction) ->
 					new ReceptorSettings(source, recipient, predicate, samples.isEmpty() && legacy.isPresent() ? List.of(legacy) : samples,
-							rules, amount, interval, priority, stock, direction, deny, sources)));
+							rules, amount, interval, priority, stock, direction, deny, sources, extraction)));
+
+	public ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional<BlockTransportEndpoint> recipient,
+							Optional<ResourceLocation> predicate, List<Optional<TransportResource>> samples, ReceptorFilterRules rules,
+							int amount, int interval, int priority, int stock, Direction direction, boolean deny, List<BlockTransportEndpoint> sources)
+	{
+		this(source, recipient, predicate, samples, rules, amount, interval, priority, stock, direction, deny, sources, Extraction.FIRST);
+	}
 
 	public ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional<BlockTransportEndpoint> recipient,
 							Optional<ResourceLocation> predicate, List<Optional<TransportResource>> samples, int amount,
@@ -120,7 +128,25 @@ public record ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional
 	public ReceptorSettings withFilter(Optional<ResourceLocation> legacy, List<Optional<TransportResource>> samples, ReceptorFilterRules rules)
 	{
 		return new ReceptorSettings(this.source, this.recipient, legacy, samples, rules, this.amount, this.interval,
-				this.priority, this.stock, this.direction, this.deny, this.sources);
+				this.priority, this.stock, this.direction, this.deny, this.sources, this.extraction);
+	}
+
+	public enum Extraction implements StringRepresentable
+	{
+		FIRST, ROUND_ROBIN, RANDOM;
+
+		private static final Codec<Extraction> CODEC = StringRepresentable.fromEnum(Extraction :: values);
+
+		public String translationKey()
+		{
+			return Database.GUI.Receptors.EXTRACTION + "." + getSerializedName();
+		}
+
+		@Override
+		public String getSerializedName()
+		{
+			return name().toLowerCase(Locale.ROOT);
+		}
 	}
 
 	public enum Direction implements StringRepresentable

@@ -42,7 +42,8 @@ public final class BallisticCommands
 							var pos = BlockPosArgument.getLoadedBlockPos(context, "launcher");
 							var organ = network.organ(pos);
 							var id = ResourceLocationArgument.getId(context, "id");
-							if (organ.receiver().filter(receiver -> network.configure(pos, receiver, id, organ.high())).isEmpty())
+							if (!organ.velocity().map(velocity -> network.aim(pos, velocity, id)).
+									orElseGet(() -> organ.receiver().filter(receiver -> network.configure(pos, receiver, id, organ.high())).isPresent()))
 							{
 								context.getSource().sendFailure(BioBallisticOrganBlock.message("profile_failed", id.toString()));
 								return 0;

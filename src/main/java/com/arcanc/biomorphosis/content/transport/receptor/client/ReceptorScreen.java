@@ -58,6 +58,7 @@ public final class ReceptorScreen extends Screen
 	private int sourcePage = -1;
 	private ReceptorMode mode;
 	private ReceptorSettings.Direction direction;
+	private ReceptorSettings.Extraction extraction;
 	private boolean deny;
 	private int selectedInventorySlot = -1;
 	private int panelHeight;
@@ -74,6 +75,7 @@ public final class ReceptorScreen extends Screen
 		this.recipient = options.recipient();
 		this.sources = new LinkedHashSet<>(options.sources());
 		this.direction = options.direction();
+		this.extraction = options.extraction();
 		this.deny = options.deny();
 		this.samples = options.samples();
 		this.rules = options.rules();
@@ -135,6 +137,7 @@ public final class ReceptorScreen extends Screen
 					rebuild();
 				});
 				case SOURCES -> button(sourceSummary(), 112, row, 167, this :: openSources);
+				case EXTRACTION -> this.scene.add(new ExtractionButton()).position(112, row);
 				case DIRECTION -> button(Component.translatable(this.direction.translationKey()),
 						112, row, 167, () ->
 						{
@@ -322,7 +325,8 @@ public final class ReceptorScreen extends Screen
 				var options = new ReceptorSettings(this.source, this.recipient, this.legacyPredicate,
 						this.samples, this.rules, number(ReceptorMode.Field.AMOUNT), number(ReceptorMode.Field.INTERVAL),
 						number(ReceptorMode.Field.PRIORITY), number(this.mode.fields().contains(ReceptorMode.Field.TARGET_STOCK) ?
-						ReceptorMode.Field.TARGET_STOCK : ReceptorMode.Field.RESERVE), this.direction, this.deny, List.copyOf(this.sources));
+						ReceptorMode.Field.TARGET_STOCK : ReceptorMode.Field.RESERVE), this.direction, this.deny, List.copyOf(this.sources),
+						this.mode.fields().contains(ReceptorMode.Field.EXTRACTION) ? this.extraction : ReceptorSettings.Extraction.FIRST);
 				configuration = new ReceptorConfiguration(this.mode, options);
 			}
 			catch (RuntimeException exception)
@@ -397,6 +401,115 @@ public final class ReceptorScreen extends Screen
 	{
 		this.scene.close();
 		super.removed();
+	}
+
+	private final class ExtractionButton extends GuiElement
+	{
+		private static final int BUTTON_WIDTH = 167;
+		private static final int BUTTON_HEIGHT = 20;
+		private static final ReceptorSettings.Extraction[] MODES = ReceptorSettings.Extraction.values();
+		private boolean hovered;
+
+		private ExtractionButton()
+		{
+			super(BUTTON_WIDTH, BUTTON_HEIGHT);
+		}
+
+		@Override
+		protected boolean interactive()
+		{
+			return true;
+		}
+
+		@Override
+		public void hover(boolean hovered)
+		{
+			this.hovered = hovered;
+			invalidate();
+		}
+
+		@Override
+		public boolean mousePressed(double x, double y, int button)
+		{
+			if (button != 0)
+				return false;
+			extraction = MODES[(extraction.ordinal() + 1) % MODES.length];
+			invalidate();
+			return true;
+		}
+
+		@Override
+		public boolean mouseReleased(double x, double y, int button)
+		{
+			return button == 0;
+		}
+
+		@Override
+		protected void draw(GuiRenderContext context, GuiGraphics graphics, float opacity)
+		{
+			int accent = switch (extraction)
+			{
+				case FIRST -> 0xffffbf78;
+				case ROUND_ROBIN -> 0xff80e4cb;
+				case RANDOM -> 0xffd3abff;
+			};
+			graphics.fill(0, 0, BUTTON_WIDTH, BUTTON_HEIGHT, this.hovered ? accent : 0xff81576e);
+			graphics.fill(1, 1, BUTTON_WIDTH - 1, BUTTON_HEIGHT - 1, this.hovered ? 0xff704960 : 0xff53384a);
+			graphics.fill(1, 1, 23, BUTTON_HEIGHT - 1, 0xff332833);
+			drawIcon(graphics, accent);
+			var name = Component.translatable(extraction.translationKey());
+			graphics.drawString(font, font.plainSubstrByWidth(name.getString(), 109), 29,
+					(BUTTON_HEIGHT - font.lineHeight) / 2, TEXT, false);
+			for (var mode : MODES)
+			{
+				int left = 142 + 7 * mode.ordinal();
+				graphics.fill(left, 8, left + 4, 12, mode == extraction ? accent : 0xff966b82);
+			}
+			if (this.hovered && this.document != null)
+				context.tooltip(font, List.of(name.withColor(accent & 0xffffff),
+								Component.translatable(extraction.translationKey() + ".help"),
+								Component.translatable(Database.GUI.Receptors.EXTRACTION + ".hint").withColor(MUTED & 0xffffff)),
+						Optional.empty(), ItemStack.EMPTY, (int)this.document.pointerX(), (int)this.document.pointerY());
+		}
+
+		private void drawIcon(GuiGraphics graphics, int color)
+		{
+			switch (extraction)
+			{
+				case FIRST ->
+				{
+					// The highlighted top row is the first matching slot.
+					graphics.fill(5, 4, 15, 6, color);
+					graphics.fill(5, 9, 15, 11, MUTED);
+					graphics.fill(5, 14, 15, 16, MUTED);
+					graphics.fill(15, 2, 17, 8, color);
+					graphics.fill(17, 3, 18, 7, color);
+					graphics.fill(18, 4, 19, 6, color);
+				}
+				case ROUND_ROBIN ->
+				{
+					graphics.fill(6, 4, 16, 6, color);
+					graphics.fill(5, 5, 7, 10, color);
+					graphics.fill(15, 2, 17, 8, color);
+					graphics.fill(17, 3, 18, 7, color);
+					graphics.fill(18, 4, 19, 6, color);
+					graphics.fill(8, 14, 18, 16, color);
+					graphics.fill(17, 10, 19, 15, color);
+					graphics.fill(7, 12, 9, 18, color);
+					graphics.fill(6, 13, 7, 17, color);
+					graphics.fill(5, 14, 6, 16, color);
+				}
+				case RANDOM ->
+				{
+					graphics.fill(6, 3, 18, 17, color);
+					graphics.fill(5, 4, 19, 16, color);
+					for (int x = 8; x <= 14; x += 6)
+						for (int y = 6; y <= 12; y += 6)
+							graphics.fill(x, y, x + 2, y + 2, 0xff332833);
+					graphics.fill(11, 9, 13, 11, 0xff332833);
+				}
+			}
+		}
 	}
 
 	private final class SampleSlot extends GuiElement

@@ -35,6 +35,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.inventory.ClickType;
@@ -151,6 +152,43 @@ public final class BallisticGameTests
 	}
 
 	@GameTest(template = "vessel")
+	public static void manualLaunch(GameTestHelper test)
+	{
+		var level = test.getLevel();
+		var network = BallisticNetwork.get(level);
+		var launcher = test.absolutePos(new BlockPos(2, 2, 3));
+		var receiver = launcher.east(6);
+		for (var pos : List.of(launcher, receiver))
+			level.setBlock(pos.below(), BlockReg.FLUID_STORAGE.get().defaultBlockState(), 2);
+		level.setBlock(launcher, BlockReg.BALLISTIC_LAUNCHER.get().defaultBlockState(), 2);
+		level.setBlock(receiver, BlockReg.BALLISTIC_RECEIVER.get().defaultBlockState(), 2);
+		test.assertTrue(network.configure(launcher, receiver, false), "Cannot bind launcher");
+		var velocity = BallisticMedium.trajectory(level, BallisticSweep.pivot(launcher), receiver, false, launcher).orElseThrow();
+		test.assertTrue(!network.aim(launcher, Vec3.ZERO) && !network.aim(launcher, new Vec3(0, 2, 0)) &&
+				!network.aim(launcher, new Vec3(Double.NaN, 0, 0)), "Invalid manual velocity accepted");
+		test.assertTrue(network.aim(launcher, velocity) && network.organ(launcher).receiver().isEmpty(), "Manual aim kept old target");
+		var prediction = BallisticSweep.predict(level, launcher, velocity, false, ignored -> List.of());
+		test.assertTrue(prediction.outcome() == BallisticSweep.Outcome.RECEIVER && prediction.receiver().orElseThrow().equals(receiver),
+				"Preview did not identify the receiver");
+		var path = prediction.points();
+		test.assertTrue(path.getLast().distanceTo(BallisticSweep.receiverRim(receiver)) < 0.35, "Preview missed receiver");
+		var stock = new StackResources.Item(new ItemStack(Items.IRON_INGOT, 3));
+		test.assertTrue(network.insert(launcher, stock, false, false) == 3, "Cannot load manual launcher");
+		var registry = level.registryAccess();
+		var saved = BallisticData.load(network.data.save(new CompoundTag(), registry), registry);
+		test.assertTrue(saved.writable && saved.organs.get(launcher).velocity().orElseThrow().equals(velocity), "Manual aim lost on reload");
+		test.runAfterDelay(56, () ->
+		{
+			test.assertTrue(network.organ(launcher).items().isEmpty() && network.aim(launcher).orElseThrow().equals(velocity),
+					"Unaddressed launcher did not fire or forgot its aim");
+			test.assertTrue(network.extract(receiver, false, 3, false).filter(resource ->
+					resource.sameVariant(stock) && resource.amount() == 3).isPresent(), "Receiver missed unaddressed cargo");
+			test.assertTrue(network.configure(launcher, receiver, true) && network.aim(launcher).isEmpty(), "Binding kept manual aim");
+			test.succeed();
+		});
+	}
+
+	@GameTest(template = "vessel")
 	public static void muzzleAndCapture(GameTestHelper test)
 	{
 		var level = test.getLevel();
@@ -170,6 +208,8 @@ public final class BallisticGameTests
 
 		level.setBlock(launcher.east(), Blocks.STONE.defaultBlockState(), 2);
 		var blocked = BallisticSweep.scan(level, pivot.add(6.75 / 16, 0, 0), pivot.add(1, 0, 0), false, launcher);
+		var miss = BallisticSweep.predict(level, launcher, new Vec3(1, 0, 0), false, ignored -> List.of());
+		test.assertTrue(miss.outcome() == BallisticSweep.Outcome.IMPACT && miss.receiver().isEmpty(), "Wall counted as a catch");
 		test.assertTrue(blocked.orElseThrow().hit().isPresent(), "The launch sweep must still hit the adjacent wall");
 		test.succeed();
 	}

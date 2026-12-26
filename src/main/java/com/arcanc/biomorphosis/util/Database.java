@@ -247,6 +247,7 @@ public class Database
 			public static final String PRIORITY = key("priority");
 			public static final String RESERVE = key("reserve");
 			public static final String TARGET_STOCK = key("target_stock");
+			public static final String EXTRACTION = key("extraction");
 			public static final String DIRECTION = key("direction");
 			public static final String BOTH = key("direction.both");
 			public static final String FORWARD = key("direction.forward");
@@ -860,6 +861,8 @@ public class Database
 		public static final ResourceLocation S2C_UNLOCKED_ABILITIES = rl("s2c_unlocked_abilities");
 		public static final ResourceLocation S2C_UNLOCKED_GENOME_SYNC = rl("s2c_unlocked_genome_sync");
 		public static final ResourceLocation S2C_VESSEL_PREVIEW = rl("s2c_vessel_preview");
+		public static final ResourceLocation S2C_BALLISTIC_AIM = rl("s2c_ballistic_aim");
+		public static final ResourceLocation C2S_BALLISTIC_AIM = rl("c2s_ballistic_aim");
 		public static final ResourceLocation S2C_BALLISTIC_FLIGHT = rl("s2c_ballistic_flight");
 		public static final ResourceLocation S2C_VESSEL_WALL = rl("s2c_vessel_wall");
 		public static final ResourceLocation C2S_VESSEL_WALL = rl("c2s_vessel_wall");

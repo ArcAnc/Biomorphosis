@@ -65,6 +65,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	private final LinkedHashSet<UUID> work = new LinkedHashSet<>();
 	private final Map<UUID, Long> next = new HashMap<>();
 	private final Map<UUID, Long> served = new HashMap<>();
+	private final Map<UUID, Rotation> rotations = new HashMap<>();
 	private final Map<UUID, Integer> sourceCursor = new HashMap<>();
 	private final Map<UUID, ReceptorStatus> outcomes = new HashMap<>();
 	private long serviceSequence;
@@ -112,6 +113,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		this.next.remove(id);
 		this.outcomes.remove(id);
 		this.sourceCursor.remove(id);
+		this.rotations.remove(id);
 		if (clearPause && this.data.writable() && this.data.pausedReceptors.remove(id))
 			this.data.setDirty();
 		var vessel = this.byVessel.get(parent);
@@ -287,6 +289,40 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			return unavailable(target.get(), ReceptorStatus.DESTINATION);
 		int shipmentLimit = object.configuration().mode() == ReceptorTypes.SERVO.get() ?
 				SERVO_SHIPMENT_LIMIT : PeristalticNetwork.DEFAULT_SHIPMENT_LIMIT;
+		var mode = settings.extraction();
+		if (object.configuration().mode() != ReceptorTypes.SERVO.get() || mode == ReceptorSettings.Extraction.FIRST)
+			return offerVariant(object, component, source, target, predicate, limit, shipmentLimit);
+
+		var variants = source.variants(this.level, predicate, limit);
+		if (variants.isEmpty())
+			return ReceptorStatus.NO_MATCH;
+		var rotation = this.rotations.get(object.id());
+		int index = mode == ReceptorSettings.Extraction.RANDOM ? this.level.random.nextInt(variants.size()) :
+				rotation == null ? 0 : rotation.next(variants);
+		var selected = variants.get(index);
+		var exact = new ResourcePredicates.AllOf(List.of(predicate, new ResourcePredicates.Sample(selected)));
+		var result = offerVariant(object, component, source, target, exact, limit, shipmentLimit);
+		if (result == ReceptorStatus.SENT && mode == ReceptorSettings.Extraction.ROUND_ROBIN)
+			this.rotations.put(object.id(), new Rotation(selected, index));
+		return result;
+	}
+
+	private record Rotation(TransportResource previous, int index)
+	{
+		int next(List<TransportResource> variants)
+		{
+			for (int i = 0; i < variants.size(); i++)
+				if (this.previous.sameVariant(variants.get(i)))
+					return (i + 1) % variants.size();
+			// When the last stack was exhausted, its successor moved into the same position.
+			return this.index % variants.size();
+		}
+	}
+
+	private ReceptorStatus offerVariant(ReceptorObject object, VesselTopology.Component component, BlockTransportEndpoint source,
+										Optional<BlockTransportEndpoint> target, ResourcePredicate predicate, int limit, int shipmentLimit)
+	{
+		var settings = object.configuration().settings();
 		if (target.isEmpty())
 		{
 			var preview = source.extract(this.level, predicate, limit, SIMULATE);

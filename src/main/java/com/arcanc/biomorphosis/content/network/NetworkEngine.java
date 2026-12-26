@@ -39,6 +39,8 @@ public class NetworkEngine
 		registerMessage(registrar, C2SReceptorFilterRules.STREAM_CODEC, C2SReceptorFilterRules.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, S2CReceptorView.STREAM_CODEC, S2CReceptorView.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CVesselPreview.STREAM_CODEC, S2CVesselPreview.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CBallisticAim.STREAM_CODEC, S2CBallisticAim.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, C2SBallisticAim.STREAM_CODEC, C2SBallisticAim.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, S2CBallisticFlight.STREAM_CODEC, S2CBallisticFlight.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, C2SInspectTransport.STREAM_CODEC, C2SInspectTransport.TYPE, PacketFlow.SERVERBOUND);
 		registerMessage(registrar, S2CReceptorStatus.STREAM_CODEC, S2CReceptorStatus.TYPE, PacketFlow.CLIENTBOUND);

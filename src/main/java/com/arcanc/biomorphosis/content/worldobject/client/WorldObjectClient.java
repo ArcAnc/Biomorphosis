@@ -42,6 +42,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -166,6 +167,11 @@ public final class WorldObjectClient
 			WorldObjectSnapshot target = hit.get().snapshot();
 			NetworkEngine.sendToServer(new C2SWorldObjectAction(level.dimension().location(), target.id(), target.revision(), action));
 		}
+	}
+
+	public static List<WorldObjectSnapshot> query(AABB bounds)
+	{
+		return index.query(bounds);
 	}
 
 	public static Optional<WorldObjectRaycast.Hit> pick(Minecraft game, LocalPlayer player, float partialTick)
