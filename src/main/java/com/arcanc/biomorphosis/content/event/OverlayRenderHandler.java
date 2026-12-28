@@ -45,7 +45,7 @@ public class OverlayRenderHandler
 	public static final ResourceLocation ACID_STACKS = Database.rl("acid_stacks");
 	public static final ResourceLocation BLOCKS = Database.rl("blocks");
 	public static final ResourceLocation ABILITY_HUD = Database.rl("ability_hud");
-	
+
 	public static void registerGuiLayers(RegisterGuiLayersEvent event)
 	{
 		HotbarInactiveOverlay.registerGuiLayers(event);
@@ -89,7 +89,7 @@ public class OverlayRenderHandler
 			return;
 		}
 	}
-	
+
 	private static void renderAdvancementsOverlays(GuiGraphics guiGraphics, DeltaTracker delta)
 	{
 		LocalPlayer player = RenderHelper.clientPlayer();
@@ -98,49 +98,49 @@ public class OverlayRenderHandler
 
 		int scaledWidth = RenderHelper.mc().getWindow().getGuiScaledWidth();
 		int scaledHeight = RenderHelper.mc().getWindow().getGuiScaledHeight();
-		
+
 		if (AdvancementOverlays.ADVANCEMENT_INFOS.isEmpty())
 			return;
 		AdvancementOverlays.renderNewGeneOverlay(guiGraphics, player, scaledWidth, scaledHeight, delta.getGameTimeDeltaPartialTick(true));
 	}
-	
+
 	public static class AdvancementOverlays
 	{
 		private static final ResourceLocation ADVANCEMENT_BACKGROUND = Database.rl("textures/gui/overlay/advancement/background.png");
-		
+
 		private static final Vector2f ADVANCEMENT_SIZE = new Vector2f(130, 52);
-		
+
 		private static final List<AdvancementInfo<?>> ADVANCEMENT_INFOS = new ArrayList<>();
-		
+
 		private static void renderNewGeneOverlay(GuiGraphics guiGraphics, LocalPlayer player, int scaledWidth, int scaledHeight, float partialTick)
 		{
 			Minecraft mc = RenderHelper.mc();
 			Font font = mc.font;
-			
+
 			Vector2f anchor = ScreenAnchor.BOTTOM_MIDDLE.calculateAnchor(scaledWidth, scaledHeight);
 			AdvancementInfo<?> info = ADVANCEMENT_INFOS.getFirst();
-			
+
 			info.currentTimer+= partialTick;
 			if (info.currentTimer >= info.state.getTime())
 			{
 				info.currentTimer = 0;
 				info.state = info.state.getNextState();
-				
+
 				if (info.state == null)
 				{
 					ADVANCEMENT_INFOS.removeFirst();
 					return;
 				}
 			}
-			
+
 			Vector2f currentPos = calculatePos(ScreenAnchor.BOTTOM_MIDDLE, anchor, ADVANCEMENT_SIZE, info);
-			
+
 			int color = info.state.calculateColor(info);
-			
+
 			PoseStack poseStack = guiGraphics.pose();
 			poseStack.pushPose();
 			poseStack.translate(currentPos.x(), currentPos.y(), 0);
-			
+
 			RenderHelper.blit(
 					guiGraphics,
 					ADVANCEMENT_BACKGROUND,
@@ -151,7 +151,7 @@ public class OverlayRenderHandler
 					130, 52,
 					256, 64,
 					color);
-			
+
 			RenderHelper.blit(
 					guiGraphics,
 					info.object.getImageLocation(),
@@ -162,36 +162,36 @@ public class OverlayRenderHandler
 					16, 16,
 					16,16,
 					color);
-			
+
 			poseStack.pushPose();
 			poseStack.translate(37, 20, 0);
 			poseStack.scale(0.5f, 0.5f, 0.5f);
 			guiGraphics.drawString(font, info.object.getName(), 0, 0, color, false);
 			poseStack.popPose();
-			
+
 			poseStack.pushPose();
 			poseStack.translate(37, 28, 0);
 			poseStack.scale(0.5f, 0.5f, 0.5f);
 			//х2 because of scale
 			guiGraphics.drawWordWrap(font, info.object.getAdditionalInfo(), 0, 0, (int)(ADVANCEMENT_SIZE.x() - 21) * 2, color);
 			poseStack.popPose();
-			
+
 			poseStack.popPose();
-			
+
 			if (!info.soundPlayed)
 			{
 				info.soundPlayed = true;
 				mc.getSoundManager().play(SimpleSoundInstance.forUI(Registration.SoundReg.ADVANCEMENT.get(), 1.0f, 0.85f));
 			}
 		}
-		
+
 		private static class AdvancementInfo<T extends AdvancementRenderable>
 		{
 			private final T object;
 			private AdvancementRenderState state;
 			private float currentTimer;
 			private boolean soundPlayed;
-			
+
 			private AdvancementInfo(T object)
 			{
 				this.object = object;
@@ -199,46 +199,46 @@ public class OverlayRenderHandler
 				this.soundPlayed = false;
 			}
 		}
-		
+
 		public interface AdvancementRenderable
 		{
 			ResourceLocation getImageLocation();
-			
+
 			Component getName();
-			
+
 			Component getAdditionalInfo();
 		}
-		
+
 		public static <T extends AdvancementRenderable> void addAdvancement(T object)
 		{
 			ADVANCEMENT_INFOS.add(new AdvancementInfo<>(object));
 		}
-		
+
 		private enum AdvancementRenderState
 		{
 			EMERGING (10, info -> MathHelper.ColorHelper.colorFromFloat(info.currentTimer / info.state.getTime(), 1f, 1f, 1f)),
 			SHOWING (5 * 20, info -> -1),
 			HIDING(4 * 20, info -> MathHelper.ColorHelper.colorFromFloat(1 - (info.currentTimer / info.state.getTime()), 1f, 1f, 1f));
-			
+
 			private final int time;
 			private final Function<AdvancementInfo<?>, Integer> color;
-			
+
 			AdvancementRenderState(int time, Function<AdvancementInfo<?>, Integer> color)
 			{
 				this.time = time;
 				this.color = color;
 			}
-			
+
 			private int getTime()
 			{
 				return time;
 			}
-			
+
 			private int calculateColor(AdvancementInfo<?> info)
 			{
 				return this.color.apply(info);
 			}
-			
+
 			private @Nullable AdvancementRenderState getNextState()
 			{
 				return switch (this)
@@ -249,7 +249,7 @@ public class OverlayRenderHandler
 				};
 			}
 		}
-		
+
 		private enum ScreenAnchor
 		{
 			TOP_LEFT((screenWidth, screenHeight) -> new Vector2f(0, -ADVANCEMENT_SIZE.y())),
@@ -257,20 +257,20 @@ public class OverlayRenderHandler
 			BOTTOM_LEFT((screenWidth, screenHeight) -> new Vector2f(0, screenHeight)),
 			BOTTOM_RIGHT((screenWidth, screenHeight) -> new Vector2f(screenWidth - ADVANCEMENT_SIZE.x(), screenHeight)),
 			BOTTOM_MIDDLE((screenWidth, screenHeight) -> new Vector2f((screenWidth - ADVANCEMENT_SIZE.x()) / 2, screenHeight - 50));
-			
+
 			private final BiFunction<Integer, Integer, Vector2f> anchorGetter;
-			
+
 			ScreenAnchor(BiFunction<Integer, Integer, Vector2f> anchorGetter)
 			{
 				this.anchorGetter = anchorGetter;
 			}
-			
+
 			private Vector2f calculateAnchor(int screenWidth, int screenHeight)
 			{
 				return this.anchorGetter.apply(screenWidth, screenHeight);
 			}
 		}
-		
+
 		private static Vector2f calculatePos(ScreenAnchor anchor, Vector2f anchorPos, Vector2f size, AdvancementInfo<?> info)
 		{
 			return switch (info.state)
@@ -309,5 +309,5 @@ public class OverlayRenderHandler
 			};
 		}
 	}
-	
+
 }

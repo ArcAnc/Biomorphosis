@@ -16,11 +16,11 @@ import net.minecraft.world.entity.EntityType;
 
 public class BioEntityTags
 {
-    public static final TagKey<EntityType<?>> SWARM = create("swarm");
-    public static final TagKey<EntityType<?>> MELON_MAW = create("melon_maw");
+	public static final TagKey<EntityType<?>> SWARM = create("swarm");
+	public static final TagKey<EntityType<?>> MELON_MAW = create("melon_maw");
 
-    private static TagKey<EntityType<?>> create(String name)
-    {
-        return TagKey.create(Registries.ENTITY_TYPE, Database.rl(name));
-    }
+	private static TagKey<EntityType<?>> create(String name)
+	{
+		return TagKey.create(Registries.ENTITY_TYPE, Database.rl(name));
+	}
 }

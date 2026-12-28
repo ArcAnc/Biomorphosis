@@ -21,8 +21,27 @@ import java.util.Set;
 /** Roles are distinct identities, even when two roles use the same type or predicate. */
 public record InteractionReaction(int priority, List<Role> participants, List<InteractionCondition> conditions,
 								  InteractionTrigger trigger, List<InteractionEffect> effects,
-								  InteractionRouting.Target result, InteractionRouting.Policy routing, boolean reserveContact)
+								  InteractionRouting.Target result, InteractionRouting.Policy routing, boolean reserveContact,
+								  Optional<ImpactRule> impact)
 {
+	public InteractionReaction(int priority, List<Role> participants, List<InteractionCondition> conditions,
+							   InteractionTrigger trigger, List<InteractionEffect> effects, InteractionRouting.Target result,
+							   InteractionRouting.Policy routing, boolean reserveContact)
+	{
+		this(priority, participants, conditions, trigger, effects, result, routing, reserveContact, Optional.empty());
+	}
+
+	public record ImpactRule(double minimumSpeed, boolean soft, boolean only, boolean vesselContact)
+	{
+		private static final Codec<ImpactRule> CODEC = RecordCodecBuilder.<ImpactRule>create(instance -> instance.group(
+				Codec.doubleRange(0, 16).optionalFieldOf("minimum_speed", 0d).forGetter(ImpactRule :: minimumSpeed),
+				Codec.BOOL.fieldOf("soft").forGetter(ImpactRule :: soft),
+				Codec.BOOL.optionalFieldOf("only", false).forGetter(ImpactRule :: only),
+				Codec.BOOL.optionalFieldOf("vessel_contact", false).forGetter(ImpactRule :: vesselContact)).
+				apply(instance, ImpactRule :: new)).validate(rule -> Double.isFinite(rule.minimumSpeed) && !(rule.only && rule.vesselContact) ?
+				DataResult.success(rule) : DataResult.error(() -> "Invalid impact rule"));
+	}
+
 	public static final Codec<InteractionReaction> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.<InteractionReaction>create(instance -> instance.group(
 			Codec.intRange(-10000, 10000).optionalFieldOf("priority", 0).forGetter(InteractionReaction :: priority),
 			InteractionCodecs.nonempty(Role.CODEC, 8).fieldOf("participants").forGetter(InteractionReaction :: participants),
@@ -31,7 +50,8 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 			InteractionCodecs.nonempty(InteractionEffect.CODEC, 32).fieldOf("effects").forGetter(InteractionReaction :: effects),
 			InteractionRouting.Target.CODEC.optionalFieldOf("result", InteractionRouting.Target.DEFAULT).forGetter(InteractionReaction :: result),
 			InteractionRouting.Policy.CODEC.optionalFieldOf("routing", InteractionBehaviors.DominantFlow.INSTANCE).forGetter(InteractionReaction :: routing),
-			Codec.BOOL.optionalFieldOf("reserve_contact", true).forGetter(InteractionReaction :: reserveContact)).
+			Codec.BOOL.optionalFieldOf("reserve_contact", true).forGetter(InteractionReaction :: reserveContact),
+			ImpactRule.CODEC.optionalFieldOf("impact").forGetter(InteractionReaction :: impact)).
 			apply(instance, InteractionReaction :: new)).validate(InteractionReaction :: validate));
 
 	public InteractionReaction
@@ -43,6 +63,10 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 
 	private DataResult<InteractionReaction> validate()
 	{
+		if (this.impact.isPresent() && (this.effects.size() != 1 || !(this.effects.getFirst() instanceof WorldAction action) ||
+				!action.supportsImpact() || this.impact.get().soft() == (action.kind() == WorldAction.Kind.STRIKE) ||
+				this.trigger != InteractionBehaviors.OnContact.INSTANCE || this.participants.size() != 2))
+			return DataResult.error(() -> "Impact requires one supported contact action and two participants");
 		Set<String> names = new HashSet<>();
 		for (Role role : this.participants)
 			if (!names.add(role.name()))

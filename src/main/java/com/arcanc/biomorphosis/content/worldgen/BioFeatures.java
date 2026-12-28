@@ -33,7 +33,7 @@ public class BioFeatures
 {
 	public static final ResourceKey<ConfiguredFeature<?, ?>> WASTES_GRASS_CONFIGURED = configured("wastes_grass");
 	public static final ResourceKey<PlacedFeature> WASTES_GRASS_PLACED = placed("wastes_grass");
-	
+
 	public static void configuredFeatures(BootstrapContext<ConfiguredFeature<?, ?>> context)
 	{
 		context.register(WastesSpireFeature.WASTES_SPIRE_CONFIGURED, new ConfiguredFeature<>(
@@ -63,9 +63,9 @@ public class BioFeatures
 				InSquarePlacement.spread(),
 				HeightmapPlacement.onHeightmap(Heightmap.Types.WORLD_SURFACE_WG),
 				BiomeFilter.biome())));
-		
+
 		Holder<ConfiguredFeature<?, ?>> wastesGrass = configuredFeatures.getOrThrow(WASTES_GRASS_CONFIGURED);
-		
+
 		context.register(WASTES_GRASS_PLACED, new PlacedFeature(wastesGrass, List.of(
 				NoiseThresholdCountPlacement.of(-0.8, 5, 10),
 				InSquarePlacement.spread(),

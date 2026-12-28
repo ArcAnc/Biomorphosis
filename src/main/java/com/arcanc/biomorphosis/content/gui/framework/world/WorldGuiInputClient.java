@@ -41,7 +41,7 @@ public final class WorldGuiInputClient
 	private WorldGuiInputClient()
 	{
 	}
-	
+
 	public static void register(IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, true, WorldGuiInputClient :: mouseButton);
@@ -49,7 +49,7 @@ public final class WorldGuiInputClient
 		NeoForge.EVENT_BUS.addListener(EventPriority.HIGH, WorldGuiInputClient :: scroll);
 		NeoForge.EVENT_BUS.addListener(WorldGuiInputClient :: tick);
 	}
-	
+
 	public static void refresh(Camera camera, float partialTick)
 	{
 		Minecraft mc = RenderHelper.mc();

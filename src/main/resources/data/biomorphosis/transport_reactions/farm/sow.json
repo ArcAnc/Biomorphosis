@@ -23,5 +23,9 @@
       "type": "biomorphosis:plant",
       "target": "target"
     }
-  ]
+  ],
+  "impact": {
+    "soft": true,
+    "minimum_speed": 0.05
+  }
 }

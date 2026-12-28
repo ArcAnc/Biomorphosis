@@ -62,7 +62,7 @@ public class MultiblockChamberBlockItem extends BioBaseBlockItem implements PIte
 	private static class Renderer extends PItemRenderer<MultiblockChamberBlockItem>
 	{
 		private Renderer(BlockEntityRenderDispatcher blockEntityRenderDispatcher,
-				    EntityModelSet entityModelSet)
+					EntityModelSet entityModelSet)
 		{
 			super(MultiblockChamberRenderer.MORPHED,
 				PRenderTypes.RenderTypeProvider :: trianglesTranslucent,

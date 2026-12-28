@@ -38,55 +38,55 @@ import java.util.function.Function;
 
 public class LureCampfireRenderer extends PBlockRenderer<LureCampfireBE>
 {
-    private static final PModelData MODEL_DATA = PModelData.block(Database.rl("lure_campfire"));
+	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("lure_campfire"));
 	private static final ResourceLocation MAIN = Database.rl("block/lure_campfire/main");
-    private static final ResourceLocation FIRE = Database.rl("block/lure_campfire/fire");
-    
-    public LureCampfireRenderer(final BlockEntityRendererProvider.Context ctx)
-    {
-        super(MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-    
-    @Override
-    public void postSubmit(PoseStack poseStack, LureCampfireBE animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
-    {
-        LureCampfireBE.LureCampfireStackHandler inventory = animatable.getInventory();
-        if (ItemHelper.isEmpty(inventory))
-            return;
-        PBakedModel model = this.getModel(animatable);
-        if (model == null)
-            return;
+	private static final ResourceLocation FIRE = Database.rl("block/lure_campfire/fire");
 
-        int shaftIndex = model.boneIndex("shaft");
-        if (shaftIndex < 0)
-            return;
+	public LureCampfireRenderer(final BlockEntityRendererProvider.Context ctx)
+	{
+		super(MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
 
-        PPose pose = model.evaluate(
-                animatable.getAnimationManager(AnimManagerKey.of(animatable)).getControllers().values(),
-                Map.of(),
-                partialTick);
+	@Override
+	public void postSubmit(PoseStack poseStack, LureCampfireBE animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
+	{
+		LureCampfireBE.LureCampfireStackHandler inventory = animatable.getInventory();
+		if (ItemHelper.isEmpty(inventory))
+			return;
+		PBakedModel model = this.getModel(animatable);
+		if (model == null)
+			return;
 
-        poseStack.pushPose();
-        poseStack.translate(pose.translation(shaftIndex).x(), pose.translation(shaftIndex).y(), pose.translation(shaftIndex).z());
-        poseStack.mulPose(pose.rotation(shaftIndex));
-        poseStack.scale(pose.scale(shaftIndex).x(), pose.scale(shaftIndex).y(), pose.scale(shaftIndex).z());
-        for (int q = 0; q < inventory.getSlots(); q++)
-        {
-            ItemStack stack = inventory.getStackInSlot(q);
-            if (!stack.isEmpty())
-            {
-                poseStack.pushPose();
-                poseStack.translate(-0.3f + (q * 0.15f), 0.0f, 0.0f);
-                poseStack.scale(0.4f, 0.4f, 0.4f);
-                poseStack.translate(0.0f, -0.179f, 0.0f);
-                RenderHelper.renderItem().renderStatic(stack, ItemDisplayContext.GROUND, packedLight, packedOverlay, poseStack, bufferSource, animatable.getLevel(), 0);
-                poseStack.popPose();
-            }
-        }
-        poseStack.popPose();
-    }
-	
+		int shaftIndex = model.boneIndex("shaft");
+		if (shaftIndex < 0)
+			return;
+
+		PPose pose = model.evaluate(
+				animatable.getAnimationManager(AnimManagerKey.of(animatable)).getControllers().values(),
+				Map.of(),
+				partialTick);
+
+		poseStack.pushPose();
+		poseStack.translate(pose.translation(shaftIndex).x(), pose.translation(shaftIndex).y(), pose.translation(shaftIndex).z());
+		poseStack.mulPose(pose.rotation(shaftIndex));
+		poseStack.scale(pose.scale(shaftIndex).x(), pose.scale(shaftIndex).y(), pose.scale(shaftIndex).z());
+		for (int q = 0; q < inventory.getSlots(); q++)
+		{
+			ItemStack stack = inventory.getStackInSlot(q);
+			if (!stack.isEmpty())
+			{
+				poseStack.pushPose();
+				poseStack.translate(-0.3f + (q * 0.15f), 0.0f, 0.0f);
+				poseStack.scale(0.4f, 0.4f, 0.4f);
+				poseStack.translate(0.0f, -0.179f, 0.0f);
+				RenderHelper.renderItem().renderStatic(stack, ItemDisplayContext.GROUND, packedLight, packedOverlay, poseStack, bufferSource, animatable.getLevel(), 0);
+				poseStack.popPose();
+			}
+		}
+		poseStack.popPose();
+	}
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(LureCampfireBE animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -101,7 +101,7 @@ public class LureCampfireRenderer extends PBlockRenderer<LureCampfireBE>
 				true,
 				PAlphaMode.TRANSLUCENT);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

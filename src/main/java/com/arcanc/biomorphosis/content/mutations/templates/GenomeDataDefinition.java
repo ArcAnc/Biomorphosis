@@ -23,12 +23,12 @@ public record GenomeDataDefinition(Weight weight, GenomeInstance genomeData) imp
 					Weight.CODEC.fieldOf("weight").forGetter(GenomeDataDefinition :: getWeight),
 					GenomeInstance.CODEC.fieldOf("genome_data").forGetter(GenomeDataDefinition :: genomeData)).
 			apply(instance,GenomeDataDefinition :: new));
-	
+
 	public GenomeDataDefinition(int weight, GenomeInstance genomeData)
 	{
 		this (Weight.of(weight), genomeData);
 	}
-	
+
 	@Override
 	public Weight getWeight()
 	{

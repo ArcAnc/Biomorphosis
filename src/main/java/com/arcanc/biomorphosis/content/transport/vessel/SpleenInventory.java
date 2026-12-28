@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel;
 
+import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.StackResources;
@@ -56,9 +57,10 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 
 	private boolean collect(ServerLevel server, int slot, boolean ballistic)
 	{
-		var vessels = PeristalticNetwork.get(server);
-		var flights = BallisticNetwork.get(server);
-		for (var cargo : ballistic ? flights.held() : vessels.heldCargo())
+		PeristalticNetwork vessels = PeristalticNetwork.get(server);
+		BallisticNetwork flights = BallisticNetwork.get(server);
+		CargoRecovery storage = ballistic ? flights.spleens() : vessels.spleens();
+		for (TransportCargo cargo : storage.candidates(server.getGameTime(), this.node.owner(), ballistic ? flights :: held : vessels :: heldCargo))
 		{
 			if (!this.node.owner().equals(cargo.origin().owner().orElse(null)) ||
 					!(cargo.resource() instanceof StackResources.Item || cargo.resource() instanceof StackResources.Fluid))
@@ -66,8 +68,8 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 			if (!near(server, cargo.position()) && !near(server, cargo.origin().position()) &&
 					(ballistic || !vessels.connectedToSource(this.node.id(), cargo)))
 				continue;
-			return ballistic ? flights.storeInSpleen(this.node.id(), slot, cargo) :
-					vessels.storeInSpleen(this.node.id(), slot, cargo);
+			if (ballistic ? flights.storeInSpleen(this.node.id(), slot, cargo) : vessels.storeInSpleen(this.node.id(), slot, cargo))
+				return true;
 		}
 		return false;
 	}
@@ -82,23 +84,23 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 	{
 		if (!valid() || slot < 0 || slot >= CargoRecovery.SLOTS)
 			return null;
-		var vessels = PeristalticNetwork.get(this.level).spleens();
+		CargoRecovery vessels = PeristalticNetwork.get(this.level).spleens();
 		if (vessels.get(this.node.id(), slot) != null)
 			return vessels;
-		var flights = BallisticNetwork.get(this.level).spleens();
+		CargoRecovery flights = BallisticNetwork.get(this.level).spleens();
 		return flights.get(this.node.id(), slot) == null ? null : flights;
 	}
 
 	public @Nullable TransportResource resource(int slot)
 	{
-		var storage = storage(slot);
-		var cargo = storage == null ? null : storage.get(this.node.id(), slot);
+		CargoRecovery storage = storage(slot);
+		TransportCargo cargo = storage == null ? null : storage.get(this.node.id(), slot);
 		return cargo != null && this.node.owner().equals(cargo.origin().owner().orElse(null)) ? cargo.resource() : null;
 	}
 
 	private Optional<TransportResource> take(int slot, int amount, boolean simulate)
 	{
-		var storage = storage(slot);
+		CargoRecovery storage = storage(slot);
 		if (storage == null)
 			return Optional.empty();
 		return storage.extract(this.node.id(), slot, this.node.owner(), amount, simulate);
@@ -115,7 +117,7 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 
 	public boolean withdrawFluid(int slot, FluidStack requested)
 	{
-		var stored = getFluidInTank(slot);
+		FluidStack stored = getFluidInTank(slot);
 		return !requested.isEmpty() && requested.getAmount() <= stored.getAmount() &&
 				FluidStack.isSameFluidSameComponents(stored, requested) && take(slot, requested.getAmount(), false).isPresent();
 	}
@@ -206,7 +208,7 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 		if (amount > 0)
 			for (int slot = 0; slot < getTanks(); slot++)
 			{
-				var stack = getFluidInTank(slot);
+				FluidStack stack = getFluidInTank(slot);
 				if (!stack.isEmpty())
 					return drain(stack.copyWithAmount(amount), action);
 			}

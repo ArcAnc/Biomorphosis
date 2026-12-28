@@ -45,7 +45,7 @@ enum TransmitterInfo implements IBlockComponentProvider, IServerDataProvider<Blo
 	{
 		if (!(accessor.getLevel() instanceof ServerLevel level) || !(accessor.getBlockEntity() instanceof BioFluidTransmitter))
 			return;
-		var network = new CompoundTag();
+		CompoundTag network = new CompoundTag();
 		PeristalticNetwork.get(level).powerAt(accessor.getPosition()).ifPresent(status ->
 		{
 			network.putDouble("generated", status.generated());
@@ -58,16 +58,16 @@ enum TransmitterInfo implements IBlockComponentProvider, IServerDataProvider<Blo
 	@Override
 	public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config)
 	{
-		var data = accessor.getServerData();
+		CompoundTag data = accessor.getServerData();
 		if (!data.contains(KEY))
 			return;
-		var network = data.getCompound(KEY);
+		CompoundTag network = data.getCompound(KEY);
 		if (!network.contains("generated"))
 		{
 			tooltip.add(Component.translatable(Translations.NETWORK_UNAVAILABLE).withStyle(ChatFormatting.GRAY));
 			return;
 		}
-		var status = new PowerStatus(network.getDouble("generated"), network.getDouble("maintenance"), network.getDouble("remaining"));
+		PeristalticNetwork.PowerStatus status = new PowerStatus(network.getDouble("generated"), network.getDouble("maintenance"), network.getDouble("remaining"));
 		tooltip.add(Component.translatable(Translations.NETWORK_GENERATION, number(status.generated())));
 		tooltip.add(Component.translatable(Translations.NETWORK_LOAD, number(status.load())));
 		if (accessor.showDetails())

@@ -111,7 +111,7 @@ public final class SquadCommandScreen extends Screen
 		Component status = Component.translatable(Database.SquadControl.NO_SQUAD);
 		if (selected > 0 && selected <= this.view.slots().size())
 		{
-			var slot = this.view.slots().get(selected - 1);
+			S2CSquadControl.Slot slot = this.view.slots().get(selected - 1);
 			status = Component.translatable(Database.SquadControl.STATUS, selected, slot.count(), slot.order().label());
 		}
 		graphics.drawCenteredString(this.font, status, this.width / 2, top + 59, 0xf2c7d8);

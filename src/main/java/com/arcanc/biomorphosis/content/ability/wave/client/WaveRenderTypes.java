@@ -50,7 +50,7 @@ final class WaveRenderTypes
 	{
 		return WAVE;
 	}
-	
+
 	private static @Nullable ShaderInstance prepareShader()
 	{
 		if (shader == null)

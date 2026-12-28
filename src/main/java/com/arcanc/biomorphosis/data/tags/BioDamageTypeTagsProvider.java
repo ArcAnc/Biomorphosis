@@ -27,7 +27,7 @@ public class BioDamageTypeTagsProvider extends DamageTypeTagsProvider
 	{
 		super(output, lookupProvider, Database.MOD_ID, existingFileHelper);
 	}
-	
+
 	@Override
 	protected void addTags(HolderLookup.Provider provider)
 	{
@@ -37,8 +37,8 @@ public class BioDamageTypeTagsProvider extends DamageTypeTagsProvider
 				add(Registration.DamageTypeReg.TURRET_DAMAGE);
 		this.tag(DamageTypeTags.NO_KNOCKBACK).
 				add(Registration.DamageTypeReg.TURRET_DAMAGE);
-		
-		
+
+
 		this.tag(DamageTypeTags.BYPASSES_ARMOR).
 				add(Registration.DamageTypeReg.ACID).
 				add(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION).

@@ -25,36 +25,34 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 
 public class MultiblockFluidStorageBlock extends DynamicMultiblockPartBlock<MultiblockFluidStorage>
 {
-    public MultiblockFluidStorageBlock(Properties props)
-    {
-        super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE, props);
-    }
+	public MultiblockFluidStorageBlock(Properties props)
+	{
+		super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE, props);
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        if (FluidHelper.isFluidHandler(stack))
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-                return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
-                        ItemInteractionResult.CONSUME :
-                        ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		if (FluidHelper.isFluidHandler(stack))
+			if (level.isClientSide())
+				return ItemInteractionResult.SUCCESS;
+			else
+				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
+						ItemInteractionResult.CONSUME :
+						ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
+		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+	}
 }

@@ -15,6 +15,7 @@ import org.lwjgl.opengl.GL31;
 import org.lwjgl.opengl.GL42;
 
 import java.nio.ByteBuffer;
+import java.util.Map;
 import java.util.TreeMap;
 
 /** Shared geometry storage. Offsets are measured in vertices or indices, depending on the stride. */
@@ -68,7 +69,7 @@ final class VesselGeometryBuffer implements AutoCloseable
 
 	private Range allocate(int size)
 	{
-		for (var entry : this.free.entrySet())
+		for (Map.Entry<Integer, Integer> entry : this.free.entrySet())
 		{
 			int capacity = entry.getValue();
 			if (capacity < size)
@@ -93,13 +94,13 @@ final class VesselGeometryBuffer implements AutoCloseable
 	{
 		int first = range.first();
 		int end = first + range.count();
-		var before = this.free.lowerEntry(first);
+		Map.Entry<Integer, Integer> before = this.free.lowerEntry(first);
 		if (before != null && before.getKey() + before.getValue() == first)
 		{
 			first = before.getKey();
 			this.free.remove(first);
 		}
-		var after = this.free.ceilingEntry(end);
+		Map.Entry<Integer, Integer> after = this.free.ceilingEntry(end);
 		if (after != null && after.getKey() == end)
 		{
 			end += after.getValue();

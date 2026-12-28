@@ -13,13 +13,19 @@ import com.arcanc.biomorphosis.mixin.client.RenderSystemLightingAccessor;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Fits an item model to the preview area and turns it under a fixed viewing angle. */
 public final class GuiItemPreview extends GuiElement
@@ -50,20 +56,20 @@ public final class GuiItemPreview extends GuiElement
 	@Override
 	protected void draw(GuiGraphics graphics, float opacity)
 	{
-		var client = RenderHelper.mc();
-		var renderer = client.getItemRenderer();
-		var model = renderer.getModel(this.stack, client.level, client.player, 0);
+		Minecraft client = RenderHelper.mc();
+		ItemRenderer renderer = client.getItemRenderer();
+		BakedModel model = renderer.getModel(this.stack, client.level, client.player, 0);
 		boolean custom = model.isCustomRenderer();
-		var transform = model.getTransforms().getTransform(ItemDisplayContext.GUI);
+		ItemTransform transform = model.getTransforms().getTransform(ItemDisplayContext.GUI);
 		float size = (float) Math.min(this.width.get(), this.height.get()) * 0.62f;
 		float scale = custom || !model.isGui3d() ? size : size * (11f / 16f);
-		var lights = RenderSystemLightingAccessor.biomorphosis$getShaderLightDirections();
-		var light0 = lights[0];
-		var light1 = lights[1];
+		Vector3f[] lights = RenderSystemLightingAccessor.biomorphosis$getShaderLightDirections();
+		Vector3f light0 = lights[0];
+		Vector3f light1 = lights[1];
 		graphics.flush();
 		float[] color = RenderSystem.getShaderColor();
 		float red = color[0], green = color[1], blue = color[2], alpha = color[3];
-		var pose = graphics.pose();
+		PoseStack pose = graphics.pose();
 		pose.pushPose();
 		try
 		{

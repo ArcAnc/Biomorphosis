@@ -64,15 +64,15 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		EQUIP,
 		UNEQUIP
 	}
-	
+
 	private final PAnimationManager<MultiblockChrysalis> manager = PLibHelper.createManager(this);
-	
+
 	private final ServerBossEvent progressBar = new ServerBossEvent(
 			Component.translatable(Database.GUI.Chrysalis.PROGRESS_BAR, 0),
 			BossEvent.BossBarColor.GREEN,
 			BossEvent.BossBarOverlay.PROGRESS);
 	private final FluidSidedStorage fluidHandler;
-	
+
 	@Nullable
 	private UUID playerUUID = null;
 	@Nullable
@@ -81,7 +81,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	private GenomeInstance fromGenome = null;
 	private int timer = -1;
 	private int mutationTime = -1;
-	
+
 	public MultiblockChrysalis(BlockPos pos, BlockState blockState)
 	{
 		super(Registration.BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), pos, blockState);
@@ -105,22 +105,22 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 						build(),
 				BasicSidedStorage.FaceMode.ALL);
 	}
-	
+
 	@Override
 	protected void multiblockServerTick()
 	{
 		Level level = getLevel();
 		if (!(level instanceof ServerLevel serverLevel))
 			return;
-		
+
 		if (!this.isMaster())
 			return;
-		
+
 		if (this.timer < 0)
 			return;
-		
+
 		ServerPlayer serverPlayer = serverLevel.getServer().getPlayerList().getPlayer(this.playerUUID);
-		
+
 		if (serverPlayer == null)
 			return;
 
@@ -149,7 +149,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		this.progressBar.setProgress(progress);
 		this.progressBar.addPlayer(player);
 	}
-	
+
 	private void completeMutation(ServerPlayer serverPlayer)
 	{
 		if (GenomeHelper.calculateStability(this.toGenome, this.getLevel()) < 0)
@@ -166,7 +166,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		}
 		serverPlayer.setData(Registration.DataAttachmentsReg.GENOME.get(), this.toGenome);
 		NetworkEngine.sendToPlayer(serverPlayer, new S2CGenomeSync(serverPlayer.getUUID(), this.toGenome));
-		
+
 		Vec3 exit = getExitPosition();
 		serverPlayer.teleportTo(exit.x, exit.y, exit.z);
 		if (serverPlayer instanceof GenomeEffectsHolder holder)
@@ -282,15 +282,15 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			((ChrysalisOccupant) player).biomorphosis$setInChrysalis(false);
 		this.setChanged();
 	}
-	
+
 	public void tryStartMutation(ServerPlayer player, GenomeInstance toGenome)
 	{
 		if (this.playerUUID == null || !this.playerUUID.equals(player.getUUID()))
 			return;
-		
+
 		if (this.timer >= 0 || ChrysalisOccupant.isLocked(player))
 			return;
-		
+
 		GenomeInstance currentGenome = GenomeHelper.getGenome(player);
 		int diff = currentGenome.calculateDiff(toGenome);
 		if (diff <= 0)
@@ -304,14 +304,14 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		this.toGenome = toGenome;
 		this.mutationTime = diff * 10 * 20; // 10 sec 20 ticks
 		this.timer = this.mutationTime;
-		
+
 		lockPlayer(player);
-		
+
 		updateProgressBar(player);
-		
+
 		setChanged();
 	}
-	
+
 	private boolean consumeResources(int diff)
 	{
 		FluidStack[] toCheckStacks = new FluidStack[]
@@ -320,7 +320,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 						new FluidStack(Registration.FluidReg.ACID.still(), diff * 100),
 						new FluidStack(Registration.FluidReg.ADRENALINE.still(), diff * 100)
 				};
-		
+
 		FluidStack biomass = this.fluidHandler.extract(null, toCheckStacks[0], true);
 		if (biomass.getAmount() < toCheckStacks[0].getAmount())
 			return false;
@@ -330,14 +330,14 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		FluidStack adrenaline = this.fluidHandler.extract(null, toCheckStacks[2], true);
 		if (adrenaline.getAmount() < toCheckStacks[2].getAmount())
 			return false;
-		
+
 		this.fluidHandler.extract(null, toCheckStacks[0], false);
 		this.fluidHandler.extract(null, toCheckStacks[1], false);
 		this.fluidHandler.extract(null, toCheckStacks[2], false);
-		
+
 		return true;
 	}
-	
+
 	private void lockPlayer(ServerPlayer player)
 	{
 		player.stopRiding();
@@ -373,7 +373,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		this.playerUUID = player.getUUID();
 		this.setChanged();
 	}
-	
+
 	public void onInteractionEnd(Player player)
 	{
 		if (this.timer >= 0 || !player.getUUID().equals(this.playerUUID))
@@ -381,13 +381,13 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		this.playerUUID = null;
 		this.setChanged();
 	}
-	
+
 	@Override
 	protected void firstTick()
 	{
-	
+
 	}
-	
+
 	@Override
 	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
@@ -405,7 +405,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			this.toGenome = GenomeInstance.CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag.getCompound("to_genome")).
 					getOrThrow();
 	}
-	
+
 	@Override
 	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
@@ -413,7 +413,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		if (!isMaster())
 			return;
 		tag.put(Database.Capabilities.Fluids.HANDLER, this.fluidHandler.serializeNBT(registries));
-		if(this.playerUUID != null)
+		if (this.playerUUID != null)
 			tag.putUUID("player_uuid", this.playerUUID);
 		tag.putInt("timer", this.timer);
 		tag.putInt("mutation_time", this.mutationTime);
@@ -424,7 +424,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			GenomeInstance.CODEC.encodeStart(NbtOps.INSTANCE, this.toGenome).
 					map(written -> tag.put("to_genome", written));
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockChrysalis> registrar)
 	{
@@ -444,7 +444,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			return ControllerState.PLAY;
 		});
 	}
-	
+
 	@Override
 	public @Nullable MultiblockChrysalis getGuiMaster()
 	{
@@ -452,13 +452,13 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 						BlockHelper.castTileEntity(getLevel(), pos, MultiblockChrysalis.class)).
 				orElse(null);
 	}
-	
+
 	@Override
 	public Registration.MenuTypeReg.ArgContainer<MultiblockChrysalis, ChrysalisMenu> getContainerType()
 	{
 		return Registration.MenuTypeReg.CHRYSALIS;
 	}
-	
+
 	@Override
 	public boolean canUseGui(Player player)
 	{
@@ -468,13 +468,13 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 						this.timer == -1).
 				orElse(false);
 	}
-	
+
 	@Override
 	public PAnimationManager<MultiblockChrysalis> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	public static @Nullable FluidSidedStorage getFluidHandler(MultiblockChrysalis be, Direction ctx)
 	{
 		return be.isMaster() ? be.fluidHandler : be.getMasterPos().

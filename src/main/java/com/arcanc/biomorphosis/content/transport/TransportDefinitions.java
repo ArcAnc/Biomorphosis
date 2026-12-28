@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -35,14 +36,18 @@ public final class TransportDefinitions
 {
 	private static final int MAX_DEFINITIONS = 1024;
 	private static final Map<ResourceManager, TransportDefinitions> DEFINITIONS = Collections.synchronizedMap(new WeakHashMap<>());
-	private static final TransportDefinitions EMPTY = new TransportDefinitions(Map.of(), Map.of());
+	private static final TransportDefinitions EMPTY = new TransportDefinitions(Map.of(), Map.of(), List.of());
 	private final Map<ResourceLocation, ResourcePredicate> predicates;
 	private final Map<ProfileKey, VolumeProfile> profiles;
 
-	private TransportDefinitions(Map<ResourceLocation, ResourcePredicate> predicates, Map<ProfileKey, VolumeProfile> profiles)
+	private final List<Mass> masses;
+
+	private TransportDefinitions(Map<ResourceLocation, ResourcePredicate> predicates, Map<ProfileKey, VolumeProfile> profiles,
+								 List<Mass> masses)
 	{
 		this.predicates = predicates;
 		this.profiles = profiles;
+		this.masses = masses;
 	}
 
 	public static TransportDefinitions get(ServerLevel level)
@@ -60,11 +65,67 @@ public final class TransportDefinitions
 		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
 		if (type == null)
 			return resource.type().defaultUnitVolume();
-		var variant = this.profiles.get(new ProfileKey(type, Optional.of(resource.variant())));
+		TransportDefinitions.VolumeProfile variant = this.profiles.get(new ProfileKey(type, Optional.of(resource.variant())));
 		if (variant != null)
 			return variant.unitVolume();
-		var defaults = this.profiles.get(new ProfileKey(type, Optional.empty()));
+		TransportDefinitions.VolumeProfile defaults = this.profiles.get(new ProfileKey(type, Optional.empty()));
 		return defaults == null ? resource.type().defaultUnitVolume() : defaults.unitVolume();
+	}
+
+	private record Mass(ResourceLocation type, Optional<ResourceLocation> variant, Optional<ResourceLocation> tag, double mass)
+	{
+		private static final Codec<Mass> CODEC = RecordCodecBuilder.<Mass>create(instance -> instance.group(
+				ResourceLocation.CODEC.fieldOf("type").forGetter(Mass :: type),
+				ResourceLocation.CODEC.optionalFieldOf("variant").forGetter(Mass :: variant),
+				ResourceLocation.CODEC.optionalFieldOf("tag").forGetter(Mass :: tag),
+				Codec.doubleRange(0.000001, 1000000).fieldOf("mass").forGetter(Mass :: mass)).
+				apply(instance, Mass :: new)).validate(entry ->
+				Double.isFinite(entry.mass) && !(entry.tag.isPresent() && (entry.variant.isPresent() || entry.type.equals(Database.rl("shell")))) ?
+						DataResult.success(entry) : DataResult.error(() -> "Invalid transport mass selector or value"));
+	}
+
+	/** Unit mass is per item or millibucket. Reloads affect the next impact, never the integration step. */
+	public double mass(TransportResource resource, Optional<ResourceLocation> shell)
+	{
+		return masses(resource, shell).total(resource.amount());
+	}
+
+	public record MassValues(double unit, double casing)
+	{
+		public double total(int amount)
+		{
+			return this.unit * amount + this.casing;
+		}
+	}
+
+	public MassValues masses(TransportResource resource, Optional<ResourceLocation> shell)
+	{
+		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
+		double unit = resource instanceof StackResources.Fluid ? 0.001 : 1;
+		double casing = 0.25;
+		int priority = 0;
+		int shellPriority = 0;
+		for (TransportDefinitions.Mass entry : this.masses)
+			if (entry.type().equals(Database.rl("shell")))
+			{
+				int match = entry.variant().isEmpty() ? 1 : entry.variant().equals(shell) ? 2 : 0;
+				if (match > shellPriority)
+				{
+					casing = entry.mass();
+					shellPriority = match;
+				}
+			}
+			else if (entry.type().equals(type))
+			{
+				int match = entry.variant().isPresent() ? (entry.variant().get().equals(resource.variant()) ? 3 : 0) :
+						entry.tag().isPresent() ? (resource.isInTag(entry.tag().get()) ? 2 : 0) : 1;
+				if (match > priority)
+				{
+					unit = entry.mass();
+					priority = match;
+				}
+			}
+		return new MassValues(unit, shell.isPresent() ? casing : 0);
 	}
 
 	static boolean validUnitVolume(double volume)
@@ -80,8 +141,8 @@ public final class TransportDefinitions
 			@Override
 			protected TransportDefinitions prepare(ResourceManager resources, ProfilerFiller profiler)
 			{
-				var predicates = DatapackDefinitions.load(resources, Database.Transport.PREDICATES, ResourcePredicate.CODEC, ops, MAX_DEFINITIONS);
-				var profiles = DatapackDefinitions.load(resources, Database.Transport.PROFILES, VolumeProfile.CODEC, ops, MAX_DEFINITIONS);
+				Map<ResourceLocation, ResourcePredicate> predicates = DatapackDefinitions.load(resources, Database.Transport.PREDICATES, ResourcePredicate.CODEC, ops, MAX_DEFINITIONS);
+				Map<ResourceLocation, TransportDefinitions.VolumeProfile> profiles = DatapackDefinitions.load(resources, Database.Transport.PROFILES, VolumeProfile.CODEC, ops, MAX_DEFINITIONS);
 				Map<ProfileKey, VolumeProfile> byVariant = new HashMap<>();
 				Map<ProfileKey, ResourceLocation> sources = new HashMap<>();
 				profiles.forEach((id, profile) ->
@@ -91,7 +152,9 @@ public final class TransportDefinitions
 						throw new IllegalArgumentException("Conflicting transport resource profiles " + previous + " and " + id);
 					byVariant.put(profile.key(), profile);
 				});
-				return new TransportDefinitions(predicates, Map.copyOf(byVariant));
+				Map<ResourceLocation, TransportDefinitions.Mass> masses = DatapackDefinitions.load(resources, "transport_masses", Mass.CODEC, ops, MAX_DEFINITIONS);
+				return new TransportDefinitions(predicates, Map.copyOf(byVariant), masses.entrySet().stream().
+						sorted(Map.Entry.comparingByKey()).map(Map.Entry :: getValue).toList());
 			}
 
 			@Override

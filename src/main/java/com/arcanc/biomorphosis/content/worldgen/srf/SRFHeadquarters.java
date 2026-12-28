@@ -21,12 +21,12 @@ import java.util.Optional;
 public class SRFHeadquarters extends Structure
 {
 	public static final MapCodec<SRFHeadquarters> CODEC = simpleCodec(SRFHeadquarters :: new);
-	
+
 	public SRFHeadquarters(StructureSettings settings)
 	{
 		super(settings);
 	}
-	
+
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(GenerationContext context)
 	{
@@ -34,7 +34,7 @@ public class SRFHeadquarters extends Structure
 		return Structure.onTopOfChunkCenter(context, Heightmap.Types.WORLD_SURFACE_WG, piecesBuilder ->
 		{});
 	}
-	
+
 	@Override
 	public StructureType<SRFHeadquarters> type()
 	{

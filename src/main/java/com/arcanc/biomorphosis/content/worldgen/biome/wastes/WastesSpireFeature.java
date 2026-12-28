@@ -40,7 +40,7 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 {
 	public static final ResourceKey<ConfiguredFeature<?, ?>> WASTES_SPIRE_CONFIGURED = BioFeatures.configured("wastes_spire");
 	public static final ResourceKey<PlacedFeature> WASTES_SPIRE_PLACED = BioFeatures.placed("wastes_spire");
-	
+
 	private static final int SPIRES_COUNT = 10;
 	private static final int MAX_TERRAIN_DELTA = 4;
 	private static final int MAX_FOUNDATION_DEPTH = 10;
@@ -151,7 +151,6 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 		int maxY = Integer.MIN_VALUE;
 
 		for (int x = 0; x < size.getX(); x++)
-		{
 			for (int z = 0; z < size.getZ(); z++)
 			{
 				int height = level.getHeight(Heightmap.Types.WORLD_SURFACE_WG, footprintStart.getX() + x, footprintStart.getZ() + z);
@@ -161,7 +160,6 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 				minY = Math.min(minY, height);
 				maxY = Math.max(maxY, height);
 			}
-		}
 
 		return new TerrainData(heights, floorHeights, minY, maxY);
 	}
@@ -169,7 +167,7 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 	private static boolean intersectsSwarmVillage(ServerLevelAccessor level, BoundingBox footprint)
 	{
 		StructureManager structureManager = level.getLevel().structureManager();
-		
+
 		for (ChunkPos chunkPos : footprint.intersectingChunks().toList())
 		{
 			boolean intersects = structureManager.
@@ -189,7 +187,6 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 		BlockPos.MutableBlockPos mutablePos = new BlockPos.MutableBlockPos();
 
 		for (int x = 0; x < size.getX(); x++)
-		{
 			for (int z = 0; z < size.getZ(); z++)
 			{
 				int supportY = findLowestStructureBlock(level, placePos, x, z, size.getY(), mutablePos);
@@ -206,7 +203,7 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 						orElseThrow().
 						value().
 						defaultBlockState();
-				
+
 				for (int y = supportY - 1; y >= minFillY; y--)
 				{
 					mutablePos.set(placePos.getX() + x, y, placePos.getZ() + z);
@@ -215,7 +212,6 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 						level.setBlock(mutablePos, foundation, 2);
 				}
 			}
-		}
 	}
 
 	private static int findLowestStructureBlock(ServerLevelAccessor level, BlockPos placePos, int x, int z, int templateHeight, BlockPos.MutableBlockPos mutablePos)

@@ -24,6 +24,7 @@ import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -42,13 +43,13 @@ public class MultiblockPageComponent extends AbstractPageComponent
 	private static final int RESULT_ICON_SIZE = 36;
 	private static final int ARROW_WIDTH = 22, ARROW_HEIGHT = 15;
 	private static final int GAP = 6;
-	
+
 	private final List<IngredientWithSize> ingredients;
 	private final ItemStack result;
 	private final Component resultName;
 	private final boolean cycles;
 	private long displayedSecond;
-	
+
 	public MultiblockPageComponent(ResourceLocation multiblockAddress)
 	{
 		super(0, 0, 0, 0, Component.empty());
@@ -72,14 +73,14 @@ public class MultiblockPageComponent extends AbstractPageComponent
 	private static Preview preview(ResourceLocation multiblockAddress)
 	{
 		Minecraft mc = RenderHelper.mc();
-		var connection = mc.getConnection();
+		ClientPacketListener connection = mc.getConnection();
 		if (connection == null || mc.level == null)
 			throw new IllegalStateException("A client level is required to show a multiblock");
 		IMultiblockDefinition definition = connection.registryAccess().
 				lookupOrThrow(Registration.MultiblockReg.DEFINITION_KEY).
 				getOrThrow(ResourceKey.create(Registration.MultiblockReg.DEFINITION_KEY, multiblockAddress)).
 				value();
-		
+
 		if (definition instanceof DynamicMultiblockDefinition dynamic)
 		{
 			BlockState placedBlock = dynamic.getPattern().map(GrowthPattern :: anchor).orElseGet(dynamic :: getAllowedBlockType);
@@ -100,14 +101,14 @@ public class MultiblockPageComponent extends AbstractPageComponent
 	{
 		return this.result.getItem() instanceof PItemAnimatable<?> || this.cycles && this.displayedSecond != Util.getMillis() / 1000;
 	}
-	
+
 	@Override
 	protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
 	{
 		Minecraft mc = RenderHelper.mc();
 		List<IngredientWithSize> ingredients = this.ingredients;
 		this.displayedSecond = Util.getMillis() / 1000;
-		
+
 		int rows = Math.ceilDiv(ingredients.size(), MAX_PER_ROW);
 		int centerX = getX() + MATERIALS_WIDTH / 2;
 		int startY = getY() + (getHeight() - rows * SLOT_SIZE) / 2;
@@ -116,19 +117,19 @@ public class MultiblockPageComponent extends AbstractPageComponent
 			int start = row * MAX_PER_ROW;
 			int end = Math.min(start + MAX_PER_ROW, ingredients.size());
 			int countInRow = end - start;
-			
+
 			int rowWidth = countInRow * SLOT_SIZE;
 			int startX = centerX - rowWidth / 2;
 			int y = startY + row * SLOT_SIZE;
-			
+
 			for (int q = 0; q < countInRow; q++)
 			{
 				int x = startX + q * SLOT_SIZE;
 				ItemStack stack = RenderHelper.getStackAtCurrentTime(ingredients.get(start + q));
-				
+
 				guiGraphics.renderItem(stack, x + 2, y + 2);
 				guiGraphics.renderItemDecorations(mc.font, stack, x + 2, y + 2);
-				
+
 				if (mouseX >= x && mouseX < x + SLOT_SIZE &&
 						mouseY >= y && mouseY < y + SLOT_SIZE)
 					GuiTooltips.show(guiGraphics, mc.font, stack, mouseX, mouseY);
@@ -167,10 +168,10 @@ public class MultiblockPageComponent extends AbstractPageComponent
 		if (mouseX >= x && mouseX < x + RESULT_ICON_SIZE && mouseY >= y && mouseY < y + RESULT_ICON_SIZE)
 			GuiTooltips.show(graphics, minecraft.font, this.result, mouseX, mouseY);
 	}
-	
+
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
 	{
-	
+
 	}
 }

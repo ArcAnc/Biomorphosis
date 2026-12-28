@@ -25,52 +25,52 @@ import java.util.concurrent.CompletableFuture;
 
 public class BioSpriteSourceProvider extends SpriteSourceProvider
 {
-    public static final ResourceLocation GUI_ATLAS = ResourceLocation.withDefaultNamespace("gui");
-    public static final ResourceLocation PARTICLE_ATLAS = ResourceLocation.withDefaultNamespace("particles");
-    public static final ResourceLocation BLOCKS_ATLAS = ResourceLocation.withDefaultNamespace("blocks");
+	public static final ResourceLocation GUI_ATLAS = ResourceLocation.withDefaultNamespace("gui");
+	public static final ResourceLocation PARTICLE_ATLAS = ResourceLocation.withDefaultNamespace("particles");
+	public static final ResourceLocation BLOCKS_ATLAS = ResourceLocation.withDefaultNamespace("blocks");
 
-    public BioSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, ExistingFileHelper existingFileHelper)
-    {
-        super(output, lookupProvider, Database.MOD_ID, existingFileHelper);
-    }
+	public BioSpriteSourceProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider, ExistingFileHelper existingFileHelper)
+	{
+		super(output, lookupProvider, Database.MOD_ID, existingFileHelper);
+	}
 
-    @Override
-    protected void gather()
-    {
-        //-------------------------------------------------------------------------------
-        // PARTICLES
-        //-------------------------------------------------------------------------------
-        atlas(PARTICLE_ATLAS).addSource(new SingleFile(
-                Database.rl("particle/hive_deco_fly"),
-                Optional.of(Database.rl("hive_deco"))));
+	@Override
+	protected void gather()
+	{
+		//-------------------------------------------------------------------------------
+		// PARTICLES
+		//-------------------------------------------------------------------------------
+		atlas(PARTICLE_ATLAS).addSource(new SingleFile(
+				Database.rl("particle/hive_deco_fly"),
+				Optional.of(Database.rl("hive_deco"))));
 
-        //-------------------------------------------------------------------------------
-        // TOOLTIPS
-        //-------------------------------------------------------------------------------
-        atlas(GUI_ATLAS).addSource(new SingleFile(
-                Database.rl("gui/tooltip/special_background"),
-                Optional.of(Database.rl("tooltip/special_background"))));
-        atlas(GUI_ATLAS).addSource(new SingleFile(
-                Database.rl("gui/tooltip/special_frame"),
-                Optional.of(Database.rl("tooltip/special_frame"))));
-        //-------------------------------------------------------------------------------
-        // SLOTS
-        //-------------------------------------------------------------------------------
-        atlas(GUI_ATLAS).addSource(new SingleFile(Database.rl("gui/slots/frame"), Optional.of(BioSlot.FRAME)));
-        atlas(GUI_ATLAS).addSource(new SingleFile(Database.rl("gui/slots/mask"), Optional.of(BioSlot.MASK)));
+		//-------------------------------------------------------------------------------
+		// TOOLTIPS
+		//-------------------------------------------------------------------------------
+		atlas(GUI_ATLAS).addSource(new SingleFile(
+				Database.rl("gui/tooltip/special_background"),
+				Optional.of(Database.rl("tooltip/special_background"))));
+		atlas(GUI_ATLAS).addSource(new SingleFile(
+				Database.rl("gui/tooltip/special_frame"),
+				Optional.of(Database.rl("tooltip/special_frame"))));
+		//-------------------------------------------------------------------------------
+		// SLOTS
+		//-------------------------------------------------------------------------------
+		atlas(GUI_ATLAS).addSource(new SingleFile(Database.rl("gui/slots/frame"), Optional.of(BioSlot.FRAME)));
+		atlas(GUI_ATLAS).addSource(new SingleFile(Database.rl("gui/slots/mask"), Optional.of(BioSlot.MASK)));
 
-        //-------------------------------------------------------------------------------
-        // ORGANIC ARMOR
-        //-------------------------------------------------------------------------------
-        atlas(GUI_ATLAS).addSource(new DirectoryLister("gui/organic_armor", "organic_armor/"));
-        atlas(BLOCKS_ATLAS).addSource(new SingleFile(
-                Database.rl("gui/slots/blocked"),
-                Optional.of(OrganicArmorSlotReplacement.BLOCKED_SLOT)));
-    }
+		//-------------------------------------------------------------------------------
+		// ORGANIC ARMOR
+		//-------------------------------------------------------------------------------
+		atlas(GUI_ATLAS).addSource(new DirectoryLister("gui/organic_armor", "organic_armor/"));
+		atlas(BLOCKS_ATLAS).addSource(new SingleFile(
+				Database.rl("gui/slots/blocked"),
+				Optional.of(OrganicArmorSlotReplacement.BLOCKED_SLOT)));
+	}
 
-    @Override
-    public String getName()
-    {
-        return Database.MOD_NAME + ": Sprite Generator";
-    }
+	@Override
+	public String getName()
+	{
+		return Database.MOD_NAME + ": Sprite Generator";
+	}
 }

@@ -50,234 +50,225 @@ import java.util.Objects;
 
 public class BioForgeBlock extends BioNorphDependentBlock<BioForge>
 {
-    public static final MapCodec<BioForgeBlock> CODEC = simpleCodec(BioForgeBlock :: new);
-    public static final BooleanProperty DOUBLE = BlockHelper.BlockProperties.IS_DOUBLE;
-    public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
+	public static final MapCodec<BioForgeBlock> CODEC = simpleCodec(BioForgeBlock :: new);
+	public static final BooleanProperty DOUBLE = BlockHelper.BlockProperties.IS_DOUBLE;
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
 
-    private static final VoxelShape SHAPE = Shapes.or(
-            Shapes.box(0.125, 0.0625, 0, 0.875, 0.125, 1),
-            Shapes.box(0.4375, 0.109375, 0.25, 0.5625, 0.609375, 0.375),
-            Shapes.box(0.0625, 0.625, 0.0625, 0.9375, 0.625, 0.8125),
-            Shapes.box(0.875, 0.125, 0.0625, 0.9375, 0.75, 0.875),
-            Shapes.box(0.0625, 0.125, 0.0625, 0.125, 0.75, 0.875),
-            Shapes.box(-0.03125, 0.703125, 0.05625000000000002, 0.03125, 0.953125, 0.86875),
-            Shapes.box(0.96875, 0.703125, 0.05625000000000002, 1.03125, 0.953125, 0.86875),
-            Shapes.box(0.375, 0.375, 0.1875, 0.625, 0.5625, 0.4375),
-            Shapes.box(0, 0, 0, 1, 0.0625, 1),
-            Shapes.box(0.0625, 0.5625, 0, 0.9375, 0.65625, 0.125),
-            Shapes.box(0.0625, 0.5625, 0.75, 0.9375, 0.65625, 0.8125),
-            Shapes.box(0, 0.09375, 0.4375, 0.1875, 0.15625, 0.5),
-            Shapes.box(0, 0.09375, 0.6875, 0.1875, 0.15625, 0.75),
-            Shapes.box(0, 0.09375, 0.1875, 0.1875, 0.15625, 0.25),
-            Shapes.box(0.875, 0.03125, 0.4375, 0.9375, 0.21875, 0.5),
-            Shapes.box(0.875, 0.03125, 0.1875, 0.9375, 0.21875, 0.25),
-            Shapes.box(0.875, 0.03125, 0.6875, 0.9375, 0.21875, 0.75));
-    private static final VoxelShape SHAPE_DOUBLE = Shapes.or(
-            Shapes.box(0.125, 0.0625, 0, 0.875, 0.125, 1),
-            Shapes.box(0.59375, 0.109375, 0.25, 0.71875, 0.609375, 0.375),
-            Shapes.box(0.28125, 0.109375, 0.25, 0.40625, 0.609375, 0.375),
-            Shapes.box(0.0625, 0.625, 0.0625, 0.9375, 0.625, 0.8125),
-            Shapes.box(0.875, 0.125, 0.0625, 0.9375, 0.75, 0.875),
-            Shapes.box(0.0625, 0.125, 0.0625, 0.125, 0.75, 0.875),
-            Shapes.box(-0.03125, 0.703125, 0.05625000000000002, 0.03125, 0.953125, 0.86875),
-            Shapes.box(0.96875, 0.703125, 0.05625000000000002, 1.03125, 0.953125, 0.86875),
-            Shapes.box(0.53125, 0.125, 0.1875, 0.78125, 0.3125, 0.4375),
-            Shapes.box(0.21875, 0.375, 0.1875, 0.46875, 0.5625, 0.4375),
-            Shapes.box(0, 0, 0, 1, 0.0625, 1),
-            Shapes.box(0.0625, 0.5625, 0, 0.9375, 0.65625, 0.125),
-            Shapes.box(0.0625, 0.5625, 0.75, 0.9375, 0.65625, 0.8125),
-            Shapes.box(0, 0.09375, 0.4375, 0.1875, 0.15625, 0.5),
-            Shapes.box(0, 0.09375, 0.6875, 0.1875, 0.15625, 0.75),
-            Shapes.box(0, 0.09375, 0.1875, 0.1875, 0.15625, 0.25),
-            Shapes.box(0.8125, 0.09375, 0.4375, 1, 0.15625, 0.5),
-            Shapes.box(0.8125, 0.09375, 0.1875, 1, 0.15625, 0.25),
-            Shapes.box(0.8125, 0.09375, 0.6875, 1, 0.15625, 0.75),
-            Shapes.box(0.09375, 0.03125, 0.84375, 0.90625, 0.65625, 0.90625));
+	private static final VoxelShape SHAPE = Shapes.or(
+			Shapes.box(0.125, 0.0625, 0, 0.875, 0.125, 1),
+			Shapes.box(0.4375, 0.109375, 0.25, 0.5625, 0.609375, 0.375),
+			Shapes.box(0.0625, 0.625, 0.0625, 0.9375, 0.625, 0.8125),
+			Shapes.box(0.875, 0.125, 0.0625, 0.9375, 0.75, 0.875),
+			Shapes.box(0.0625, 0.125, 0.0625, 0.125, 0.75, 0.875),
+			Shapes.box(-0.03125, 0.703125, 0.05625000000000002, 0.03125, 0.953125, 0.86875),
+			Shapes.box(0.96875, 0.703125, 0.05625000000000002, 1.03125, 0.953125, 0.86875),
+			Shapes.box(0.375, 0.375, 0.1875, 0.625, 0.5625, 0.4375),
+			Shapes.box(0, 0, 0, 1, 0.0625, 1),
+			Shapes.box(0.0625, 0.5625, 0, 0.9375, 0.65625, 0.125),
+			Shapes.box(0.0625, 0.5625, 0.75, 0.9375, 0.65625, 0.8125),
+			Shapes.box(0, 0.09375, 0.4375, 0.1875, 0.15625, 0.5),
+			Shapes.box(0, 0.09375, 0.6875, 0.1875, 0.15625, 0.75),
+			Shapes.box(0, 0.09375, 0.1875, 0.1875, 0.15625, 0.25),
+			Shapes.box(0.875, 0.03125, 0.4375, 0.9375, 0.21875, 0.5),
+			Shapes.box(0.875, 0.03125, 0.1875, 0.9375, 0.21875, 0.25),
+			Shapes.box(0.875, 0.03125, 0.6875, 0.9375, 0.21875, 0.75));
+	private static final VoxelShape SHAPE_DOUBLE = Shapes.or(
+			Shapes.box(0.125, 0.0625, 0, 0.875, 0.125, 1),
+			Shapes.box(0.59375, 0.109375, 0.25, 0.71875, 0.609375, 0.375),
+			Shapes.box(0.28125, 0.109375, 0.25, 0.40625, 0.609375, 0.375),
+			Shapes.box(0.0625, 0.625, 0.0625, 0.9375, 0.625, 0.8125),
+			Shapes.box(0.875, 0.125, 0.0625, 0.9375, 0.75, 0.875),
+			Shapes.box(0.0625, 0.125, 0.0625, 0.125, 0.75, 0.875),
+			Shapes.box(-0.03125, 0.703125, 0.05625000000000002, 0.03125, 0.953125, 0.86875),
+			Shapes.box(0.96875, 0.703125, 0.05625000000000002, 1.03125, 0.953125, 0.86875),
+			Shapes.box(0.53125, 0.125, 0.1875, 0.78125, 0.3125, 0.4375),
+			Shapes.box(0.21875, 0.375, 0.1875, 0.46875, 0.5625, 0.4375),
+			Shapes.box(0, 0, 0, 1, 0.0625, 1),
+			Shapes.box(0.0625, 0.5625, 0, 0.9375, 0.65625, 0.125),
+			Shapes.box(0.0625, 0.5625, 0.75, 0.9375, 0.65625, 0.8125),
+			Shapes.box(0, 0.09375, 0.4375, 0.1875, 0.15625, 0.5),
+			Shapes.box(0, 0.09375, 0.6875, 0.1875, 0.15625, 0.75),
+			Shapes.box(0, 0.09375, 0.1875, 0.1875, 0.15625, 0.25),
+			Shapes.box(0.8125, 0.09375, 0.4375, 1, 0.15625, 0.5),
+			Shapes.box(0.8125, 0.09375, 0.1875, 1, 0.15625, 0.25),
+			Shapes.box(0.8125, 0.09375, 0.6875, 1, 0.15625, 0.75),
+			Shapes.box(0.09375, 0.03125, 0.84375, 0.90625, 0.65625, 0.90625));
 
-    private static final List<Boolean> FLAGS = List.of(true, false);
-    private static final List<Direction> DIRECTIONS = List.of(Direction.values());
+	private static final List<Boolean> FLAGS = List.of(true, false);
+	private static final List<Direction> DIRECTIONS = List.of(Direction.values());
 
-    private static final Table<Direction, Boolean, VoxelShape> SHAPES = ArrayTable.create(DIRECTIONS, FLAGS);
+	private static final Table<Direction, Boolean, VoxelShape> SHAPES = ArrayTable.create(DIRECTIONS, FLAGS);
 
-    public BioForgeBlock(Properties props)
-    {
-        super(Registration.BETypeReg.BE_FORGE, props);
-        
-        for (Boolean flag : FLAGS)
-        {
-            Map<Direction, VoxelShape> map = getRotatedShapes(flag);
-            for (Map.Entry<Direction, VoxelShape> entry : map.entrySet())
-                SHAPES.put(entry.getKey(), flag, entry.getValue());
-        }
-    }
+	public BioForgeBlock(Properties props)
+	{
+		super(Registration.BETypeReg.BE_FORGE, props);
 
-    @Override
-    protected BlockState getInitDefaultState()
-    {
-        BlockState state = super.getInitDefaultState();
-        if (state.hasProperty(HORIZONTAL_FACING))
-            state = state.setValue(HORIZONTAL_FACING, Direction.NORTH);
-        if (state.hasProperty(DOUBLE))
-            state = state.setValue(DOUBLE, false);
-        return state;
-    }
+		for (Boolean flag : FLAGS)
+		{
+			Map<Direction, VoxelShape> map = getRotatedShapes(flag);
+			for (Map.Entry<Direction, VoxelShape> entry : map.entrySet())
+				SHAPES.put(entry.getKey(), flag, entry.getValue());
+		}
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        if (FluidHelper.isFluidHandler(stack))
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-                return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
-                        ItemInteractionResult.CONSUME :
-                        super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-        }
-        else if (stack.is(Registration.ItemReg.FORGE_UPGRADE))
-        {
-            if (!state.hasProperty(DOUBLE))
-                return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-            boolean isDouble = state.getValue(DOUBLE);
-            if (isDouble)
-                return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+	@Override
+	protected BlockState getInitDefaultState()
+	{
+		BlockState state = super.getInitDefaultState();
+		if (state.hasProperty(HORIZONTAL_FACING))
+			state = state.setValue(HORIZONTAL_FACING, Direction.NORTH);
+		if (state.hasProperty(DOUBLE))
+			state = state.setValue(DOUBLE, false);
+		return state;
+	}
 
-            level.setBlockAndUpdate(pos, state.setValue(DOUBLE, true));
-            player.getItemInHand(hand).shrink(1);
-            
-            return ItemInteractionResult.sidedSuccess(level.isClientSide());
-        }
-        else
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-            {
-                ItemStack returnedStack = ItemHelper.getItemHandler(level, pos).map(handler ->
-                        ItemHandlerHelper.insertItemStacked(handler, stack, false)).
-                        orElse(stack);
-                if (ItemStack.matches(stack, returnedStack))
-                    return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-                else
-                {
-                    player.setItemInHand(hand, returnedStack);
-                    return ItemInteractionResult.CONSUME;
-                }
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		if (FluidHelper.isFluidHandler(stack))
+			if (level.isClientSide())
+				return ItemInteractionResult.SUCCESS;
+			else
+				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
+						ItemInteractionResult.CONSUME :
+						super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+		else if (stack.is(Registration.ItemReg.FORGE_UPGRADE))
+		{
+			if (!state.hasProperty(DOUBLE))
+				return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+			boolean isDouble = state.getValue(DOUBLE);
+			if (isDouble)
+				return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 
-            }
-        }
-    }
+			level.setBlockAndUpdate(pos, state.setValue(DOUBLE, true));
+			player.getItemInHand(hand).shrink(1);
+
+			return ItemInteractionResult.sidedSuccess(level.isClientSide());
+		}
+		else if (level.isClientSide())
+			return ItemInteractionResult.SUCCESS;
+		else
+		{
+			ItemStack returnedStack = ItemHelper.getItemHandler(level, pos).map(handler ->
+					ItemHandlerHelper.insertItemStacked(handler, stack, false)).
+					orElse(stack);
+			if (ItemStack.matches(stack, returnedStack))
+				return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+			else
+			{
+				player.setItemInHand(hand, returnedStack);
+				return ItemInteractionResult.CONSUME;
+			}
+
+		}
+	}
 
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)
-    {
-        if (player.isShiftKeyDown())
-        {
-            if (ItemHelper.isItemHandler(level, pos))
-                if (level.isClientSide())
-                    return InteractionResult.SUCCESS;
-                else
-                {
-                    player.addItem(ItemHelper.getItemHandler(level, pos).
-                            map(handler ->
-                            {
-                                ItemStack extracted = handler.extractItem(0, Integer.MAX_VALUE, false);
-                                if (extracted.isEmpty())
-                                    extracted = handler.extractItem(1, Integer.MAX_VALUE, false);
-                                return extracted;
-                            }).
-                            orElse(ItemStack.EMPTY));
-                    return InteractionResult.CONSUME;
-                }
-        }
-        return super.useWithoutItem(state, level, pos, player, hitResult);
-    }
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)
+	{
+		if (player.isShiftKeyDown())
+			if (ItemHelper.isItemHandler(level, pos))
+				if (level.isClientSide())
+					return InteractionResult.SUCCESS;
+				else
+				{
+					player.addItem(ItemHelper.getItemHandler(level, pos).
+							map(handler ->
+							{
+								ItemStack extracted = handler.extractItem(0, Integer.MAX_VALUE, false);
+								if (extracted.isEmpty())
+									extracted = handler.extractItem(1, Integer.MAX_VALUE, false);
+								return extracted;
+							}).
+							orElse(ItemStack.EMPTY));
+					return InteractionResult.CONSUME;
+				}
+		return super.useWithoutItem(state, level, pos, player, hitResult);
+	}
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        Direction dir = context.getHorizontalDirection();
-        return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, dir.getOpposite()).setValue(DOUBLE, false);
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		Direction dir = context.getHorizontalDirection();
+		return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, dir.getOpposite()).setValue(DOUBLE, false);
+	}
 
-    @Override
-    protected BlockState mirror(BlockState state, Mirror mirror)
-    {
-        return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
-    }
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror)
+	{
+		return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @Override
-    protected BlockState rotate(BlockState state, Rotation rotation)
-    {
-        return BlockHelper.nextHorizontalDirection(state);
-    }
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation)
+	{
+		return BlockHelper.nextHorizontalDirection(state);
+	}
 
-    public static boolean isDouble (BlockState state)
-    {
-        return state.hasProperty(DOUBLE) ? state.getValue(DOUBLE) : false;
-    }
+	public static boolean isDouble (BlockState state)
+	{
+		return state.hasProperty(DOUBLE) ? state.getValue(DOUBLE) : false;
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                           BlockGetter level,
-                                           BlockPos pos,
-                                           CollisionContext context)
-    {
-        Direction dir = state.getValue(HORIZONTAL_FACING);
-        boolean flag = state.getValue(DOUBLE);
-        return Objects.requireNonNull(SHAPES.get(dir, flag));
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state,
+										   BlockGetter level,
+										   BlockPos pos,
+										   CollisionContext context)
+	{
+		Direction dir = state.getValue(HORIZONTAL_FACING);
+		boolean flag = state.getValue(DOUBLE);
+		return Objects.requireNonNull(SHAPES.get(dir, flag));
+	}
 
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        builder.add(HORIZONTAL_FACING, DOUBLE);
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		builder.add(HORIZONTAL_FACING, DOUBLE);
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    private Map<Direction, VoxelShape> getRotatedShapes (boolean flag)
-    {
-        VoxelShape shape = flag ? SHAPE_DOUBLE : SHAPE;
-        return VoxelShapeHelper.rotateHorizontal(shape);
-    }
+	private Map<Direction, VoxelShape> getRotatedShapes (boolean flag)
+	{
+		VoxelShape shape = flag ? SHAPE_DOUBLE : SHAPE;
+		return VoxelShapeHelper.rotateHorizontal(shape);
+	}
 
-    @Override
-    protected MapCodec<BioForgeBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<BioForgeBlock> codec()
+	{
+		return CODEC;
+	}
 
-    @Override
-    protected void onRemove(BlockState state,
-                            Level level,
-                            BlockPos pos,
-                            BlockState newState,
-                            boolean movedByPiston)
-    {
-        if (!state.is(newState.getBlock()))
-        {
-            BlockHelper.castTileEntity(level, pos, BioForge.class).
-                    map(forge -> BioForge.getItemHandler(forge, null)).
-                    ifPresentOrElse(storage ->
-                            {
-                                if (level instanceof ServerLevel serverLevel)
-                                    ItemHelper.dropContents(serverLevel, pos, storage);
-                                super.onRemove(state, level, pos, newState, movedByPiston);
-                                level.updateNeighbourForOutputSignal(pos, this);
-                            },
-                            () -> super.onRemove(state, level, pos, newState, movedByPiston));
-        }
-    }
+	@Override
+	protected void onRemove(BlockState state,
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
+	{
+		if (!state.is(newState.getBlock()))
+			BlockHelper.castTileEntity(level, pos, BioForge.class).
+					map(forge -> BioForge.getItemHandler(forge, null)).
+					ifPresentOrElse(storage ->
+							{
+								if (level instanceof ServerLevel serverLevel)
+									ItemHelper.dropContents(serverLevel, pos, storage);
+								super.onRemove(state, level, pos, newState, movedByPiston);
+								level.updateNeighbourForOutputSignal(pos, this);
+							},
+							() -> super.onRemove(state, level, pos, newState, movedByPiston));
+	}
 }

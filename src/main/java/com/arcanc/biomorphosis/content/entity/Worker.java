@@ -38,7 +38,7 @@ import org.jetbrains.annotations.Nullable;
 public class Worker extends Monster implements PAnimatable<Worker>
 {
 	private final PAnimationManager<Worker> manager = PLibHelper.createManager(this);
-	
+
 	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
 	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
@@ -107,7 +107,7 @@ public class Worker extends Monster implements PAnimatable<Worker>
 
 		//compound.putBoolean("working", this.working);
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Worker> registrar)
 	{
@@ -138,15 +138,15 @@ public class Worker extends Monster implements PAnimatable<Worker>
 						state.controller().play(DEATH);
 					return state.controller().getState();
 				});
-				
+
 	}
-	
+
 	@Override
 	public PAnimationManager<Worker> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
@@ -164,13 +164,13 @@ public class Worker extends Monster implements PAnimatable<Worker>
 	{
 		return Registration.EntityReg.MOB_WORKER.getSounds().getIdleSound().get();
 	}
-	
+
 	@Override
 	public boolean removeWhenFarAway(double distanceToClosestPlayer)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public boolean isPersistenceRequired()
 	{

@@ -21,7 +21,7 @@ public class ClientAbilitiesHandler
 	{
 		AbilityHotkeysClient.init(modEventBus);
 		AbilityHudShader.register(modEventBus);
-		
+
 		WaveClientHandler.init(modEventBus);
 		HookClientHandler.init(modEventBus);
 		SpikeBarrageClientHandler.init(modEventBus);

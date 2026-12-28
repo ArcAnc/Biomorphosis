@@ -31,26 +31,26 @@ import java.util.function.Function;
 public class TexturedCycleButton<T> extends CycleButton<T>
 {
 	private final Function<T, ResourceLocation> textureProvider;
-	
+
 	protected TexturedCycleButton(int x,
-	                              int y,
-	                              int width,
-	                              int height,
-	                              Component message,
-	                              Component name,
-	                              int index,
-	                              T value,
-	                              ValueListSupplier<T> values,
-	                              Function<T, Component> valueStringifier,
-	                              Function<CycleButton<T>, MutableComponent> narrationProvider,
-	                              OnValueChange<T> onValueChange,
-	                              OptionInstance.TooltipSupplier<T> tooltipSupplier,
-	                              Function<T, ResourceLocation> textureProvider)
+								  int y,
+								  int width,
+								  int height,
+								  Component message,
+								  Component name,
+								  int index,
+								  T value,
+								  ValueListSupplier<T> values,
+								  Function<T, Component> valueStringifier,
+								  Function<CycleButton<T>, MutableComponent> narrationProvider,
+								  OnValueChange<T> onValueChange,
+								  OptionInstance.TooltipSupplier<T> tooltipSupplier,
+								  Function<T, ResourceLocation> textureProvider)
 	{
 		super(x, y, width, height, message, name, index, value, values, valueStringifier, narrationProvider, onValueChange, tooltipSupplier, false);
 		this.textureProvider = textureProvider;
 	}
-	
+
 	@Override
 	protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
 	{
@@ -62,98 +62,98 @@ public class TexturedCycleButton<T> extends CycleButton<T>
 				16, 16,
 				16, 16);
 	}
-	
+
 	public static TexturedBuilder<Boolean> onOffBuilder(Function<Boolean, Component> componentProvider)
 	{
 		return new TexturedBuilder<>(componentProvider).
 				withValues(ImmutableList.of(Boolean.TRUE, Boolean.FALSE));
 	}
-	
+
 	public static <T> TexturedBuilder<T> builder(Function<T, Component> valueStringifier)
 	{
 		return new TexturedBuilder<>(valueStringifier);
 	}
-	
+
 	public static class TexturedBuilder<T> extends Builder<T>
 	{
 		private Function<T, ResourceLocation> textureProvider;
-		
+
 		public TexturedBuilder(Function<T, Component> valueStringifier)
 		{
 			super(valueStringifier);
 		}
-		
+
 		public TexturedBuilder<T> withValues(Collection<T> values)
 		{
 			this.withValues(CycleButton.ValueListSupplier.create(values));
 			return this;
 		}
-		
+
 		@SafeVarargs
 		public final TexturedBuilder<T> withBaseValues(T... values)
 		{
 			this.withValues(ImmutableList.copyOf(values));
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withValues(List<T> defaultList, List<T> selectedList)
 		{
 			this.withValues(CycleButton.ValueListSupplier.create(CycleButton.DEFAULT_ALT_LIST_SELECTOR, defaultList, selectedList));
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withValues(BooleanSupplier altListSelector, List<T> defaultList, List<T> selectedList)
 		{
 			this.withValues(CycleButton.ValueListSupplier.create(altListSelector, defaultList, selectedList));
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withValues(CycleButton.ValueListSupplier<T> values)
 		{
 			super.withValues(values);
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withTooltip(OptionInstance.TooltipSupplier<T> tooltipSupplier)
 		{
 			super.withTooltip(tooltipSupplier);
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withInitialValue(T initialValue)
 		{
 			super.withInitialValue(initialValue);
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withCustomNarration(Function<CycleButton<T>, MutableComponent> narrationProvider)
 		{
 			super.withCustomNarration(narrationProvider);
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> displayOnlyValue()
 		{
 			super.displayOnlyValue();
 			return this;
 		}
-		
+
 		public TexturedBuilder<T> withTextureProvider(Function<T, ResourceLocation> textureProvider)
 		{
 			this.textureProvider = textureProvider;
 			return this;
 		}
-		
+
 		public TexturedCycleButton<T> create(Component message, CycleButton.OnValueChange<T> onValueChange)
 		{
 			return this.create(0, 0, 150, 20, message, onValueChange);
 		}
-		
+
 		public TexturedCycleButton<T> create(int x, int y, int width, int height, Component name)
 		{
 			return this.create(x, y, width, height, name, (button, value) -> { });
 		}
-		
+
 		public TexturedCycleButton<T> create(int x, int y, int width, int height, Component name, CycleButton.OnValueChange<T> onValueChange)
 		{
 			List<T> list = this.values.getDefaultList();
@@ -183,25 +183,25 @@ public class TexturedCycleButton<T> extends CycleButton<T>
 			}
 		}
 	}
-	
+
 	public static final class TurretOnOffButton extends TexturedCycleButton<Boolean>
 	{
 		private static final ResourceLocation TEXTURE = Database.rl("textures/gui/elements/chamber/button.png");
 		private static final ResourceLocation OVERLAY = Database.rl("textures/gui/elements/chamber/button_overlay.png");
-		
+
 		private final AnimatedTexture texture;
-		
+
 		public TurretOnOffButton(int x, int y, int width, int height, Component message, Component name, int index, Boolean value, ValueListSupplier<Boolean> values, Function<Boolean, Component> valueStringifier, Function<CycleButton<Boolean>, MutableComponent> narrationProvider, OnValueChange<Boolean> onValueChange, OptionInstance.TooltipSupplier<Boolean> tooltipSupplier)
 		{
 			super(x, y, width, height, message, name, index, value, values, valueStringifier, narrationProvider, onValueChange, tooltipSupplier, aBoolean -> null);
 			this.texture = new AnimatedTexture(new Vector2i(16, 128), new Vector2i(16, 16), 8, TEXTURE);
 		}
-		
+
 		@Override
 		protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
 		{
 			this.texture.render(guiGraphics, new Rect2i(this.getX(), this.getY(), this.getWidth(), this.getHeight()));
-			
+
 			if (this.getValue())
 				return;
 			guiGraphics.blit(

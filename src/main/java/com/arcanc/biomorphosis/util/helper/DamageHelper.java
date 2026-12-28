@@ -40,7 +40,7 @@ public class DamageHelper
 						getOrThrow(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION));
 		return dealDamage(source, amount, target);
 	}
-	
+
 	public static boolean turretDamage(MultiblockTurret turret, int amount, LivingEntity target)
 	{
 		Level level = target.level();
@@ -61,7 +61,7 @@ public class DamageHelper
 						getOrThrow(Registration.DamageTypeReg.INFESTATION));
 		return dealDamage(source, amount, target);
 	}
-	
+
 	public static boolean dealDamage(DamageSource source, float amount, Entity target)
 	{
 		Level level = target.level();

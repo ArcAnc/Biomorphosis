@@ -14,13 +14,17 @@ import com.arcanc.biomorphosis.content.network.packets.S2CBallisticAim;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -51,15 +55,31 @@ public final class BioBallisticLauncherBlock extends BioBallisticOrganBlock
 	}
 
 	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
+	{
+		if (!player.getMainHandItem().isEmpty() || player.isShiftKeyDown() || player.isSpectator())
+			return InteractionResult.PASS;
+		if (level instanceof ServerLevel server && player instanceof ServerPlayer user)
+		{
+			if (!server.mayInteract(user, pos) || !user.mayUseItemAt(pos, hit.getDirection(), ItemStack.EMPTY))
+				return InteractionResult.FAIL;
+			BallisticNetwork network = BallisticNetwork.get(server);
+			NetworkEngine.sendToPlayer(user, new S2CBallisticAim(server.dimension().location(), pos, Vec3.ZERO,
+					network.phase(pos), network.snapshot(pos), S2CBallisticAim.Mode.CONFIGURE));
+		}
+		return InteractionResult.sidedSuccess(level.isClientSide());
+	}
+
+	@Override
 	protected void configure(ItemStack stack, ServerLevel level, BlockPos pos, Player player)
 	{
-		var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+		CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
 		if (!data.contains(RECEIVER) || !level.dimension().location().toString().equals(data.getString(DIMENSION)))
 		{
-			var network = BallisticNetwork.get(level);
+			BallisticNetwork network = BallisticNetwork.get(level);
 			if (player instanceof ServerPlayer server)
 				NetworkEngine.sendToPlayer(server, new S2CBallisticAim(level.dimension().location(), pos,
-						network.aim(pos).orElseGet(() -> Vec3.directionFromRotation(-25, player.getYRot()).scale(1.2)), network.phase(pos)));
+						network.aim(pos).orElseGet(() -> Vec3.directionFromRotation(-25, player.getYRot()).scale(1.2)), network.phase(pos), network.snapshot(pos), S2CBallisticAim.Mode.AIM));
 			return;
 		}
 		BlockPos target = BlockPos.of(data.getLong(RECEIVER));

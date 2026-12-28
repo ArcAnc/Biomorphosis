@@ -16,9 +16,7 @@ public record ReceptorConfiguration(ReceptorMode mode, ReceptorSettings settings
 	public ReceptorConfiguration
 	{
 		if (settings.direction() != ReceptorSettings.Direction.BOTH && !mode.fields().contains(ReceptorMode.Field.DIRECTION))
-			settings = new ReceptorSettings(settings.source(), settings.recipient(), settings.predicate(), settings.samples(),
-					settings.rules(), settings.amount(), settings.interval(), settings.priority(), settings.stock(),
-					ReceptorSettings.Direction.BOTH, settings.deny(), settings.sources());
+			settings = settings.withDirection(ReceptorSettings.Direction.BOTH);
 	}
 
 	public static final Codec<ReceptorConfiguration> CODEC = Codec.lazyInitialized(() ->

@@ -22,8 +22,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -60,11 +64,11 @@ public final class BallisticSweep
 
 	static Optional<BallisticSweep> scan(ServerLevel level, Vec3 from, Vec3 to, boolean flight, @Nullable BlockPos launcher)
 	{
-		var sweep = new BallisticSweep(level, from, to);
+		BallisticSweep sweep = new BallisticSweep(level, from, to);
 		if (!sweep.blocks(flight, launcher))
 			return Optional.empty();
-		var objects = WorldObjectManager.get(level);
-		for (var snapshot : objects.query(sweep.bounds))
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		for (WorldObjectSnapshot snapshot : objects.query(sweep.bounds))
 			if (objects.isActive(snapshot.id()))
 				sweep.object(snapshot);
 		if (flight)
@@ -97,11 +101,16 @@ public final class BallisticSweep
 
 	public enum Outcome
 	{
-		RECEIVER, IMPACT, PORTAL, UNLOADED, LIMIT
+		RECEIVER, IMPACT, FRAGILE, PORTAL, UNLOADED, LIMIT
 	}
 
-	public record Prediction(List<Vec3> points, Outcome outcome, Optional<BlockPos> receiver)
+	public record Prediction(List<Vec3> points, Outcome outcome, Optional<BlockPos> receiver, double normalSpeed)
 	{
+		public Prediction(List<Vec3> points, Outcome outcome, Optional<BlockPos> receiver)
+		{
+			this(points, outcome, receiver, 0);
+		}
+
 		public Prediction
 		{
 			points = List.copyOf(points);
@@ -118,23 +127,23 @@ public final class BallisticSweep
 	public static Prediction predict(Level level, BlockPos launcher, Vec3 velocity, boolean phase,
 									 Function<AABB, List<WorldObjectSnapshot>> objects)
 	{
-		var points = new ArrayList<Vec3>();
-		var from = muzzle(pivot(launcher), velocity);
+		ArrayList<Vec3> points = new ArrayList<Vec3>();
+		Vec3 from = muzzle(pivot(launcher), velocity);
 		points.add(from);
 		for (int tick = 0; tick < 100; tick++)
 		{
-			var to = from.add(velocity);
-			var sweep = new BallisticSweep(level, from, to);
+			Vec3 to = from.add(velocity);
+			BallisticSweep sweep = new BallisticSweep(level, from, to);
 			if (!sweep.blocks(true, tick == 0 ? launcher : null))
 				return new Prediction(points, Outcome.UNLOADED, Optional.empty());
-			for (var snapshot : objects.apply(sweep.bounds))
+			for (WorldObjectSnapshot snapshot : objects.apply(sweep.bounds))
 				sweep.object(snapshot);
-			var capture = velocity.y <= 0 ? sweep.capture() : Optional.<Capture>empty();
+			Optional<BallisticSweep.Capture> capture = velocity.y <= 0 ? sweep.capture() : Optional.<Capture>empty();
 			double stop = capture.map(Capture :: time).orElseGet(() -> sweep.hit.map(Hit :: time).orElse(1d));
-			var end = from.lerp(to, stop);
+			Vec3 end = from.lerp(to, stop);
 			if (phase)
 			{
-				var entry = portalEntry(level, from, end);
+				Optional<Vec3> entry = portalEntry(level, from, end);
 				if (entry.isPresent())
 				{
 					points.add(entry.get());
@@ -145,7 +154,13 @@ public final class BallisticSweep
 			if (capture.isPresent())
 				return new Prediction(points, Outcome.RECEIVER, capture.map(Capture :: pos));
 			if (sweep.hit.isPresent())
-				return new Prediction(points, Outcome.IMPACT, Optional.empty());
+			{
+				InteractionParticipant target = sweep.hit.get().participant().orElse(null);
+				boolean fragile = target instanceof InteractionParticipant.BlockView block &&
+						block.state().is(com.arcanc.biomorphosis.data.tags.base.BioBlockTags.BALLISTIC_FRAGILE) && !block.state().hasBlockEntity();
+				return new Prediction(points, fragile ? Outcome.FRAGILE : Outcome.IMPACT, Optional.empty(),
+						Math.max(0, -velocity.dot(sweep.hit.get().normal())));
+			}
 			from = to;
 			velocity = BallisticMedium.nextVelocity(velocity);
 		}
@@ -157,12 +172,24 @@ public final class BallisticSweep
 		int steps = Math.max(1, (int)Math.ceil(from.distanceTo(to) * 3));
 		for (int i = 0; i <= steps; i++)
 		{
-			var point = from.lerp(to, (double)i / steps);
-			var pos = BlockPos.containing(point);
+			Vec3 point = from.lerp(to, (double)i / steps);
+			BlockPos pos = BlockPos.containing(point);
 			if (level.hasChunkAt(pos) && level.getBlockState(pos).is(Blocks.NETHER_PORTAL))
 				return Optional.of(point);
 		}
 		return Optional.empty();
+	}
+
+	static @Nullable ChunkPos missingChunk(ServerLevel level, Vec3 from, Vec3 to)
+	{
+		AABB bounds = new AABB(from, to).inflate(RADIUS + 0.25);
+		ChunkPos min = new ChunkPos(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ));
+		ChunkPos max = new ChunkPos(BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ));
+		for (int x = min.x; x <= max.x; x++)
+			for (int z = min.z; z <= max.z; z++)
+				if (level.getChunkSource().getChunkNow(x, z) == null)
+					return new ChunkPos(x, z);
+		return null;
 	}
 
 	private boolean blocks(boolean flight, @Nullable BlockPos launcher)
@@ -176,10 +203,10 @@ public final class BallisticSweep
 		for (BlockPos cursor : BlockPos.betweenClosed(BlockPos.containing(this.bounds.minX - 0.25, this.bounds.minY - 1,
 				this.bounds.minZ - 0.25), BlockPos.containing(this.bounds.maxX + 0.25, this.bounds.maxY, this.bounds.maxZ + 0.25)))
 		{
-			var chunk = this.level.getChunkSource().getChunkNow(cursor.getX() >> 4, cursor.getZ() >> 4);
+			LevelChunk chunk = this.level.getChunkSource().getChunkNow(cursor.getX() >> 4, cursor.getZ() >> 4);
 			if (chunk == null)
 				return false;
-			var state = chunk.getBlockState(cursor);
+			BlockState state = chunk.getBlockState(cursor);
 			if (state.isAir() || cursor.equals(launcher) && state.getBlock() instanceof BioBallisticLauncherBlock)
 				continue;
 			BlockPos pos = cursor.immutable();
@@ -189,18 +216,18 @@ public final class BallisticSweep
 				if (time < this.capture.map(Capture :: time).orElse(Double.POSITIVE_INFINITY))
 					this.capture = Optional.of(new Capture(time, pos));
 			}
-			for (var shape : state.getCollisionShape(this.level, pos).toAabbs())
+			for (AABB shape : state.getCollisionShape(this.level, pos).toAabbs())
 			{
-				var box = shape.move(pos).inflate(RADIUS);
+				AABB box = shape.move(pos).inflate(RADIUS);
 				double time = fraction(box, this.from, this.to);
 				if (Double.isFinite(time))
 					hit(time, normal(box, time), 0, new InteractionParticipant.BlockView(pos, state));
 			}
 			if (!flight || state.getFluidState().isEmpty())
 				continue;
-			var fluid = state.getFluidState();
+			FluidState fluid = state.getFluidState();
 			double height = fluid.getOwnHeight();
-			var box = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + height, pos.getZ() + 1);
+			AABB box = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY() + height, pos.getZ() + 1);
 			double time = fraction(box.inflate(RADIUS), this.from, this.to);
 			if (Double.isFinite(time))
 				this.touches.add(new Touch(time, new InteractionParticipant.FluidView(pos, fluid)));
@@ -212,11 +239,11 @@ public final class BallisticSweep
 	{
 		if (!(snapshot.object() instanceof WorldObject.Raytraceable object))
 			return;
-		var geometry = object.geometry();
+		ObjectGeometry geometry = object.geometry();
 		double time = firstOverlap(geometry);
 		if (!Double.isFinite(time))
 			return;
-		var view = new InteractionParticipant.ObjectView(snapshot.id(), snapshot.revision(), object.type(),
+		InteractionParticipant.ObjectView view = new InteractionParticipant.ObjectView(snapshot.id(), snapshot.revision(), object.type(),
 				object instanceof VesselObject vessel ? Optional.of(vessel.profile()) : Optional.empty(),
 				object instanceof VesselObject vessel ? Set.copyOf(vessel.tissue().tags()) : Set.of(), object instanceof WorldObject.Damageable);
 		hit(time, normal(geometry.bounds().inflate(RADIUS), time), 0, view);
@@ -244,14 +271,14 @@ public final class BallisticSweep
 		for (Entity entity : this.level.getEntities((Entity)null, this.bounds.inflate(4), e -> e.isAlive() && !e.isSpectator() &&
 				(e.isPickable() || e instanceof Projectile)))
 		{
-			var box = entity.getBoundingBox().inflate(RADIUS);
-			var motion = entity.position().subtract(entity.xo, entity.yo, entity.zo);
+			AABB box = entity.getBoundingBox().inflate(RADIUS);
+			Vec3 motion = entity.position().subtract(entity.xo, entity.yo, entity.zo);
 			if (motion.lengthSqr() > 16)
 				motion = Vec3.ZERO;
 			double time = fraction(box, this.from.add(motion), this.to);
 			if (!Double.isFinite(time))
 				continue;
-			var velocity = entity.getDeltaMovement();
+			Vec3 velocity = entity.getDeltaMovement();
 			hit(time, normal(box, this.from.add(motion).lerp(this.to, time), this.delta.subtract(motion)),
 					Math.min(3, velocity.length()), new InteractionParticipant.EntityView(
 					entity.getUUID(), entity.getType().builtInRegistryHolder(), velocity));

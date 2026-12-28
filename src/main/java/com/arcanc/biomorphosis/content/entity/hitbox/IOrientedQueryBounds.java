@@ -11,6 +11,6 @@ package com.arcanc.biomorphosis.content.entity.hitbox;
 
 public interface IOrientedQueryBounds
 {
-    double biomorphosis$orientedReach();
-    void biomorphosis$includeOrientedReach(double reach);
+	double biomorphosis$orientedReach();
+	void biomorphosis$includeOrientedReach(double reach);
 }

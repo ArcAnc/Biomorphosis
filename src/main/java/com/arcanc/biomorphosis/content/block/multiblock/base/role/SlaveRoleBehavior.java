@@ -27,51 +27,51 @@ import java.util.Optional;
 public class SlaveRoleBehavior implements IMultiblockRoleBehavior
 {
 
-    private final BioMultiblockPart part;
-    private @Nullable BlockPos masterPos;
+	private final BioMultiblockPart part;
+	private @Nullable BlockPos masterPos;
 
-    public SlaveRoleBehavior(BioMultiblockPart part)
-    {
-        this.part = part;
-    }
+	public SlaveRoleBehavior(BioMultiblockPart part)
+	{
+		this.part = part;
+	}
 
-    public SlaveRoleBehavior setMasterPos(@Nullable BlockPos pos)
-    {
-        this.masterPos = pos;
-        return this;
-    }
+	public SlaveRoleBehavior setMasterPos(@Nullable BlockPos pos)
+	{
+		this.masterPos = pos;
+		return this;
+	}
 
-    @Override
-    public boolean isMaster()
-    {
-        return false;
-    }
+	@Override
+	public boolean isMaster()
+	{
+		return false;
+	}
 
-    @Override
-    public Optional<BlockPos> getMasterPos()
-    {
-        return Optional.ofNullable(this.masterPos);
-    }
+	@Override
+	public Optional<BlockPos> getMasterPos()
+	{
+		return Optional.ofNullable(this.masterPos);
+	}
 
-    @Override
-    public Optional<BlockPos> getLocalPos()
-    {
-        return getMasterPos().map(pos ->
-        {
-            Level level = this.part.getLevel();
-            if (level == null)
-                return null;
-            BlockPos toReturn = this.part.getBlockPos().subtract(pos);
-            BlockState state = level.getBlockState(pos);
-            if (state.hasProperty(MultiblockPartBlock.HORIZONTAL_FACING))
-                if (state.getValue(MultiblockPartBlock.HORIZONTAL_FACING) == Direction.NORTH)
-                    return toReturn;
-                else
-                    return DirectionHelper.rotatePosition(toReturn, state.getValue(MultiblockPartBlock.HORIZONTAL_FACING));
+	@Override
+	public Optional<BlockPos> getLocalPos()
+	{
+		return getMasterPos().map(pos ->
+		{
+			Level level = this.part.getLevel();
+			if (level == null)
+				return null;
+			BlockPos toReturn = this.part.getBlockPos().subtract(pos);
+			BlockState state = level.getBlockState(pos);
+			if (state.hasProperty(MultiblockPartBlock.HORIZONTAL_FACING))
+				if (state.getValue(MultiblockPartBlock.HORIZONTAL_FACING) == Direction.NORTH)
+					return toReturn;
+				else
+					return DirectionHelper.rotatePosition(toReturn, state.getValue(MultiblockPartBlock.HORIZONTAL_FACING));
 
-            return toReturn;
-        });
-    }
+			return toReturn;
+		});
+	}
 
 	@Override
 	public <T, C> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context)

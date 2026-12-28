@@ -33,12 +33,12 @@ public class TurretScreen extends BioContainerScreen<TurretMenu>
 		super(menu, playerInventory, title);
 		this.imageHeight = 176;
 	}
-	
+
 	@Override
 	protected void init()
 	{
 		super.init();
-		
+
 		BlockHelper.castTileEntity(RenderHelper.mc().level, this.menu.getBlockPos(), MultiblockTurret.class).ifPresent(turret ->
 		{
 			addRenderableWidget(TexturedCycleButton.<MultiblockTurret.TurretEffect>builder(effect -> Component.literal(effect.getName())).
@@ -47,13 +47,13 @@ public class TurretScreen extends BioContainerScreen<TurretMenu>
 					withInitialValue(turret.getShootEffect()).
 					withTextureProvider(effect -> Database.rl("textures/gui/elements/turret/effect/" + effect.getName() + ".png")).
 					create( this.getGuiLeft() + 60,
-						    this.getGuiTop() + 15,
+							this.getGuiTop() + 15,
 							25,
 							25,
 							Component.literal("effect button"),
 							(cycleButton, effect) ->
 									sendUpdateToServer(tag -> tag.putInt("new_effect", effect.ordinal()))));
-			
+
 			addRenderableWidget(TexturedCycleButton.<MultiblockTurret.TargetMode>builder(mode -> Component.literal(mode.name().toLowerCase())).
 					withBaseValues(MultiblockTurret.TargetMode.values()).
 					withTooltip(value -> Tooltip.create(Database.GUI.TurretButton.targetModeTooltip.apply(value))).
@@ -66,7 +66,7 @@ public class TurretScreen extends BioContainerScreen<TurretMenu>
 							Component.literal("mode button"),
 							(cycleButton, mode) ->
 									sendUpdateToServer(tag -> tag.putInt("new_mode", mode.ordinal()))));
-			
+
 			addRenderableWidget(new TexturedCycleButton.TurretOnOffButton(
 					this.getGuiLeft() + 25,
 					this.getGuiTop() + 32,
@@ -83,7 +83,7 @@ public class TurretScreen extends BioContainerScreen<TurretMenu>
 							sendUpdateToServer(tag -> tag.putBoolean("power", bool)),
 					value -> Tooltip.create(Database.GUI.TurretButton.onOffTooltip.apply(value))
 			));
-			
+
 			FluidSidedStorage fluidStorage = MultiblockTurret.getFluidHandler(turret, null);
 			if (fluidStorage == null)
 				return;
@@ -95,7 +95,7 @@ public class TurretScreen extends BioContainerScreen<TurretMenu>
 					addInfoArea(new FluidInfoArea(adrenaline, new Rect2i(this.getGuiLeft() + 150, this.getGuiTop() + 25, 20, 40))));
 		});
 	}
-	
+
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
 	{

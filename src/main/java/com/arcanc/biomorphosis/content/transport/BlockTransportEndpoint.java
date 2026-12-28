@@ -13,6 +13,8 @@ import com.arcanc.biomorphosis.content.block.block_entity.BioSidedAccessBlockEnt
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage.FaceMode;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidSidedStorage;
+import com.arcanc.biomorphosis.util.inventory.fluid.FluidStackHolder;
+import com.arcanc.biomorphosis.util.inventory.item.ItemStackHolder;
 import com.arcanc.biomorphosis.util.inventory.item.ItemStackSidedStorage;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -21,6 +23,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -70,7 +73,7 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 	{
 		if (!new TransportLocation(this.block.dimension(), Vec3.atCenterOf(this.block.pos())).isAvailable(level))
 			return Optional.empty();
-		var blockEntity = level.getBlockEntity(this.block.pos());
+		BlockEntity blockEntity = level.getBlockEntity(this.block.pos());
 		FaceMode mode = blockEntity instanceof BioSidedAccessBlockEntity sided ?
 				sided.getFaceModeForDirection(this.side) : FaceMode.ALL;
 		if (mode == FaceMode.INTERNAL || mode == FaceMode.BLOCKED)
@@ -114,6 +117,22 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 				map(access -> adapter.variants(access.handler(), predicate, limit)).orElse(List.of());
 	}
 
+	public record VariantPage(List<TransportResource> variants, int next)
+	{
+	}
+
+	public VariantPage variantPage(ServerLevel level, ResourcePredicate predicate, int limit, int start)
+	{
+		return variantPage(level, this.adapter, predicate, limit, start);
+	}
+
+	private <H> VariantPage variantPage(ServerLevel level, BlockAdapter<H> adapter, ResourcePredicate predicate, int limit, int start)
+	{
+		return access(level, adapter).filter(Access :: output).
+				map(access -> adapter.variantPage(access.handler(), predicate, limit, start)).
+				orElseGet(() -> new VariantPage(List.of(), 0));
+	}
+
 	/** Counts visible stock on the selected side, including insert-only receivers. */
 	public int stock(ServerLevel level, ResourcePredicate predicate, int limit, boolean input)
 	{
@@ -122,9 +141,14 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 
 	public int capacity(ServerLevel level, TransportResource resource, int limit)
 	{
+		return capacity(level, resource, limit, List.of());
+	}
+
+	public int capacity(ServerLevel level, TransportResource resource, int limit, List<TransportResource> reservations)
+	{
 		if (limit <= 0 || resource.type() != this.adapter.resourceType.get())
 			return 0;
-		return this.adapter.capacity(level, this, resource, limit);
+		return this.adapter.capacity(level, this, resource, limit, reservations);
 	}
 
 	private record Access<H>(H handler, boolean input, boolean output)
@@ -159,14 +183,24 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 			return extract(handler, predicate, limit, Action.SIMULATE).stream().toList();
 		}
 
+		protected VariantPage variantPage(H handler, ResourcePredicate predicate, int limit, int start)
+		{
+			return new VariantPage(variants(handler, predicate, limit), 0);
+		}
+
+		protected static int pageEnd(int start, int size)
+		{
+			return size <= 64 ? size : start + Math.min(8, size - start);
+		}
+
 		protected static Predicate<TransportResource> collectVariants(ResourcePredicate predicate, List<TransportResource> variants)
 		{
-			var groups = new HashMap<ResourceLocation, List<TransportResource>>();
+			HashMap<ResourceLocation, List<TransportResource>> groups = new HashMap<ResourceLocation, List<TransportResource>>();
 			return candidate ->
 			{
 				if (!predicate.test(candidate))
 					return false;
-				var group = groups.computeIfAbsent(candidate.variant(), ignored -> new ArrayList<>());
+				List<TransportResource> group = groups.computeIfAbsent(candidate.variant(), ignored -> new ArrayList<>());
 				if (group.stream().noneMatch(candidate :: sameVariant))
 				{
 					group.add(candidate);
@@ -190,10 +224,26 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 			return count - insert(handler, resource.withAmount(count), Action.SIMULATE).map(TransportResource :: amount).orElse(0);
 		}
 
-		private int capacity(ServerLevel level, BlockTransportEndpoint endpoint, TransportResource resource, int limit)
+		protected int capacity(H handler, TransportResource resource, int limit, List<TransportResource> reservations)
+		{
+			long pending = 0;
+			for (TransportResource reserved : reservations)
+			{
+				if (!reserved.sameVariant(resource))
+					return 0;
+				pending += reserved.amount();
+				if (pending >= Integer.MAX_VALUE)
+					return 0;
+			}
+			int total = (int)Math.min(Integer.MAX_VALUE, pending + limit);
+			return Math.max(0, capacity(handler, resource, total) - (int)pending);
+		}
+
+		private int capacity(ServerLevel level, BlockTransportEndpoint endpoint, TransportResource resource, int limit,
+							 List<TransportResource> reservations)
 		{
 			return endpoint.access(level, this).filter(Access :: input).
-					map(access -> capacity(access.handler(), resource, limit)).orElse(0);
+					map(access -> capacity(access.handler(), resource, limit, reservations)).orElse(0);
 		}
 
 		private int stock(ServerLevel level, BlockTransportEndpoint endpoint, ResourcePredicate predicate, int limit, boolean input)
@@ -212,7 +262,7 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 
 		private Optional<TransportResource> insert(ServerLevel level, BlockTransportEndpoint endpoint, TransportResource resource, Action action)
 		{
-			var access = endpoint.access(level, this).filter(Access :: input);
+			Optional<BlockTransportEndpoint.Access<H>> access = endpoint.access(level, this).filter(Access :: input);
 			return access.isPresent() ? insert(access.get().handler(), resource, action) : Optional.of(resource);
 		}
 	}
@@ -239,32 +289,44 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		@Override
 		protected List<TransportResource> variants(IItemHandler handler, ResourcePredicate predicate, int limit)
 		{
-			var variants = new ArrayList<TransportResource>();
+			ArrayList<TransportResource> variants = new ArrayList<TransportResource>();
 			find(handler, collectVariants(predicate, variants), limit, Action.SIMULATE);
 			return variants;
+		}
+
+		@Override
+		protected VariantPage variantPage(IItemHandler handler, ResourcePredicate predicate, int limit, int start)
+		{
+			List<ItemStackHolder> holders = handler instanceof ItemStackSidedStorage sided ? sided.getHoldersForAccess(FaceMode.OUTPUT) : null;
+			int size = holders == null ? handler.getSlots() : holders.size();
+			if (start < 0 || start >= size || size <= 64)
+				start = 0;
+			int end = pageEnd(start, size);
+			ArrayList<TransportResource> variants = new ArrayList<TransportResource>();
+			Predicate<TransportResource> collect = collectVariants(predicate, variants);
+			int count = Math.min(limit, StackResources.Item.MAX_COUNT);
+			for (int slot = start; slot < end; slot++)
+				matches(holders == null ? handler.extractItem(slot, count, true) : holders.get(slot).extractItem(count, true), collect);
+			return new VariantPage(variants, end == size ? 0 : end);
 		}
 
 		private static Optional<TransportResource> find(IItemHandler handler, Predicate<TransportResource> predicate, int limit, Action action)
 		{
 			int count = Math.min(limit, StackResources.Item.MAX_COUNT);
 			if (handler instanceof ItemStackSidedStorage sided)
-			{
-				for (var holder : sided.getHoldersForAccess(FaceMode.OUTPUT))
+				for (ItemStackHolder holder : sided.getHoldersForAccess(FaceMode.OUTPUT))
 				{
 					ItemStack simulated = holder.extractItem(count, true);
 					if (matches(simulated, predicate))
 						return asResource(action.simulates() ? simulated : holder.extractItem(simulated.getCount(), false));
 				}
-			}
 			else
-			{
 				for (int slot = 0; slot < handler.getSlots(); slot++)
 				{
 					ItemStack simulated = handler.extractItem(slot, count, true);
 					if (matches(simulated, predicate))
 						return asResource(action.simulates() ? simulated : handler.extractItem(slot, simulated.getCount(), false));
 				}
-			}
 			return Optional.empty();
 		}
 
@@ -285,10 +347,42 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		}
 
 		@Override
-		protected int capacity(IItemHandler handler, TransportResource resource, int limit)
+		protected int capacity(IItemHandler handler, TransportResource resource, int limit, List<TransportResource> reservations)
 		{
-			ItemStack stack = ((StackResources.Item)resource).stack().copyWithCount(limit);
-			return limit - insertStack(handler, stack, Action.SIMULATE).getCount();
+			List<ItemStackHolder> holders = handler instanceof ItemStackSidedStorage sided ? sided.getHoldersForAccess(FaceMode.INPUT) : null;
+			int slots = holders == null ? handler.getSlots() : holders.size();
+			HashMap<Integer, TransportResource> occupied = new HashMap<Integer, TransportResource>();
+			// Replay in delivery order against a virtual overlay. SIMULATE always sees the original slot.
+			for (int index = 0; index <= reservations.size(); index++)
+			{
+				boolean offer = index == reservations.size();
+				TransportResource batch = offer ? resource : reservations.get(index);
+				ItemStack stack = ((StackResources.Item)batch).stack();
+				int remaining = offer ? limit : batch.amount();
+				for (int slot = 0; slot < slots && remaining > 0; slot++)
+				{
+					TransportResource previous = occupied.get(slot);
+					if (previous != null && !previous.sameVariant(batch))
+						continue;
+					int used = previous == null ? 0 : previous.amount();
+					int count = used + Math.min(batch.maxAmount() - used, remaining);
+					if (count == used)
+						continue;
+					ItemStack probe = stack.copyWithCount(count);
+					ItemStack rest = holders == null ? handler.insertItem(slot, probe, true) : holders.get(slot).insertItem(probe, true);
+					int accepted = count - rest.getCount();
+					if (accepted <= used)
+						continue;
+					remaining -= accepted - used;
+					if (!offer)
+						occupied.put(slot, batch.withAmount(accepted));
+				}
+				if (offer)
+					return limit - remaining;
+				if (remaining > 0)
+					return 0;
+			}
+			return 0;
 		}
 
 		private ItemStack insertStack(IItemHandler handler, ItemStack remaining, Action action)
@@ -336,31 +430,43 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		@Override
 		protected List<TransportResource> variants(IFluidHandler handler, ResourcePredicate predicate, int limit)
 		{
-			var variants = new ArrayList<TransportResource>();
+			ArrayList<TransportResource> variants = new ArrayList<TransportResource>();
 			find(handler, collectVariants(predicate, variants), limit, Action.SIMULATE);
 			return variants;
+		}
+
+		@Override
+		protected VariantPage variantPage(IFluidHandler handler, ResourcePredicate predicate, int limit, int start)
+		{
+			List<FluidStackHolder> holders = handler instanceof FluidSidedStorage sided ? sided.getHoldersForAccess(FaceMode.OUTPUT) : null;
+			int size = holders == null ? handler.getTanks() : holders.size();
+			if (start < 0 || start >= size || size <= 64)
+				start = 0;
+			int end = pageEnd(start, size);
+			ArrayList<TransportResource> variants = new ArrayList<TransportResource>();
+			Predicate<TransportResource> collect = collectVariants(predicate, variants);
+			for (int tank = start; tank < end; tank++)
+				extractVariant(handler, holders == null ? handler.getFluidInTank(tank) : holders.get(tank).getFluid(),
+						collect, limit, Action.SIMULATE);
+			return new VariantPage(variants, end == size ? 0 : end);
 		}
 
 		private static Optional<TransportResource> find(IFluidHandler handler, Predicate<TransportResource> predicate, int limit, Action action)
 		{
 			if (handler instanceof FluidSidedStorage sided)
-			{
-				for (var tank : sided.getHoldersForAccess(FaceMode.OUTPUT))
+				for (FluidStackHolder tank : sided.getHoldersForAccess(FaceMode.OUTPUT))
 				{
-					var resource = extractVariant(handler, tank.getFluid(), predicate, limit, action);
+					Optional<TransportResource> resource = extractVariant(handler, tank.getFluid(), predicate, limit, action);
 					if (resource.isPresent())
 						return resource;
 				}
-			}
 			else
-			{
 				for (int tank = 0; tank < handler.getTanks(); tank++)
 				{
-					var resource = extractVariant(handler, handler.getFluidInTank(tank), predicate, limit, action);
+					Optional<TransportResource> resource = extractVariant(handler, handler.getFluidInTank(tank), predicate, limit, action);
 					if (resource.isPresent())
 						return resource;
 				}
-			}
 			return Optional.empty();
 		}
 

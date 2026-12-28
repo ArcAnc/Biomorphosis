@@ -332,7 +332,7 @@ public final class InteractionBehaviors
 	private static Set<String> collectReferences(List<InteractionCondition> conditions)
 	{
 		Set<String> result = new HashSet<>();
-		for (var condition : conditions)
+		for (InteractionCondition condition : conditions)
 			result.addAll(condition.references());
 		return result;
 	}
@@ -572,7 +572,7 @@ public final class InteractionBehaviors
 			double forward = 0;
 			double reverse = 0;
 			Vec3 axis = contact.axis().normalize();
-			for (var participant : roles)
+			for (InteractionParticipant participant : roles)
 				if (participant instanceof InteractionParticipant.Cargo cargo)
 				{
 					double along = cargo.velocity().dot(axis);

@@ -23,32 +23,32 @@ import org.jetbrains.annotations.Nullable;
 
 public class SwarmChestLootProcessor extends StructureProcessor
 {
-    public static final SwarmChestLootProcessor INSTANCE = new SwarmChestLootProcessor();
-    public static final MapCodec<SwarmChestLootProcessor> CODEC = MapCodec.unit(() -> INSTANCE);
+	public static final SwarmChestLootProcessor INSTANCE = new SwarmChestLootProcessor();
+	public static final MapCodec<SwarmChestLootProcessor> CODEC = MapCodec.unit(() -> INSTANCE);
 
-    private SwarmChestLootProcessor()
-    {
-    }
+	private SwarmChestLootProcessor()
+	{
+	}
 
-    @Override
-    protected StructureProcessorType<?> getType()
-    {
-        return Registration.StructureProcessorReg.SWARM_CHEST_LOOT.get();
-    }
+	@Override
+	protected StructureProcessorType<?> getType()
+	{
+		return Registration.StructureProcessorReg.SWARM_CHEST_LOOT.get();
+	}
 
-    @Override
-    public @Nullable StructureTemplate.StructureBlockInfo processBlock(LevelReader level,
-                                                                        BlockPos offset,
-                                                                        BlockPos pos,
-                                                                        StructureTemplate.StructureBlockInfo originalBlockInfo,
-                                                                        StructureTemplate.StructureBlockInfo currentBlockInfo,
-                                                                        StructurePlaceSettings settings)
-    {
-        if (!currentBlockInfo.state().is(Registration.BlockReg.CHEST))
-            return currentBlockInfo;
+	@Override
+	public @Nullable StructureTemplate.StructureBlockInfo processBlock(LevelReader level,
+																		BlockPos offset,
+																		BlockPos pos,
+																		StructureTemplate.StructureBlockInfo originalBlockInfo,
+																		StructureTemplate.StructureBlockInfo currentBlockInfo,
+																		StructurePlaceSettings settings)
+	{
+		if (!currentBlockInfo.state().is(Registration.BlockReg.CHEST))
+			return currentBlockInfo;
 
-        CompoundTag tag = currentBlockInfo.nbt() == null ? new CompoundTag() : currentBlockInfo.nbt().copy();
-        tag.putString("LootTable", BioChestLoot.SWARM_VILLAGE.location().toString());
-        return new StructureTemplate.StructureBlockInfo(currentBlockInfo.pos(), currentBlockInfo.state(), tag);
-    }
+		CompoundTag tag = currentBlockInfo.nbt() == null ? new CompoundTag() : currentBlockInfo.nbt().copy();
+		tag.putString("LootTable", BioChestLoot.SWARM_VILLAGE.location().toString());
+		return new StructureTemplate.StructureBlockInfo(currentBlockInfo.pos(), currentBlockInfo.state(), tag);
+	}
 }

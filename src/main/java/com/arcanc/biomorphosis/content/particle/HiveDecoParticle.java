@@ -50,7 +50,7 @@ public class HiveDecoParticle extends TextureSheetParticle
 		this.gravity = 0;
 		this.hasPhysics = false;
 	}
-	
+
 	@Override
 	public void tick()
 	{
@@ -71,13 +71,13 @@ public class HiveDecoParticle extends TextureSheetParticle
 				this.originY + this.verticalSpeed * this.age,
 				this.originZ + Math.sin(angle) * radius);
 	}
-	
+
 	@Override
 	public ParticleRenderType getRenderType()
 	{
 		return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
 	}
-	
+
 	public static class Provider implements ParticleProvider.Sprite<SimpleParticleType>
 	{
 		@Override

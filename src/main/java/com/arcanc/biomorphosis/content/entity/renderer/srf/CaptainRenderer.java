@@ -20,18 +20,18 @@ import net.minecraft.resources.ResourceLocation;
 public class CaptainRenderer extends LivingEntityRenderer<Captain, CaptainModel>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("textures/entity/srf/captain.png");
-	
+
 	public CaptainRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, new CaptainModel(context.bakeLayer(CaptainModel.LAYER_LOCATION)), 0.5f);
 	}
-	
+
 	@Override
 	protected boolean shouldShowName(Captain entity)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public ResourceLocation getTextureLocation(Captain entity)
 	{

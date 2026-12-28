@@ -33,130 +33,128 @@ import java.util.Optional;
 
 public class ChamberRecipe extends BioBaseRecipe<ChamberRecipeInput>
 {
-    public static final List<ChamberRecipe> RECIPES = new ArrayList<>();
+	public static final List<ChamberRecipe> RECIPES = new ArrayList<>();
 
-    private final List<IngredientWithSize> input = new ArrayList<>();
-    private final ItemStack result;
-    
-    public ChamberRecipe(String group, List<IngredientWithSize> inputs, int time, ItemStack result)
-    {
-        this(group,
-                inputs,
-                new ResourcesInfo(
-                    new BiomassInfo(false, 0),
-                        Optional.empty(),
-                        Optional.empty(),
-                    time),
-                result);
-    }
+	private final List<IngredientWithSize> input = new ArrayList<>();
+	private final ItemStack result;
 
-    public ChamberRecipe(String group, List<IngredientWithSize> inputs, ResourcesInfo resources, ItemStack result)
-    {
-        super(group, resources);
-        Preconditions.checkNotNull(inputs);
-        Preconditions.checkState(inputs.size() < MultiblockChamber.MAX_SLOT_AMOUNT);
-        this.input.addAll(inputs);
-        this.result = result;
-    }
+	public ChamberRecipe(String group, List<IngredientWithSize> inputs, int time, ItemStack result)
+	{
+		this(group,
+				inputs,
+				new ResourcesInfo(
+					new BiomassInfo(false, 0),
+						Optional.empty(),
+						Optional.empty(),
+					time),
+				result);
+	}
 
-    public List<IngredientWithSize> input()
-    {
-        return this.input;
-    }
+	public ChamberRecipe(String group, List<IngredientWithSize> inputs, ResourcesInfo resources, ItemStack result)
+	{
+		super(group, resources);
+		Preconditions.checkNotNull(inputs);
+		Preconditions.checkState(inputs.size() < MultiblockChamber.MAX_SLOT_AMOUNT);
+		this.input.addAll(inputs);
+		this.result = result;
+	}
 
-    public ItemStack result()
-    {
-        return this.result;
-    }
+	public List<IngredientWithSize> input()
+	{
+		return this.input;
+	}
 
-    @Override
-    public boolean matches(ChamberRecipeInput input, Level level)
-    {
-        List<ItemStack> available = Arrays.stream(input.stacks).
-                filter(stack -> !stack.isEmpty()).
-                map(ItemStack :: copy).
-                toList();
+	public ItemStack result()
+	{
+		return this.result;
+	}
 
-        for (IngredientWithSize needed : this.input)
-        {
-            int remaining = needed.amount();
-            
-            for (ItemStack stack : available)
-            {
-                if (needed.ingredient().test(stack) && stack.getCount() > 0)
-                {
-                    int used = Math.min(remaining, stack.getCount());
-                    stack.shrink(used);
-                    remaining -= used;
+	@Override
+	public boolean matches(ChamberRecipeInput input, Level level)
+	{
+		List<ItemStack> available = Arrays.stream(input.stacks).
+				filter(stack -> !stack.isEmpty()).
+				map(ItemStack :: copy).
+				toList();
 
-                    if (remaining <= 0)
-                        break;
-                }
-            }
+		for (IngredientWithSize needed : this.input)
+		{
+			int remaining = needed.amount();
 
-            if (remaining > 0)
-                return false;
-        }
+			for (ItemStack stack : available)
+				if (needed.ingredient().test(stack) && stack.getCount() > 0)
+				{
+					int used = Math.min(remaining, stack.getCount());
+					stack.shrink(used);
+					remaining -= used;
 
-        return true;
-    }
-    
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries)
-    {
-        return this.result();
-    }
-    
-    @Override
-    public ItemStack assemble(ChamberRecipeInput input, HolderLookup.Provider registries)
-    {
-        return this.result.copy();
-    }
-    
-    @Override
-    public RecipeSerializer<ChamberRecipe> getSerializer()
-    {
-        return Registration.RecipeReg.CHAMBER_RECIPE.getSerializer().get();
-    }
+					if (remaining <= 0)
+						break;
+				}
 
-    @Override
-    public RecipeType<ChamberRecipe> getType()
-    {
-        return Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get();
-    }
+			if (remaining > 0)
+				return false;
+		}
 
-    public static class ChamberRecipeSerializer implements RecipeSerializer<ChamberRecipe>
-    {
-        public static final MapCodec<ChamberRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
-                group(
-                        Codec.STRING.fieldOf("id").forGetter(ChamberRecipe :: getGroup),
-                        Codec.list(IngredientWithSize.CODEC.codec()).fieldOf("input").forGetter(ChamberRecipe :: input),
-                        ResourcesInfo.CODEC.fieldOf("resources").forGetter(ChamberRecipe :: getResources),
-                        ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(ChamberRecipe :: result)).
-                apply(instance, ChamberRecipe :: new));
+		return true;
+	}
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, ChamberRecipe> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                ChamberRecipe :: getGroup,
-                ByteBufCodecs.<RegistryFriendlyByteBuf, IngredientWithSize>list().
-                        apply(IngredientWithSize.STREAM_CODEC),
-                ChamberRecipe :: input,
-                ResourcesInfo.STREAM_CODEC,
-                ChamberRecipe :: getResources,
-                ItemStack.OPTIONAL_STREAM_CODEC,
-                ChamberRecipe :: result,
-                ChamberRecipe :: new);
+	@Override
+	public ItemStack getResultItem(HolderLookup.Provider registries)
+	{
+		return this.result();
+	}
 
-        @Override
-        public MapCodec<ChamberRecipe> codec()
-        {
-            return CODEC;
-        }
+	@Override
+	public ItemStack assemble(ChamberRecipeInput input, HolderLookup.Provider registries)
+	{
+		return this.result.copy();
+	}
 
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ChamberRecipe> streamCodec()
-        {
-            return STREAM_CODEC;
-        }
-    }
+	@Override
+	public RecipeSerializer<ChamberRecipe> getSerializer()
+	{
+		return Registration.RecipeReg.CHAMBER_RECIPE.getSerializer().get();
+	}
+
+	@Override
+	public RecipeType<ChamberRecipe> getType()
+	{
+		return Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get();
+	}
+
+	public static class ChamberRecipeSerializer implements RecipeSerializer<ChamberRecipe>
+	{
+		public static final MapCodec<ChamberRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
+				group(
+						Codec.STRING.fieldOf("id").forGetter(ChamberRecipe :: getGroup),
+						Codec.list(IngredientWithSize.CODEC.codec()).fieldOf("input").forGetter(ChamberRecipe :: input),
+						ResourcesInfo.CODEC.fieldOf("resources").forGetter(ChamberRecipe :: getResources),
+						ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(ChamberRecipe :: result)).
+				apply(instance, ChamberRecipe :: new));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, ChamberRecipe> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8,
+				ChamberRecipe :: getGroup,
+				ByteBufCodecs.<RegistryFriendlyByteBuf, IngredientWithSize>list().
+						apply(IngredientWithSize.STREAM_CODEC),
+				ChamberRecipe :: input,
+				ResourcesInfo.STREAM_CODEC,
+				ChamberRecipe :: getResources,
+				ItemStack.OPTIONAL_STREAM_CODEC,
+				ChamberRecipe :: result,
+				ChamberRecipe :: new);
+
+		@Override
+		public MapCodec<ChamberRecipe> codec()
+		{
+			return CODEC;
+		}
+
+		@Override
+		public StreamCodec<RegistryFriendlyByteBuf, ChamberRecipe> streamCodec()
+		{
+			return STREAM_CODEC;
+		}
+	}
 }

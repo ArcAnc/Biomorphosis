@@ -28,37 +28,37 @@ import java.util.List;
 @Mixin(Player.class)
 public abstract class OrientedPlayerMixin
 {
-    @Inject(method = "canInteractWithEntity(Lnet/minecraft/world/entity/Entity;D)Z", at = @At("HEAD"), cancellable = true, require = 1)
-    private void biomorphosis$reach(Entity target, double margin, CallbackInfoReturnable<Boolean> cir)
-    {
-        if (target instanceof IOrientedHitbox oriented)
-        {
-            Player player = (Player)(Object)this;
-            double reach = player.entityInteractionRange() + margin;
-            cir.setReturnValue(!target.isRemoved() &&
-		            oriented.getOrientedHitbox().distanceToSqr(player.getEyePosition()) < reach * reach);
-        }
-    }
+	@Inject(method = "canInteractWithEntity(Lnet/minecraft/world/entity/Entity;D)Z", at = @At("HEAD"), cancellable = true, require = 1)
+	private void biomorphosis$reach(Entity target, double margin, CallbackInfoReturnable<Boolean> cir)
+	{
+		if (target instanceof IOrientedHitbox oriented)
+		{
+			Player player = (Player)(Object)this;
+			double reach = player.entityInteractionRange() + margin;
+			cir.setReturnValue(!target.isRemoved() &&
+					oriented.getOrientedHitbox().distanceToSqr(player.getEyePosition()) < reach * reach);
+		}
+	}
 
-    @Inject(method = "attack", at = @At("HEAD"), cancellable = true, require = 1)
-    private void biomorphosis$attack(Entity target, CallbackInfo ci)
-    {
-        if (target instanceof IOrientedHitbox oriented)
-        {
-            Player player = (Player)(Object)this;
-            Vec3 start = player.getEyePosition();
-            double reach = player.entityInteractionRange() + (player.level().isClientSide ? 0 : 1);
-            if (oriented.getOrientedHitbox().
-		            clip(start, start.add(player.getViewVector(1).scale(reach))).isEmpty())
-                ci.cancel();
-        }
-    }
+	@Inject(method = "attack", at = @At("HEAD"), cancellable = true, require = 1)
+	private void biomorphosis$attack(Entity target, CallbackInfo ci)
+	{
+		if (target instanceof IOrientedHitbox oriented)
+		{
+			Player player = (Player)(Object)this;
+			Vec3 start = player.getEyePosition();
+			double reach = player.entityInteractionRange() + (player.level().isClientSide ? 0 : 1);
+			if (oriented.getOrientedHitbox().
+					clip(start, start.add(player.getViewVector(1).scale(reach))).isEmpty())
+				ci.cancel();
+		}
+	}
 
-    @WrapOperation(method = "attack", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"), require = 1)
-    private <T extends Entity> List<T> biomorphosis$sweepCandidates(Level level, Class<T> type, AABB area, Operation<List<T>> original)
-    {
-        return original.call(level, type, area).stream()
-                .filter(e -> !(e instanceof IOrientedHitbox oriented) || oriented.getOrientedHitbox().intersects(area)).toList();
-    }
+	@WrapOperation(method = "attack", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/Level;getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;)Ljava/util/List;"), require = 1)
+	private <T extends Entity> List<T> biomorphosis$sweepCandidates(Level level, Class<T> type, AABB area, Operation<List<T>> original)
+	{
+		return original.call(level, type, area).stream().
+				filter(e -> !(e instanceof IOrientedHitbox oriented) || oriented.getOrientedHitbox().intersects(area)).toList();
+	}
 }

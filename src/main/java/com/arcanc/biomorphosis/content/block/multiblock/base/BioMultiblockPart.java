@@ -24,148 +24,147 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
 public abstract class BioMultiblockPart extends BioBaseBlockEntity
 {
-    protected @Nullable IMultiblockDefinition definition;
-    protected @Nullable IMultiblockRoleBehavior roleBehavior;
+	protected @Nullable IMultiblockDefinition definition;
+	protected @Nullable IMultiblockRoleBehavior roleBehavior;
 
-    public BioMultiblockPart(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
-    {
-        super(type, pos, blockState);
-    }
+	public BioMultiblockPart(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
+	{
+		super(type, pos, blockState);
+	}
 
-    public void setDefinition(IMultiblockDefinition definition)
-    {
-        this.definition = definition;
-    }
+	public void setDefinition(IMultiblockDefinition definition)
+	{
+		this.definition = definition;
+	}
 
-    public Optional<IMultiblockDefinition> getDefinition()
-    {
-        return Optional.ofNullable(this.definition);
-    }
+	public Optional<IMultiblockDefinition> getDefinition()
+	{
+		return Optional.ofNullable(this.definition);
+	}
 
-    public Optional<BlockPos> getMasterPos()
-    {
-        return isMultiblockPart() ? this.roleBehavior.getMasterPos() : Optional.empty();
-    }
+	public Optional<BlockPos> getMasterPos()
+	{
+		return isMultiblockPart() ? this.roleBehavior.getMasterPos() : Optional.empty();
+	}
 
-    public boolean isMultiblockPart()
-    {
-        return this.roleBehavior != null;
-    }
-    
-    public Optional<IMultiblockRoleBehavior> getRoleBehavior()
-    {
-        return Optional.ofNullable(roleBehavior);
-    }
-    
-    public boolean isMaster()
-    {
-        return isMultiblockPart() && this.roleBehavior.isMaster();
-    }
+	public boolean isMultiblockPart()
+	{
+		return this.roleBehavior != null;
+	}
 
-    protected void changeRoleBehavior(IMultiblockRoleBehavior roleBehavior)
-    {
-        this.roleBehavior = roleBehavior;
-        markDirty();
-    }
+	public Optional<IMultiblockRoleBehavior> getRoleBehavior()
+	{
+		return Optional.ofNullable(roleBehavior);
+	}
 
-    protected IMultiblockRoleBehavior setRoleBehavior(BlockPos masterPos)
-    {
-        return masterPos.equals(getBlockPos()) ? new MasterRoleBehavior(this) : new SlaveRoleBehavior(this).setMasterPos(masterPos);
-    }
+	public boolean isMaster()
+	{
+		return isMultiblockPart() && this.roleBehavior.isMaster();
+	}
 
-    public void markAsPartOfMultiblock(BlockPos masterPos)
-    {
-        this.roleBehavior = setRoleBehavior(masterPos);
-        setMultiblockState(MultiblockState.FORMED);
-        markDirty();
-    }
+	protected void changeRoleBehavior(IMultiblockRoleBehavior roleBehavior)
+	{
+		this.roleBehavior = roleBehavior;
+		markDirty();
+	}
 
-    public void startMorphing(BlockPos masterPos)
-    {
-        this.roleBehavior = setRoleBehavior(masterPos);
-        setMultiblockState(MultiblockState.MORPHING);
-        markDirty();
-    }
+	protected IMultiblockRoleBehavior setRoleBehavior(BlockPos masterPos)
+	{
+		return masterPos.equals(getBlockPos()) ? new MasterRoleBehavior(this) : new SlaveRoleBehavior(this).setMasterPos(masterPos);
+	}
 
-    public void resetMultiblockState()
-    {
-        this.roleBehavior = null;
-        setMultiblockState(MultiblockState.DISASSEMBLED);
-        markDirty();
-    }
+	public void markAsPartOfMultiblock(BlockPos masterPos)
+	{
+		this.roleBehavior = setRoleBehavior(masterPos);
+		setMultiblockState(MultiblockState.FORMED);
+		markDirty();
+	}
 
-    protected void setMultiblockState(MultiblockState state)
-    {
-        if (this.level == null)
-            return;
-        BlockPos pos = getBlockPos();
-        BlockState current = this.level.getBlockState(pos);
-        if (current.getBlock() instanceof MultiblockPartBlock<?>)
-            this.level.setBlockAndUpdate(pos, current.setValue(MultiblockPartBlock.STATE, state));
-    }
+	public void startMorphing(BlockPos masterPos)
+	{
+		this.roleBehavior = setRoleBehavior(masterPos);
+		setMultiblockState(MultiblockState.MORPHING);
+		markDirty();
+	}
 
-    protected void disassembleMultiblock()
-    {
-        onDisassemble();
-        resetMultiblockState();
-    }
+	public void resetMultiblockState()
+	{
+		this.roleBehavior = null;
+		setMultiblockState(MultiblockState.DISASSEMBLED);
+		markDirty();
+	}
 
-    protected boolean isConnectedToNorph(@Nullable Level level)
-    {
-        if (level == null)
-            return false;
-        BlockState state = getBlockState();
-        if (!(state.getBlock() instanceof MultiblockPartBlock<?> block))
-            return false;
-        return block.isConnectedToNorph(level, getBlockPos(), state);
-    }
+	protected void setMultiblockState(MultiblockState state)
+	{
+		if (this.level == null)
+			return;
+		BlockPos pos = getBlockPos();
+		BlockState current = this.level.getBlockState(pos);
+		if (current.getBlock() instanceof MultiblockPartBlock<?>)
+			this.level.setBlockAndUpdate(pos, current.setValue(MultiblockPartBlock.STATE, state));
+	}
 
-    protected MultiblockState getMultiblockState()
-    {
-        return this.level != null ?
-                getMasterPos().
-                        map(pos -> this.level.getBlockState(pos).getValue(MultiblockPartBlock.STATE)).
-                        orElse(MultiblockState.DISASSEMBLED) :
-                MultiblockState.DISASSEMBLED;
+	protected void disassembleMultiblock()
+	{
+		onDisassemble();
+		resetMultiblockState();
+	}
 
-    }
+	protected boolean isConnectedToNorph(@Nullable Level level)
+	{
+		if (level == null)
+			return false;
+		BlockState state = getBlockState();
+		if (!(state.getBlock() instanceof MultiblockPartBlock<?> block))
+			return false;
+		return block.isConnectedToNorph(level, getBlockPos(), state);
+	}
 
-    protected abstract void tryFormMultiblock(Level level);
+	protected MultiblockState getMultiblockState()
+	{
+		return this.level != null ?
+				getMasterPos().
+						map(pos -> this.level.getBlockState(pos).getValue(MultiblockPartBlock.STATE)).
+						orElse(MultiblockState.DISASSEMBLED) :
+				MultiblockState.DISASSEMBLED;
 
-    protected abstract boolean isMultiblockStillValid();
+	}
 
-    public abstract void onDisassemble();
+	protected abstract void tryFormMultiblock(Level level);
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        if (tag.contains("role"))
-            this.roleBehavior = IMultiblockRoleBehavior.load(tag.getCompound("role"), this);
-        if (tag.contains("definition"))
-        {
-            ResourceLocation location = ResourceLocation.parse(tag.getString("definition"));
-            this.definition = registries.lookup(Registration.MultiblockReg.DEFINITION_KEY).
-                    flatMap(registry -> registry.
-                            get(ResourceKey.create(Registration.MultiblockReg.DEFINITION_KEY, location)).
-                            map(Holder.Reference :: value)).
-            orElse(null);
-        }
-        else
-            this.definition = null;
-    }
+	protected abstract boolean isMultiblockStillValid();
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        if (this.roleBehavior != null)
-            tag.put("role", IMultiblockRoleBehavior.save(this.roleBehavior));
-        getDefinition().ifPresent(definition -> tag.putString("definition", definition.getId().toString()));
-    }
+	public abstract void onDisassemble();
+
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		if (tag.contains("role"))
+			this.roleBehavior = IMultiblockRoleBehavior.load(tag.getCompound("role"), this);
+		if (tag.contains("definition"))
+		{
+			ResourceLocation location = ResourceLocation.parse(tag.getString("definition"));
+			this.definition = registries.lookup(Registration.MultiblockReg.DEFINITION_KEY).
+					flatMap(registry -> registry.
+							get(ResourceKey.create(Registration.MultiblockReg.DEFINITION_KEY, location)).
+							map(Holder.Reference :: value)).
+			orElse(null);
+		}
+		else
+			this.definition = null;
+	}
+
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		if (this.roleBehavior != null)
+			tag.put("role", IMultiblockRoleBehavior.save(this.roleBehavior));
+		getDefinition().ifPresent(definition -> tag.putString("definition", definition.getId().toString()));
+	}
 }

@@ -19,13 +19,13 @@ import net.minecraft.world.level.block.MultifaceSpreader;
 
 public class GlowMossBlock extends MultifaceBlock implements BlockInterfaces.IWrencheable
 {
-    public static final MapCodec<GlowMossBlock> CODEC = simpleCodec(GlowMossBlock :: new);
-    private final MultifaceSpreader spreader = new MultifaceSpreader(this);
+	public static final MapCodec<GlowMossBlock> CODEC = simpleCodec(GlowMossBlock :: new);
+	private final MultifaceSpreader spreader = new MultifaceSpreader(this);
 
-    public GlowMossBlock(Properties props)
-    {
-        super(props);
-    }
+	public GlowMossBlock(Properties props)
+	{
+		super(props);
+	}
 
 	@Override
 	public String getDescriptionId()
@@ -35,21 +35,21 @@ public class GlowMossBlock extends MultifaceBlock implements BlockInterfaces.IWr
 		return this.descriptionId;
 	}
 
-    @Override
-    public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-    {
-        return InteractionResult.PASS;
-    }
+	@Override
+	public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
+	{
+		return InteractionResult.PASS;
+	}
 
-    @Override
-    protected MapCodec<GlowMossBlock> codec()
-    {
-        return CODEC;
-    }
-    
-    @Override
-    public MultifaceSpreader getSpreader()
-    {
-        return this.spreader;
-    }
+	@Override
+	protected MapCodec<GlowMossBlock> codec()
+	{
+		return CODEC;
+	}
+
+	@Override
+	public MultifaceSpreader getSpreader()
+	{
+		return this.spreader;
+	}
 }

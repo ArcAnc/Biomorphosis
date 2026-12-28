@@ -32,118 +32,118 @@ import java.util.List;
 
 public class FluidInfoArea extends InfoArea
 {
-    private final IFluidTank tank;
-    private final ResourceLocation overlayTexture;
+	private final IFluidTank tank;
+	private final ResourceLocation overlayTexture;
 
-    public FluidInfoArea(IFluidTank tank, Rect2i area)
-    {
-        this(tank, area, TANK);
-    }
+	public FluidInfoArea(IFluidTank tank, Rect2i area)
+	{
+		this(tank, area, TANK);
+	}
 
-    public FluidInfoArea(IFluidTank tank, Rect2i area, ResourceLocation overlayTexture)
-    {
-        super(area);
-        this.tank = tank;
-        this.overlayTexture = overlayTexture;
-    }
+	public FluidInfoArea(IFluidTank tank, Rect2i area, ResourceLocation overlayTexture)
+	{
+		super(area);
+		this.tank = tank;
+		this.overlayTexture = overlayTexture;
+	}
 
-    @Override
-    protected void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip)
-    {
-        FluidStack stack = this.tank.getFluid();
-        if (stack.isEmpty())
-            return;
-        Fluid fluid = stack.getFluid();
-        FluidType type = fluid.getFluidType();
-        Minecraft mc = RenderHelper.mc();
-        IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(fluid);
-        Style style = Style.EMPTY.withColor(renderProps.getTintColor());
+	@Override
+	protected void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip)
+	{
+		FluidStack stack = this.tank.getFluid();
+		if (stack.isEmpty())
+			return;
+		Fluid fluid = stack.getFluid();
+		FluidType type = fluid.getFluidType();
+		Minecraft mc = RenderHelper.mc();
+		IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(fluid);
+		Style style = Style.EMPTY.withColor(renderProps.getTintColor());
 
-        tooltip.add(Component.translatable(stack.getDescriptionId()).withStyle(style));
-        tooltip.add(Component.empty());
-        if (!Screen.hasShiftDown())
-            tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.NORMAL_SHORT_TOOLTIP,
-                    Component.literal(Integer.toString(stack.getAmount())).
-                            withStyle(style)).
-                    withStyle(ChatFormatting.GRAY));
-        else
-            tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.NORMAL_EXTENDED_TOOLTIP,
-                    Component.literal(Integer.toString(stack.getAmount())).
-                            withStyle(style),
-                    Component.literal(Integer.toString(this.tank.getCapacity())).
-                            withStyle(style)).
-                    withStyle(ChatFormatting.GRAY));
+		tooltip.add(Component.translatable(stack.getDescriptionId()).withStyle(style));
+		tooltip.add(Component.empty());
+		if (!Screen.hasShiftDown())
+			tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.NORMAL_SHORT_TOOLTIP,
+					Component.literal(Integer.toString(stack.getAmount())).
+							withStyle(style)).
+					withStyle(ChatFormatting.GRAY));
+		else
+			tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.NORMAL_EXTENDED_TOOLTIP,
+					Component.literal(Integer.toString(stack.getAmount())).
+							withStyle(style),
+					Component.literal(Integer.toString(this.tank.getCapacity())).
+							withStyle(style)).
+					withStyle(ChatFormatting.GRAY));
 
 
-        if (mc.options.advancedItemTooltips)
-        {
-            tooltip.add(Component.empty());
-            if (!Screen.hasShiftDown())
-                tooltip.add(Component.translatable(Database.GUI.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
-            else
-            {
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_DENSITY,
-                                Component.literal(Integer.toString(type.getDensity())).
-                                        withStyle(style)).
-                        withStyle(ChatFormatting.GRAY));
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_TEMPERATURE,
-                                Component.literal(Integer.toString(type.getTemperature())).
-                                        withStyle(style)).
-                        withStyle(ChatFormatting.GRAY));
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_VISCOSITY,
-                                Component.literal(Integer.toString(type.getViscosity())).
-                                        withStyle(style)).
-                        withStyle(ChatFormatting.GRAY));
-            }
-        }
-    }
+		if (mc.options.advancedItemTooltips)
+		{
+			tooltip.add(Component.empty());
+			if (!Screen.hasShiftDown())
+				tooltip.add(Component.translatable(Database.GUI.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
+			else
+			{
+				tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_DENSITY,
+								Component.literal(Integer.toString(type.getDensity())).
+										withStyle(style)).
+						withStyle(ChatFormatting.GRAY));
+				tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_TEMPERATURE,
+								Component.literal(Integer.toString(type.getTemperature())).
+										withStyle(style)).
+						withStyle(ChatFormatting.GRAY));
+				tooltip.add(Component.translatable(Database.GUI.InfoArea.FluidArea.Tooltip.ADVANCED_TOOLTIP_VISCOSITY,
+								Component.literal(Integer.toString(type.getViscosity())).
+										withStyle(style)).
+						withStyle(ChatFormatting.GRAY));
+			}
+		}
+	}
 
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
-    {
-        FluidStack stack = this.tank.getFluid();
-        float capacity = this.tank.getCapacity();
-        Minecraft mc = RenderHelper.mc();
+	@Override
+	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	{
+		FluidStack stack = this.tank.getFluid();
+		float capacity = this.tank.getCapacity();
+		Minecraft mc = RenderHelper.mc();
 
-        float fluidPercent = (float)stack.getAmount() / capacity;
+		float fluidPercent = (float)stack.getAmount() / capacity;
 
-        float f = this.area.getY() + (this.area.getHeight() * (1 - fluidPercent));
-        float f1 = this.area.getHeight() * fluidPercent;
+		float f = this.area.getY() + (this.area.getHeight() * (1 - fluidPercent));
+		float f1 = this.area.getHeight() * fluidPercent;
 
-        guiGraphics.pose().pushPose();
+		guiGraphics.pose().pushPose();
 
-        guiGraphics.blit(
-                this.overlayTexture,
-                this.area.getX(),
-                this.area.getY(),
-                this.area.getWidth(),
-                this.area.getHeight(),
-                0, 0,
-                18, 42,
-                64, 64);
+		guiGraphics.blit(
+				this.overlayTexture,
+				this.area.getX(),
+				this.area.getY(),
+				this.area.getWidth(),
+				this.area.getHeight(),
+				0, 0,
+				18, 42,
+				64, 64);
 
-        if (!stack.isEmpty())
-        {
-            IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(stack.getFluid());
-            int color = renderProps.getTintColor();
-            ResourceLocation texture = renderProps.getStillTexture();
-            TextureAtlasSprite still = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
-            
-            float red = MathHelper.ColorHelper.redFloat(color);
-            float green = MathHelper.ColorHelper.greenFloat(color);
-            float blue = MathHelper.ColorHelper.blueFloat(color);
-            float alpha = MathHelper.ColorHelper.alphaFloat(color);
-            
-            guiGraphics.blit(this.area.getX(), (int)f, 0, this.area.getWidth(), (int)f1, still, red, green, blue, alpha);
-        }
+		if (!stack.isEmpty())
+		{
+			IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(stack.getFluid());
+			int color = renderProps.getTintColor();
+			ResourceLocation texture = renderProps.getStillTexture();
+			TextureAtlasSprite still = mc.getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(texture);
 
-        guiGraphics.blit(
-                this.overlayTexture,
-                this.area.getX(), this.area.getY(),
-                this.area.getWidth(), this.area.getHeight(),
-                40, 0,
-                18, 42,
-                64, 64);
-        guiGraphics.pose().popPose();
-    }
+			float red = MathHelper.ColorHelper.redFloat(color);
+			float green = MathHelper.ColorHelper.greenFloat(color);
+			float blue = MathHelper.ColorHelper.blueFloat(color);
+			float alpha = MathHelper.ColorHelper.alphaFloat(color);
+
+			guiGraphics.blit(this.area.getX(), (int)f, 0, this.area.getWidth(), (int)f1, still, red, green, blue, alpha);
+		}
+
+		guiGraphics.blit(
+				this.overlayTexture,
+				this.area.getX(), this.area.getY(),
+				this.area.getWidth(), this.area.getHeight(),
+				40, 0,
+				18, 42,
+				64, 64);
+		guiGraphics.pose().popPose();
+	}
 }

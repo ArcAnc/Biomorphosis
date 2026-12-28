@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import net.minecraft.core.BlockPos;
@@ -23,9 +24,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.UUID;
@@ -59,23 +62,23 @@ public record C2SVesselWall(ResourceLocation dimension, UUID id, long revision, 
 
 	public boolean apply(ServerPlayer player)
 	{
-		var level = player.serverLevel();
+		ServerLevel level = player.serverLevel();
 		if (!this.dimension.equals(level.dimension().location()) || !player.isAlive() || player.isSpectator() || !player.mayBuild())
 			return false;
-		var objects = WorldObjectManager.get(level);
-		var snapshot = objects.find(this.id).orElse(null);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		WorldObjectSnapshot snapshot = objects.find(this.id).orElse(null);
 		if (snapshot == null || snapshot.revision() != this.revision || !objects.isActive(this.id) ||
 				!(snapshot.object() instanceof VesselObject vessel) || !vessel.accepts(WorldObject.Action.EDIT, player.getMainHandItem()) ||
 				!(this.distance >= 0 && this.distance <= vessel.path().length()) ||
 				!InteractionCatalog.get(level).wallGroups().containsAll(this.wall.groups()))
 			return false;
-		var point = vessel.path().position(this.distance);
-		var eye = player.getEyePosition();
-		var interaction = new WorldObject.PlayerInteraction(new WorldObject.ObjectContext(objects, level, this.revision), player, point);
+		Vec3 point = vessel.path().position(this.distance);
+		Vec3 eye = player.getEyePosition();
+		WorldObject.PlayerInteraction interaction = new WorldObject.PlayerInteraction(new WorldObject.ObjectContext(objects, level, this.revision), player, point);
 		if (!vessel.canInteract(WorldObject.Action.EDIT, interaction) || !level.mayInteract(player, BlockPos.containing(point)) ||
 				eye.distanceTo(point) > Math.min(16, player.blockInteractionRange()) + vessel.path().radius())
 			return false;
-		var ray = new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
+		ClipContext ray = new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
 		if (LoadedBlockShapes.clip(level, ray).filter(hit -> hit.getType() == HitResult.Type.MISS).isEmpty())
 			return false;
 		return vessel.wall().equals(this.wall) || objects.replace(vessel.withWall(this.wall), this.revision).isPresent();

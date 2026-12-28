@@ -41,7 +41,7 @@ public class BioHoeItem extends HoeItem implements ItemInterfaces.IMustAddToCrea
 	public static final ItemAbility BIO_HOE_TILL = ItemAbility.get(Database.rlStr("bio_till"));
 	public static final Set<ItemAbility> BIO_HOE_ACTIONS = Stream.of(ItemAbilities.HOE_DIG, ItemAbilities.HOE_TILL, BIO_HOE_TILL).
 			collect(Collectors.toCollection(Sets :: newIdentityHashSet));
-	
+
 	public BioHoeItem(Tier tier, Properties props)
 	{
 		super(tier, props);
@@ -55,7 +55,7 @@ public class BioHoeItem extends HoeItem implements ItemInterfaces.IMustAddToCrea
 		return this.descriptionId;
 	}
 
-	
+
 	@Override
 	public InteractionResult useOn(UseOnContext context)
 	{
@@ -66,34 +66,36 @@ public class BioHoeItem extends HoeItem implements ItemInterfaces.IMustAddToCrea
 		if (toolModifiedState == null || state.equals(toolModifiedState))
 			toolModifiedState = state.getToolModifiedState(context, BIO_HOE_TILL, false);
 		Pair<Predicate<UseOnContext>, Consumer<UseOnContext>> pair = toolModifiedState == null ? null : Pair.of(ctx -> true, changeIntoState(toolModifiedState));
-		if (pair == null) {
+		if (pair == null)
 			return InteractionResult.PASS;
-		} else {
+		else
+		{
 			Predicate<UseOnContext> predicate = pair.getFirst();
 			Consumer<UseOnContext> consumer = pair.getSecond();
-			if (predicate.test(context)) {
+			if (predicate.test(context))
+			{
 				Player player = context.getPlayer();
 				level.playSound(player, blockpos, SoundEvents.HOE_TILL, SoundSource.BLOCKS, 1.0F, 1.0F);
-				if (!level.isClientSide) {
+				if (!level.isClientSide)
+				{
 					consumer.accept(context);
-					if (player != null) {
+					if (player != null)
 						context.getItemInHand().hurtAndBreak(1, player, LivingEntity.getSlotForHand(context.getHand()));
-					}
 				}
-				
+
 				return InteractionResult.sidedSuccess(level.isClientSide);
-			} else {
-				return InteractionResult.PASS;
 			}
+			else
+				return InteractionResult.PASS;
 		}
 	}
-	
+
 	@Override
 	public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility)
 	{
 		return BIO_HOE_ACTIONS.contains(itemAbility);
 	}
-	
+
 	@Override
 	public StyleData getStyle()
 	{

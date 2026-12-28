@@ -28,15 +28,17 @@ import java.util.Map;
 public class BioDamageTypesProvider extends BioRegistryData
 {
 	private final Map<ResourceLocation, DamageType> damageTypeMap = new HashMap<>();
-	
+
 	public BioDamageTypesProvider()
 	{
 		super();
 	}
-	
+
 	@Override
 	protected void addContent()
 	{
+		addDamageType(new DamageType(Registration.DamageTypeReg.CAPSULE.location().toString(),
+				DamageScaling.NEVER, 0.1f, DamageEffects.HURT, DeathMessageType.DEFAULT));
 		addDamageType(new DamageType(Registration.DamageTypeReg.ACID.location().toString(),
 				DamageScaling.NEVER,
 				0.0f,
@@ -53,7 +55,7 @@ public class BioDamageTypesProvider extends BioRegistryData
 				0.1f,
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
-		
+
 		addDamageType(new DamageType(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION.location().toString(),
 				0));
 
@@ -63,12 +65,12 @@ public class BioDamageTypesProvider extends BioRegistryData
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
 	}
-	
+
 	private void addDamageType(DamageType type)
 	{
 		this.damageTypeMap.putIfAbsent(ResourceLocation.parse(type.msgId()), type);
 	}
-	
+
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
@@ -76,7 +78,7 @@ public class BioDamageTypesProvider extends BioRegistryData
 				this.damageTypeMap.forEach((location, damageType) ->
 						context.register(getDefinitionKey(location), damageType)));
 	}
-	
+
 	private ResourceKey<DamageType> getDefinitionKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);

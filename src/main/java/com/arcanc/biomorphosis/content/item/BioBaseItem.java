@@ -17,16 +17,16 @@ import net.minecraft.world.item.Item;
 
 public class BioBaseItem extends Item implements ItemInterfaces.IMustAddToCreativeTab, ICustomTooltip
 {
-    public static final StyleData STYLE = new StyleData(true, (player, stack) -> new TooltipData(
-            true,
-            Database.GUI.Textures.Tooltip.TOOLTIP_BACKGROUND,
-            Database.GUI.Textures.Tooltip.TOOLTIP_DECORATIONS,
-            true));
+	public static final StyleData STYLE = new StyleData(true, (player, stack) -> new TooltipData(
+			true,
+			Database.GUI.Textures.Tooltip.TOOLTIP_BACKGROUND,
+			Database.GUI.Textures.Tooltip.TOOLTIP_DECORATIONS,
+			true));
 
-    public BioBaseItem(Properties properties)
-    {
-        super(properties);
-    }
+	public BioBaseItem(Properties properties)
+	{
+		super(properties);
+	}
 
 	@Override
 	protected String getOrCreateDescriptionId()
@@ -36,9 +36,9 @@ public class BioBaseItem extends Item implements ItemInterfaces.IMustAddToCreati
 		return this.descriptionId;
 	}
 
-    @Override
-    public StyleData getStyle()
-    {
-        return STYLE;
-    }
+	@Override
+	public StyleData getStyle()
+	{
+		return STYLE;
+	}
 }

@@ -21,6 +21,7 @@ import com.arcanc.biomorphosis.content.book.api.presentation.IBookComponentFacto
 import com.arcanc.biomorphosis.content.book.api.presentation.IBookComponentFactory.Surface;
 import com.arcanc.biomorphosis.content.book.api.presentation.IBookLayout.Area;
 import com.arcanc.biomorphosis.content.book.api.presentation.IBookLayout.Regions;
+import com.arcanc.biomorphosis.content.book.api.search.BookSearchResult;
 import com.arcanc.biomorphosis.content.book.api.search.IBookSearch;
 import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
 import com.arcanc.biomorphosis.content.gui.framework.animation.Playback;
@@ -231,7 +232,6 @@ public final class DocumentBookPresentation implements IBookPresentation
 					if (!sameTarget(previous, current))
 					{
 						if (!Objects.equals(chapterId(previous), chapterId(current)))
-						{
 							if (this.entryStrip.visible() && current != null)
 							{
 								if (this.chapterTransition != null)
@@ -244,7 +244,6 @@ public final class DocumentBookPresentation implements IBookPresentation
 							}
 							else
 								refreshEntries();
-						}
 						boolean wasVisible = this.reader.visible();
 						refreshArticle();
 						if (wasVisible && this.reader.visible())
@@ -327,8 +326,8 @@ public final class DocumentBookPresentation implements IBookPresentation
 			{
 				if (this.searchIndex == null)
 					this.searchIndex = search.prepare(this.session.book(), this :: parsedContent);
-				var results = this.searchIndex.search(this.session.query());
-				for (var result : results)
+				List<BookSearchResult> results = this.searchIndex.search(this.session.query());
+				for (BookSearchResult result : results)
 					rows.button(result.title(), Optional.empty(), () -> sameTarget(this.displayed, result.target()), () -> this.session.navigation().visit(result.target()));
 				if (results.isEmpty())
 					rows.line(Component.literal("No results"));
@@ -356,7 +355,7 @@ public final class DocumentBookPresentation implements IBookPresentation
 			Rows rows = new Rows(this.article, false);
 			IBookEntry entry = this.session.entry().orElse(null);
 			List<IBookContent> contents = entry == null ? List.of() : parsedContent(entry);
-			var articleAccessory = this.accessory instanceof IBookComponentFactory.ArticleAccessory accessory ? accessory : null;
+			IBookComponentFactory.ArticleAccessory articleAccessory = this.accessory instanceof IBookComponentFactory.ArticleAccessory accessory ? accessory : null;
 			if (articleAccessory != null)
 				articleAccessory.showArticle(Optional.ofNullable(entry), contents);
 			boolean showReader = entry != null || layout.showChapterOverview();

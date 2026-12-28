@@ -24,34 +24,34 @@ import net.minecraft.world.entity.player.Inventory;
 public class ChamberScreen extends BioContainerScreen<ChamberMenu>
 {
 
-    public ChamberScreen(ChamberMenu menu, Inventory playerInventory, Component title)
-    {
-        super(menu, playerInventory, title);
-        this.imageHeight = 176;
-    }
+	public ChamberScreen(ChamberMenu menu, Inventory playerInventory, Component title)
+	{
+		super(menu, playerInventory, title);
+		this.imageHeight = 176;
+	}
 
-    @Override
-    protected void init()
-    {
-        super.init();
+	@Override
+	protected void init()
+	{
+		super.init();
 
-        BlockHelper.castTileEntity(RenderHelper.mc().level, this.menu.getBlockPos(), MultiblockChamber.class).ifPresent(chamber ->
-        {
-            addInfoArea(new ChamberProgressArea(new Rect2i(this.getGuiLeft() + 110, this.getGuiTop() + 15, 45, 13), new ProgressInfoArea.ProgressInfo(chamber :: getWorkedTime, chamber :: getMaxWorkedTime)));
-            addRenderableWidget(new ChamberButtonStart(this.getGuiLeft() + 40, this.getGuiTop() + 10, 20, 20, button ->
-                    sendUpdateToServer(tag -> {}),
-                    new ChamberButtonStart.ClickLimitation(chamber :: getWorkedTime, chamber :: getMaxWorkedTime)));
-        });
-    }
+		BlockHelper.castTileEntity(RenderHelper.mc().level, this.menu.getBlockPos(), MultiblockChamber.class).ifPresent(chamber ->
+		{
+			addInfoArea(new ChamberProgressArea(new Rect2i(this.getGuiLeft() + 110, this.getGuiTop() + 15, 45, 13), new ProgressInfoArea.ProgressInfo(chamber :: getWorkedTime, chamber :: getMaxWorkedTime)));
+			addRenderableWidget(new ChamberButtonStart(this.getGuiLeft() + 40, this.getGuiTop() + 10, 20, 20, button ->
+					sendUpdateToServer(tag -> {}),
+					new ChamberButtonStart.ClickLimitation(chamber :: getWorkedTime, chamber :: getMaxWorkedTime)));
+		});
+	}
 
-    @Override
-    protected void containerTick()
-    {
-        super.containerTick();
-    }
+	@Override
+	protected void containerTick()
+	{
+		super.containerTick();
+	}
 
-    @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
-    {
-    }
+	@Override
+	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
+	{
+	}
 }

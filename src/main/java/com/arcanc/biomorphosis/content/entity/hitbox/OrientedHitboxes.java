@@ -13,19 +13,21 @@ import net.minecraft.world.entity.Entity;
 
 public final class OrientedHitboxes
 {
-    private OrientedHitboxes() {}
+	private OrientedHitboxes()
+	{
+	}
 
-    public static OBB box(Entity entity)
-    {
-        return entity instanceof IOrientedHitbox oriented ?
-		        oriented.getOrientedHitbox() :
-		        OBB.fromAABB(entity.getBoundingBox());
-    }
+	public static OBB box(Entity entity)
+	{
+		return entity instanceof IOrientedHitbox oriented ?
+				oriented.getOrientedHitbox() :
+				OBB.fromAABB(entity.getBoundingBox());
+	}
 
-    public static boolean intersects(Entity first, Entity second)
-    {
-        if (!(first instanceof IOrientedHitbox) && !(second instanceof IOrientedHitbox))
+	public static boolean intersects(Entity first, Entity second)
+	{
+		if (!(first instanceof IOrientedHitbox) && !(second instanceof IOrientedHitbox))
 			return true;
-        return box(first).intersects(box(second));
-    }
+		return box(first).intersects(box(second));
+	}
 }

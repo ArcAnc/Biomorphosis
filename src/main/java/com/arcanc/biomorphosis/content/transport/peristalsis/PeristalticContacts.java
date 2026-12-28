@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
+import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents.Condition;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
@@ -18,10 +19,12 @@ import com.arcanc.biomorphosis.content.transport.interaction.*;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
+import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.geometry.GeometryDistances;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import com.arcanc.biomorphosis.util.Database;
@@ -36,10 +39,13 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -78,20 +84,20 @@ final class PeristalticContacts
 	{
 		if (cargo.returning() || limit <= 0)
 			return List.of();
-		var sweep = sweep(cargo, edge, before, travelled);
+		PeristalticContacts.Sweep sweep = sweep(cargo, edge, before, travelled);
 		List<PeristalticMedium.LumenContact> matches = new ArrayList<>();
-		for (var neighbor : neighbors(sweep, lumen(edge)))
+		for (PeristalticContacts.Sweep neighbor : neighbors(sweep, lumen(edge)))
 		{
 			if (matches.size() >= limit)
 				break;
-			var other = current(neighbor.id(), edge);
+			TransportCargo other = current(neighbor.id(), edge);
 			if (other == null)
 				continue;
 			double time = contactTime(sweep, neighbor);
-			var distance = contactDistance(sweep, neighbor, time, overlap(edge, cargo, other));
+			OptionalDouble distance = contactDistance(sweep, neighbor, time, overlap(edge, cargo, other));
 			if (distance.isPresent())
 			{
-				var point = edge.vessel().along(distance.getAsDouble(), 0).orElseThrow().position();
+				Vec3 point = edge.vessel().along(distance.getAsDouble(), 0).orElseThrow().position();
 				matches.add(new PeristalticMedium.LumenContact(other.id(), new TransportLocation(this.level.dimension(), point)));
 			}
 		}
@@ -112,44 +118,44 @@ final class PeristalticContacts
 		Map<InteractionEngine.Pair, Collision> collisions = new LinkedHashMap<>();
 		Set<InteractionEngine.Pair> checked = new HashSet<>();
 		int pairChecks = 0;
-		for (var sweep : this.sweeps.values())
+		for (PeristalticContacts.Sweep sweep : this.sweeps.values())
 		{
-			var first = current(sweep.id(), sweep.edge());
+			TransportCargo first = current(sweep.id(), sweep.edge());
 			if (first == null)
 				continue;
-			var lumen = lumens.computeIfAbsent(sweep.edge().vessel().id(), ignored -> lumen(sweep.edge()));
-			var neighbors = neighbors(sweep, lumen);
-			for (var neighbor : neighbors)
+			NavigableMap<Double, List<PeristalticContacts.Sweep>> lumen = lumens.computeIfAbsent(sweep.edge().vessel().id(), ignored -> lumen(sweep.edge()));
+			List<PeristalticContacts.Sweep> neighbors = neighbors(sweep, lumen);
+			for (PeristalticContacts.Sweep neighbor : neighbors)
 			{
 				if (pairChecks >= MAX_PAIR_CHECKS)
 					break;
-				var pair = new InteractionEngine.Pair(sweep.id(), neighbor.id());
+				InteractionEngine.Pair pair = new InteractionEngine.Pair(sweep.id(), neighbor.id());
 				if (!checked.add(pair))
 					continue;
 				pairChecks++;
-				var second = current(neighbor.id(), sweep.edge());
+				TransportCargo second = current(neighbor.id(), sweep.edge());
 				if (second == null)
 					continue;
 				double at = contactTime(sweep, neighbor);
 				double overlap = overlap(sweep.edge(), first, second);
-				var intersection = contactDistance(sweep, neighbor, at, overlap);
+				OptionalDouble intersection = contactDistance(sweep, neighbor, at, overlap);
 				if (intersection.isEmpty())
 					continue;
 				double distance = intersection.getAsDouble();
-				var participants = new ArrayList<InteractionParticipant>();
+				ArrayList<InteractionParticipant> participants = new ArrayList<InteractionParticipant>();
 				participants.add(actor(first, sweep, distance));
 				participants.add(actor(second, neighbor, distance));
-				for (var extra : neighbors)
+				for (PeristalticContacts.Sweep extra : neighbors)
 				{
 					if (participants.size() >= 8)
 						break;
 					if (extra.id().equals(second.id()) || Math.abs(extra.at(at) - distance) > overlap)
 						continue;
-					var cargo = current(extra.id(), sweep.edge());
+					TransportCargo cargo = current(extra.id(), sweep.edge());
 					if (cargo != null)
 						participants.add(actor(cargo, extra, distance));
 				}
-				var contact = sample(catalog, sweep.edge(), distance, participants);
+				InteractionContact contact = sample(catalog, sweep.edge(), distance, participants);
 				add(samples, contact);
 				if (sweep.forward() != neighbor.forward())
 					collisions.put(pair, new Collision(contact, (InteractionParticipant.Cargo)participants.get(0),
@@ -160,7 +166,7 @@ final class PeristalticContacts
 			for (int step = 0; step <= steps && samples.size() < MAX_SAMPLES; step++)
 			{
 				double distance = sweep.at(steps == 0 ? 0 : step / (double)steps);
-				var participants = new ArrayList<InteractionParticipant>();
+				ArrayList<InteractionParticipant> participants = new ArrayList<InteractionParticipant>();
 				participants.add(actor(first, sweep, distance));
 				add(samples, sample(catalog, sweep.edge(), distance, participants));
 			}
@@ -173,7 +179,7 @@ final class PeristalticContacts
 	{
 		if (samples.size() < MAX_SAMPLES)
 		{
-			var keys = new HashSet<InteractionParticipant.Key>();
+			HashSet<InteractionParticipant.Key> keys = new HashSet<InteractionParticipant.Key>();
 			contact.participants().forEach(participant -> keys.add(participant.key()));
 			samples.putIfAbsent(new SampleKey(contact.space(), Set.copyOf(keys)), contact);
 		}
@@ -184,7 +190,7 @@ final class PeristalticContacts
 		NavigableMap<Double, List<Sweep>> along = new TreeMap<>();
 		for (UUID id : this.network.inLumen(edge.vessel().id()))
 		{
-			var sweep = this.sweeps.get(id);
+			PeristalticContacts.Sweep sweep = this.sweeps.get(id);
 			if (sweep == null || sweep.edge() != edge)
 				sweep = stationary(id, edge);
 			if (sweep != null)
@@ -203,7 +209,7 @@ final class PeristalticContacts
 
 	private @Nullable Sweep stationary(UUID id, VesselTopology.Edge edge)
 	{
-		var cargo = current(id, edge);
+		TransportCargo cargo = current(id, edge);
 		if (cargo == null || !(cargo.movement().orElse(null) instanceof PeristalticMedium.State state))
 			return null;
 		double distance = state.leg().forward() ? state.distance() : edge.vessel().path().length() - state.distance();
@@ -219,7 +225,7 @@ final class PeristalticContacts
 
 	private double overlap(VesselTopology.Edge edge, TransportCargo first, TransportCargo second)
 	{
-		var tissue = edge.vessel().tissue();
+		VesselProfiles.Vessel tissue = edge.vessel().tissue();
 		return Math.max(tissue.radius(), Math.min(0.5, 0.5 * (volume(first) + volume(second)) / CONTACT_SATURATION_VOLUME));
 	}
 
@@ -246,17 +252,17 @@ final class PeristalticContacts
 
 	private InteractionParticipant.Cargo actor(TransportCargo cargo, Sweep sweep, double distance)
 	{
-		var frame = sweep.edge().vessel().along(distance, 0).orElseThrow();
+		SpatialAttachment.Frame frame = sweep.edge().vessel().along(distance, 0).orElseThrow();
 		return new InteractionParticipant.Cargo(cargo, frame.forward().scale(sweep.to() - sweep.from()), volume(cargo));
 	}
 
 	private InteractionContact sample(InteractionCatalog catalog, VesselTopology.Edge edge, double distance,
 									  List<InteractionParticipant> participants)
 	{
-		var vessel = edge.vessel();
-		var frame = vessel.along(distance, 0).orElseThrow();
-		var position = frame.position();
-		var exchange = VesselProfiles.vessel(this.level, vessel.profile()).orElse(vessel.tissue()).exchange();
+		VesselObject vessel = edge.vessel();
+		SpatialAttachment.Frame frame = vessel.along(distance, 0).orElseThrow();
+		Vec3 position = frame.position();
+		VesselProfiles.Exchange exchange = VesselProfiles.vessel(this.level, vessel.profile()).orElse(vessel.tissue()).exchange();
 		boolean external = exchange.external() && vessel.wall().external();
 		boolean entitiesAllowed = external && catalog.samplesExternal(InteractionTypes.ENTITY.get(), vessel.wall());
 		double pickup = entitiesAllowed && participants.size() == 1 &&
@@ -264,18 +270,18 @@ final class PeristalticContacts
 		if (external && participants.size() == 1 && catalog.samplesExternal(InteractionTypes.TRUNK.get(), vessel.wall()) &&
 				participants.getFirst() instanceof InteractionParticipant.Cargo cargo)
 		{
-			var trunk = TransportTree.nearby(this.level, position, cargo);
+			TransportTree trunk = TransportTree.nearby(this.level, position, cargo);
 			if (trunk != null)
 				participants.add(trunk);
 		}
-		var center = BlockPos.containing(position);
+		BlockPos center = BlockPos.containing(position);
 		double radius = vessel.path().radius() + exchange.reach();
-		var bounds = new AABB(position, position).inflate(radius);
+		AABB bounds = new AABB(position, position).inflate(radius);
 		if (catalog.containsParticipantType(InteractionTypes.WORLD_OBJECT.get()))
 		{
 			this.objects.find(vessel.id()).ifPresent(snapshot -> participants.add(object(snapshot)));
 			boolean nearby = external && catalog.samplesExternal(InteractionTypes.WORLD_OBJECT.get(), vessel.wall());
-			for (var near : nearby ? this.objects.query(bounds) : List.<WorldObjectSnapshot>of())
+			for (WorldObjectSnapshot near : nearby ? this.objects.query(bounds) : List.<WorldObjectSnapshot>of())
 			{
 				if (participants.size() >= 10)
 					break;
@@ -292,17 +298,17 @@ final class PeristalticContacts
 		if (entitiesAllowed)
 		{
 			List<Entity> entities = new ArrayList<>();
-			var search = pickup > radius ? new AABB(position, position).inflate(pickup) : bounds;
+			AABB search = pickup > radius ? new AABB(position, position).inflate(pickup) : bounds;
 			this.level.getEntities(EntityTypeTest.forClass(Entity.class), search, entity -> entity.isAlive() &&
 					(pickup <= radius || bounds.intersects(entity.getBoundingBox()) ||
 							entity instanceof ItemEntity drop && !drop.hasPickUpDelay() && drop.getTarget() == null &&
 									drop.getBoundingBox().distanceToSqr(position) <= pickup * pickup), entities,
 					InteractionContact.MAX_PARTICIPANTS - participants.size());
 			entities.sort(Comparator.comparing(Entity :: getUUID));
-			for (var entity : entities)
+			for (Entity entity : entities)
 				participants.add(new InteractionParticipant.EntityView(entity.getUUID(), entity.getType().builtInRegistryHolder(), entity.getDeltaMovement()));
 		}
-		var environment = new InteractionContact.Environment(this.level.getGameTime(), this.level.isRaining(),
+		InteractionContact.Environment environment = new InteractionContact.Environment(this.level.getGameTime(), this.level.isRaining(),
 				this.level.isThundering(), this.level.getMaxLocalRawBrightness(center),
 				this.level.isDay() && this.level.canSeeSky(center));
 		return new InteractionContact(vessel.id(), new TransportLocation(this.level.dimension(), position), TransportRegistries.PERISTALTIC.get(),
@@ -311,19 +317,19 @@ final class PeristalticContacts
 
 	static EnumSet<Condition> conditions(ServerLevel level, VesselObject vessel, Vec3 hit)
 	{
-		var result = EnumSet.noneOf(Condition.class);
-		var exchange = VesselProfiles.vessel(level, vessel.profile()).orElse(vessel.tissue()).exchange();
+		EnumSet<S2CVesselContents.Condition> result = EnumSet.noneOf(Condition.class);
+		VesselProfiles.Exchange exchange = VesselProfiles.vessel(level, vessel.profile()).orElse(vessel.tissue()).exchange();
 		if (!exchange.external() || !vessel.wall().external())
 			return result;
-		var path = vessel.path();
-		var point = path.position(path.distanceAt(hit));
-		var bounds = new AABB(point, point).inflate(path.radius() + exchange.reach());
-		var contacts = new ArrayList<InteractionParticipant>();
+		VesselPath path = vessel.path();
+		Vec3 point = path.position(path.distanceAt(hit));
+		AABB bounds = new AABB(point, point).inflate(path.radius() + exchange.reach());
+		ArrayList<InteractionParticipant> contacts = new ArrayList<InteractionParticipant>();
 		environment(level, BlockPos.containing(point), bounds, contacts, true, true);
-		for (var contact : contacts)
+		for (InteractionParticipant contact : contacts)
 			if (contact instanceof InteractionParticipant.BlockView block)
 			{
-				var state = block.state();
+				BlockState state = block.state();
 				if (state.is(COLD))
 					result.add(Condition.CHILLED);
 				if (state.is(Blocks.MAGMA_BLOCK) || (state.is(FURNACES) || state.is(BlockTags.CAMPFIRES)) &&
@@ -347,16 +353,16 @@ final class PeristalticContacts
 	{
 		for (int i = 1; i < points.size(); i++)
 		{
-			var from = points.get(i - 1);
-			var to = points.get(i);
-			var bounds = new AABB(from, to).inflate(radius);
-			for (var pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+			Vec3 from = points.get(i - 1);
+			Vec3 to = points.get(i);
+			AABB bounds = new AABB(from, to).inflate(radius);
+			for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
 					BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
 			{
-				var state = LoadedBlockShapes.state(level, pos).orElse(null);
+				BlockState state = LoadedBlockShapes.state(level, pos).orElse(null);
 				if (state == null || !state.getFluidState().is(FluidTags.LAVA) || !level.isAreaLoaded(pos, 1))
 					continue;
-				var lava = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
+				AABB lava = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1,
 						pos.getY() + state.getFluidState().getHeight(level, pos), pos.getZ() + 1);
 				if (GeometryDistances.segmentToBoxSquared(from, to, lava) < radius * radius)
 					return true;
@@ -373,19 +379,19 @@ final class PeristalticContacts
 		{
 			if (participants.size() >= 12)
 				break;
-			var state = LoadedBlockShapes.state(level, pos).orElse(null);
+			BlockState state = LoadedBlockShapes.state(level, pos).orElse(null);
 			if (state == null)
 				continue;
 			// The path can cross plant blocks whose collision shape is empty.
 			if (blocks && !state.isAir() && level.isAreaLoaded(pos, 1))
 			{
-				var shape = state.getCollisionShape(level, pos);
+				VoxelShape shape = state.getCollisionShape(level, pos);
 				if (shape.isEmpty())
 					shape = state.getShape(level, pos);
 				if (pos.equals(center) || shape.toAabbs().stream().anyMatch(box -> box.move(pos).intersects(bounds)))
 					participants.add(new InteractionParticipant.BlockView(pos.immutable(), state));
 			}
-			var fluid = state.getFluidState();
+			FluidState fluid = state.getFluidState();
 			if (fluids && !fluid.isEmpty() && new AABB(pos.getX(), pos.getY(), pos.getZ(),
 					pos.getX() + 1, pos.getY() + fluid.getOwnHeight(), pos.getZ() + 1).intersects(bounds))
 				participants.add(new InteractionParticipant.FluidView(pos.immutable(), fluid));
@@ -394,7 +400,7 @@ final class PeristalticContacts
 
 	private InteractionParticipant.ObjectView object(WorldObjectSnapshot snapshot)
 	{
-		var object = snapshot.object();
+		WorldObject object = snapshot.object();
 		Optional<ResourceLocation> profile = Optional.empty();
 		Set<ResourceLocation> tags = Set.of();
 		if (object instanceof VesselObject vessel)

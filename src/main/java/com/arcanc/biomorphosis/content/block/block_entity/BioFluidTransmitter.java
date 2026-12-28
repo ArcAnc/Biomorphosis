@@ -27,9 +27,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInterfaces.IWrencheable, PAnimatable<BioFluidTransmitter>
 {
@@ -93,7 +95,7 @@ public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInte
 		for (Direction direction : Direction.values())
 		{
 			BlockPos neighbor = getBlockPos().relative(direction);
-			var chunk = level.getChunkSource().getChunkNow(neighbor.getX() >> 4, neighbor.getZ() >> 4);
+			LevelChunk chunk = level.getChunkSource().getChunkNow(neighbor.getX() >> 4, neighbor.getZ() >> 4);
 			if (chunk != null && chunk.getBlockState(neighbor).is(BioBlockTags.NORPH))
 				return true;
 		}
@@ -112,7 +114,7 @@ public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInte
 	@Override
 	public InteractionResult onUsed(ItemStack stack, UseOnContext context)
 	{
-		var player = context.getPlayer();
+		Player player = context.getPlayer();
 		if (player == null || !player.mayBuild() || !context.getLevel().mayInteract(player, getBlockPos()))
 			return InteractionResult.PASS;
 		if (!context.getLevel().isClientSide())

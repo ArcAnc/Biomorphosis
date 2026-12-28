@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.IntStream;
 
 public record S2CSquadControl(boolean open, int selected, List<Slot> slots) implements IPacket
@@ -44,7 +45,7 @@ public record S2CSquadControl(boolean open, int selected, List<Slot> slots) impl
 		ServerLevel level = player.serverLevel();
 		SquadOrders orders = SquadOrders.get(level);
 		SwarmSquads data = SwarmSquads.get(level);
-		var counts = data.counts(player.serverLevel(), player.getUUID());
+		Map<Integer, Integer> counts = data.counts(player.serverLevel(), player.getUUID());
 		List<Slot> slots = IntStream.rangeClosed(1, SwarmSquads.MAX_SQUADS).
 				mapToObj(slot -> new Slot(counts.getOrDefault(slot, 0), orders.current(level, player.getUUID(), slot), data.formation(player.getUUID(), slot))).
 				toList();

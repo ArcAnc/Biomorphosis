@@ -21,23 +21,23 @@ import net.minecraft.resources.ResourceLocation;
 
 public class BioForgeRenderer extends PBlockRenderer<BioForge>
 {
-    private static final ResourceLocation TEXTURE = Database.rl("block/forge/0");
-    
-    private static final PModelData FORGE = PModelData.block(Database.rl("forge"));
-    
-    private static final PModelData DOUBLE_FORGE = PModelData.block(Database.rl("forge_double"));
-    
-    public BioForgeRenderer(final BlockEntityRendererProvider.Context ctx)
-    {
-        super(FORGE, PRenderTypes.RenderTypeProvider :: trianglesTranslucent);
-    }
-    
-    @Override
-    public PModelData getModelData(BioForge animatable)
-    {
-        return animatable.getBlockState().getValue(BioForgeBlock.DOUBLE) ? DOUBLE_FORGE : FORGE;
-    }
-    
+	private static final ResourceLocation TEXTURE = Database.rl("block/forge/0");
+
+	private static final PModelData FORGE = PModelData.block(Database.rl("forge"));
+
+	private static final PModelData DOUBLE_FORGE = PModelData.block(Database.rl("forge_double"));
+
+	public BioForgeRenderer(final BlockEntityRendererProvider.Context ctx)
+	{
+		super(FORGE, PRenderTypes.RenderTypeProvider :: trianglesTranslucent);
+	}
+
+	@Override
+	public PModelData getModelData(BioForge animatable)
+	{
+		return animatable.getBlockState().getValue(BioForgeBlock.DOUBLE) ? DOUBLE_FORGE : FORGE;
+	}
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(FORGE).

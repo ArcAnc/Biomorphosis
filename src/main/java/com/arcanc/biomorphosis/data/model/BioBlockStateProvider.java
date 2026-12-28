@@ -41,23 +41,23 @@ public class BioBlockStateProvider extends BlockStateProvider
 	{
 		super(output, Database.MOD_ID, existingFileHelper);
 	}
-	
+
 	@Override
 	protected void registerStatesAndModels()
 	{
 		registerSimpleBlock(Registration.BlockReg.FLESH.get());
-		
+
 		createLureCampfireModel();
-		
+
 		createNorphSource();
 		createNorphBlock();
 		createNorphOverlay();
 		createNorphStairs();
-		
+
 		createFluidModel(Registration.FluidReg.BIOMASS);
 		createFluidModel(Registration.FluidReg.ACID);
 		createFluidModel(Registration.FluidReg.ADRENALINE);
-		
+
 		createFluidStorage();
 		registerBallisticOrgan(Registration.BlockReg.BALLISTIC_LAUNCHER.get());
 		registerBallisticOrgan(Registration.BlockReg.BALLISTIC_RECEIVER.get());
@@ -66,51 +66,51 @@ public class BioBlockStateProvider extends BlockStateProvider
 		createCatcherModel();
 		createForgeModel();
 		createSqueezerModel();
-		
+
 		createMultiblockFluidStorage();
 		createMultiblockChamberModel();
 		createMultiblockTurretModel();
 		createMultiblockChrysalisModel();
 		createMultiblockMorpherModel();
-		
+
 		/*FIXME: проверить модель третьего пропса и светящегося мха. Там где-то ошибка в координатах*/
 		createProps();
 		createGlowMoss();
-		
+
 		createNorphedDirt();
 		createInnerBlock();
 		createRoofModel();
-		
+
 		createTrampledDirt();
 		createDecoHiveModel();
 		createChestModel();
 		createHangingMoss();
 		createEggsModel();
-		
+
 		createBioFarmLand();
 		createMeatMelonStem();
 		createMeatMelonBlock();
-		
+
 		createShitBlock();
 		createBushModel();
-		
+
 		createNorphedStone();
 	}
-	
+
 	private void createInnerBlock()
 	{
 		BioBaseBlock block = Registration.BlockReg.INNER.get();
-		
+
 		ResourceLocation texture = blockTexture(block);
-		
+
 		ModelFile model = models().
 				withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("cube_all"))).
 				renderType(RenderType.solid().name).
 				texture("all", texture).
 				texture("particle", texture);
-		
+
 		ConfiguredModel.Builder<?> builder = ConfiguredModel.builder();
-		
+
 		for (int y = 0; y < 4; y++)
 			for  (int x = 0; x < 4; x++)
 			{
@@ -121,34 +121,34 @@ public class BioBlockStateProvider extends BlockStateProvider
 				if (!(y == 3 && x == 3))
 					builder = builder.nextModel();
 			}
-		
+
 		getVariantBuilder(block).partialState().addModels(builder.build());
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void createTrampledDirt()
 	{
 		BioBaseBlock block = Registration.BlockReg.TRAMPLED_DIRT.get();
-		
+
 		ResourceLocation texture = blockTexture(block);
-		
+
 		ModelFile model = models().
 				withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("cube_all"))).
 				renderType(RenderType.solid().name).
 				texture("all", texture).
 				texture("particle", texture);
-		
+
 		registerRandomYModels(block, model);
 	}
-	
+
 	private void createNorphedStone()
 	{
 		BioBaseBlock block = Registration.BlockReg.NORPHED_STONE.get();
-		
+
 		ResourceLocation baseText = blockTexture(block);
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("top", baseText.withSuffix("_top")).
@@ -164,61 +164,58 @@ public class BioBlockStateProvider extends BlockStateProvider
 						faceBuilder.uvs(0, 0, 16, 16).cullface(direction);
 						if (direction.getAxis().isHorizontal())
 							faceBuilder.texture("#side");
+						else if (direction == Direction.UP)
+							faceBuilder.texture("#top");
 						else
-						{
-							if (direction == Direction.UP)
-								faceBuilder.texture("#top");
-							else
-								faceBuilder.texture("#bottom");
-						}
+							faceBuilder.texture("#bottom");
 					}).
 				end();
-		
+
 		registerRandomYModels(block, model);
 	}
-	
+
 	private void createBushModel()
 	{
 		BioBushBlock block = Registration.BlockReg.BIO_BUSH.get();
-		
+
 		int variations = 3;
-		
+
 		ModelFile[] models = new ModelFile[variations];
-		
+
 		for (int q = 0; q < variations; q++)
 		{
 			ResourceLocation texture = blockTexture(block).withSuffix("_" + q);
-			
+
 			models[q] = models().withExistingParent(blockPrefix(name(block)) + "_" + q, mcLoc(blockPrefix("cross"))).
 					renderType(RenderType.cutout().name).
 					texture("cross", texture).
 					texture("particle", texture).
 					guiLight(BlockModel.GuiLight.SIDE);
 		}
-		
+
 		ConfiguredModel.Builder<?> builder = ConfiguredModel.builder();
-		
+
 		for (int q = 0; q < variations; q++)
 		{
 			builder = builder.modelFile(models[q]);
 			if (q != variations - 1)
 				builder = builder.nextModel();
 		}
-		
+
 		getVariantBuilder(block).partialState().addModels(builder.build());
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(models[0]);
 	}
-	
+
 	private void createShitBlock()
 	{
 		BioShitBlock block = Registration.BlockReg.BIO_SHIT.get();
-		
+
 		int variations = 3;
-		
+
 		ModelFile[] models = new ModelFile[variations];
-		
+
 		for (int q = 0; q < variations; q++)
 		{
 			ResourceLocation texture = blockTexture(block).withSuffix("_" + q);
@@ -244,11 +241,10 @@ public class BioBlockStateProvider extends BlockStateProvider
 							}).
 					end();
 		}
-		
+
 		ConfiguredModel.Builder<?> builder = ConfiguredModel.builder();
-		
+
 		for (int q = 0; q < variations; q++)
-		{
 			for (int y = 0; y < 4; y++)
 			{
 				builder.modelFile(models[q]).
@@ -256,20 +252,19 @@ public class BioBlockStateProvider extends BlockStateProvider
 				if (!(q == variations - 1 && y == 3))
 					builder = builder.nextModel();
 			}
-		}
-		
+
 		getVariantBuilder(block).partialState().addModels(builder.build());
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(models[0]);
 	}
-	
+
 	private void createMeatMelonBlock()
 	{
 		BioBaseBlock block = Registration.BlockReg.MEAT_MELON_BLOCK.get();
-		
+
 		ResourceLocation texture = blockTexture(block);
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.SOLID.name).
 				texture("all", texture).
@@ -297,23 +292,22 @@ public class BioBlockStateProvider extends BlockStateProvider
 						face(Direction.DOWN).uvs(12, 0, 8, 4).end().
 						texture("#all").
 				end();
-		
+
 		registerRandomYModels(block, model);
 	}
-	
+
 	private void createMeatMelonStem()
 	{
 		BioStemBlock block = Registration.BlockReg.MEAT_MELON_STEM.get();
-		
+
 		int ageCount = BioStemBlock.MAX_AGE + 1;
 		int variantCount = 2;
-		
+
 		ResourceLocation texture = blockTexture(block);
-		
+
 		ModelFile[] models = new ModelFile[ageCount * 2];
-		
+
 		for (int variant = 0; variant < variantCount; variant++)
-		{
 			for (int q = 0; q < ageCount; q++)
 				models[variant * ageCount + q] = models().withExistingParent(blockPrefix(name(block)) + "_" + variant + "_" + q, mcLoc(blockPrefix("block"))).
 						renderType(RenderType.cutout().name).
@@ -360,8 +354,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 										tintindex(0).
 								end().
 						end();
-		}
-		
+
 		getVariantBuilder(block).forAllStates(state ->
 		{
 			int age = state.getValue(BioStemBlock.AGE);
@@ -372,14 +365,14 @@ public class BioBlockStateProvider extends BlockStateProvider
 					build();
 		});
 	}
-	
+
 	private void createBioFarmLand()
 	{
 		BioFarmland block = Registration.BlockReg.BIO_FARMLAND.get();
-		
+
 		ResourceLocation blockTexture = blockTexture(block);
 		ResourceLocation dirtTexture = blockTexture(Registration.BlockReg.NORPHED_DIRT_0.get());
-		
+
 		ModelFile modelMoist = models().withExistingParent(blockPrefix(name(block)) + "_moist", mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("down", blockTexture.withSuffix("_moist")).
@@ -394,20 +387,17 @@ public class BioBlockStateProvider extends BlockStateProvider
 							if (direction.getAxis().isHorizontal())
 								faceBuilder.uvs(0, 0, 16, 15).
 										texture("#all");
-							else
+							else if (direction.getAxis().isVertical())
 							{
-								if (direction.getAxis().isVertical())
-								{
-									faceBuilder.uvs(0, 0, 16, 16);
-									if (direction == Direction.UP)
-										faceBuilder.texture("#all");
-									else
-										faceBuilder.texture("#down");
-								}
+								faceBuilder.uvs(0, 0, 16, 16);
+								if (direction == Direction.UP)
+									faceBuilder.texture("#all");
+								else
+									faceBuilder.texture("#down");
 							}
 						}).
 				end();
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("down", blockTexture).
@@ -422,20 +412,17 @@ public class BioBlockStateProvider extends BlockStateProvider
 							if (direction.getAxis().isHorizontal())
 								faceBuilder.uvs(0, 0, 16, 15).
 										texture("#all");
-							else
+							else if (direction.getAxis().isVertical())
 							{
-								if (direction.getAxis().isVertical())
-								{
-									faceBuilder.uvs(0, 0, 16, 16);
-									if (direction == Direction.UP)
-										faceBuilder.texture("#all");
-									else
-										faceBuilder.texture("#down");
-								}
+								faceBuilder.uvs(0, 0, 16, 16);
+								if (direction == Direction.UP)
+									faceBuilder.texture("#all");
+								else
+									faceBuilder.texture("#down");
 							}
 						}).
 				end();
-		
+
 		getVariantBuilder(block).forAllStates(state ->
 		{
 			int moisure = state.getValue(BioFarmland.MOISTURE);
@@ -443,17 +430,17 @@ public class BioBlockStateProvider extends BlockStateProvider
 					modelFile(moisure < BioFarmland.MAX_MOISTURE ? model : modelMoist).
 					build();
 		});
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(modelMoist);
 	}
-	
+
 	private void createEggsModel()
 	{
 		BioBaseEntityBlock<EggsDeco> block = Registration.BlockReg.EGGS_DECO.get();
-		
+
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -1021,15 +1008,15 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.UP).uvs(7.25f, 3.75f, 7.125f, 3.625f).end().
 				face(Direction.DOWN).uvs(7.375f, 3.625f, 7.25f, 3.75f).end().
 				texture("#all").end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createHangingMoss()
 	{
 		BioHangingMossBlock block = Registration.BlockReg.HANGING_MOSS.get();
 		ResourceLocation blockTexture = blockTexture(block);
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.cutout().name).
 				texture("all", blockTexture).
@@ -1060,21 +1047,21 @@ public class BioBlockStateProvider extends BlockStateProvider
 						uvs(0, 0, 16, 16).
 						texture("#all"),
 				EnumSet.of(Direction.UP, Direction.DOWN, Direction.NORTH,Direction.SOUTH)).end();
-		
-		
+
+
 		getVariantBuilder(block).forAllStates(state -> ConfiguredModel.builder().
 				modelFile(model).
 				build());
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void createChestModel()
 	{
 		BioChestBlock block = Registration.BlockReg.CHEST.get();
 		ResourceLocation blockTexture = BuiltInRegistries.BLOCK.getKey(block).withPrefix("swarm_").withPrefix("block/").withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -1589,15 +1576,15 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.DOWN).
 				uvs(5.375f, 9.25f, 5.25f, 9.375f).end().
 				texture("#all").end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createDecoHiveModel()
 	{
 		BioBaseBlock block = Registration.BlockReg.HIVE_DECO.get();
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -1608,15 +1595,15 @@ public class BioBlockStateProvider extends BlockStateProvider
 				allFaces((direction, faceBuilder) -> faceBuilder.uvs(0, 0, 16, 16).
 						texture("#all").
 						cullface(direction)).end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createRoofModel()
 	{
 		BioBaseBlock block = Registration.BlockReg.ROOF.get();
 		ResourceLocation blockTexture = blockTexture(block);
-		
+
 		ModelFile blockModel = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("top", blockTexture.withSuffix("_top")).
@@ -1638,9 +1625,9 @@ public class BioBlockStateProvider extends BlockStateProvider
 						faceBuilder.texture("#bottom");
 				}).
 				end();
-		
+
 		registerRandomYModels(block, blockModel);
-		
+
 		block = Registration.BlockReg.ROOF_DIRT.get();
 		ModelFile dirtModel = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
@@ -1654,12 +1641,12 @@ public class BioBlockStateProvider extends BlockStateProvider
 				uvs(0, 0, 16, 16).
 				texture("#all")).
 				end();
-		
+
 		registerRandomYModels(block, dirtModel);
-		
+
 		StairBlock stair = Registration.BlockReg.ROOF_STAIRS.get();
 		blockTexture = blockTexture(stair.base);
-		
+
 		ModelFile modelInner = models().stairsInner(blockPrefix(name(stair)) + "_inner", blockTexture.withSuffix("_middle"), blockTexture.withSuffix("_bot"), blockTexture.withSuffix("_top"));
 		ModelFile modelStraight = models().stairs(blockPrefix(name(stair)), blockTexture.withSuffix("_middle"), blockTexture.withSuffix("_bot"), blockTexture.withSuffix("_top"));
 		ModelFile modelOuter = models().stairsOuter(blockPrefix(name(stair)) + "_outer", blockTexture.withSuffix("_middle"), blockTexture.withSuffix("_bot"), blockTexture.withSuffix("_top"));
@@ -1667,17 +1654,17 @@ public class BioBlockStateProvider extends BlockStateProvider
 		stairsBlock(stair, modelStraight, modelInner, modelOuter);
 		itemModels().getBuilder(itemPrefix(name(stair))).
 				parent(modelStraight);
-		
+
 		SlabBlock slab = Registration.BlockReg.ROOF_SLAB.get();
-		
+
 		ModelFile bottom = models().slab(blockPrefix(name(slab)), blockTexture.withSuffix("_middle"), blockTexture.withSuffix("_bot"), blockTexture.withSuffix("_top"));
 		ModelFile top = models().slabTop(blockPrefix(name(slab)) + "_top", blockTexture.withSuffix("_middle"), blockTexture.withSuffix("_bot"), blockTexture.withSuffix("_top"));
-		
+
 		slabBlock(slab, bottom, top, blockModel);
 		itemModels().getBuilder(itemPrefix(name(slab))).
 				parent(bottom);
 	}
-	
+
 	private void createNorphedDirt()
 	{
 		BioBaseBlock[] blocks = new BioBaseBlock[]
@@ -1685,7 +1672,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 						Registration.BlockReg.NORPHED_DIRT_0.get(),
 						Registration.BlockReg.NORPHED_DIRT_1.get()
 				};
-		
+
 		ResourceLocation[] blockTexture = new ResourceLocation[]
 				{
 						blockTexture(blocks[0]),
@@ -1705,55 +1692,55 @@ public class BioBlockStateProvider extends BlockStateProvider
 					allFaces((direction, faceBuilder) ->
 					faceBuilder.uvs(0, 0, 16, 16).cullface(direction)).
 					texture("#all").end();
-			
+
 			getVariantBuilder(blocks[q]).partialState().addModels(randomYModel(blockModels[q]));
-			
+
 			itemModels().getBuilder(itemPrefix(name(blocks[q]))).
 					parent(blockModels[q]);
 		}
-		
+
 		StairBlock[] stairBlocks = new StairBlock[]
 				{
 						Registration.BlockReg.NORPHED_DIRT_STAIR_0.get(),
 						Registration.BlockReg.NORPHED_DIRT_STAIR_1.get()
 				};
-		
+
 		for (int q = 0; q < 2; q++)
 		{
 			ModelFile innerModel = models().stairsInner(blockPrefix(name(stairBlocks[q])) + "_inner_" + q, blockTexture[q], blockTexture[q], blockTexture[q]);
 			ModelFile straightModel = models().stairs(blockPrefix(name(stairBlocks[q])) + "_" + q, blockTexture[q], blockTexture[q], blockTexture[q]);
 			ModelFile outerModel = models().stairsOuter(blockPrefix(name(stairBlocks[q])) + "_outer_" + q, blockTexture[q], blockTexture[q], blockTexture[q]);
-			
+
 			stairsBlock(stairBlocks[q], straightModel, innerModel, outerModel);
-			
+
 			itemModels().getBuilder(itemPrefix(name(stairBlocks[q]))).
 					parent(straightModel);
 		}
-		
+
 		SlabBlock[] slabBlocks = new SlabBlock[]
 				{
 						Registration.BlockReg.NORPHED_DIRT_SLAB_0.get(),
 						Registration.BlockReg.NORPHED_DIRT_SLAB_1.get()
 				};
-		
+
 		for (int q = 0; q < 2; q++)
 		{
 			ModelFile bottom = models().slab(blockPrefix(name(slabBlocks[q])), blockTexture[q], blockTexture[q], blockTexture[q]);
 			ModelFile top = models().slabTop(blockPrefix(name(slabBlocks[q]) + "_top"), blockTexture[q], blockTexture[q], blockTexture[q]);
-			
+
 			slabBlock(slabBlocks[q], bottom, top, blockModels[q]);
-			
+
 			itemModels().getBuilder(itemPrefix(name(slabBlocks[q]))).
 					parent(bottom);
 		}
-		
+
 	}
-	
+
 	private void createGlowMoss()
 	{
 		GlowMossBlock block = Registration.BlockReg.GLOW_MOSS.get();
 		ResourceLocation blockTexture = blockTexture(block);
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -1943,9 +1930,9 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.DOWN).
 				uvs(8.5f, 10.5f, 8f, 11f).end().
 				texture("#all").end();
-		
+
 		MultiPartBlockStateBuilder builder = getMultipartBuilder(block);
-		
+
 		PipeBlock.PROPERTY_BY_DIRECTION.
 				forEach((dir, value) -> builder.part().
 						modelFile(model).
@@ -1953,12 +1940,12 @@ public class BioBlockStateProvider extends BlockStateProvider
 						rotationY(dir.getAxis().isVertical() ? 0 : ((int) dir.toYRot() + 180) % 360).
 						addModel().
 						condition(value, true));
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
-		
+
 		VineBlock moss = Registration.BlockReg.MOSS.get();
-		
+
 		ModelFile mossModel = models().withExistingParent(blockPrefix(name(moss)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -1972,9 +1959,9 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.SOUTH).
 				uvs(0f, 0f, 8f, 8f).end().
 				texture("#all").end();
-		
+
 		MultiPartBlockStateBuilder mossBuilder = getMultipartBuilder(moss);
-		
+
 		VineBlock.PROPERTY_BY_DIRECTION.
 				forEach((dir, value) -> mossBuilder.part().
 						modelFile(mossModel).
@@ -1983,19 +1970,19 @@ public class BioBlockStateProvider extends BlockStateProvider
 						uvLock(dir != Direction.NORTH).
 						addModel().
 						condition(value, true));
-		
+
 		itemModels().getBuilder(itemPrefix(name(moss))).
 				parent(mossModel);
 	}
-	
+
 	private void createProps()
 	{
 		BioBaseBlock prop_0 = Registration.BlockReg.PROP_0.get();
 		BioBaseBlock prop_1 = Registration.BlockReg.PROP_1.get();
 		BioBaseBlock prop_2 = Registration.BlockReg.PROP_2.get();
-		
+
 		ResourceLocation textureLoc = Database.rl("props").withPrefix("block/");
-		
+
 		ModelFile template0 = models().withExistingParent(blockPrefix(name(prop_0)), mcLoc(blockPrefix("block"))).
 						renderType(RenderType.translucent().name).
 						texture("all", textureLoc).
@@ -2321,7 +2308,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 						face(Direction.DOWN).
 						uvs(12f, 8f, 9f, 11f).end().
 						texture("#all").end();
-		
+
 		ModelFile template1 = models().withExistingParent(blockPrefix(name(prop_1)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", textureLoc).
@@ -2617,7 +2604,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 				uvs(13f, 11f, 14f, 12f).
 				rotation(ModelBuilder.FaceRotation.UPSIDE_DOWN).end().
 				texture("#all").end();
-		
+
 		ModelFile template2 = models().withExistingParent(blockPrefix(name(prop_2)), mcLoc(blockPrefix("block"))).
 				guiLight(BlockModel.GuiLight.SIDE).
 				renderType(RenderType.translucent().name).
@@ -2920,65 +2907,65 @@ public class BioBlockStateProvider extends BlockStateProvider
 				uvs(13, 11, 14, 12).
 				rotation(ModelBuilder.FaceRotation.UPSIDE_DOWN).end().
 				texture("#all").end();
-		
+
 		registerRandomYModels(prop_0, template0);
 		registerRandomYModels(prop_1, template1);
 		registerRandomYModels(prop_2, template2);
 	}
-	
+
 	private void createMultiblockMorpherModel()
 	{
 		MultiblockMorpherBlock block = Registration.BlockReg.MULTIBLOCK_MORPHER.get();
-		
+
 		//Water used coz there is no particle only block in 1.21.1
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("water"))).
 				texture("particle", blockPrefix("morpher") + "/0");
-		
+
 		//Item model is missing here, coz using custom renderer
 		getVariantBuilder(block).partialState().addModels(new ConfiguredModel(model));
 	}
-	
+
 	private void createMultiblockChrysalisModel()
 	{
 		MultiblockChrysalisBlock block = Registration.BlockReg.MULTIBLOCK_CHRYSALIS.get();
-		
+
 		//Water used coz there is no particle only block in 1.21.1
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("water"))).
 				texture("particle", blockPrefix("chrysalis") + "/0");
-		
+
 		//Item model is missing here, coz using custom renderer
 		getVariantBuilder(block).partialState().addModels(new ConfiguredModel(model));
 	}
-	
+
 	private void createMultiblockTurretModel()
 	{
 		MultiblockTurretBlock block = Registration.BlockReg.MULTIBLOCK_TURRET.get();
-		
+
 		//Water used coz there is no particle only block in 1.21.1
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("water"))).
 				texture("particle", blockPrefix("turret") + "/0");
-		
+
 		//Item model is missing here, coz using custom renderer
 		getVariantBuilder(block).partialState().addModels(new ConfiguredModel(model));
 	}
-	
+
 	private void createMultiblockChamberModel()
 	{
 		MultiblockChamberBlock block = Registration.BlockReg.MULTIBLOCK_CHAMBER.get();
-		
+
 		//Water used coz there is no particle only block in 1.21.1
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("water"))).
 				texture("particle", blockPrefix("chamber") + "/0");
-		
+
 		//Item model is missing here, coz using custom renderer
 		getVariantBuilder(block).partialState().addModels(new ConfiguredModel(model));
 	}
-	
+
 	private void createMultiblockFluidStorage()
 	{
 		MultiblockFluidStorageBlock block = Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE.get();
 		ResourceLocation blockTexture = blockTexture(block);
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.cutout().name).
 				guiLight(BlockModel.GuiLight.SIDE).
@@ -3001,16 +2988,16 @@ public class BioBlockStateProvider extends BlockStateProvider
 						faceBuilder.texture("#down");
 				}).
 				end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createSqueezerModel()
 	{
 		BioSqueezerBlock block = Registration.BlockReg.SQUEEZER.get();
-		
+
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -3474,18 +3461,18 @@ public class BioBlockStateProvider extends BlockStateProvider
 				texture("#all").end();
 
 		horizontalBlock(block, model);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void createForgeModel()
 	{
 		BioForgeBlock block = Registration.BlockReg.FORGE.get();
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		/*FIXME: Добавить вторую модель*/
-		
+
 		ModelFile singleModel = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -3724,7 +3711,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.UP).uvs(8.875f, 0.375f, 8.5f, 0.25f).end().
 				face(Direction.DOWN).uvs(9.25f, 0.25f, 8.875f, 0.375f).end().
 				texture("#all").end();
-		
+
 		ModelFile doubleModel = models().withExistingParent(blockPrefix(name(block)) + "_double", mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -4056,22 +4043,22 @@ public class BioBlockStateProvider extends BlockStateProvider
 				face(Direction.UP).uvs(8.875f, 0.375f, 8.5f, 0.25f).end().
 				face(Direction.DOWN).uvs(9.25f, 0.25f, 8.875f, 0.375f).end().
 				texture("#all").end();
-		
-		horizontalBlock(block, state -> 
+
+		horizontalBlock(block, state ->
 		{
 			boolean isDouble = state.getValue(BioForgeBlock.DOUBLE);
 			return isDouble ? doubleModel : singleModel;
 		});
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(singleModel);
 	}
-	
+
 	private void createCatcherModel()
 	{
 		BioCatcherBlock block = Registration.BlockReg.CATCHER.get();
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -4264,15 +4251,15 @@ public class BioBlockStateProvider extends BlockStateProvider
 						face(Direction.DOWN).uvs(12.5f, 5.75f, 9.5f, 6.25f).end().
 						texture("#all").
 				end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createStomachModel()
 	{
 		BioStomachBlock block = Registration.BlockReg.STOMACH.get();
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -4719,18 +4706,18 @@ public class BioBlockStateProvider extends BlockStateProvider
 						face(Direction.DOWN).uvs(2.25f, 5.25f, 1.5f, 6f).end().
 						texture("#all").
 				end();
-		
+
 		horizontalBlock(block, model);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void createCrusherModel()
 	{
 		BioCrusherBlock block = Registration.BlockReg.CRUSHER.get();
 		ResourceLocation blockTexture = blockTexture(block).withSuffix("/0");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture).
@@ -4984,19 +4971,19 @@ public class BioBlockStateProvider extends BlockStateProvider
 						face(Direction.DOWN).uvs(1, 0.25f, 1.25f, 0.5f).end().
 						texture("#all").
 				end();
-		
+
 		horizontalBlock(block, model);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 						parent(model);
 	}
-	
+
 	private void createFluidStorage()
 	{
 		BioFluidStorageBlock block = Registration.BlockReg.FLUID_STORAGE.get();
 		ResourceLocation blockTexture = blockTexture(block);
 		ResourceLocation portTexture = Database.rl(blockPrefix("port"));
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", blockTexture).
@@ -5161,40 +5148,40 @@ public class BioBlockStateProvider extends BlockStateProvider
 										cullface(direction),
 										EnumSet.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.DOWN)).
 				end();
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createFluidModel(Registration.FluidReg.FluidEntry fluid)
 	{
 		LiquidBlock block = fluid.block().get();
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("water"))).
 				renderType(RenderType.translucent().name).
 				texture("particle", fluid.still().getId().withPrefix("block/")).
 				guiLight(BlockModel.GuiLight.SIDE);
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private void createNorphStairs()
 	{
 		NorphStairs block = Registration.BlockReg.NORPH_STAIRS.get();
-		
+
 		ModelFile[] innerModels = new ModelFile[8];
 		ModelFile[] straightModels = new ModelFile[8];
 		ModelFile[] outerModels = new ModelFile[8];
-		
+
 		ResourceLocation texture = blockTexture(block.base);
 		for (int q = 0; q < 8; q++)
 		{
 			ResourceLocation localTexture = texture.withSuffix("_" + q);
-			
+
 			innerModels[q] = models().stairsInner(blockPrefix(name(block)) + "_inner_" + q, localTexture, localTexture, localTexture);
 			straightModels[q] = models().stairs(blockPrefix(name(block)) + "_" + q, localTexture, localTexture, localTexture);
 			outerModels[q] = models().stairsOuter(blockPrefix(name(block)) + "_outer_" + q, localTexture, localTexture, localTexture);
 		}
-		
+
 		getVariantBuilder(block).
 				forAllStatesExcept(state ->
 				{
@@ -5208,10 +5195,9 @@ public class BioBlockStateProvider extends BlockStateProvider
 						yRot += 90;
 					yRot %= 360;
 					boolean uvlock = yRot != 0 || half == Half.TOP;
-					
+
 					ConfiguredModel[] models = new ConfiguredModel[8];
 					for (int q = 0; q < 8; q++)
-					{
 						models[q] = ConfiguredModel.builder().
 								modelFile(shape == StairsShape.STRAIGHT ? straightModels[q] :
 								shape == StairsShape.INNER_LEFT ||
@@ -5221,15 +5207,14 @@ public class BioBlockStateProvider extends BlockStateProvider
 								rotationY(yRot).
 								uvLock(uvlock).
 								buildLast();
-					}
-					
+
 					return models;
 				}, StairBlock.WATERLOGGED);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(straightModels[0]);
 	}
-	
+
 	private void createNorphOverlay()
 	{
 		NorphOverlay block = Registration.BlockReg.NORPH_OVERLAY.get();
@@ -5252,7 +5237,7 @@ public class BioBlockStateProvider extends BlockStateProvider
 						texture("#all").
 				end();
 		MultiPartBlockStateBuilder builder = getMultipartBuilder(block);
-		
+
 		PipeBlock.PROPERTY_BY_DIRECTION.
 				forEach((dir, value) ->
 				{
@@ -5263,11 +5248,11 @@ public class BioBlockStateProvider extends BlockStateProvider
 							uvLock(dir != Direction.NORTH).
 							addModel().condition(value, true);
 				});
-		
+
 		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc(itemPrefix("generated"))).
 				texture("layer0", itemTexture(norph));
 	}
-	
+
 	private void createNorphBlock()
 	{
 		NorphBlock block = Registration.BlockReg.NORPH.get();
@@ -5292,13 +5277,13 @@ public class BioBlockStateProvider extends BlockStateProvider
 		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc(blockPrefix("cube_all"))).
 				texture("all", item);
 	}
-	
+
 	private void createNorphSource()
 	{
 		NorphSourceBlock block = Registration.BlockReg.NORPH_SOURCE.get();
-		
+
 		ResourceLocation blockText = blockTexture(block).withSuffix("/main");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				texture("all", blockText).
 				texture("particle", blockText).
@@ -5583,18 +5568,18 @@ public class BioBlockStateProvider extends BlockStateProvider
 						end().
 						texture("#all").
 				end();
-		
+
 		horizontalBlock(block, model);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void createLureCampfireModel()
 	{
 		Block block = Registration.BlockReg.LURE_CAMPFIRE.get();
 		ResourceLocation texture = blockTexture(block).withSuffix("/main");
-		
+
 		ModelFile model = models().withExistingParent(blockPrefix(name(block)), mcLoc(blockPrefix("block"))).
 				renderType(RenderType.translucent().name).
 				texture("all", texture).
@@ -5844,14 +5829,14 @@ public class BioBlockStateProvider extends BlockStateProvider
 				end();
 
 		horizontalBlock(block, model);
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void registerBallisticOrgan(Block block)
 	{
-		var model = models().getBuilder(blockPrefix(name(block))).texture("particle", BallisticOrganRenderer.TEXTURE);
+		BlockModelBuilder model = models().getBuilder(blockPrefix(name(block))).texture("particle", BallisticOrganRenderer.TEXTURE);
 		simpleBlock(block, model);
 		itemModels().withExistingParent(itemPrefix(name(block)), mcLoc("item/template_shulker_box")).
 				texture("particle", BallisticOrganRenderer.TEXTURE);
@@ -5864,10 +5849,10 @@ public class BioBlockStateProvider extends BlockStateProvider
 				renderType(RenderType.solid().name).
 				texture("all", blockTexture(block)).
 				texture("particle", blockTexture(block));
-		
+
 		registerModels(block, model);
 	}
-	
+
 	private ConfiguredModel[] randomYModel(ModelFile model)
 	{
 		return ConfiguredModel.builder().
@@ -5883,49 +5868,49 @@ public class BioBlockStateProvider extends BlockStateProvider
 				rotationY(270).
 				build();
 	}
-	
+
 	private void registerRandomYModels(Block block, ModelFile model)
 	{
 		getVariantBuilder(block).partialState().addModels(randomYModel(model));
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	private void registerModels(Block block, ModelFile model)
 	{
 		getVariantBuilder(block).partialState().addModels(new ConfiguredModel(model));
-		
+
 		itemModels().getBuilder(itemPrefix(name(block))).
 				parent(model);
 	}
-	
+
 	protected ResourceLocation itemTexture(Block block)
 	{
 		ResourceLocation name = key(block);
 		return ResourceLocation.fromNamespaceAndPath(name.getNamespace(), ModelProvider.ITEM_FOLDER + "/" + name.getPath());
 	}
-	
+
 	private String itemPrefix(String str)
 	{
 		return ModelProvider.ITEM_FOLDER + "/" + str;
 	}
-	
+
 	private String blockPrefix(String str)
 	{
 		return ModelProvider.BLOCK_FOLDER + "/" + str;
 	}
-	
+
 	private String name(Block block)
 	{
 		return BlockHelper.getRegistryName(block).getPath();
 	}
-	
+
 	protected ResourceLocation key(Block block)
 	{
 		return BuiltInRegistries.BLOCK.getKey(block);
 	}
-	
+
 	@Override
 	public String getName()
 	{

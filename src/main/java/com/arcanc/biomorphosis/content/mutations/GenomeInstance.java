@@ -93,7 +93,7 @@ public record GenomeInstance(List<GeneInstance> geneInstances)
 		if (this.geneInstances().isEmpty())
 			return false;
 		for (GeneInstance gene : this.geneInstances())
-			if(gene.id().equals(id))
+			if (gene.id().equals(id))
 				return true;
 		return false;
 	}

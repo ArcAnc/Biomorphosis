@@ -22,36 +22,36 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SRecipeRequest(ResourceLocation recipeLocation) implements IPacket
 {
-    public static final Type<C2SRecipeRequest> TYPE = new Type<>(Database.Network.C2S_RECIPE_REQUEST);
-    public static final StreamCodec<FriendlyByteBuf, C2SRecipeRequest> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC,
-            C2SRecipeRequest :: recipeLocation,
-            C2SRecipeRequest :: new
-    );
+	public static final Type<C2SRecipeRequest> TYPE = new Type<>(Database.Network.C2S_RECIPE_REQUEST);
+	public static final StreamCodec<FriendlyByteBuf, C2SRecipeRequest> STREAM_CODEC = StreamCodec.composite(
+			ResourceLocation.STREAM_CODEC,
+			C2SRecipeRequest :: recipeLocation,
+			C2SRecipeRequest :: new
+	);
 
-    @Override
-    public void process(IPayloadContext context)
-    {
-        context.enqueueWork(() ->
-        {
-            ServerPlayer serverPlayer = (ServerPlayer) context.player();
-            if (serverPlayer.level() instanceof ServerLevel)
-            {
-                MinecraftServer server = serverPlayer.getServer();
-                if (server != null)
-                    server.getRecipeManager().
-                            byKey(recipeLocation()).
-                            map(RecipeHolder :: value).
-                            map(recipe -> (Recipe<?>)recipe).
-                            ifPresent(recipe ->
-                                    context.reply(new S2CRecipeResponse(recipeLocation(), recipe)));
-            }
-        });
-    }
+	@Override
+	public void process(IPayloadContext context)
+	{
+		context.enqueueWork(() ->
+		{
+			ServerPlayer serverPlayer = (ServerPlayer) context.player();
+			if (serverPlayer.level() instanceof ServerLevel)
+			{
+				MinecraftServer server = serverPlayer.getServer();
+				if (server != null)
+					server.getRecipeManager().
+							byKey(recipeLocation()).
+							map(RecipeHolder :: value).
+							map(recipe -> (Recipe<?>)recipe).
+							ifPresent(recipe ->
+									context.reply(new S2CRecipeResponse(recipeLocation(), recipe)));
+			}
+		});
+	}
 
-    @Override
-    public Type<C2SRecipeRequest> type()
-    {
-        return TYPE;
-    }
+	@Override
+	public Type<C2SRecipeRequest> type()
+	{
+		return TYPE;
+	}
 }

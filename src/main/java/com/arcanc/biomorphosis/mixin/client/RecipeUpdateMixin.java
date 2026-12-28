@@ -22,14 +22,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class RecipeUpdateMixin
 {
 
-    @Inject(method = "handleUpdateRecipes",
-            at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
-                    shift = At.Shift.AFTER))
-    private void handleRecipeUpdate(ClientboundUpdateRecipesPacket packet, CallbackInfo ci)
-    {
-        CustomEvents.AddRecipeRenderer renderers = new CustomEvents.AddRecipeRenderer();
-        NeoForge.EVENT_BUS.post(renderers);
-        renderers.addCustomRenderers();
-    }
+	@Inject(method = "handleUpdateRecipes",
+			at = @At(value = "INVOKE",
+					target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+					shift = At.Shift.AFTER))
+	private void handleRecipeUpdate(ClientboundUpdateRecipesPacket packet, CallbackInfo ci)
+	{
+		CustomEvents.AddRecipeRenderer renderers = new CustomEvents.AddRecipeRenderer();
+		NeoForge.EVENT_BUS.post(renderers);
+		renderers.addCustomRenderers();
+	}
 }

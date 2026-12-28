@@ -21,29 +21,29 @@ import net.minecraft.world.level.Level;
 
 public class BioBook extends BioBaseItem
 {
-    public BioBook(Properties properties)
-    {
-        super(properties);
-    }
-    
-    @Override
-    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand)
-    {
-        if (level.isClientSide())
-            RenderHelper.openGuideScreen();
-        ItemStack stack = player.getItemInHand(usedHand);
-        player.awardStat(Stats.ITEM_USED.get(this));
-        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
-    }
+	public BioBook(Properties properties)
+	{
+		super(properties);
+	}
 
-    @Override
-    public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context)
-    {
-        Level level = context.getLevel();
-        Player player = context.getPlayer();
-        if (level.isClientSide())
-            RenderHelper.openGuideScreen();
-        player.awardStat(Stats.ITEM_USED.get(this));
-        return InteractionResult.SUCCESS;
-    }
+	@Override
+	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand usedHand)
+	{
+		if (level.isClientSide())
+			RenderHelper.openGuideScreen();
+		ItemStack stack = player.getItemInHand(usedHand);
+		player.awardStat(Stats.ITEM_USED.get(this));
+		return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+	}
+
+	@Override
+	public InteractionResult onItemUseFirst(ItemStack stack, UseOnContext context)
+	{
+		Level level = context.getLevel();
+		Player player = context.getPlayer();
+		if (level.isClientSide())
+			RenderHelper.openGuideScreen();
+		player.awardStat(Stats.ITEM_USED.get(this));
+		return InteractionResult.SUCCESS;
+	}
 }

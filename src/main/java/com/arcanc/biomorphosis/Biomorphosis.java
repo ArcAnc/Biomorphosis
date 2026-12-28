@@ -20,17 +20,17 @@ import net.neoforged.fml.loading.FMLLoader;
 @Mod(Database.MOD_ID)
 public class Biomorphosis
 {
-    public Biomorphosis(IEventBus modEventBus)
-    {
-        Registration.init(modEventBus);
+	public Biomorphosis(IEventBus modEventBus)
+	{
+		Registration.init(modEventBus);
 
-        setupEvents(modEventBus);
-    }
+		setupEvents(modEventBus);
+	}
 
-    private void setupEvents(final IEventBus modEventBus)
-    {
-        CommonEvents.registerCommonEvents(modEventBus);
-        if (FMLLoader.getDist().isClient())
-            ClientEvents.registerClientEvents(modEventBus);
-    }
+	private void setupEvents(final IEventBus modEventBus)
+	{
+		CommonEvents.registerCommonEvents(modEventBus);
+		if (FMLLoader.getDist().isClient())
+			ClientEvents.registerClientEvents(modEventBus);
+	}
 }

@@ -51,7 +51,7 @@ import java.util.*;
 
 public class MultiblockChamber extends StaticMultiblockPart implements PAnimatable<MultiblockChamber>, BlockInterfaces.IInteractionObject<MultiblockChamber>
 {
-    public static final int MAX_SLOT_AMOUNT = 12;
+	public static final int MAX_SLOT_AMOUNT = 12;
 
 	private static final int LARVA_SPAWN_INTERVAL = 600;
 	private static final int MAX_BROOD = 3;
@@ -61,62 +61,62 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 	private final Set<UUID> brood = new HashSet<>();
 	private int larvaSpawnTicks;
 
-    private final PAnimationManager<MultiblockChamber> manager = PLibHelper.createManager(this);
-    private final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-    
-    private final ItemStackSidedStorage itemHandler;
-    private boolean canWork = false;
-    private int workedTime;
-    private int maxWorkedTime = 0;
+	private final PAnimationManager<MultiblockChamber> manager = PLibHelper.createManager(this);
+	private final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
 
-    private final RecipeManager.CachedCheck<ChamberRecipeInput, ChamberRecipe> quickCheck;
+	private final ItemStackSidedStorage itemHandler;
+	private boolean canWork = false;
+	private int workedTime;
+	private int maxWorkedTime = 0;
 
-    public MultiblockChamber(BlockPos pos, BlockState blockState)
-    {
-        super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), pos, blockState);
+	private final RecipeManager.CachedCheck<ChamberRecipeInput, ChamberRecipe> quickCheck;
 
-        this.quickCheck = RecipeManager.createCheck(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get());
+	public MultiblockChamber(BlockPos pos, BlockState blockState)
+	{
+		super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), pos, blockState);
 
-        this.itemHandler = new ItemStackSidedStorage().
-                addHolder(ItemStackHolder.newBuilder().
-                                setCallback(holder -> this.markDirty()).
-                                setValidator(stack -> false).
-                                setCapacity(64).
-                                build(),
-                        BasicSidedStorage.FaceMode.OUTPUT);
-        for (int q = 0; q < MAX_SLOT_AMOUNT; q++)
-            this.itemHandler.addHolder(ItemStackHolder.newBuilder().
-                            setCallback(holder -> this.markDirty()).
-                            setValidator(stack -> true).
-                            setCapacity(64).
-                            build(),
-                    BasicSidedStorage.FaceMode.ALL);
-    }
+		this.quickCheck = RecipeManager.createCheck(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get());
 
-    public void tryStart()
-    {
+		this.itemHandler = new ItemStackSidedStorage().
+				addHolder(ItemStackHolder.newBuilder().
+								setCallback(holder -> this.markDirty()).
+								setValidator(stack -> false).
+								setCapacity(64).
+								build(),
+						BasicSidedStorage.FaceMode.OUTPUT);
+		for (int q = 0; q < MAX_SLOT_AMOUNT; q++)
+			this.itemHandler.addHolder(ItemStackHolder.newBuilder().
+							setCallback(holder -> this.markDirty()).
+							setValidator(stack -> true).
+							setCapacity(64).
+							build(),
+					BasicSidedStorage.FaceMode.ALL);
+	}
+
+	public void tryStart()
+	{
 		if (this.canWork)
-            return;
+			return;
 
-        this.canWork = true;
-        this.workedTime = 0;
-        this.maxWorkedTime = 0;
-    }
+		this.canWork = true;
+		this.workedTime = 0;
+		this.maxWorkedTime = 0;
+	}
 
-    public boolean isCanWork()
-    {
-        return this.canWork;
-    }
+	public boolean isCanWork()
+	{
+		return this.canWork;
+	}
 
-    public int getMaxWorkedTime()
-    {
-        return this.maxWorkedTime;
-    }
+	public int getMaxWorkedTime()
+	{
+		return this.maxWorkedTime;
+	}
 
-    public int getWorkedTime()
-    {
-        return this.workedTime;
-    }
+	public int getWorkedTime()
+	{
+		return this.workedTime;
+	}
 
 	@Override
 	public void tickServer()
@@ -230,7 +230,6 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 	public void onDisassemble()
 	{
 		if (this.level instanceof ServerLevel serverLevel)
-		{
 			if (isMaster())
 				killBrood(serverLevel);
 			else
@@ -239,7 +238,6 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 					if (BlockHelper.getLoadedBlockEntity(serverLevel, pos) instanceof MultiblockChamber master)
 						master.killBrood(serverLevel);
 				});
-		}
 		super.onDisassemble();
 	}
 
@@ -278,7 +276,6 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 			int remaining = needed.amount();
 
 			for (ItemStack stack : available)
-			{
 				if (needed.ingredient().test(stack) && stack.getCount() > 0)
 				{
 					int used = Math.min(remaining, stack.getCount());
@@ -288,7 +285,6 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 					if (remaining <= 0)
 						break;
 				}
-			}
 		}
 
 		int outputCount = existing.getCount() + result.getCount();
@@ -299,19 +295,20 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 		return false;
 	}
 
-    private List<ItemStack> findInput()
-    {
-        List<ItemStack> items = new ArrayList<>();
+	private List<ItemStack> findInput()
+	{
+		List<ItemStack> items = new ArrayList<>();
 
-        for (int q = 0; q < MAX_SLOT_AMOUNT; q++)
-            items.add(this.itemHandler.getStackInSlot(q + 1));
-        return items;
-    }
+		for (int q = 0; q < MAX_SLOT_AMOUNT; q++)
+			items.add(this.itemHandler.getStackInSlot(q + 1));
+		return items;
+	}
 
 
-    @Override
-    protected void firstTick()
-    { }
+	@Override
+	protected void firstTick()
+	{
+	}
 
 	@Override
 	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
@@ -356,55 +353,55 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 					this.brood.add(entry.getUUID("id"));
 		}
 	}
-    
-    @Override
-    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockChamber> registrar)
-    {
-        registrar.add(() -> state ->
-        {
-            if (!isMaster())
-                return ControllerState.STOP;
-            if (getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED)
-            {
-                state.controller().play(IDLE);
-                return ControllerState.PLAY;
-            }
-            return ControllerState.STOP;
-        });
-    }
-    
-    @Override
-    public PAnimationManager<MultiblockChamber> getAnimationManager(AnimManagerKey key)
-    {
-        return this.manager;
-    }
-    
-    public static @Nullable ItemStackSidedStorage getItemHandler(MultiblockChamber be, Direction ctx)
-    {
-        return be.isMaster() ? be.itemHandler : be.getMasterPos().
-                flatMap(pos -> BlockHelper.
-                        castTileEntity(be.getLevel(), pos, MultiblockChamber.class).
-                        map(master -> master.itemHandler)).
-                orElse(null);
-    }
 
-    @Override
-    public @Nullable MultiblockChamber getGuiMaster()
-    {
-        return isMaster() ? this : getMasterPos().flatMap(pos ->
-                BlockHelper.castTileEntity(getLevel(), pos, MultiblockChamber.class)).
-                orElse(null);
-    }
+	@Override
+	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockChamber> registrar)
+	{
+		registrar.add(() -> state ->
+		{
+			if (!isMaster())
+				return ControllerState.STOP;
+			if (getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED)
+			{
+				state.controller().play(IDLE);
+				return ControllerState.PLAY;
+			}
+			return ControllerState.STOP;
+		});
+	}
 
-    @Override
-    public Registration.MenuTypeReg.ArgContainer<? super MultiblockChamber, ?> getContainerType()
-    {
-        return Registration.MenuTypeReg.CHAMBER;
-    }
+	@Override
+	public PAnimationManager<MultiblockChamber> getAnimationManager(AnimManagerKey key)
+	{
+		return this.manager;
+	}
 
-    @Override
-    public boolean canUseGui(Player player)
-    {
-        return getMasterPos().map(pos -> player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= 64).orElse(false);
-    }
+	public static @Nullable ItemStackSidedStorage getItemHandler(MultiblockChamber be, Direction ctx)
+	{
+		return be.isMaster() ? be.itemHandler : be.getMasterPos().
+				flatMap(pos -> BlockHelper.
+						castTileEntity(be.getLevel(), pos, MultiblockChamber.class).
+						map(master -> master.itemHandler)).
+				orElse(null);
+	}
+
+	@Override
+	public @Nullable MultiblockChamber getGuiMaster()
+	{
+		return isMaster() ? this : getMasterPos().flatMap(pos ->
+				BlockHelper.castTileEntity(getLevel(), pos, MultiblockChamber.class)).
+				orElse(null);
+	}
+
+	@Override
+	public Registration.MenuTypeReg.ArgContainer<? super MultiblockChamber, ?> getContainerType()
+	{
+		return Registration.MenuTypeReg.CHAMBER;
+	}
+
+	@Override
+	public boolean canUseGui(Player player)
+	{
+		return getMasterPos().map(pos -> player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= 64).orElse(false);
+	}
 }

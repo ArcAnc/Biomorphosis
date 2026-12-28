@@ -17,16 +17,16 @@ import net.neoforged.neoforge.client.settings.KeyModifier;
 
 final class AbilityKeyMapping extends KeyMapping
 {
-    AbilityKeyMapping(int slot, int defaultKey)
-    {
-        super(Database.HotKeys.abilitySlot(slot), KeyConflictContext.IN_GAME, KeyModifier.ALT,
-                InputConstants.Type.KEYSYM, defaultKey, Database.HotKeys.CATEGORY);
-    }
+	AbilityKeyMapping(int slot, int defaultKey)
+	{
+		super(Database.HotKeys.abilitySlot(slot), KeyConflictContext.IN_GAME, KeyModifier.ALT,
+				InputConstants.Type.KEYSYM, defaultKey, Database.HotKeys.CATEGORY);
+	}
 
-    @Override
-    public void setKeyModifierAndCode(KeyModifier modifier, InputConstants.Key key)
-    {
-        if (!KeyModifier.isKeyCodeModifier(key))
-            super.setKeyModifierAndCode(KeyModifier.ALT, key);
-    }
+	@Override
+	public void setKeyModifierAndCode(KeyModifier modifier, InputConstants.Key key)
+	{
+		if (!KeyModifier.isKeyCodeModifier(key))
+			super.setKeyModifierAndCode(KeyModifier.ALT, key);
+	}
 }

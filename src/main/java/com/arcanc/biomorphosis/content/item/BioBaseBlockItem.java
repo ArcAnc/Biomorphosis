@@ -16,28 +16,28 @@ import net.minecraft.world.level.block.Block;
 
 public class BioBaseBlockItem extends BlockItem implements ItemInterfaces.IMustAddToCreativeTab, ICustomTooltip
 {
-    private final boolean addToCreative;
+	private final boolean addToCreative;
 
-    public BioBaseBlockItem(Block block, Properties properties, boolean addToCreative)
-    {
-        super(block, properties);
-        this.addToCreative = addToCreative;
-    }
+	public BioBaseBlockItem(Block block, Properties properties, boolean addToCreative)
+	{
+		super(block, properties);
+		this.addToCreative = addToCreative;
+	}
 
-    public BioBaseBlockItem(Block block, Properties properties)
-    {
-        this(block, properties, true);
-    }
+	public BioBaseBlockItem(Block block, Properties properties)
+	{
+		this(block, properties, true);
+	}
 
-    @Override
-    public boolean addSelfToCreativeTab()
-    {
-        return this.addToCreative;
-    }
+	@Override
+	public boolean addSelfToCreativeTab()
+	{
+		return this.addToCreative;
+	}
 
-    @Override
-    public StyleData getStyle()
-    {
-        return BioBaseItem.STYLE;
-    }
+	@Override
+	public StyleData getStyle()
+	{
+		return BioBaseItem.STYLE;
+	}
 }

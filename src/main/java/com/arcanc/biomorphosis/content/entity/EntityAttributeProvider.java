@@ -13,5 +13,5 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 
 public interface EntityAttributeProvider
 {
-    AttributeSupplier.Builder provide();
+	AttributeSupplier.Builder provide();
 }

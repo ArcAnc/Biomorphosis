@@ -25,35 +25,35 @@ import java.util.function.Supplier;
 
 public class StaticMultiblockPartBlock<T extends BioMultiblockPart> extends MultiblockPartBlock<T>
 {
-    public StaticMultiblockPartBlock(Supplier<BlockEntityType<T>> tileType, Properties props)
-    {
-        super(MultiblockType.STATIC, tileType, props);
-    }
+	public StaticMultiblockPartBlock(Supplier<BlockEntityType<T>> tileType, Properties props)
+	{
+		super(MultiblockType.STATIC, tileType, props);
+	}
 
-    @Override
-    protected void onRemove(BlockState state,
-                            Level level,
-                            BlockPos pos,
-                            BlockState newState,
-                            boolean movedByPiston)
-    {
-        if (!state.is(newState.getBlock()))
-            BlockHelper.castTileEntity(level, pos, StaticMultiblockPart.class).
-                    ifPresent(StaticMultiblockPart :: onDisassemble);
+	@Override
+	protected void onRemove(BlockState state,
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
+	{
+		if (!state.is(newState.getBlock()))
+			BlockHelper.castTileEntity(level, pos, StaticMultiblockPart.class).
+					ifPresent(StaticMultiblockPart :: onDisassemble);
 
-        super.onRemove(state, level, pos, newState, movedByPiston);
-    }
-	
+		super.onRemove(state, level, pos, newState, movedByPiston);
+	}
+
 	@Override
 	protected RenderShape getRenderShape(BlockState state)
 	{
 		return RenderShape.INVISIBLE;
 	}
-	
+
 	@Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        super.createBlockStateDefinition(builder);
-        builder.add(HORIZONTAL_FACING);
-    }
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		super.createBlockStateDefinition(builder);
+		builder.add(HORIZONTAL_FACING);
+	}
 }

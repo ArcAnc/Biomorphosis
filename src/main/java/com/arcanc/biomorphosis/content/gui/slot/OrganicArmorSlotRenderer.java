@@ -223,12 +223,12 @@ public class OrganicArmorSlotRenderer
 	}
 
 	private record OrganicArmorData(ResourceLocation typeId,
-	                                EquipmentSlot slot,
-	                                int armor,
-	                                int capacity,
-	                                FluidTank tank,
-	                                ResourceLocation effectId,
-	                                @Nullable ResourceLocation icon)
+									EquipmentSlot slot,
+									int armor,
+									int capacity,
+									FluidTank tank,
+									ResourceLocation effectId,
+									@Nullable ResourceLocation icon)
 	{
 		private static OrganicArmorData empty(EquipmentSlot slot)
 		{

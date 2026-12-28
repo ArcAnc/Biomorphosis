@@ -40,81 +40,81 @@ public class BioMultiblockProvider
 {
 	private final Map<ResourceLocation, IMultiblockDefinition> definitions = new LinkedHashMap<>();
 	private final HolderLookup.Provider registries;
-	
-    public BioMultiblockProvider(HolderLookup.Provider registries)
-    {
+
+	public BioMultiblockProvider(HolderLookup.Provider registries)
+	{
 		this.registries = registries;
-    }
-	
-    protected void addMultiblocks()
-    {
-        addMultiblock(staticBuilder(Database.rl("chamber")).
-                addPart(new BlockPos(0, 0, 0), Shapes.block(),
-		                IngredientWithSize.of(Registration.BlockReg.FLESH),
-		                IngredientWithSize.of(Items.EGG),
-		                IngredientWithSize.of(new ItemStack(Items.CLAY_BALL, 8))).
-                addPart(new BlockPos(1, 0, -1), Shapes.or(Shapes.box(0, 0, 0.5d, 0.5d, 0.5d, 1),
-				                                                   Shapes.box(0, 0.5d, 0, 0.5d, 1, 1),
-				                                                   Shapes.box(0.5d, 0.5d, 0.5d, 1, 1, 1),
-				                                                   Shapes.box(0.75d, 0.5d, 0.375d, 0.875d, 1, 0.5d),
-				                                                   Shapes.box(0.5d, 0.5d, 0.125d, 0.625d, 1, 0.25d),
-				                                                   Shapes.box(0.5d, 0.5d, 0.25d, 0.75d, 1, 0.5d)),
-		        IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
-                addPart(new BlockPos(-1, 0, -1), Shapes.or(Shapes.box(0.5d, 0, 0.5d, 1, 0.5d, 1),
-				                                                    Shapes.box(0, 0.5d, 0.5d, 1, 1, 1),
-				                                                    Shapes.box(0.5d, 0.5d, 0, 1, 1, 0.5d),
-				                                                    Shapes.box(0.375d, 0.5d, 0.125d, 0.5d, 1, 0.25d),
-				                                                    Shapes.box(0.125d, 0.5d, 0.375d, 0.25d, 1, 0.5d),
-				                                                    Shapes.box(0.25d, 0.5d, 0.25d, 0.5d, 1, 0.5d)),
-		        IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
-                addPart(new BlockPos(1, 0, 1), Shapes.or(Shapes.box(0, 0, 0, 0.5d, 0.5d, 0.5d),
-				                                                  Shapes.box(0, 0.5d, 0, 1, 1, 0.5d),
-				                                                  Shapes.box(0, 0.5d, 0.5d, 0.5d, 1, 1),
-				                                                  Shapes.box(0.5d, 0.5d, 0.75d, 0.625d, 1, 0.875d),
-				                                                  Shapes.box(0.75d, 0.5d, 0.5d, 0.875d, 1, 0.625d),
-				                                                  Shapes.box(0.5d, 0.5d, 0.5d, 0.75d, 1, 0.75d)),
-		        IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
-                addPart(new BlockPos(-1, 0, 1), Shapes.or(Shapes.box(0.5d, 0, 0, 1, 0.5d, 0.5d),
-				                                                   Shapes.box(0.5d, 0.5d, 0, 1, 1, 1),
-				                                                   Shapes.box(0, 0.5d, 0, 0.5d, 1, 0.5d),
-				                                                   Shapes.box(0.125d, 0.5d, 0.5d, 0.25d, 1, 0.625d),
-				                                                   Shapes.box(0.375d, 0.5d, 0.75d, 0.5d, 1, 0.875d),
-				                                                   Shapes.box(0.25d, 0.5d, 0.5d, 0.5d, 1, 0.75d)),
-		        IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
-                addPart(new BlockPos(1, 1, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 1, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(1, 1, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 1, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(0, 1, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                
-                addPart(new BlockPos(1, 2, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 2, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(1, 2, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 2, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(0, 2, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                
-                addPart(new BlockPos(1, 3, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 3, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(1, 3, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 3, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(0, 3, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                
-                addPart(new BlockPos(1, 4, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 4, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(1, 4, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(-1, 4, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                addPart(new BlockPos(0, 4, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
-                
-                setPlacedBlock(Registration.BlockReg.MULTIBLOCK_CHAMBER.get().defaultBlockState()).
-                end());
-		
+	}
+
+	protected void addMultiblocks()
+	{
+		addMultiblock(staticBuilder(Database.rl("chamber")).
+				addPart(new BlockPos(0, 0, 0), Shapes.block(),
+						IngredientWithSize.of(Registration.BlockReg.FLESH),
+						IngredientWithSize.of(Items.EGG),
+						IngredientWithSize.of(new ItemStack(Items.CLAY_BALL, 8))).
+				addPart(new BlockPos(1, 0, -1), Shapes.or(Shapes.box(0, 0, 0.5d, 0.5d, 0.5d, 1),
+																   Shapes.box(0, 0.5d, 0, 0.5d, 1, 1),
+																   Shapes.box(0.5d, 0.5d, 0.5d, 1, 1, 1),
+																   Shapes.box(0.75d, 0.5d, 0.375d, 0.875d, 1, 0.5d),
+																   Shapes.box(0.5d, 0.5d, 0.125d, 0.625d, 1, 0.25d),
+																   Shapes.box(0.5d, 0.5d, 0.25d, 0.75d, 1, 0.5d)),
+				IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
+				addPart(new BlockPos(-1, 0, -1), Shapes.or(Shapes.box(0.5d, 0, 0.5d, 1, 0.5d, 1),
+																	Shapes.box(0, 0.5d, 0.5d, 1, 1, 1),
+																	Shapes.box(0.5d, 0.5d, 0, 1, 1, 0.5d),
+																	Shapes.box(0.375d, 0.5d, 0.125d, 0.5d, 1, 0.25d),
+																	Shapes.box(0.125d, 0.5d, 0.375d, 0.25d, 1, 0.5d),
+																	Shapes.box(0.25d, 0.5d, 0.25d, 0.5d, 1, 0.5d)),
+				IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
+				addPart(new BlockPos(1, 0, 1), Shapes.or(Shapes.box(0, 0, 0, 0.5d, 0.5d, 0.5d),
+																  Shapes.box(0, 0.5d, 0, 1, 1, 0.5d),
+																  Shapes.box(0, 0.5d, 0.5d, 0.5d, 1, 1),
+																  Shapes.box(0.5d, 0.5d, 0.75d, 0.625d, 1, 0.875d),
+																  Shapes.box(0.75d, 0.5d, 0.5d, 0.875d, 1, 0.625d),
+																  Shapes.box(0.5d, 0.5d, 0.5d, 0.75d, 1, 0.75d)),
+				IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
+				addPart(new BlockPos(-1, 0, 1), Shapes.or(Shapes.box(0.5d, 0, 0, 1, 0.5d, 0.5d),
+																   Shapes.box(0.5d, 0.5d, 0, 1, 1, 1),
+																   Shapes.box(0, 0.5d, 0, 0.5d, 1, 0.5d),
+																   Shapes.box(0.125d, 0.5d, 0.5d, 0.25d, 1, 0.625d),
+																   Shapes.box(0.375d, 0.5d, 0.75d, 0.5d, 1, 0.875d),
+																   Shapes.box(0.25d, 0.5d, 0.5d, 0.5d, 1, 0.75d)),
+				IngredientWithSize.of(Ingredient.of(BioItemTags.NORPHED_STAIRS))).
+				addPart(new BlockPos(1, 1, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 1, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(1, 1, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 1, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(0, 1, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+
+				addPart(new BlockPos(1, 2, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 2, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(1, 2, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 2, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(0, 2, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+
+				addPart(new BlockPos(1, 3, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 3, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(1, 3, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 3, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(0, 3, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+
+				addPart(new BlockPos(1, 4, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 4, -1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(1, 4, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(-1, 4, 1), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+				addPart(new BlockPos(0, 4, 0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
+
+				setPlacedBlock(Registration.BlockReg.MULTIBLOCK_CHAMBER.get().defaultBlockState()).
+				end());
+
 		addMultiblock(staticBuilder(Database.rl("turret")).
 				addPart(new BlockPos(0,0,0), Shapes.block(), IngredientWithSize.of(Registration.BlockReg.FLESH)).
 				addPart(new BlockPos(0, 1, 0), Shapes.box(0.375d, 0, 0.375d, 0.625d, 1, 0.625d),
 						IngredientWithSize.of(Ingredient.of(ItemTags.FENCES))).
 				setPlacedBlock(Registration.BlockReg.MULTIBLOCK_TURRET.get().defaultBlockState()).
 				end());
-		
+
 		addMultiblock(staticBuilder(Database.rl("chrysalis")).
 				addPart(new BlockPos(0, 0, 0), Shapes.box(0, 0, 0, 1, 0.1d, 1),
 						IngredientWithSize.of(Registration.BlockReg.CATCHER),
@@ -200,24 +200,24 @@ public class BioMultiblockProvider
 						IngredientWithSize.of(Registration.ItemReg.WRENCH)).
 				setPlacedBlock(Registration.BlockReg.MULTIBLOCK_CHRYSALIS.get().defaultBlockState()).
 				end());
-		
-        addMultiblock(dynamicBuilder(Database.rl("fluid_storage")).
-                setBehavior(DynamicMultiblockDefinition.ScanBehavior.BFS).
-                setMaxSize(2, 3, 2).
-                setAllowedBlockType(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE.get().defaultBlockState()).
-                end());
-    }
-	
-    private StaticMultiblockBuilder staticBuilder(ResourceLocation location)
-    {
-        return new StaticMultiblockBuilder(location);
-    }
 
-    private DynamicMultiblockBuilder dynamicBuilder(ResourceLocation location)
-    {
-        return new DynamicMultiblockBuilder(location);
-    }
-	
+		addMultiblock(dynamicBuilder(Database.rl("fluid_storage")).
+				setBehavior(DynamicMultiblockDefinition.ScanBehavior.BFS).
+				setMaxSize(2, 3, 2).
+				setAllowedBlockType(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE.get().defaultBlockState()).
+				end());
+	}
+
+	private StaticMultiblockBuilder staticBuilder(ResourceLocation location)
+	{
+		return new StaticMultiblockBuilder(location);
+	}
+
+	private DynamicMultiblockBuilder dynamicBuilder(ResourceLocation location)
+	{
+		return new DynamicMultiblockBuilder(location);
+	}
+
 	private <T extends IMultiblockDefinition>void addMultiblock(T definition)
 	{
 		if (this.definitions.putIfAbsent(definition.getId(), definition) != null)
@@ -235,17 +235,17 @@ public class BioMultiblockProvider
 				List<CompletableFuture<?>> list = new ArrayList<>();
 				BioMultiblockProvider definitions = new BioMultiblockProvider(provider);
 				definitions.addMultiblocks();
-				
+
 				for (IMultiblockDefinition definition : definitions.definitions.values())
 				{
 					validateMultiblock(definition);
 					list.add(DataProvider.saveStable(output, provider, IMultiblockDefinition.CODEC, definition, pathProvider.json(definition.getId())));
 				}
-				
+
 				return CompletableFuture.allOf(list.toArray(CompletableFuture[] :: new));
 			});
 		}
-		
+
 		private void validateMultiblock(IMultiblockDefinition definition)
 		{
 			if (definition instanceof StaticMultiblockDefinition staticMultiblock)
@@ -255,17 +255,17 @@ public class BioMultiblockProvider
 				if (staticMultiblock.getStructure().getPlacedBlock() == null)
 					throw new IllegalStateException("Definition " + definition.getId() + " haven't placed block");
 			}
-            else if (definition instanceof DynamicMultiblockDefinition dynamicMultiblock)
-            {
-                if (dynamicMultiblock.getMode() == DynamicMultiblockDefinition.Mode.CONNECTED &&
-                    dynamicMultiblock.getAllowedBlockType() == null)
-                    throw new IllegalStateException("Connected dynamic definition " + definition.getId() + " has no allowed block type");
-                if (dynamicMultiblock.getMode() == DynamicMultiblockDefinition.Mode.PATTERN &&
-                    dynamicMultiblock.getPattern().isEmpty())
-                    throw new IllegalStateException("Pattern dynamic definition " + definition.getId() + " has no pattern");
-            }
+			else if (definition instanceof DynamicMultiblockDefinition dynamicMultiblock)
+			{
+				if (dynamicMultiblock.getMode() == DynamicMultiblockDefinition.Mode.CONNECTED &&
+					dynamicMultiblock.getAllowedBlockType() == null)
+					throw new IllegalStateException("Connected dynamic definition " + definition.getId() + " has no allowed block type");
+				if (dynamicMultiblock.getMode() == DynamicMultiblockDefinition.Mode.PATTERN &&
+					dynamicMultiblock.getPattern().isEmpty())
+					throw new IllegalStateException("Pattern dynamic definition " + definition.getId() + " has no pattern");
+			}
 		}
-		
+
 		@Override
 		public String getName()
 		{

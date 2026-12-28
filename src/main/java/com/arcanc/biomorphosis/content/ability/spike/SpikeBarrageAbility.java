@@ -31,22 +31,22 @@ public final class SpikeBarrageAbility extends Ability
 	public static final double SIDE_CURVE = 4.00d;
 	public static final float DAMAGE = 1.0f;
 	public static final ResourceLocation ICON = Database.rl("textures/gui/ability/spike.png");
-	
+
 	public SpikeBarrageAbility(Holder<? extends IAbilityType<?>> type)
 	{
 		super(type, COOLDOWN_TICKS, CAST_TIME_TICKS, AbilityCastAnimations.SPIKE_BARRAGE);
 	}
-	
+
 	public double range()
 	{
 		return RANGE;
 	}
-	
+
 	public double speedPerTick()
 	{
 		return SPEED_PER_TICK;
 	}
-	
+
 	@Override
 	public Optional<ResourceLocation> getIcon()
 	{

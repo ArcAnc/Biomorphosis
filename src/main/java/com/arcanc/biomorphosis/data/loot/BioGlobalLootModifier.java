@@ -25,7 +25,7 @@ public class BioGlobalLootModifier extends GlobalLootModifierProvider
 	{
 		super(output, registries, Database.MOD_ID);
 	}
-	
+
 	@Override
 	protected void start()
 	{

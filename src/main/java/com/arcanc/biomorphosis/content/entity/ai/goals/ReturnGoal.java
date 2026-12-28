@@ -20,15 +20,15 @@ public class ReturnGoal extends Goal
 {
 	private final AbstractPalladin palladin;
 	private final double speedModifier;
-	
+
 	public ReturnGoal(AbstractPalladin palladin, double speedModifier)
 	{
 		this.palladin = palladin;
 		this.speedModifier = speedModifier;
 		this.setFlags(EnumSet.of(Flag.MOVE));
 	}
-	
-	
+
+
 	@Override
 	public boolean canUse()
 	{
@@ -37,12 +37,12 @@ public class ReturnGoal extends Goal
 		else
 			return this.palladin.isOutAggroRadius();
 	}
-	
+
 	@Override
 	public void start()
 	{
 		BlockPos guardPos = this.palladin.getGuardPos();
-		
+
 		this.palladin.setTarget(null);
 		this.palladin.getNavigation().moveTo(
 				guardPos.getX() + 0.5d,
@@ -50,7 +50,7 @@ public class ReturnGoal extends Goal
 				guardPos.getZ() + 0.5d,
 				this.speedModifier);
 	}
-	
+
 	@Override
 	public void stop()
 	{

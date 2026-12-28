@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.world.phys.Vec3;
@@ -43,19 +44,19 @@ record VesselMesh(int version, Vec3 origin, VesselGeometryBuffer.Range vertices,
 			spans += subdivisions(path.distanceAt(index) - path.distanceAt(index - 1));
 		int vertexCount = (spans + 1) * SIDES + 2;
 		int indexCount = spans * SIDES * 6 + SIDES * 6;
-		try (var vertexBuilder = new ByteBufferBuilder(vertexCount * FORMAT.getVertexSize());
-			 var indexBuilder = new ByteBufferBuilder(indexCount * Short.BYTES))
+		try (ByteBufferBuilder vertexBuilder = new ByteBufferBuilder(vertexCount * FORMAT.getVertexSize());
+			 ByteBufferBuilder indexBuilder = new ByteBufferBuilder(indexCount * Short.BYTES))
 		{
-			var builder = new BufferBuilder(vertexBuilder, VertexFormat.Mode.TRIANGLES, FORMAT);
+			BufferBuilder builder = new BufferBuilder(vertexBuilder, VertexFormat.Mode.TRIANGLES, FORMAT);
 			writeRings(path, builder, origin);
 			vertex(builder, Vec3.ZERO, Vec3.ZERO, 0, 1);
 			vertex(builder, path.points().getLast().subtract(origin), Vec3.ZERO, path.length(), 1);
 
-			var indexData = MemoryUtil.memShortBuffer(indexBuilder.reserve(indexCount * Short.BYTES), indexCount);
+			ShortBuffer indexData = MemoryUtil.memShortBuffer(indexBuilder.reserve(indexCount * Short.BYTES), indexCount);
 			writeIndices(indexData, spans, vertexCount);
-			try (var vertexData = builder.buildOrThrow(); var indexResult = Objects.requireNonNull(indexBuilder.build()))
+			try (MeshData vertexData = builder.buildOrThrow(); ByteBufferBuilder.Result indexResult = Objects.requireNonNull(indexBuilder.build()))
 			{
-				var vertexRange = vertices.upload(vertexData.vertexBuffer());
+				VesselGeometryBuffer.Range vertexRange = vertices.upload(vertexData.vertexBuffer());
 				try
 				{
 					return new VesselMesh(vessel.geometryVersion(), origin, vertexRange, indices.upload(indexResult.byteBuffer()));
@@ -93,9 +94,9 @@ record VesselMesh(int version, Vec3 origin, VesselGeometryBuffer.Range vertices,
 
 	private static void ring(BufferBuilder vertices, Vec3 origin, SpatialAttachment.Frame frame, double distance)
 	{
-		var center = frame.position().subtract(origin);
+		Vec3 center = frame.position().subtract(origin);
 		Vec3 sideways = frame.forward().cross(frame.up());
-		for (var radial : UNIT_RING)
+		for (Vec3 radial : UNIT_RING)
 			vertex(vertices, center, frame.up().scale(radial.x).add(sideways.scale(radial.y)), distance, (float)(0.85 + 0.15 * radial.x));
 	}
 
@@ -133,7 +134,7 @@ record VesselMesh(int version, Vec3 origin, VesselGeometryBuffer.Range vertices,
 
 	private static Vec3[] unitRing()
 	{
-		var ring = new Vec3[SIDES];
+		Vec3[] ring = new Vec3[SIDES];
 		for (int side = 0; side < SIDES; side++)
 		{
 			double angle = 2 * Math.PI * side / SIDES;

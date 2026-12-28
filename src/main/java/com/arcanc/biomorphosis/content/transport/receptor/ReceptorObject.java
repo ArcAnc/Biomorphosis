@@ -75,7 +75,7 @@ public record ReceptorObject(UUID id, UUID owner, Attachments.Along anchor, Vec3
 
 	public Geometries.Sphere selectionGeometry(Vec3 eye)
 	{
-		var sphere = geometry();
+		Geometries.Sphere sphere = geometry();
 		double spread = ReceptorBloom.rangeFactor(eye.distanceToSqr(sphere.center()));
 		return spread == 0 ? sphere : new Geometries.Sphere(sphere.center(), RADIUS * (1 + spread));
 	}

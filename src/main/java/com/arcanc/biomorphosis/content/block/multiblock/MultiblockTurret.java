@@ -57,18 +57,18 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 	private static final int COOLDOWN = 20 * 3;
 	private static final int RESOURCE_PER_SHOOT = 100;
 	private static final int MAX_RANGE = 32;
-	
+
 	private final PAnimationManager<MultiblockTurret> manager = PLibHelper.createManager(this);
 	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	
+
 	private final FluidSidedStorage fluidHandler;
 	private boolean enabled;
 	private TurretEffect shootEffect;
 	private TargetMode targetMode;
 	private int timer;
 	private @Nullable UUID target;
-	
+
 	public MultiblockTurret(BlockPos pos, BlockState blockState)
 	{
 		super(Registration.BETypeReg.BE_MULTIBLOCK_TURRET.get(), pos, blockState);
@@ -94,7 +94,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 						build(),
 				BasicSidedStorage.FaceMode.ALL);
 	}
-	
+
 	@Override
 	public @Nullable MultiblockTurret getGuiMaster()
 	{
@@ -102,25 +102,25 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 					BlockHelper.castTileEntity(getLevel(), pos, MultiblockTurret.class)).
 				orElse(null);
 	}
-	
+
 	@Override
 	public boolean canUseGui(Player player)
 	{
 		return getMasterPos().map(pos -> player.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= 64).orElse(false);
 	}
-	
+
 	@Override
 	protected void multiblockServerTick()
 	{
 		Level level = getLevel();
 		if (level == null)
 			return;
-		
+
 		if (!isMaster())
 			return;
 		if (!isEnabled())
 			return;
-			
+
 		if (!haveResource())
 			return;
 		findTarget();
@@ -130,7 +130,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 			return;
 		shootAt(this.target);
 	}
-	
+
 	private void shootAt(UUID target)
 	{
 		Entity cachedTarget = this.level.getEntities().get(target);
@@ -139,21 +139,21 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		Vec3 start = this.getBlockPos().above(2).getCenter();
 		Vec3 targetPos = living.getEyePosition();
 		Vec3 dir = targetPos.subtract(start).normalize();
-		
+
 		TurretProjectile projectile = new TurretProjectile(Registration.EntityReg.PROJECTILE_TURRET.getEntityHolder().get(), this.level);
-		
+
 		projectile.setOwner(null);
 		projectile.setPos(start);
 		projectile.setEffect(this.shootEffect);
 		projectile.setTurretPos(this.getBlockPos());
 		projectile.shoot(dir.x(), dir.y(), dir.z(), 1.5f, 0);
-		
+
 		this.level.addFreshEntity(projectile);
 		this.fluidHandler.getHolderAt(null, this.shootEffect.ordinal()).
 				ifPresent(fluidStackHolder -> fluidStackHolder.drain(RESOURCE_PER_SHOOT, IFluidHandler.FluidAction.EXECUTE));
 		this.markDirty();
 	}
-	
+
 	private boolean checkTimer()
 	{
 		this.timer++;
@@ -164,7 +164,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		this.markDirty();
 		return true;
 	}
-	
+
 	private void findTarget()
 	{
 		if (!(this.level instanceof ServerLevel serverLevel))
@@ -188,29 +188,29 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		this.target = entities.getFirst().getUUID();
 		this.markDirty();
 	}
-	
+
 	private boolean haveResource()
 	{
 		return this.fluidHandler.getFluidInTank(this.shootEffect.ordinal()).getAmount() >= RESOURCE_PER_SHOOT;
 	}
-	
-	
+
+
 	@Override
 	protected void firstTick()
 	{
-	
+
 	}
-	
+
 	public TurretEffect getShootEffect()
 	{
 		return this.shootEffect;
 	}
-	
+
 	public TargetMode getTargetMode()
 	{
 		return targetMode;
 	}
-	
+
 	public boolean isEnabled()
 	{
 		return this.enabled;
@@ -221,24 +221,24 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		this.shootEffect = shootEffect;
 		this.markDirty();
 	}
-	
+
 	public void setTargetMode(TargetMode targetMode)
 	{
 		this.targetMode = targetMode;
 		this.markDirty();
 	}
-	
+
 	public void setEnabled(boolean enabled)
 	{
 		this.enabled = enabled;
 		this.markDirty();
 	}
-	
+
 	public boolean isAttacking()
 	{
 		return this.timer > 0;
 	}
-	
+
 	@Override
 	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
@@ -253,7 +253,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		if (this.target != null)
 			tag.putUUID("target", this.target);
 	}
-	
+
 	@Override
 	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
 	{
@@ -270,7 +270,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		else
 			this.target = null;
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockTurret> registrar)
 	{
@@ -292,13 +292,13 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 			return ControllerState.STOP;
 		});
 	}
-	
+
 	@Override
 	public Registration.MenuTypeReg.ArgContainer<? super MultiblockTurret, ?> getContainerType()
 	{
 		return Registration.MenuTypeReg.TURRET;
 	}
-	
+
 	public static @Nullable FluidSidedStorage getFluidHandler(MultiblockTurret be, Direction ctx)
 	{
 		return be.isMaster() ? be.fluidHandler : be.getMasterPos().
@@ -307,13 +307,13 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 						map(master -> master.fluidHandler)).
 				orElse(null);
 	}
-	
+
 	@Override
 	public PAnimationManager<MultiblockTurret> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	public enum TargetMode
 	{
 		EVERYONE (TargetMode :: isValidBaseTarget),
@@ -324,25 +324,25 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 				!player.isInvulnerable()),
 		AGGRESSIVE_MOBS(entity -> isValidBaseTarget(entity) &&
 				entity instanceof Enemy);
-		
+
 		private final Predicate<LivingEntity> targetValidator;
-		
+
 		TargetMode(Predicate<LivingEntity> targetValidator)
 		{
 			this.targetValidator = targetValidator;
 		}
-		
+
 		public boolean validateTarget(LivingEntity target)
 		{
 			return targetValidator.test(target);
 		}
-		
+
 		private static boolean isValidBaseTarget(LivingEntity target)
 		{
 			return target.isAlive() && !target.isRemoved();
 		}
 	}
-	
+
 	public enum TurretEffect
 	{
 		POWER("power",
@@ -374,34 +374,34 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 					double z = shooterPos.z() - target.getZ();
 					target.knockback(1.0f, x, z);
 				});
-		
+
 		private final String name;
 		private final int color;
 		private final EffectApplier effect;
-		
+
 		TurretEffect(String name, int color, EffectApplier effect)
 		{
 			this.name = name;
 			this.color = color;
 			this.effect = effect;
 		}
-		
+
 		public String getName()
 		{
 			return this.name;
 		}
-		
+
 		public int getColor()
 		{
 			return this.color;
 		}
-		
+
 		public EffectApplier getEffect()
 		{
 			return this.effect;
 		}
 	}
-	
+
 	@FunctionalInterface
 	public interface EffectApplier
 	{

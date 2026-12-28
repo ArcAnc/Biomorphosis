@@ -19,7 +19,7 @@ import net.neoforged.neoforge.common.data.SoundDefinitionsProvider;
 
 public class BioSoundsProvider extends SoundDefinitionsProvider
 {
- 	public BioSoundsProvider(PackOutput output, ExistingFileHelper existingFileHelper)
+	public BioSoundsProvider(PackOutput output, ExistingFileHelper existingFileHelper)
 	{
 		super(output, Database.MOD_ID, existingFileHelper);
 	}
@@ -30,7 +30,7 @@ public class BioSoundsProvider extends SoundDefinitionsProvider
 		add(Registration.SoundReg.BLOCK_MORPH_COMPLETE, SoundDefinition.definition().
 				with(sound(Database.rl("block/morph_complete"), SoundDefinition.SoundType.SOUND)).
 				subtitle(Database.GUI.Sounds.MULTIBLOCK_MORPH_COMPLETE));
-		
+
 		add(Registration.SoundReg.ADVANCEMENT, SoundDefinition.definition().
 				with(sound(Database.rl("advancement/0"), SoundDefinition.SoundType.SOUND)).
 				subtitle(Database.GUI.Sounds.ADVANCEMENT_RECEIVE));
@@ -55,7 +55,7 @@ public class BioSoundsProvider extends SoundDefinitionsProvider
 				subtitle(Database.GUI.Sounds.HOOK_GET_OVER_HERE));
 		add(Registration.SoundReg.SPIKE_START, SoundDefinition.definition().
 				with(sound(Database.rl("ability/spike/start"), SoundDefinition.SoundType.SOUND)));
-		
+
 		add(Registration.SoundReg.BLOCK_DESTROY, SoundDefinition.definition().
 				with(
 						sound(Database.rl("block/destroy_0"), SoundDefinition.SoundType.SOUND)).
@@ -119,7 +119,7 @@ public class BioSoundsProvider extends SoundDefinitionsProvider
 		addEntitySound(Registration.EntityReg.MOB_QUEEN_GUARD.getSounds(), Database.GUI.Sounds.GUARD);
 		addEntitySound(Registration.EntityReg.MOB_WORKER.getSounds(), Database.GUI.Sounds.WORKER);
 		addEntitySound(Registration.EntityReg.MOB_MELON_MAW.getSounds(), Database.GUI.Sounds.MELONMAW, 3, 1, 3);
-		
+
 		add(Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getDeathSound(), SoundDefinition.definition().
 				with(sound(Database.rl("captain/death"), SoundDefinition.SoundType.SOUND)).
 				subtitle(Database.GUI.Sounds.CAPTAIN.getDeath()));

@@ -31,18 +31,18 @@ public class IngredientWithSizeHelper implements IIngredientHelper<IngredientWit
 		this.itemRecipeUid = itemRecipeUid;
 	}
 
-    @Override
-    public IIngredientType<IngredientWithSize> getIngredientType()
-    {
-        return BioIngredientTypes.INGREDIENT_WITH_SIZE_TYPE;
-    }
+	@Override
+	public IIngredientType<IngredientWithSize> getIngredientType()
+	{
+		return BioIngredientTypes.INGREDIENT_WITH_SIZE_TYPE;
+	}
 
-    @Override
-    public String getDisplayName(IngredientWithSize ingredient)
-    {
-        return ingredient.getItems().findFirst().orElse(ItemStack.EMPTY).getHoverName().getString();
-    }
-    
+	@Override
+	public String getDisplayName(IngredientWithSize ingredient)
+	{
+		return ingredient.getItems().findFirst().orElse(ItemStack.EMPTY).getHoverName().getString();
+	}
+
 	@Override
 	public String getUniqueId(IngredientWithSize ingredient, UidContext context)
 	{
@@ -72,20 +72,21 @@ public class IngredientWithSizeHelper implements IIngredientHelper<IngredientWit
 		return ingredient.amount() > 0 && ingredient.getItems().anyMatch(stack -> !stack.isEmpty());
 	}
 
-    @Override
-    public ResourceLocation getResourceLocation(IngredientWithSize ingredient)
-    {
-        return Database.rl("ingredient_with_size");
-    }
+	@Override
+	public ResourceLocation getResourceLocation(IngredientWithSize ingredient)
+	{
+		return Database.rl("ingredient_with_size");
+	}
 
-    @Override
-    public IngredientWithSize copyIngredient(IngredientWithSize ingredient)
-    {
-        return new IngredientWithSize(ingredient.ingredient(), ingredient.amount());
-    }
+	@Override
+	public IngredientWithSize copyIngredient(IngredientWithSize ingredient)
+	{
+		return new IngredientWithSize(ingredient.ingredient(), ingredient.amount());
+	}
 
-    @Override
-    public String getErrorInfo(@Nullable IngredientWithSize ingredient) {
-        return "";
-    }
+	@Override
+	public String getErrorInfo(@Nullable IngredientWithSize ingredient)
+	{
+		return "";
+	}
 }

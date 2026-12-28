@@ -23,13 +23,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(RenderType.class)
 public abstract class AnimatedTerrainRenderTypeMixin
 {
-    @Shadow @Final @Mutable
-    public static ImmutableList<RenderType> CHUNK_BUFFER_LAYERS;
+	@Shadow @Final @Mutable
+	public static ImmutableList<RenderType> CHUNK_BUFFER_LAYERS;
 
-    @Inject(method = "<clinit>", at = @At("RETURN"), require = 1)
-    private static void biomorphosis$appendTerrainLayer(CallbackInfo ci)
-    {
-        RenderType layer = AnimatedTerrainRenderType.install(CHUNK_BUFFER_LAYERS.size());
-        CHUNK_BUFFER_LAYERS = ImmutableList.<RenderType>builder().addAll(CHUNK_BUFFER_LAYERS).add(layer).build();
-    }
+	@Inject(method = "<clinit>", at = @At("RETURN"), require = 1)
+	private static void biomorphosis$appendTerrainLayer(CallbackInfo ci)
+	{
+		RenderType layer = AnimatedTerrainRenderType.install(CHUNK_BUFFER_LAYERS.size());
+		CHUNK_BUFFER_LAYERS = ImmutableList.<RenderType>builder().addAll(CHUNK_BUFFER_LAYERS).add(layer).build();
+	}
 }

@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.EffectRenderingInventoryScreen;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -41,7 +42,7 @@ public abstract class EffectRenderingInventoryScreenMixin
 			return;
 
 		boolean expanded = availableWidth >= 120;
-		var panelEvent = ClientHooks.onScreenPotionSize(screen, availableWidth, !expanded, effectPanelX);
+		ScreenEvent.RenderInventoryMobEffects panelEvent = ClientHooks.onScreenPotionSize(screen, availableWidth, !expanded, effectPanelX);
 		if (panelEvent.isCanceled())
 			return;
 

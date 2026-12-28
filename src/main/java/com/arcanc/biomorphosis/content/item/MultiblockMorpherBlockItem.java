@@ -29,12 +29,12 @@ import net.neoforged.api.distmarker.OnlyIn;
 public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PItemAnimatable<MultiblockMorpherBlockItem>
 {
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	
+
 	public MultiblockMorpherBlockItem(Block block, Properties properties, boolean addToCreative)
 	{
 		super(block, properties, addToCreative);
 	}
-	
+
 	@OnlyIn(Dist.CLIENT)
 	@Override
 	public BlockEntityWithoutLevelRenderer getPulseItemRenderer()
@@ -49,7 +49,7 @@ public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PIte
 	{
 		return SingletonAnimationManager.getManager(key, this);
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MultiblockMorpherBlockItem> registrar)
 	{
@@ -59,11 +59,11 @@ public class MultiblockMorpherBlockItem extends BioBaseBlockItem implements PIte
 			return state.controller().getState();
 		});
 	}
-	
+
 	private static class Renderer extends PItemRenderer<MultiblockMorpherBlockItem>
 	{
 		private Renderer(BlockEntityRenderDispatcher blockEntityRenderDispatcher,
-		                 EntityModelSet entityModelSet)
+						 EntityModelSet entityModelSet)
 		{
 			super(MultiblockMorpherRenderer.MORPHED,
 					PRenderTypes.RenderTypeProvider :: trianglesSolid,

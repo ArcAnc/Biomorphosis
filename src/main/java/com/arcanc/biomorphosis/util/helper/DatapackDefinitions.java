@@ -17,9 +17,11 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DynamicOps;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
@@ -36,14 +38,14 @@ public final class DatapackDefinitions
 													DynamicOps<JsonElement> ops, int limit)
 	{
 		FileToIdConverter files = FileToIdConverter.json(folder);
-		var sources = files.listMatchingResources(resources);
+		Map<ResourceLocation, Resource> sources = files.listMatchingResources(resources);
 		if (sources.size() > limit)
 			throw new IllegalArgumentException("Too many definitions in " + folder);
 		Map<ResourceLocation, T> decoded = new HashMap<>();
 		sources.forEach((file, resource) ->
 		{
 			ResourceLocation id = files.fileToId(file);
-			try (var reader = resource.openAsReader())
+			try (BufferedReader reader = resource.openAsReader())
 			{
 				JsonElement json = GsonHelper.fromJson(GSON, reader, JsonElement.class);
 				codec.parse(ops, json).

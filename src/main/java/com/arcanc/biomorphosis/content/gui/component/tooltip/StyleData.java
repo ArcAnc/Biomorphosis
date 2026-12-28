@@ -16,8 +16,8 @@ import java.util.function.BiFunction;
 
 public record StyleData(boolean isCustom, BiFunction<Player, ItemStack, TooltipData> tooltip)
 {
-    public StyleData(boolean isCustom, TooltipData data)
-    {
-        this(isCustom, (player, stack) -> data);
-    }
+	public StyleData(boolean isCustom, TooltipData data)
+	{
+		this(isCustom, (player, stack) -> data);
+	}
 }

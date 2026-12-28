@@ -14,5 +14,5 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public interface IPacket extends CustomPacketPayload
 {
-    void process(IPayloadContext context);
+	void process(IPayloadContext context);
 }

@@ -28,10 +28,10 @@ import java.util.Optional;
 import java.util.WeakHashMap;
 
 public record ShellProfile(double capacity,
-                           double strength,
-                           double elasticity,
-                           boolean permeable,
-                           double resistance, boolean portal)
+						   double strength,
+						   double elasticity,
+						   boolean permeable,
+						   double resistance, boolean portal)
 {
 	public static final ResourceLocation STANDARD = Database.rl("standard");
 	private static final Map<ResourceManager, Map<ResourceLocation, ShellProfile>> CATALOGS =

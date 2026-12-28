@@ -28,7 +28,7 @@ import java.util.List;
  * A bounded snapshot of one nearby preview; never part of the block entity's tracking-chunk update tag.
  */
 public record S2CMorpherContents(ResourceKey<Level> dimension, BlockPos position, boolean visible,
-                                 List<ItemStack> items) implements IPacket
+								 List<ItemStack> items) implements IPacket
 {
 	public static final Type<S2CMorpherContents> TYPE = new Type<>(Database.Network.S2C_MORPHER_CONTENTS);
 	public static final StreamCodec<RegistryFriendlyByteBuf, S2CMorpherContents> STREAM_CODEC = StreamCodec.of((buffer, packet) ->

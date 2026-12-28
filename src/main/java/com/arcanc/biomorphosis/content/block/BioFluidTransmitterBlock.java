@@ -70,7 +70,7 @@ public class BioFluidTransmitterBlock extends BioNorphDependentBlock<BioFluidTra
 		Map<Rotation, Map<Direction, VoxelShape>> shapes = new EnumMap<>(Rotation.class);
 		for (Rotation roll : Rotation.values())
 		{
-			var turned = VoxelShapeHelper.rotate(shape, roll.rotation());
+			VoxelShape turned = VoxelShapeHelper.rotate(shape, roll.rotation());
 			Map<Direction, VoxelShape> mounted = new EnumMap<>(Direction.class);
 			MOUNTS.forEach((support, mount) -> mounted.put(support, VoxelShapeHelper.rotate(turned, mount)));
 			shapes.put(roll, mounted);
@@ -111,7 +111,7 @@ public class BioFluidTransmitterBlock extends BioNorphDependentBlock<BioFluidTra
 		}
 		return orient(super.getStateForPlacement(context), support, front);
 	}
-	
+
 	public static Direction front(BlockState state)
 	{
 		return MOUNTS.get(state.getValue(FACING)).rotate(state.getValue(ROLL).rotate(Direction.NORTH));

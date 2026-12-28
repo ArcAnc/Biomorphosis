@@ -30,105 +30,105 @@ import java.util.List;
 
 public class CrusherRecipe extends BioBaseRecipe<CrusherRecipeInput>
 {
-    public static final List<CrusherRecipe> RECIPES = new ArrayList<>();
-    
-    private final IngredientWithSize input;
-    private final ItemStack result;
-    private final List<StackWithChance> secondaryResults;
+	public static final List<CrusherRecipe> RECIPES = new ArrayList<>();
 
-    public CrusherRecipe(String id, IngredientWithSize input, ResourcesInfo resourcesInfo, ItemStack result)
-    {
-        this(id, input, resourcesInfo, result, List.of());
-    }
-    public CrusherRecipe(String id, IngredientWithSize input, ResourcesInfo resources, ItemStack result, List<StackWithChance> secondaryResults)
-    {
-        super(id, resources);
-        this.input = input;
-        this.result = result;
-        this.secondaryResults = secondaryResults;
-    }
+	private final IngredientWithSize input;
+	private final ItemStack result;
+	private final List<StackWithChance> secondaryResults;
 
-    @Override
-    public boolean matches(CrusherRecipeInput input, Level level)
-    {
-        ItemStack inputItem = input.getItem(0);
-        return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
-    }
+	public CrusherRecipe(String id, IngredientWithSize input, ResourcesInfo resourcesInfo, ItemStack result)
+	{
+		this(id, input, resourcesInfo, result, List.of());
+	}
+	public CrusherRecipe(String id, IngredientWithSize input, ResourcesInfo resources, ItemStack result, List<StackWithChance> secondaryResults)
+	{
+		super(id, resources);
+		this.input = input;
+		this.result = result;
+		this.secondaryResults = secondaryResults;
+	}
 
-    public IngredientWithSize input()
-    {
-        return input;
-    }
+	@Override
+	public boolean matches(CrusherRecipeInput input, Level level)
+	{
+		ItemStack inputItem = input.getItem(0);
+		return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
+	}
 
-    public ItemStack result()
-    {
-        return result;
-    }
+	public IngredientWithSize input()
+	{
+		return input;
+	}
 
-    public List<StackWithChance> secondaryResults()
-    {
-        return secondaryResults;
-    }
-    
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries)
-    {
-        return this.result();
-    }
-    
-    @Override
-    public ItemStack assemble(CrusherRecipeInput input, HolderLookup.Provider registries)
-    {
-        return this.result.copy();
-    }
+	public ItemStack result()
+	{
+		return result;
+	}
 
-    @Override
-    public RecipeSerializer<CrusherRecipe> getSerializer()
-    {
-        return Registration.RecipeReg.CRUSHER_RECIPE.getSerializer().get();
-    }
+	public List<StackWithChance> secondaryResults()
+	{
+		return secondaryResults;
+	}
 
-    @Override
-    public RecipeType<CrusherRecipe> getType()
-    {
-        return Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get();
-    }
+	@Override
+	public ItemStack getResultItem(HolderLookup.Provider registries)
+	{
+		return this.result();
+	}
 
-    public static class CrusherRecipeSerializer implements RecipeSerializer<CrusherRecipe>
-    {
-        public static final MapCodec<CrusherRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
-                group(
-                        Codec.STRING.fieldOf("id").forGetter(CrusherRecipe :: getGroup),
-                        IngredientWithSize.CODEC.fieldOf("input").forGetter(CrusherRecipe :: input),
-                        ResourcesInfo.CODEC.fieldOf("resources").forGetter(CrusherRecipe :: getResources),
-                        ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(CrusherRecipe :: result),
-                        StackWithChance.CODEC.listOf().fieldOf("secondary_results").forGetter(CrusherRecipe :: secondaryResults)).
-                apply(instance, CrusherRecipe :: new));
+	@Override
+	public ItemStack assemble(CrusherRecipeInput input, HolderLookup.Provider registries)
+	{
+		return this.result.copy();
+	}
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, CrusherRecipe> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                CrusherRecipe :: getGroup,
-                IngredientWithSize.STREAM_CODEC,
-                CrusherRecipe :: input,
-                ResourcesInfo.STREAM_CODEC,
-                CrusherRecipe :: getResources,
-                ItemStack.OPTIONAL_STREAM_CODEC,
-                CrusherRecipe :: result,
-                ByteBufCodecs.<RegistryFriendlyByteBuf, StackWithChance>list().
-                        apply(StackWithChance.STREAM_CODEC),
-                CrusherRecipe :: secondaryResults,
-                CrusherRecipe :: new);
+	@Override
+	public RecipeSerializer<CrusherRecipe> getSerializer()
+	{
+		return Registration.RecipeReg.CRUSHER_RECIPE.getSerializer().get();
+	}
 
-        @Override
-        public MapCodec<CrusherRecipe> codec()
-        {
-            return CODEC;
-        }
+	@Override
+	public RecipeType<CrusherRecipe> getType()
+	{
+		return Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get();
+	}
 
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, CrusherRecipe> streamCodec()
-        {
-            return STREAM_CODEC;
-        }
-    }
+	public static class CrusherRecipeSerializer implements RecipeSerializer<CrusherRecipe>
+	{
+		public static final MapCodec<CrusherRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
+				group(
+						Codec.STRING.fieldOf("id").forGetter(CrusherRecipe :: getGroup),
+						IngredientWithSize.CODEC.fieldOf("input").forGetter(CrusherRecipe :: input),
+						ResourcesInfo.CODEC.fieldOf("resources").forGetter(CrusherRecipe :: getResources),
+						ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(CrusherRecipe :: result),
+						StackWithChance.CODEC.listOf().fieldOf("secondary_results").forGetter(CrusherRecipe :: secondaryResults)).
+				apply(instance, CrusherRecipe :: new));
+
+		public static final StreamCodec<RegistryFriendlyByteBuf, CrusherRecipe> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8,
+				CrusherRecipe :: getGroup,
+				IngredientWithSize.STREAM_CODEC,
+				CrusherRecipe :: input,
+				ResourcesInfo.STREAM_CODEC,
+				CrusherRecipe :: getResources,
+				ItemStack.OPTIONAL_STREAM_CODEC,
+				CrusherRecipe :: result,
+				ByteBufCodecs.<RegistryFriendlyByteBuf, StackWithChance>list().
+						apply(StackWithChance.STREAM_CODEC),
+				CrusherRecipe :: secondaryResults,
+				CrusherRecipe :: new);
+
+		@Override
+		public MapCodec<CrusherRecipe> codec()
+		{
+			return CODEC;
+		}
+
+		@Override
+		public StreamCodec<RegistryFriendlyByteBuf, CrusherRecipe> streamCodec()
+		{
+			return STREAM_CODEC;
+		}
+	}
 }

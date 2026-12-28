@@ -11,13 +11,18 @@ package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlockEntity;
+import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CBallisticFlight;
+import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticData.Organ;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Motion;
+import com.arcanc.biomorphosis.content.transport.interaction.BlockActions;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
+import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.Geometries;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
@@ -25,13 +30,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.NetherPortalBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -39,6 +48,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -57,8 +67,15 @@ public final class BallisticNetwork
 
 	final ServerLevel level;
 	final BallisticData data;
+	private static final int MAX_WAITING_PER_LAUNCHER = 8;
+	private final LinkedHashMap<Long, SequencedSet<UUID>> waitingByChunk = new LinkedHashMap<>();
+	private final Map<BlockPos, Integer> waitingByLauncher = new HashMap<>();
 	private final BallisticReactions reactions;
 	private final int[] organCursors = new int[ORGAN_INTERVAL];
+	private final Map<BlockPos, TransportDomain> requests = new LinkedHashMap<>();
+	private final Map<TransportDomain, Long> lastCharge = new HashMap<>();
+	private long chargeSequence;
+	private final Map<UUID, Integer> portalArrivals = new HashMap<>();
 	private final Map<BlockPos, Charge> charges = new LinkedHashMap<>();
 
 	private BallisticNetwork(ServerLevel level)
@@ -66,6 +83,7 @@ public final class BallisticNetwork
 		this.level = level;
 		this.data = BallisticData.get(level);
 		this.reactions = new BallisticReactions(this);
+		this.data.waiting.forEach((id, chunk) -> indexWaiting(this.data.cargoes.get(id), chunk));
 	}
 
 	public static BallisticNetwork get(ServerLevel level)
@@ -78,6 +96,7 @@ public final class BallisticNetwork
 	public static void register(final IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(BallisticNetwork :: onTick);
+		NeoForge.EVENT_BUS.addListener(BallisticNetwork :: schedule);
 		NeoForge.EVENT_BUS.addListener(BallisticNetwork :: onUnload);
 	}
 
@@ -90,12 +109,16 @@ public final class BallisticNetwork
 	private static void onUnload(LevelEvent.Unload event)
 	{
 		if (event.getLevel() instanceof ServerLevel level)
+		{
 			LEVELS.remove(level);
+			if (level.dimension() == Level.OVERWORLD)
+				TransportDomainResolver.clear(level.getServer());
+		}
 	}
 
 	public Organ organ(BlockPos pos)
 	{
-		var state = this.data.organs.get(pos);
+		BallisticData.Organ state = this.data.organs.get(pos);
 		return state == null ? new Organ(pos) : state;
 	}
 
@@ -154,6 +177,47 @@ public final class BallisticNetwork
 		return aim(launcher, velocity, organ(launcher).profile());
 	}
 
+	public boolean settings(BlockPos pos, LaunchSettings settings)
+	{
+		if (!live(pos, true) || !organSlot(pos))
+			return false;
+		put(organ(pos).withSettings(settings));
+		return true;
+	}
+
+	private static boolean penetrationEnabled()
+	{
+		return Boolean.parseBoolean(System.getProperty("biomorphosis.ballistics.penetration", "true"));
+	}
+
+	public LaunchSettings.Snapshot snapshot(BlockPos pos)
+	{
+		BallisticData.Organ organ = organ(pos);
+		Optional<ShellProfile> profile = ShellProfile.get(this.level, organ.profile());
+		double speed = organ.velocity().or(() -> organ.receiver().filter(target -> live(target, false)).
+				flatMap(target -> BallisticMedium.trajectory(this.level, BallisticSweep.pivot(pos), target, organ.high(), pos))).
+				map(Vec3 :: length).orElse(0d);
+		return new LaunchSettings.Snapshot(organ.settings(), buffer(organ, false, profile), buffer(organ, true, profile),
+				organ.fluidNext(), speed, penetrationEnabled() && organ.profile().equals(ShellProfile.STANDARD) &&
+				profile.filter(shell -> !shell.permeable()).isPresent());
+	}
+
+	private LaunchSettings.Buffer buffer(Organ organ, boolean liquid, Optional<ShellProfile> profile)
+	{
+		TransportResource stock = organ.resource(liquid).orElse(null);
+		if (stock == null)
+			return LaunchSettings.Buffer.EMPTY;
+		TransportDefinitions definitions = TransportDefinitions.get(this.level);
+		int capacity = profile.map(shell -> shotCapacity(definitions, shell, stock, liquid)).orElse(0);
+		return new LaunchSettings.Buffer(stock.displayName(), stock.amount(), capacity, definitions.masses(stock, Optional.of(organ.profile())));
+	}
+
+	private static int shotCapacity(TransportDefinitions definitions, ShellProfile profile, TransportResource stock, boolean liquid)
+	{
+		int limit = Math.min(stock.maxAmount(), liquid ? FLUID_LIMIT : ITEM_LIMIT);
+		return Math.min(limit, (int)Math.floor(profile.capacity() / definitions.unitVolume(stock)));
+	}
+
 	public boolean phase(BlockPos launcher)
 	{
 		return ShellProfile.get(this.level, organ(launcher).profile()).map(ShellProfile :: portal).orElse(false);
@@ -169,8 +233,8 @@ public final class BallisticNetwork
 		boolean liquid = liquid(resource);
 		if ((!liquid && resource.type() != TransportRegistries.ITEM.get()) || !organSlot(pos))
 			return 0;
-		var organ = organ(pos);
-		var existing = organ.resource(liquid);
+		BallisticData.Organ organ = organ(pos);
+		Optional<TransportResource> existing = organ.resource(liquid);
 		if (existing.filter(stock -> !stock.sameVariant(resource)).isPresent() ||
 				existing.isEmpty() && !movingWhole && this.data.resources() >= BallisticData.MAX_RESOURCES)
 			return 0;
@@ -184,10 +248,10 @@ public final class BallisticNetwork
 
 	public Optional<TransportResource> extract(BlockPos pos, boolean liquid, int amount, boolean simulate)
 	{
-		var organ = organ(pos);
+		BallisticData.Organ organ = organ(pos);
 		return organ.resource(liquid).map(resource ->
 		{
-			var split = resource.split(Math.min(amount, resource.amount()));
+			TransportResource.Split split = resource.split(Math.min(amount, resource.amount()));
 			if (!simulate)
 				put(organ.withResource(liquid, split.remainder()));
 			return split.taken();
@@ -197,9 +261,10 @@ public final class BallisticNetwork
 	public void removeOrgan(BlockPos pos)
 	{
 		this.charges.remove(pos);
+		this.requests.remove(pos);
 		if (!this.data.writable)
 			return;
-		var organ = this.data.organs.remove(pos);
+		BallisticData.Organ organ = this.data.organs.remove(pos);
 		if (organ == null)
 			return;
 		organ.items().ifPresent(resource -> hold(pos, resource));
@@ -216,8 +281,10 @@ public final class BallisticNetwork
 
 	private void hold(BlockPos pos, TransportResource resource)
 	{
-		var origin = new TransportCargo.Origin(location(Vec3.atCenterOf(pos)), Optional.empty(), owner(pos));
-		var cargo = TransportCargo.create(resource, origin, Optional.empty(), 0);
+		Optional<UUID> owner = owner(pos);
+		TransportCargo.Origin origin = new TransportCargo.Origin(location(Vec3.atCenterOf(pos)), Optional.empty(), owner,
+				TransportDomainResolver.resolve(this.level, pos, owner));
+		TransportCargo cargo = TransportCargo.create(resource, origin, Optional.empty(), 0);
 		this.data.cargoes.put(cargo.id(), cargo);
 		Database.LOGGER.debug("Retained ballistic resource {} at {}", cargo.id(), pos);
 	}
@@ -247,13 +314,13 @@ public final class BallisticNetwork
 
 	public void releaseSpleen(UUID node)
 	{
-		for (var cargo : this.data.spleens.release(node))
+		for (TransportCargo cargo : this.data.spleens.release(node))
 			this.data.cargoes.put(cargo.id(), cargo);
 	}
 
 	public boolean recover(UUID id, TransportEndpoint endpoint)
 	{
-		var cargo = this.data.cargoes.get(id);
+		TransportCargo cargo = this.data.cargoes.get(id);
 		if (!this.data.writable || cargo == null || cargo.movement().isPresent() || !endpoint.available(this.level))
 			return false;
 		// A move within the ledger may use the slot being vacated by this cargo.
@@ -266,7 +333,7 @@ public final class BallisticNetwork
 		}
 		else
 		{
-			var remainder = endpoint.insert(this.level, cargo.resource(), TransportEndpoint.Action.EXECUTE);
+			Optional<TransportResource> remainder = endpoint.insert(this.level, cargo.resource(), TransportEndpoint.Action.EXECUTE);
 			if (remainder.filter(resource -> resource.amount() == cargo.resource().amount()).isPresent())
 				return false;
 			if (remainder.isEmpty())
@@ -311,24 +378,24 @@ public final class BallisticNetwork
 		if (this.data.resources() >= BallisticData.MAX_RESOURCES)
 			return;
 		int limit = liquid ? FLUID_LIMIT : ITEM_LIMIT;
-		var existing = organ(pos).resource(liquid);
+		Optional<TransportResource> existing = organ(pos).resource(liquid);
 		if (existing.filter(resource -> resource.amount() >= Math.min(limit, resource.maxAmount())).isPresent())
 			return;
-		var predicate = existing.<ResourcePredicate>map(ResourcePredicates.Sample :: new).orElse(ResourcePredicates.Any.INSTANCE);
+		ResourcePredicate predicate = existing.<ResourcePredicate>map(ResourcePredicates.Sample :: new).orElse(ResourcePredicates.Any.INSTANCE);
 		for (Direction direction : Direction.Plane.HORIZONTAL)
 		{
-			var source = adjacentStorage(pos, direction, liquid).orElse(null);
+			BlockTransportEndpoint source = adjacentStorage(pos, direction, liquid).orElse(null);
 			if (source == null)
 				continue;
-			var simulated = source.extract(this.level, predicate, limit, SIMULATE);
+			Optional<TransportResource> simulated = source.extract(this.level, predicate, limit, SIMULATE);
 			if (simulated.isEmpty())
 				continue;
-			var offer = simulated.get();
+			TransportResource offer = simulated.get();
 			int capacity = insert(pos, offer, true, false);
-			var actual = source.extract(this.level, new ResourcePredicates.Sample(offer), capacity, EXECUTE);
+			Optional<TransportResource> actual = source.extract(this.level, new ResourcePredicates.Sample(offer), capacity, EXECUTE);
 			if (actual.isEmpty())
 				continue;
-			var resource = actual.get();
+			TransportResource resource = actual.get();
 			int stored = resource.amount() <= capacity && offer.sameVariant(resource) && live(pos, true) ?
 					insert(pos, resource, false, true) : 0;
 			resource.reducedBy(stored).
@@ -341,16 +408,16 @@ public final class BallisticNetwork
 
 	private void pushPayload(BlockPos pos, boolean liquid)
 	{
-		var stock = organ(pos).resource(liquid);
+		Optional<TransportResource> stock = organ(pos).resource(liquid);
 		if (stock.isEmpty())
 			return;
-		var resource = stock.get();
+		TransportResource resource = stock.get();
 		for (Direction direction : Direction.Plane.HORIZONTAL)
 		{
-			var destination = adjacentStorage(pos, direction, liquid).orElse(null);
+			BlockTransportEndpoint destination = adjacentStorage(pos, direction, liquid).orElse(null);
 			if (destination == null)
 				continue;
-			var remainder = destination.insert(this.level, resource, EXECUTE);
+			Optional<TransportResource> remainder = destination.insert(this.level, resource, EXECUTE);
 			if (remainder.filter(left -> left.amount() == resource.amount()).isPresent())
 				continue;
 			put(organ(pos).withResource(liquid, remainder));
@@ -360,27 +427,38 @@ public final class BallisticNetwork
 
 	private @Nullable Shot prepareShot(Organ organ)
 	{
-		var receiverPos = organ.receiver().orElse(null);
-		var profile = ShellProfile.get(this.level, organ.profile()).orElse(null);
+		if (this.waitingByLauncher.getOrDefault(organ.pos(), 0) >= MAX_WAITING_PER_LAUNCHER)
+			return null;
+		BlockPos receiverPos = organ.receiver().orElse(null);
+		ShellProfile profile = ShellProfile.get(this.level, organ.profile()).orElse(null);
 		if (profile == null || organ.velocity().isEmpty() && (receiverPos == null || !live(receiverPos, false)))
 			return null;
-		boolean liquid = organ.fluidNext() ? organ.fluid().isPresent() : organ.items().isEmpty();
-		var stock = organ.resource(liquid).orElse(null);
+		boolean liquid = organ.fluidNext();
+		BallisticNetwork.Shot shot = prepareShot(organ, profile, liquid);
+		return shot != null ? shot : prepareShot(organ, profile, !liquid);
+	}
+
+	private @Nullable Shot prepareShot(Organ organ, ShellProfile profile, boolean liquid)
+	{
+		TransportResource stock = organ.resource(liquid).orElse(null);
 		if (stock == null)
 			return null;
-		double volume = TransportDefinitions.get(this.level).unitVolume(stock);
-		int amount = (int)Math.min(stock.amount(), Math.floor(profile.capacity() / volume));
-		if (amount == 0)
+		TransportDefinitions definitions = TransportDefinitions.get(this.level);
+		int amount = Math.min(stock.amount(), shotCapacity(definitions, profile, stock, liquid));
+		double mass = organ.settings().mass() == 0 ? 0 : definitions.masses(stock, Optional.of(organ.profile())).total(amount);
+		if (!organ.settings().accepts(liquid, amount, mass))
 			return null;
 		if (amount < stock.amount() && this.data.resources() >= BallisticData.MAX_RESOURCES)
 			return null;
-		var origin = new TransportCargo.Origin(location(BallisticSweep.pivot(organ.pos())),
-				Optional.of(endpoint(organ.pos(), liquid, Direction.NORTH)), owner(organ.pos()));
-		var receiver = organ.receiver().<TransportEndpoint>map(pos -> endpoint(pos, liquid, Direction.NORTH));
-		var split = stock.split(amount);
-		var cargo = TransportCargo.create(split.taken(), origin, receiver, 0);
-		var medium = TransportRegistries.BALLISTIC.get();
-		var fired = medium.start(this.level, cargo, new TransportMedium.Launch(receiver,
+		Optional<UUID> owner = owner(organ.pos());
+		TransportCargo.Origin origin = new TransportCargo.Origin(location(BallisticSweep.pivot(organ.pos())),
+				Optional.of(endpoint(organ.pos(), liquid, Direction.NORTH)), owner,
+				TransportDomainResolver.resolve(this.level, organ.pos(), owner));
+		Optional<TransportEndpoint> receiver = organ.receiver().<TransportEndpoint>map(pos -> endpoint(pos, liquid, Direction.NORTH));
+		TransportResource.Split split = stock.split(amount);
+		TransportCargo cargo = TransportCargo.create(split.taken(), origin, receiver, 0);
+		BallisticMedium medium = TransportRegistries.BALLISTIC.get();
+		Optional<TransportCargo> fired = medium.start(this.level, cargo, new TransportMedium.Launch(receiver,
 				organ.velocity().orElse(organ.high() ? new Vec3(0, 1, 0) : Vec3.ZERO)));
 		return fired.map(shot -> new Shot(shot, liquid, split.remainder())).orElse(null);
 	}
@@ -388,11 +466,11 @@ public final class BallisticNetwork
 	private void finishCharges(long time)
 	{
 		int free = MAX_FLIGHTS - flights();
-		var iterator = this.charges.entrySet().iterator();
+		Iterator<Map.Entry<BlockPos, BallisticNetwork.Charge>> iterator = this.charges.entrySet().iterator();
 		while (iterator.hasNext())
 		{
-			var entry = iterator.next();
-			var charge = entry.getValue();
+			Map.Entry<BlockPos, BallisticNetwork.Charge> entry = iterator.next();
+			BallisticNetwork.Charge charge = entry.getValue();
 			if (charge.fireAt() > time)
 				continue;
 			BlockPos pos = entry.getKey();
@@ -401,18 +479,18 @@ public final class BallisticNetwork
 				iterator.remove();
 				continue;
 			}
-			var organ = organ(pos);
-			var shot = free > 0 ? prepareShot(organ) : null;
-			if (shot == null)
+			BallisticData.Organ organ = organ(pos);
+			BallisticNetwork.Shot shot = free > 0 ? prepareShot(organ) : null;
+			if (shot == null || !shot.cargo().origin().domain().equals(charge.domain()))
 			{
 				launcher.stopCharging();
 				iterator.remove();
 				continue;
 			}
-			var velocity = shot.velocity();
+			Vec3 velocity = shot.velocity();
 			if (!charge.velocity().equals(velocity))
 			{
-				entry.setValue(new Charge(time + BioBallisticOrganBlockEntity.CHARGE_TICKS, velocity));
+				entry.setValue(new Charge(time + BioBallisticOrganBlockEntity.CHARGE_TICKS, velocity, charge.domain()));
 				launcher.charge(velocity);
 				continue;
 			}
@@ -430,19 +508,19 @@ public final class BallisticNetwork
 		finishCharges(time);
 		int free = MAX_FLIGHTS - flights() - this.charges.size();
 		int phase = Math.floorMod(time, ORGAN_INTERVAL);
-		var candidates = this.data.organs.keySet().stream().
+		List<BlockPos> candidates = this.data.organs.keySet().stream().
 				filter(pos -> Math.floorMod(pos.hashCode(), ORGAN_INTERVAL) == phase).toList();
 		int attempts = Math.min(candidates.size(), ORGAN_CHECKS_PER_TICK);
 		for (int index = 0; index < attempts; index++)
 		{
-			var pos = candidates.get(Math.floorMod(this.organCursors[phase]++, candidates.size()));
+			BlockPos pos = candidates.get(Math.floorMod(this.organCursors[phase]++, candidates.size()));
 			if (live(pos, false))
 			{
 				pushPayload(pos, false);
 				pushPayload(pos, true);
 				continue;
 			}
-			var organ = organ(pos);
+			BallisticData.Organ organ = organ(pos);
 			if (!live(pos, true) || organ.velocity().isEmpty() && organ.receiver().filter(receiver -> live(receiver, false)).isEmpty())
 				continue;
 			pullPayload(pos, false);
@@ -450,14 +528,172 @@ public final class BallisticNetwork
 			if (free <= 0 || this.charges.containsKey(pos) ||
 					!(this.level.getBlockEntity(pos) instanceof BioBallisticOrganBlockEntity launcher) || launcher.recovering())
 				continue;
-			var shot = prepareShot(organ(pos));
-			if (shot == null)
-				continue;
-			var velocity = shot.velocity();
-			this.charges.put(pos, new Charge(time + BioBallisticOrganBlockEntity.CHARGE_TICKS, velocity));
-			launcher.charge(velocity);
-			free--;
+			this.requests.put(pos, TransportDomainResolver.resolve(this.level, pos, owner(pos)));
 		}
+	}
+
+	private static int limit(String name, int fallback)
+	{
+		return Math.clamp(Integer.getInteger("biomorphosis.ballistics." + name, fallback), 1, BallisticData.MAX_RESOURCES);
+	}
+
+	private static final int DOMAIN_FLIGHTS = limit("flights", 64);
+	private static final int DOMAIN_WAITING = limit("waiting", 32);
+	private static final int DOMAIN_CHARGES = limit("charges", 16);
+	private static final int DOMAIN_RECORDS = limit("records", 256);
+	private static final int DOMAIN_HELD = limit("held", 128);
+	private static final int STARTS = limit("starts", 4);
+	private static final int LOCAL_CHARGES = limit("localCharges", 8);
+
+	private static final class Usage
+	{
+		private int active;
+		private int charging;
+		private int waiting;
+		private int records;
+		private int starts;
+
+		private boolean available(TransportDomain domain)
+		{
+			return this.active + this.charging < flightLimit(domain) && this.charging < DOMAIN_CHARGES && this.waiting < DOMAIN_WAITING &&
+					this.records + this.charging < Math.min(DOMAIN_RECORDS, DOMAIN_HELD) && this.starts < STARTS;
+		}
+	}
+
+	private record Request(BallisticNetwork network, BlockPos pos)
+	{
+	}
+
+	private record Budget(int free, Map<TransportDomain, Usage> usage, Map<GlobalPos, Integer> local)
+	{
+	}
+
+	private Budget budget()
+	{
+		HashMap<TransportDomain, BallisticNetwork.Usage> usage = new HashMap<TransportDomain, Usage>();
+		HashMap<GlobalPos, Integer> local = new HashMap<GlobalPos, Integer>();
+		int free = MAX_FLIGHTS;
+		for (ServerLevel level : this.level.getServer().getAllLevels())
+		{
+			BallisticNetwork network = get(level);
+			for (TransportCargo cargo : network.data.cargoes.values())
+			{
+				BallisticNetwork.Usage count = usage.computeIfAbsent(cargo.origin().domain(), ignored -> new Usage());
+				count.records++;
+				if (network.data.waiting.containsKey(cargo.id()))
+					count.waiting++;
+				else if (cargo.movement().isPresent())
+				{
+					count.active++;
+					free--;
+				}
+			}
+			for (Map.Entry<BlockPos, BallisticNetwork.Charge> entry : network.charges.entrySet())
+			{
+				usage.computeIfAbsent(entry.getValue().domain(), ignored -> new Usage()).charging++;
+				local.merge(network.region(entry.getKey()), 1, Integer :: sum);
+				free--;
+			}
+		}
+		return new Budget(free, usage, local);
+	}
+
+	boolean admitsProducts(List<TransportCargo> products, Map<UUID, Optional<TransportCargo>> changes)
+	{
+		if (products.isEmpty())
+			return true;
+		BallisticNetwork.Budget budget = budget();
+		int free = budget.free();
+		for (Map.Entry<UUID, Optional<TransportCargo>> change : changes.entrySet())
+			if (change.getValue().isEmpty())
+			{
+				TransportCargo source = this.data.cargoes.get(change.getKey());
+				BallisticNetwork.Usage count = budget.usage().get(source.origin().domain());
+				count.records--;
+				if (source.movement().isPresent() && !this.data.waiting.containsKey(source.id()))
+				{
+					count.active--;
+					free++;
+				}
+			}
+		for (TransportCargo product : products)
+		{
+			TransportDomain domain = product.origin().domain();
+			BallisticNetwork.Usage count = budget.usage().computeIfAbsent(domain, ignored -> new Usage());
+			if (++count.records + count.charging > Math.min(DOMAIN_RECORDS, DOMAIN_HELD))
+				return false;
+			if (product.movement().isPresent() && (--free < 0 || ++count.active + count.charging > flightLimit(domain)))
+				return false;
+		}
+		return true;
+	}
+
+	private static int flightLimit(TransportDomain domain)
+	{
+		return domain.equals(TransportDomain.NEUTRAL) ? Math.min(16, DOMAIN_FLIGHTS) : DOMAIN_FLIGHTS;
+	}
+
+	/** Rebuild from all dimensional ledgers before awarding any new reservations. */
+	private static void schedule(ServerTickEvent.Post event)
+	{
+		BallisticNetwork root = get(event.getServer().overworld());
+		LinkedHashMap<TransportDomain, ArrayDeque<BallisticNetwork.Request>> queues = new LinkedHashMap<TransportDomain, ArrayDeque<Request>>();
+		for (ServerLevel level : event.getServer().getAllLevels())
+		{
+			BallisticNetwork network = get(level);
+			network.requests.forEach((pos, domain) ->
+					queues.computeIfAbsent(domain, ignored -> new ArrayDeque<>()).addLast(new Request(network, pos)));
+			network.requests.clear();
+		}
+		if (queues.isEmpty())
+			return;
+		BallisticNetwork.Budget budget = root.budget();
+		Map<GlobalPos, Integer> local = budget.local();
+		Map<TransportDomain, BallisticNetwork.Usage> usage = budget.usage();
+		int free = budget.free();
+		ArrayDeque<TransportDomain> order = new ArrayDeque<>(queues.keySet().stream().
+				sorted(Comparator.comparingLong(domain -> root.lastCharge.getOrDefault(domain, 0L))).toList());
+		while (free > 0 && !order.isEmpty())
+		{
+			TransportDomain domain = order.removeFirst();
+			BallisticNetwork.Usage count = usage.computeIfAbsent(domain, ignored -> new Usage());
+			if (!count.available(domain) || free <= 4 && count.active + count.charging > 0)
+				continue;
+			ArrayDeque<BallisticNetwork.Request> queue = queues.get(domain);
+			BallisticNetwork.Request request = queue.removeFirst();
+			if (!queue.isEmpty())
+				order.addLast(domain);
+			BallisticNetwork network = request.network();
+			GlobalPos region = network.region(request.pos());
+			if (local.getOrDefault(region, 0) >= LOCAL_CHARGES || !network.startCharge(request.pos(), domain))
+				continue;
+			local.merge(region, 1, Integer :: sum);
+			count.charging++;
+			count.starts++;
+			free--;
+			root.lastCharge.put(domain, ++root.chargeSequence);
+		}
+		root.lastCharge.keySet().retainAll(usage.keySet());
+	}
+
+	private GlobalPos region(BlockPos pos)
+	{
+		return GlobalPos.of(this.level.dimension(), new BlockPos(pos.getX() >> 4, 0, pos.getZ() >> 4));
+	}
+
+	private boolean startCharge(BlockPos pos, TransportDomain domain)
+	{
+		if (!live(pos, true) || this.charges.containsKey(pos) ||
+				!(this.level.getBlockEntity(pos) instanceof BioBallisticOrganBlockEntity launcher) || launcher.recovering())
+			return false;
+		BallisticNetwork.Shot shot = prepareShot(organ(pos));
+		if (shot == null || !shot.cargo().origin().domain().equals(domain) ||
+				shot.remainder().isPresent() && this.data.resources() + this.charges.size() >= BallisticData.MAX_RESOURCES)
+			return false;
+		Vec3 velocity = shot.velocity();
+		this.charges.put(pos, new Charge(this.level.getGameTime() + BioBallisticOrganBlockEntity.CHARGE_TICKS, velocity, domain));
+		launcher.charge(velocity);
+		return true;
 	}
 
 	// A phase shell only uses already loaded, aligned portal pairs. Never ask PortalForcer to locate or create a portal.
@@ -465,36 +701,37 @@ public final class BallisticNetwork
 	{
 		if (this.level.dimension() != Level.OVERWORLD && this.level.dimension() != Level.NETHER)
 			return false;
-		var from = move.before().position().position();
-		var to = cargo.position().position();
-		var entry = BallisticSweep.portalEntry(this.level, from, to).map(BlockPos :: containing).orElse(null);
+		Vec3 from = move.before().position().position();
+		Vec3 to = cargo.position().position();
+		BlockPos entry = BallisticSweep.portalEntry(this.level, from, to).map(BlockPos :: containing).orElse(null);
 		if (entry == null)
 			return false;
-		var other = this.level.getServer().getLevel(this.level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
+		ServerLevel other = this.level.getServer().getLevel(this.level.dimension() == Level.NETHER ? Level.OVERWORLD : Level.NETHER);
 		if (other == null)
 			return false;
 		double scale = DimensionType.getTeleportationScale(this.level.dimensionType(), other.dimensionType());
-		var center = BlockPos.containing((entry.getX() + 0.5) * scale, entry.getY(), (entry.getZ() + 0.5) * scale);
-		for (var cursor : BlockPos.withinManhattan(center, 4, 2, 4))
+		BlockPos center = BlockPos.containing((entry.getX() + 0.5) * scale, entry.getY(), (entry.getZ() + 0.5) * scale);
+		for (BlockPos cursor : BlockPos.withinManhattan(center, 4, 2, 4))
 		{
-			var portal = LoadedBlockShapes.state(other, cursor).orElse(null);
+			BlockState portal = LoadedBlockShapes.state(other, cursor).orElse(null);
 			if (portal == null || !portal.is(Blocks.NETHER_PORTAL))
 				continue;
-			var speed = flight.velocity();
-			var side = portal.getValue(NetherPortalBlock.AXIS) == Direction.Axis.X ?
+			Vec3 speed = flight.velocity();
+			Direction side = portal.getValue(NetherPortalBlock.AXIS) == Direction.Axis.X ?
 					(speed.z < 0 ? Direction.NORTH : Direction.SOUTH) : (speed.x < 0 ? Direction.WEST : Direction.EAST);
-			var exit = cursor.relative(side);
-			var at = Vec3.atCenterOf(exit);
+			BlockPos exit = cursor.relative(side);
+			Vec3 at = Vec3.atCenterOf(exit);
 			if (!other.isInWorldBounds(exit) || !other.isAreaLoaded(exit, 1) || !other.getWorldBorder().isWithinBounds(exit) ||
 					!other.noCollision(AABB.ofSize(at, 0.28, 0.28, 0.28)) || other.getBlockState(exit).is(Blocks.NETHER_PORTAL))
 				continue;
-			var target = get(other);
+			BallisticNetwork target = get(other);
 			if (!target.data.writable || target.data.resources() >= BallisticData.MAX_RESOURCES || target.flights() >= MAX_FLIGHTS ||
 					target.data.cargoes.containsKey(cargo.id()) || this.data.cargoes.get(cargo.id()) != cargo)
 				return false;
-			var moved = cargo.revise(cargo.resource(), Optional.empty(), target.location(at), cargo.returning(), cargo.movement());
+			TransportCargo moved = cargo.revise(cargo.resource(), Optional.empty(), target.location(at), cargo.returning(), cargo.movement());
 			this.data.cargoes.remove(cargo.id());
 			target.data.cargoes.put(cargo.id(), moved);
+			target.portalArrivals.put(cargo.id(), this.level.getServer().getTickCount());
 			target.data.setDirty();
 			this.data.setDirty();
 			return true;
@@ -502,84 +739,254 @@ public final class BallisticNetwork
 		return false;
 	}
 
+	private void indexWaiting(TransportCargo cargo, long chunk)
+	{
+		this.waitingByChunk.computeIfAbsent(chunk, ignored -> new LinkedHashSet<>()).add(cargo.id());
+		if (cargo.origin().endpoint().orElse(null) instanceof BlockTransportEndpoint endpoint &&
+				endpoint.block().dimension().equals(this.level.dimension()))
+			this.waitingByLauncher.merge(endpoint.block().pos(), 1, Integer :: sum);
+	}
+
+	void resume(UUID id)
+	{
+		Long chunk = this.data.waiting.remove(id);
+		if (chunk == null)
+			return;
+		SequencedSet<UUID> ids = this.waitingByChunk.get(chunk);
+		ids.remove(id);
+		if (ids.isEmpty())
+			this.waitingByChunk.remove(chunk);
+		TransportCargo cargo = this.data.cargoes.get(id);
+		if (cargo.origin().endpoint().orElse(null) instanceof BlockTransportEndpoint endpoint &&
+				endpoint.block().dimension().equals(this.level.dimension()))
+			this.waitingByLauncher.computeIfPresent(endpoint.block().pos(), (pos, count) -> count == 1 ? null : count - 1);
+		this.data.setDirty();
+	}
+
+	private void resumeWaiting()
+	{
+		BallisticNetwork.Budget usage = budget();
+		int free = usage.free();
+		int budget = Math.min(16, this.waitingByChunk.size());
+		while (budget-- > 0 && free > 0)
+		{
+			Map.Entry<Long, SequencedSet<UUID>> entry = this.waitingByChunk.firstEntry();
+			ChunkPos chunk = new ChunkPos(entry.getKey());
+			SequencedSet<UUID> ids = entry.getValue();
+			if (this.level.getChunkSource().getChunkNow(chunk.x, chunk.z) != null)
+			{
+				UUID id = ids.getFirst();
+				TransportDomain domain = this.data.cargoes.get(id).origin().domain();
+				BallisticNetwork.Usage count = usage.usage().get(domain);
+				if (count.active + count.charging < flightLimit(domain))
+				{
+					resume(id);
+					count.active++;
+					free--;
+				}
+				else
+					ids.addLast(id);
+			}
+			if (!ids.isEmpty())
+				this.waitingByChunk.putLast(entry.getKey(), ids);
+		}
+	}
+
 	int flights()
 	{
-		return (int)this.data.cargoes.values().stream().filter(cargo -> cargo.movement().isPresent()).count();
+		return (int)this.data.cargoes.values().stream().filter(cargo -> cargo.movement().isPresent() &&
+				!this.data.waiting.containsKey(cargo.id())).count();
 	}
 
 	private void tick()
 	{
 		if (!this.data.writable)
 			return;
-		var moves = new ArrayList<Movement>();
-		for (var cargo : this.data.cargoes.values())
-			if (cargo.movement().orElse(null) instanceof Flight flight)
+		if (!this.waitingByChunk.isEmpty())
+			resumeWaiting();
+		ArrayList<BallisticNetwork.Movement> moves = new ArrayList<Movement>();
+		for (TransportCargo cargo : this.data.cargoes.values())
+			if (!this.data.waiting.containsKey(cargo.id()) && cargo.movement().orElse(null) instanceof Flight flight &&
+					!Objects.equals(this.portalArrivals.remove(cargo.id()), this.level.getServer().getTickCount()))
 			{
-				var motion = flight.medium().move(this.level, cargo, flight);
+				BallisticMedium.Motion motion = flight.medium().move(this.level, cargo, flight);
 				if (motion.step().sweep().size() > 1)
 					moves.add(new Movement(cargo, motion));
+				else
+				{
+					Vec3 from = cargo.position().position();
+					ChunkPos missing = BallisticSweep.missingChunk(this.level, from, from.add(flight.velocity()));
+					if (missing != null)
+					{
+						this.data.waiting.put(cargo.id(), missing.toLong());
+						indexWaiting(cargo, missing.toLong());
+						this.data.setDirty();
+					}
+				}
 			}
-		var samples = new ArrayList<InteractionContact>();
+		ArrayList<InteractionContact> samples = new ArrayList<InteractionContact>();
 		// Resolve using pre-tick positions and clips before updating either of the two owners.
-		var collisions = pairCollisions(moves);
-		var moments = new HashMap<UUID, TransportCargo>();
-		for (var move : moves)
+		Map<UUID, BallisticNetwork.Collision> collisions = pairCollisions(moves);
+		HashMap<UUID, TransportCargo> moments = new HashMap<UUID, TransportCargo>();
+		for (BallisticNetwork.Movement move : moves)
 		{
-			var collision = collisions.get(move.before().id());
-			var cargo = collision == null ? move.before().advanced(move.motion().step()) : collide(move, collision);
+			BallisticNetwork.Collision collision = collisions.get(move.before().id());
+			TransportCargo cargo = collision == null ? move.before().advanced(move.motion().step()) : collide(move, collision);
 			this.data.cargoes.put(cargo.id(), cargo);
 			this.data.setDirty();
 			moments.put(cargo.id(), cargo);
 		}
-		for (var move : moves)
+		for (BallisticNetwork.Movement move : moves)
 		{
-			var cargo = moments.get(move.before().id());
-			var collision = collisions.get(cargo.id());
-			this.reactions.observe(move, cargo, collision == null ? 1 : collision.at(), samples);
+			TransportCargo cargo = moments.get(move.before().id());
+			BallisticNetwork.Collision collision = collisions.get(cargo.id());
+			this.reactions.observe(move, cargo, Optional.ofNullable(collision).map(Collision :: at), samples);
 			if (collision != null)
 			{
-				var other = moments.get(collision.other());
+				TransportCargo other = moments.get(collision.other());
 				if (cargo.id().compareTo(other.id()) < 0)
 					samples.add(this.reactions.contact(cargo, cargo.position().position().lerp(other.position().position(), 0.5),
 							List.of(other), List.of()));
 			}
 		}
 		this.reactions.process(samples);
-		var caught = new HashSet<UUID>();
-		for (var move : moves)
+		HashSet<UUID> caught = new HashSet<UUID>();
+		for (BallisticNetwork.Movement move : moves)
 		{
-			var cargo = this.data.cargoes.get(move.before().id());
+			TransportCargo cargo = this.data.cargoes.get(move.before().id());
 			if (cargo == null || cargo.movement().isEmpty())
 				continue;
-			var flight = (Flight)cargo.movement().orElseThrow();
+			BallisticMedium.Flight flight = (Flight)cargo.movement().orElseThrow();
+			if (!collisions.containsKey(cargo.id()) && sameFlight(cargo, moments.get(cargo.id())) &&
+					flight.shell().filter(ShellProfile.STANDARD :: equals).isPresent() && !flight.exposed())
+			{
+				BallisticImpactResolver.Impact impact = BallisticImpactResolver.select(move, Optional.empty()).orElse(null);
+				if (impact != null && penetrate(impact, cargo, flight))
+					continue;
+				if (impact != null && this.reactions.impact(impact, cargo))
+				{
+					TransportCargo remaining = this.data.cargoes.get(cargo.id());
+					if (remaining != null)
+						finish(remaining);
+					continue;
+				}
+				if (impact != null)
+					BallisticImpactResolver.kinetic(this.level, impact);
+			}
 			if (flight.profile().portal() && flight.age() < BallisticMedium.MAX_AGE && !collisions.containsKey(cargo.id()) &&
 					sameFlight(cargo, moments.get(cargo.id())) && transfer(move, cargo, flight))
 				continue;
-			if (flight.age() == BallisticMedium.MAX_AGE)
+			boolean physical = !collisions.containsKey(cargo.id()) && cargo.movement().equals(moments.get(cargo.id()).movement());
+			if (physical && move.motion().capture().filter(receiver -> catchCargo(receiver.pos(), cargo)).isPresent())
 			{
-				this.data.cargoes.put(cargo.id(), cargo.withoutMovement());
-				this.data.setDirty();
+				caught.add(cargo.id());
 				continue;
 			}
-			if (!collisions.containsKey(cargo.id()) && cargo.movement().equals(moments.get(cargo.id()).movement()))
-			{
-				var capture = move.motion().capture();
-				if (capture.filter(receiver -> catchCargo(receiver.pos(), cargo)).isPresent())
-				{
-					caught.add(cargo.id());
-					continue;
-				}
-				if (capture.isEmpty() && move.motion().step().arrived())
-				{
-					this.data.cargoes.put(cargo.id(), cargo.withoutMovement());
-					this.data.setDirty();
-					continue;
-				}
-			}
+			BallisticMedium.Flight before = (Flight)move.before().movement().orElseThrow();
+			if (flight.age() >= BallisticMedium.MAX_AGE || before.integrity() > 0 && flight.integrity() <= 0 ||
+					physical && move.motion().capture().isEmpty() && move.motion().step().arrived())
+				finish(cargo);
 		}
 		if (!moves.isEmpty() && !this.level.players().isEmpty())
 			sendFlights(moves, moments, caught);
 		serviceOrgans();
+	}
+
+	private static final int DOMAIN_BREAKS = limit("domainBreaks", 2);
+	private static final int SERVER_BREAKS = limit("serverBreaks", 8);
+	static final double GLASS_COST = 2;
+	private final Map<TransportDomain, Integer> breaks = new HashMap<>();
+	private int breakTick = -1;
+	private int broken;
+
+	private boolean penetrate(BallisticImpactResolver.Impact impact, TransportCargo cargo, Flight flight)
+	{
+		ServerPlayer player = cargo.origin().owner().map(this.level.getServer().getPlayerList() :: getPlayer).orElse(null);
+		return player != null && penetrate(impact, cargo, flight, player);
+	}
+
+	boolean penetrate(BallisticImpactResolver.Impact impact, TransportCargo cargo, Flight flight, ServerPlayer player)
+	{
+		if (!penetrationEnabled() ||
+				!(impact.target() instanceof InteractionParticipant.BlockView block) ||
+				!block.state().is(BioBlockTags.BALLISTIC_FRAGILE) || block.state().hasBlockEntity() ||
+				block.state().getDestroySpeed(this.level, block.pos()) < 0 || !block.present(this.level))
+			return false;
+		double energy = BallisticImpactResolver.energy(this.level, impact);
+		if (energy <= GLASS_COST)
+			return false;
+		MinecraftServer server = this.level.getServer();
+		if (cargo.origin().owner().filter(player.getUUID() :: equals).isEmpty() || player.level() != this.level || player.isSpectator() ||
+				player.blockActionRestricted(this.level, block.pos(), player.gameMode.getGameModeForPlayer()) || !this.level.mayInteract(player, block.pos()) ||
+				!this.level.getWorldBorder().isWithinBounds(block.pos()))
+			return false;
+		BallisticNetwork root = get(server.overworld());
+		if (root.breakTick != server.getTickCount())
+		{
+			root.breakTick = server.getTickCount();
+			root.breaks.clear();
+			root.broken = 0;
+		}
+		TransportDomain domain = cargo.origin().domain();
+		if (root.broken >= SERVER_BREAKS || root.breaks.getOrDefault(domain, 0) >= DOMAIN_BREAKS ||
+				!BlockActions.mayBreak(this.level, block.pos(), block.state(), player) || this.data.cargoes.get(cargo.id()) != cargo ||
+				!this.level.destroyBlock(block.pos(), true, player))
+			return false;
+		root.broken++;
+		root.breaks.merge(domain, 1, Integer :: sum);
+		double lost = impact.normalSpeed() * (1 - Math.sqrt(1 - GLASS_COST / energy));
+		Vec3 velocity = BallisticMedium.nextVelocity(impact.incoming().add(impact.normal().scale(lost)));
+		BallisticMedium.Flight next = new Flight(velocity, flight.shell(), flight.profile(), Math.max(0, impact.before() - 0.5), flight.age());
+		TransportCargo updated = cargo.withMovement(next);
+		this.data.cargoes.put(cargo.id(), updated);
+		if (next.integrity() == 0 || next.age() >= BallisticMedium.MAX_AGE)
+			finish(updated);
+		return true;
+	}
+
+	/** Remove the moving record before invoking callbacks. Only an undelivered remainder becomes recoverable. */
+	void finish(TransportCargo cargo)
+	{
+		if (cargo.movement().isEmpty() || this.data.cargoes.get(cargo.id()) != cargo || this.data.waiting.containsKey(cargo.id()))
+			return;
+		this.data.cargoes.remove(cargo.id());
+		this.data.setDirty();
+		TransportLocation at = cargo.position();
+		Optional<TransportResource> remainder = Optional.of(cargo.resource());
+		try
+		{
+			if (!at.isAvailable(this.level) || !this.level.noCollision(AABB.ofSize(at.position(), 0.25, 0.25, 0.25)))
+				return;
+			if (cargo.resource() instanceof StackResources.Fluid fluid)
+			{
+				ServerPlayer owner = cargo.origin().owner().map(this.level.getServer().getPlayerList() :: getPlayer).orElse(null);
+				BlockPos pos = BlockPos.containing(at.position());
+				if (owner != null && owner.level() == this.level && !owner.isSpectator() &&
+						!owner.blockActionRestricted(this.level, pos, owner.gameMode.getGameModeForPlayer()) && fluid.canReleaseAt(this.level, at) &&
+						fluid.stack().getFluid() == net.minecraft.world.level.material.Fluids.WATER &&
+						BlockActions.place(this.level, pos, Blocks.WATER.defaultBlockState(), owner))
+					remainder = fluid.reducedBy(1000);
+				if (remainder.orElse(null) instanceof StackResources.Fluid rest)
+				{
+					ItemStack shell = new ItemStack(Registration.ItemReg.CAPSULE_RESIDUE.get());
+					shell.set(Registration.DataComponentsReg.FLUID_CAPSULE.get(),
+							new FluidCapsuleItem.CapsuleContainer(rest.stack(), rest.amount()));
+					if (new StackResources.Item(shell).release(this.level, at) == 1)
+						remainder = Optional.empty();
+				}
+			}
+			else if (cargo.resource() instanceof StackResources.Item item)
+				remainder = item.reducedBy(item.release(this.level, at));
+		}
+		catch (RuntimeException error)
+		{
+			Database.LOGGER.error("Could not release ballistic cargo {}", cargo.id(), error);
+		}
+		finally
+		{
+			remainder.ifPresent(resource -> this.data.cargoes.put(cargo.id(),
+					rewrite(cargo, resource, cargo.recipient(), Optional.empty())));
+		}
 	}
 
 	/** Recording exposure alone must not prevent portal travel. */
@@ -592,19 +999,19 @@ public final class BallisticNetwork
 	// Include the final segment even when a reaction or receiver consumes the cargo this tick.
 	private void sendFlights(List<Movement> moves, Map<UUID, TransportCargo> moments, Set<UUID> caught)
 	{
-		var segments = new ArrayList<S2CBallisticFlight.Segment>(moves.size());
-		for (var move : moves)
+		ArrayList<S2CBallisticFlight.Segment> segments = new ArrayList<S2CBallisticFlight.Segment>(moves.size());
+		for (BallisticNetwork.Movement move : moves)
 		{
 			// Only a successful catch pulls the capsule from the capture boundary into the cup.
-			var end = caught.contains(move.before().id()) ? BallisticSweep.membrane(move.motion().capture().orElseThrow().pos()) :
+			Vec3 end = caught.contains(move.before().id()) ? BallisticSweep.membrane(move.motion().capture().orElseThrow().pos()) :
 					moments.get(move.before().id()).position().position();
-			var flight = (Flight)move.before().movement().orElseThrow();
+			BallisticMedium.Flight flight = (Flight)move.before().movement().orElseThrow();
 			segments.add(new S2CBallisticFlight.Segment(move.start(), end.subtract(move.start()).toVector3f(), flight.age()));
 		}
-		for (var player : this.level.players())
+		for (ServerPlayer player : this.level.players())
 		{
-			var visible = new ArrayList<S2CBallisticFlight.Segment>();
-			for (var segment : segments)
+			ArrayList<S2CBallisticFlight.Segment> visible = new ArrayList<S2CBallisticFlight.Segment>();
+			for (S2CBallisticFlight.Segment segment : segments)
 				if (player.distanceToSqr(segment.start()) <= 64 * 64)
 					visible.add(segment);
 			if (!visible.isEmpty())
@@ -614,28 +1021,54 @@ public final class BallisticNetwork
 
 	private static Map<UUID, Collision> pairCollisions(List<Movement> moves)
 	{
+		return pairCollisions(moves, true).collisions();
+	}
+
+	/** The exhaustive path is retained as a reference for GameTests. */
+	static CollisionReport pairCollisions(List<Movement> moves, boolean indexed)
+	{
+		int candidates = 0;
+		int clips = 0;
 		Map<UUID, Collision> result = new HashMap<>();
-		var ordered = new ArrayList<Pair>();
-		var radius = new Geometries.Sphere(Vec3.ZERO, 2 * BallisticSweep.RADIUS);
-		for (int first = 0; first < moves.size(); first++)
-			for (int second = first + 1; second < moves.size(); second++)
-			{
-				var a = moves.get(first);
-				var b = moves.get(second);
-				var initial = a.start().subtract(b.start());
-				var delta = a.velocity().subtract(b.velocity());
-				if (initial.dot(delta) >= 0)
-					continue;
-				double limit = Math.min(a.stopTime(), b.stopTime());
-				double hit = radius.clip(initial, initial.add(delta.scale(limit)));
-				if (Double.isFinite(hit))
-					ordered.add(new Pair(a, b, hit * limit));
-			}
-		ordered.sort(java.util.Comparator.comparingDouble(Pair :: at));
-		for (var pair : ordered)
+		ArrayList<BallisticNetwork.Pair> ordered = new ArrayList<Pair>();
+		HashMap<BlockPos, List<BallisticNetwork.Movement>> cells = new HashMap<BlockPos, List<Movement>>();
+		Geometries.Sphere radius = new Geometries.Sphere(Vec3.ZERO, 2 * BallisticSweep.RADIUS);
+		for (BallisticNetwork.Movement move : moves)
 		{
-			var a = pair.first().before().id();
-			var b = pair.second().before().id();
+			HashSet<UUID> seen = new HashSet<UUID>();
+			AABB bounds = new AABB(move.start(), move.at(move.stopTime())).inflate(BallisticSweep.RADIUS);
+			BlockPos min = indexed ? BlockPos.containing(bounds.minX / 2, bounds.minY / 2, bounds.minZ / 2) : BlockPos.ZERO;
+			BlockPos max = indexed ? BlockPos.containing(bounds.maxX / 2, bounds.maxY / 2, bounds.maxZ / 2) : BlockPos.ZERO;
+			for (BlockPos cell : BlockPos.betweenClosed(min, max))
+			{
+				List<BallisticNetwork.Movement> bucket = cells.computeIfAbsent(cell.immutable(), ignored -> new ArrayList<>());
+				for (BallisticNetwork.Movement other : bucket)
+				{
+					if (!seen.add(other.before().id()))
+						continue;
+					candidates++;
+					boolean first = move.before().id().compareTo(other.before().id()) < 0;
+					BallisticNetwork.Movement a = first ? move : other;
+					BallisticNetwork.Movement b = first ? other : move;
+					Vec3 initial = a.start().subtract(b.start());
+					Vec3 delta = a.velocity().subtract(b.velocity());
+					if (initial.dot(delta) >= 0)
+						continue;
+					double limit = Math.min(a.stopTime(), b.stopTime());
+					clips++;
+					double hit = radius.clip(initial, initial.add(delta.scale(limit)));
+					if (Double.isFinite(hit))
+						ordered.add(new Pair(a, b, hit * limit));
+				}
+				bucket.add(move);
+			}
+		}
+		ordered.sort(Comparator.comparingDouble(Pair :: at).thenComparing(pair -> pair.first().before().id()).
+				thenComparing(pair -> pair.second().before().id()));
+		for (BallisticNetwork.Pair pair : ordered)
+		{
+			UUID a = pair.first().before().id();
+			UUID b = pair.second().before().id();
 			if (result.containsKey(a) || result.containsKey(b))
 				continue;
 			Vec3 normal = pair.first().at(pair.at()).subtract(pair.second().at(pair.at())).normalize();
@@ -645,16 +1078,20 @@ public final class BallisticNetwork
 			result.put(a, new Collision(b, normal, speed, pair.at()));
 			result.put(b, new Collision(a, normal.reverse(), speed, pair.at()));
 		}
-		return result;
+		return new CollisionReport(result, candidates, clips);
+	}
+
+	record CollisionReport(Map<UUID, Collision> collisions, int candidates, int clips)
+	{
 	}
 
 	private static TransportCargo collide(Movement move, Collision collision)
 	{
-		var flight = (Flight)move.before().movement().orElseThrow();
-		var normal = collision.normal();
+		BallisticMedium.Flight flight = (Flight)move.before().movement().orElseThrow();
+		Vec3 normal = collision.normal();
 		double impulse = (1 + flight.profile().elasticity()) * collision.speed() * 0.5;
-		var velocity = BallisticMedium.limit(flight.velocity().add(normal.scale(impulse)).add(0, -BallisticMedium.GRAVITY, 0));
-		var state = new Flight(velocity, flight.shell(), flight.profile(), Math.max(0, flight.integrity() - collision.speed() * 0.35),
+		Vec3 velocity = BallisticMedium.limit(flight.velocity().add(normal.scale(impulse)).add(0, -BallisticMedium.GRAVITY, 0));
+		BallisticMedium.Flight state = new Flight(velocity, flight.shell(), flight.profile(), Math.max(0, flight.integrity() - collision.speed() * 0.35),
 				Math.min(BallisticMedium.MAX_AGE, flight.age() + 1));
 		Vec3 at = move.at(Math.max(0, collision.at() - 1e-5));
 		return move.before().advanced(new TransportMedium.Step<>(state, List.of(move.start(), at), false));
@@ -667,7 +1104,7 @@ public final class BallisticNetwork
 
 	private BlockTransportEndpoint endpoint(BlockPos pos, boolean liquid, Direction side)
 	{
-		var block = GlobalPos.of(this.level.dimension(), pos);
+		GlobalPos block = GlobalPos.of(this.level.dimension(), pos);
 		return liquid ? BlockTransportEndpoint.fluids(block, side) : BlockTransportEndpoint.items(block, side);
 	}
 
@@ -701,7 +1138,7 @@ public final class BallisticNetwork
 		}
 	}
 
-	private record Collision(UUID other, Vec3 normal, double speed, double at)
+	record Collision(UUID other, Vec3 normal, double speed, double at)
 	{
 	}
 
@@ -709,7 +1146,7 @@ public final class BallisticNetwork
 	{
 	}
 
-	private record Charge(long fireAt, Vec3 velocity)
+	private record Charge(long fireAt, Vec3 velocity, TransportDomain domain)
 	{
 	}
 

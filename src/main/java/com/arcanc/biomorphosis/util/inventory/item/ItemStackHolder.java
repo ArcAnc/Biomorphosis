@@ -20,204 +20,201 @@ import java.util.function.Predicate;
 
 public class ItemStackHolder implements IItemHolder
 {
-    protected ItemStack stack;
-    protected int capacity;
-    protected Predicate<ItemStack> validator;
-    protected ItemStackHolder.HolderCallback callback;
+	protected ItemStack stack;
+	protected int capacity;
+	protected Predicate<ItemStack> validator;
+	protected ItemStackHolder.HolderCallback callback;
 
-    public ItemStackHolder(ItemStack stack, int capacity, Predicate<ItemStack> validator, ItemStackHolder.HolderCallback callback)
-    {
-        Preconditions.checkArgument(capacity > 0, "Capacity must be greater than zero");
-        this.stack = Preconditions.checkNotNull(stack, "ItemStack can't be null");
-        this.capacity = capacity;
-        this.validator = Preconditions.checkNotNull(validator, "Validator can't be null");
-        this.callback = Preconditions.checkNotNull(callback, "Callback can't be null");
-    }
+	public ItemStackHolder(ItemStack stack, int capacity, Predicate<ItemStack> validator, ItemStackHolder.HolderCallback callback)
+	{
+		Preconditions.checkArgument(capacity > 0, "Capacity must be greater than zero");
+		this.stack = Preconditions.checkNotNull(stack, "ItemStack can't be null");
+		this.capacity = capacity;
+		this.validator = Preconditions.checkNotNull(validator, "Validator can't be null");
+		this.callback = Preconditions.checkNotNull(callback, "Callback can't be null");
+	}
 
-    @Override
-    public ItemStack getStack()
-    {
-        return this.stack;
-    }
+	@Override
+	public ItemStack getStack()
+	{
+		return this.stack;
+	}
 
-    public void setAmount(int amount)
-    {
-        this.stack.setCount(Mth.clamp(amount, 0, this.capacity));
-        update();
-    }
+	public void setAmount(int amount)
+	{
+		this.stack.setCount(Mth.clamp(amount, 0, this.capacity));
+		update();
+	}
 
-    public void setStack(ItemStack stack)
-    {
-        this.stack = stack.copyWithCount(Mth.clamp(stack.getCount(), 0, this.capacity));
-        update();
-    }
+	public void setStack(ItemStack stack)
+	{
+		this.stack = stack.copyWithCount(Mth.clamp(stack.getCount(), 0, this.capacity));
+		update();
+	}
 
-    @Override
-    public int getStackSize()
-    {
-        return this.stack.getCount();
-    }
+	@Override
+	public int getStackSize()
+	{
+		return this.stack.getCount();
+	}
 
-    @Override
-    public int getCapacity()
-    {
-        return this.capacity;
-    }
+	@Override
+	public int getCapacity()
+	{
+		return this.capacity;
+	}
 
-    @Override
-    public boolean isItemValid(ItemStack stack)
-    {
-        return this.validator.test(stack);
-    }
+	@Override
+	public boolean isItemValid(ItemStack stack)
+	{
+		return this.validator.test(stack);
+	}
 
-    public void update()
-    {
-        this.callback.update(this);
-    }
+	public void update()
+	{
+		this.callback.update(this);
+	}
 
-    @Override
-    public ItemStack insertItem(ItemStack stack, boolean simulate)
-    {
-        if (stack.isEmpty())
-            return ItemStack.EMPTY;
+	@Override
+	public ItemStack insertItem(ItemStack stack, boolean simulate)
+	{
+		if (stack.isEmpty())
+			return ItemStack.EMPTY;
 
-        if (!isItemValid(stack))
-            return stack;
+		if (!isItemValid(stack))
+			return stack;
 
-        ItemStack existing = getStack();
+		ItemStack existing = getStack();
 
-        int limit = Math.min(stack.getMaxStackSize(), getCapacity());
+		int limit = Math.min(stack.getMaxStackSize(), getCapacity());
 
-        if (!existing.isEmpty())
-        {
-            if (!ItemStack.isSameItemSameComponents(stack, existing))
-                return stack;
+		if (!existing.isEmpty())
+		{
+			if (!ItemStack.isSameItemSameComponents(stack, existing))
+				return stack;
 
-            limit -= existing.getCount();
-        }
+			limit -= existing.getCount();
+		}
 
-        if (limit <= 0)
-            return stack;
+		if (limit <= 0)
+			return stack;
 
-        boolean reachedLimit = stack.getCount() > limit;
+		boolean reachedLimit = stack.getCount() > limit;
 
-        if (!simulate)
-        {
-            if (existing.isEmpty())
-                setStack(reachedLimit ? stack.copyWithCount(limit) : stack);
-            else
-                setAmount(reachedLimit ? getStackSize() + limit : getStackSize() + stack.getCount());
-        }
+		if (!simulate)
+			if (existing.isEmpty())
+				setStack(reachedLimit ? stack.copyWithCount(limit) : stack);
+			else
+				setAmount(reachedLimit ? getStackSize() + limit : getStackSize() + stack.getCount());
 
-        return reachedLimit ? stack.copyWithCount(stack.getCount() - limit) : ItemStack.EMPTY;
-    }
+		return reachedLimit ? stack.copyWithCount(stack.getCount() - limit) : ItemStack.EMPTY;
+	}
 
-    @Override
-    public ItemStack extractItem(int amount, boolean simulate)
-    {
-        if (amount == 0)
-            return ItemStack.EMPTY;
+	@Override
+	public ItemStack extractItem(int amount, boolean simulate)
+	{
+		if (amount == 0)
+			return ItemStack.EMPTY;
 
-        ItemStack existing = getStack();
+		ItemStack existing = getStack();
 
-        if (existing.isEmpty())
-            return ItemStack.EMPTY;
+		if (existing.isEmpty())
+			return ItemStack.EMPTY;
 
-        int toExtract = Math.min(amount, existing.getMaxStackSize());
+		int toExtract = Math.min(amount, existing.getMaxStackSize());
 
-        if (existing.getCount() <= toExtract)
-        {
-            if (!simulate)
-            {
-                setStack(ItemStack.EMPTY);
-                return existing;
-            }
-            else
-                return existing.copy();
-        }
-        else
-        {
-            if (!simulate)
-                setStack(existing.copyWithCount(existing.getCount() - toExtract));
+		if (existing.getCount() <= toExtract)
+			if (!simulate)
+			{
+				setStack(ItemStack.EMPTY);
+				return existing;
+			}
+			else
+				return existing.copy();
+		else
+		{
+			if (!simulate)
+				setStack(existing.copyWithCount(existing.getCount() - toExtract));
 
-            return existing.copyWithCount(toExtract);
-        }
-    }
+			return existing.copyWithCount(toExtract);
+		}
+	}
 
-    public void clear()
-    {
-        this.stack = ItemStack.EMPTY;
-        update();
-    }
+	public void clear()
+	{
+		this.stack = ItemStack.EMPTY;
+		update();
+	}
 
-    public CompoundTag serializeNBT(HolderLookup.Provider registries)
-    {
-        CompoundTag tag = new CompoundTag();
+	public CompoundTag serializeNBT(HolderLookup.Provider registries)
+	{
+		CompoundTag tag = new CompoundTag();
 
-        tag.put(Database.Capabilities.Items.Holder.ITEM, this.stack.saveOptional(registries));
-        tag.putInt(Database.Capabilities.Items.Holder.CAPACITY, this.capacity);
-        return tag;
-    }
+		tag.put(Database.Capabilities.Items.Holder.ITEM, this.stack.saveOptional(registries));
+		tag.putInt(Database.Capabilities.Items.Holder.CAPACITY, this.capacity);
+		return tag;
+	}
 
-    public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag)
-    {
-        this.capacity = tag.getInt(Database.Capabilities.Items.Holder.CAPACITY);
-        this.stack = ItemStack.parseOptional(registries, tag.getCompound(Database.Capabilities.Items.Holder.ITEM));
-    }
+	public void deserializeNBT(HolderLookup.Provider registries, CompoundTag tag)
+	{
+		this.capacity = tag.getInt(Database.Capabilities.Items.Holder.CAPACITY);
+		this.stack = ItemStack.parseOptional(registries, tag.getCompound(Database.Capabilities.Items.Holder.ITEM));
+	}
 
-    public boolean isEmpty()
-    {
-        return this.stack.isEmpty() || this.stack.getCount() == 0;
-    }
+	public boolean isEmpty()
+	{
+		return this.stack.isEmpty() || this.stack.getCount() == 0;
+	}
 
-    public static ItemStackHolder.Builder newBuilder()
-    {
-        return new ItemStackHolder.Builder();
-    }
+	public static ItemStackHolder.Builder newBuilder()
+	{
+		return new ItemStackHolder.Builder();
+	}
 
-    public static class Builder
-    {
-        private ItemStack stack = ItemStack.EMPTY;
-        private Predicate<ItemStack> validator = FluidStack -> true;
-        private int capacity = 64;
-        private ItemStackHolder.HolderCallback callback = holder -> {};
+	public static class Builder
+	{
+		private ItemStack stack = ItemStack.EMPTY;
+		private Predicate<ItemStack> validator = FluidStack -> true;
+		private int capacity = 64;
+		private ItemStackHolder.HolderCallback callback = holder -> {};
 
-        private Builder ()
-        {}
+		private Builder ()
+		{
+		}
 
-        public ItemStackHolder.Builder setCapacity(int capacity)
-        {
-            this.capacity = capacity;
-            return this;
-        }
+		public ItemStackHolder.Builder setCapacity(int capacity)
+		{
+			this.capacity = capacity;
+			return this;
+		}
 
-        public ItemStackHolder.Builder setStack(ItemStack stack)
-        {
-            this.stack = stack;
-            return this;
-        }
+		public ItemStackHolder.Builder setStack(ItemStack stack)
+		{
+			this.stack = stack;
+			return this;
+		}
 
-        public ItemStackHolder.Builder setValidator(Predicate<ItemStack> validator)
-        {
-            this.validator = validator;
-            return this;
-        }
+		public ItemStackHolder.Builder setValidator(Predicate<ItemStack> validator)
+		{
+			this.validator = validator;
+			return this;
+		}
 
-        public ItemStackHolder.Builder setCallback(ItemStackHolder.HolderCallback callback)
-        {
-            this.callback = callback;
-            return this;
-        }
+		public ItemStackHolder.Builder setCallback(ItemStackHolder.HolderCallback callback)
+		{
+			this.callback = callback;
+			return this;
+		}
 
-        public ItemStackHolder build()
-        {
-            return new ItemStackHolder(this.stack, this.capacity, this.validator, this.callback);
-        }
-    }
+		public ItemStackHolder build()
+		{
+			return new ItemStackHolder(this.stack, this.capacity, this.validator, this.callback);
+		}
+	}
 
-    @FunctionalInterface
-    public interface HolderCallback
-    {
-        void update(ItemStackHolder holder);
-    }
+	@FunctionalInterface
+	public interface HolderCallback
+	{
+		void update(ItemStackHolder holder);
+	}
 }

@@ -21,78 +21,78 @@ import java.util.Map;
 
 public class CustomEvents
 {
-    public static class TooltipDisplayEvent extends Event
-    {
-        private final int x;
-        private final int y;
-        private final int width;
-        private final int height;
-        private final GuiGraphics guiGraphics;
-        private final ItemStack stack;
+	public static class TooltipDisplayEvent extends Event
+	{
+		private final int x;
+		private final int y;
+		private final int width;
+		private final int height;
+		private final GuiGraphics guiGraphics;
+		private final ItemStack stack;
 
-        public TooltipDisplayEvent(int x,
-                                   int y,
-                                   int width,
-                                   int height,
-                                   GuiGraphics guiGraphics,
-                                   ItemStack stack)
-        {
-            this.x = x;
-            this.y = y;
-            this.width = width;
-            this.height = height;
-            this.guiGraphics = guiGraphics;
-            this.stack = stack;
-        }
+		public TooltipDisplayEvent(int x,
+								   int y,
+								   int width,
+								   int height,
+								   GuiGraphics guiGraphics,
+								   ItemStack stack)
+		{
+			this.x = x;
+			this.y = y;
+			this.width = width;
+			this.height = height;
+			this.guiGraphics = guiGraphics;
+			this.stack = stack;
+		}
 
-        public int getX()
-        {
-            return this.x;
-        }
+		public int getX()
+		{
+			return this.x;
+		}
 
-        public int getY()
-        {
-            return this.y;
-        }
+		public int getY()
+		{
+			return this.y;
+		}
 
-        public int getWidth()
-        {
-            return this.width;
-        }
+		public int getWidth()
+		{
+			return this.width;
+		}
 
-        public int getHeight()
-        {
-            return this.height;
-        }
+		public int getHeight()
+		{
+			return this.height;
+		}
 
-        public GuiGraphics getGuiGraphics()
-        {
-            return this.guiGraphics;
-        }
+		public GuiGraphics getGuiGraphics()
+		{
+			return this.guiGraphics;
+		}
 
-        public ItemStack getStack()
-        {
-            return this.stack;
-        }
-    }
+		public ItemStack getStack()
+		{
+			return this.stack;
+		}
+	}
 
-    public static class AddRecipeRenderer extends Event
-    {
-        private final Map<RecipeType<?>, RecipeRenderer> additionalRenderers = new HashMap<>();
+	public static class AddRecipeRenderer extends Event
+	{
+		private final Map<RecipeType<?>, RecipeRenderer> additionalRenderers = new HashMap<>();
 
-        public AddRecipeRenderer()
-        {
-        }
+		public AddRecipeRenderer()
+		{
+		}
 
-        public void addRenderer(RecipeType<?> type, RecipeRenderer renderer)
-        {
-            this.additionalRenderers.put(type, renderer);
-        }
+		public void addRenderer(RecipeType<?> type, RecipeRenderer renderer)
+		{
+			this.additionalRenderers.put(type, renderer);
+		}
 
-        public void addCustomRenderers()
-        {
-            if (!this.additionalRenderers.isEmpty())
-                this.additionalRenderers.forEach(AbstractRecipeComponent.RecipeRenderCache :: addNewRenderer);
-        }
-    }
+		public void addCustomRenderers()
+		{
+			if (!this.additionalRenderers.isEmpty())
+				this.additionalRenderers.forEach(AbstractRecipeComponent.RecipeRenderCache :: addNewRenderer);
+		}
+	}
 }

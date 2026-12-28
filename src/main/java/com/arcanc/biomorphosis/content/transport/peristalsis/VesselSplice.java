@@ -27,16 +27,16 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 
 	Optional<State> remap(State state)
 	{
-		var legs = new ArrayList<Leg>();
-		var turns = new ArrayList<Turn>();
+		ArrayList<PeristalticMedium.Leg> legs = new ArrayList<Leg>();
+		ArrayList<PeristalticMedium.Turn> turns = new ArrayList<Turn>();
 		int cursor = state.cursor();
 		double distance = state.distance();
 		double entry = state.entryDistance();
 		double originalLength = this.original.path().length();
 		for (int index = 0; index < state.legs().size(); index++)
 		{
-			var leg = state.legs().get(index);
-			var turn = state.turn(index);
+			PeristalticMedium.Leg leg = state.legs().get(index);
+			Optional<PeristalticMedium.Turn> turn = state.turn(index);
 			int startIndex = legs.size();
 			if (!changes(leg))
 			{
@@ -51,8 +51,8 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 			boolean forward = leg.forward();
 			double start = physical(state.legStart(index, originalLength), originalLength, forward);
 			double end = physical(state.legEnd(index, originalLength), originalLength, forward);
-			var from = section(start);
-			var to = section(end);
+			VesselObject from = section(start);
+			VesselObject to = section(end);
 			legs.add(new Leg(from.id(), from.topologyVersion(), forward));
 			if (from != to)
 				legs.add(new Leg(to.id(), to.topologyVersion(), forward));
@@ -61,7 +61,7 @@ record VesselSplice(VesselObject original, VesselObject first, VesselObject seco
 			if (index == state.cursor())
 			{
 				double along = physical(state.distance(), originalLength, forward);
-				var current = section(along);
+				VesselObject current = section(along);
 				cursor = startIndex + (current == from ? 0 : 1);
 				distance = remapDistance(along, current, forward);
 			}

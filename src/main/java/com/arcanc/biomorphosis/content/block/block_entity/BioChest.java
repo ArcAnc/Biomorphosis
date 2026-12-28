@@ -27,9 +27,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.world.RandomizableContainer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -61,12 +61,12 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 		this.itemHandler = new ItemStackSidedStorage();
 
 		for (int q = 0; q < MAX_SLOT_AMOUNT; q++)
-				this.itemHandler.addHolder(ItemStackHolder.newBuilder().
-						setCallback(holder -> this.markDirty()).
-						setValidator(stack -> true).
-						setCapacity(64).
-						build(),
-				BasicSidedStorage.FaceMode.ALL);
+			this.itemHandler.addHolder(ItemStackHolder.newBuilder().
+					setCallback(holder -> this.markDirty()).
+					setValidator(stack -> true).
+					setCapacity(64).
+					build(),
+			BasicSidedStorage.FaceMode.ALL);
 	}
 
 	public void open()
@@ -98,7 +98,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 	{
 
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<BioChest> animationRegistrar)
 	{
@@ -111,7 +111,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 			return ControllerState.PLAY;
 		});
 	}
-	
+
 	public static @Nullable ItemStackSidedStorage getItemHandler(BioChest be, @Nullable Direction ctx)
 	{
 		be.unpackLootTable(null);
@@ -135,13 +135,13 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 		tag.putBoolean("open", this.open);
 		this.trySaveLootTable(tag);
 	}
-	
+
 	@Override
 	public PAnimationManager<BioChest> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	@Override
 	public @Nullable BioChest getGuiMaster()
 	{

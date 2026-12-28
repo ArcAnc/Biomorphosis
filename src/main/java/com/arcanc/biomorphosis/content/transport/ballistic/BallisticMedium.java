@@ -10,12 +10,7 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
-import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
-import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
-import com.arcanc.biomorphosis.content.transport.TransportLocation;
-import com.arcanc.biomorphosis.content.transport.TransportMedium;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
+import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -36,7 +31,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 {
 	static final double GRAVITY = 0.065;
 	public static final double MIN_SPEED = 0.2;
-	public static final double MAX_SPEED = 1.65;
+	public static final double MAX_SPEED = 3.0;
 	static final int MAX_AGE = 400;
 	private static final int MIN_TICKS = 4;
 	private static final int MAX_TICKS = 48;
@@ -67,7 +62,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		{
 			if (!cargo.position().equals(cargo.origin().position()) || launcher(cargo) == null)
 				return BallisticNetwork.rewrite(cargo, cargo.resource(), launch.recipient(), Optional.of(flight));
-			var muzzle = BallisticSweep.muzzle(cargo.position().position(), flight.velocity());
+			Vec3 muzzle = BallisticSweep.muzzle(cargo.position().position(), flight.velocity());
 			return cargo.revise(cargo.resource(), launch.recipient(), new TransportLocation(level.dimension(), muzzle),
 					cargo.returning(), Optional.of(flight));
 		});
@@ -87,12 +82,12 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		if (launch.recipient().isEmpty())
 		{
-			var pos = launcher(cargo);
+			BlockPos pos = launcher(cargo);
 			if (pos == null || !cargo.position().equals(cargo.origin().position()) || !cargo.position().isAvailable(level) ||
 					!BioBallisticOrganBlock.isLauncher(level, pos) || !validVelocity(launch.direction()) ||
 					BallisticNetwork.get(level).aim(pos).filter(launch.direction() :: equals).isEmpty())
 				return Optional.empty();
-			var profile = profileId(level, cargo);
+			ResourceLocation profile = profileId(level, cargo);
 			return ShellProfile.get(level, profile).
 					filter(shell -> cargo.resource().volume(TransportDefinitions.get(level)) <= shell.capacity()).
 					map(shell -> new Flight(launch.direction(), Optional.of(profile), shell, shell.strength(), 0));
@@ -102,7 +97,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 				!endpoint.resourceTypes().contains(cargo.resource().type()) ||
 				!BioBallisticOrganBlock.isReceiver(level, endpoint.block().pos()))
 			return Optional.empty();
-		var id = profileId(level, cargo);
+		ResourceLocation id = profileId(level, cargo);
 		return ShellProfile.get(level, id).
 				filter(profile -> cargo.resource().volume(TransportDefinitions.get(level)) <= profile.capacity()).
 				flatMap(profile -> trajectory(level, cargo.position().position(), endpoint.block().pos(), launch.direction().y > 0,
@@ -153,7 +148,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		for (int step = 0; step < ticks; step++)
 		{
 			Vec3 to = from.add(velocity);
-			var sweep = BallisticSweep.scan(level, from, to, false, step == 0 ? launcher : null);
+			Optional<BallisticSweep> sweep = BallisticSweep.scan(level, from, to, false, step == 0 ? launcher : null);
 			if (sweep.isEmpty() || sweep.get().hit().isPresent())
 				return false;
 			from = to;
@@ -173,11 +168,11 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		if (limit <= 0 || step.sweep().size() < 2)
 			return List.of();
-		var sweep = BallisticSweep.scan(level, step.sweep().getFirst(), step.sweep().getLast(), true,
+		Optional<BallisticSweep> sweep = BallisticSweep.scan(level, step.sweep().getFirst(), step.sweep().getLast(), true,
 				cargo.movement().orElse(null) instanceof Flight flight && flight.age() == 0 ? launcher(cargo) : null);
 		if (sweep.isEmpty())
 			return List.of();
-		var samples = new ArrayList<>(sweep.get().touches());
+		ArrayList<BallisticSweep.Touch> samples = new ArrayList<>(sweep.get().touches());
 		sweep.get().hit().flatMap(hit -> hit.participant().map(participant -> new BallisticSweep.Touch(hit.time(), participant))).
 				ifPresent(samples :: add);
 		return samples.stream().limit(limit).map(touch -> new FlightContact(new TransportLocation(level.dimension(),
@@ -188,12 +183,12 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 		Vec3 from = cargo.position().position();
 		Vec3 to = from.add(flight.velocity());
-		var scan = BallisticSweep.scan(level, from, to, true, flight.age() == 0 ? launcher(cargo) : null);
+		Optional<BallisticSweep> scan = BallisticSweep.scan(level, from, to, true, flight.age() == 0 ? launcher(cargo) : null);
 		if (scan.isEmpty() || !cargo.position().isAvailable(level))
 			return new Motion(new Step<>(flight, List.of(from), false), Optional.empty(), Optional.empty(), List.of());
-		var sweep = scan.get();
-		var hit = sweep.hit();
-		var capture = sweep.capture().filter(candidate -> flight.velocity().y <= 0 &&
+		BallisticSweep sweep = scan.get();
+		Optional<BallisticSweep.Hit> hit = sweep.hit();
+		Optional<BallisticSweep.Capture> capture = sweep.capture().filter(candidate -> flight.velocity().y <= 0 &&
 				BallisticNetwork.get(level).canCatch(candidate.pos(), cargo));
 		double stop = capture.map(BallisticSweep.Capture :: time).orElseGet(() -> hit.map(BallisticSweep.Hit :: time).orElse(1d));
 		Vec3 end = from.lerp(to, Math.max(0, stop - (capture.isEmpty() && hit.isPresent() ? 1e-5 : 0)));
@@ -202,18 +197,16 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		boolean resting = false;
 		if (capture.isEmpty() && hit.isPresent())
 		{
-			var impact = hit.get();
+			BallisticSweep.Hit impact = hit.get();
 			velocity = bounce(flight.velocity(), impact.normal(), flight.profile().elasticity());
 			integrity = Math.max(0, integrity - (flight.velocity().length() + impact.extraSpeed()) * 0.65);
 			resting = impact.participant().isEmpty() || impact.normal().y > 0.5 && velocity.lengthSqr() < 0.012;
 		}
-		var touched = new ArrayList<>(sweep.touches().stream().filter(touch -> touch.time() <= stop).toList());
-		if (capture.isEmpty())
-			hit.flatMap(impact -> impact.participant().map(actor -> new BallisticSweep.Touch(impact.time(), actor))).ifPresent(touched :: add);
+		ArrayList<BallisticSweep.Touch> touched = new ArrayList<>(sweep.touches().stream().filter(touch -> touch.time() <= stop).toList());
 		if (touched.stream().anyMatch(touch -> touch.participant() instanceof InteractionParticipant.FluidView fluid &&
 				fluid.state().is(FluidTags.LAVA)))
 			integrity = Math.max(0, integrity - 0.2 * (1 - flight.profile().resistance()));
-		var state = new Flight(velocity, flight.shell(), flight.profile(), integrity, Math.min(MAX_AGE, flight.age() + 1));
+		BallisticMedium.Flight state = new Flight(velocity, flight.shell(), flight.profile(), integrity, Math.min(MAX_AGE, flight.age() + 1));
 		return new Motion(new Step<>(state, List.of(from, end), capture.isPresent() || resting || state.age() == MAX_AGE),
 				capture, hit.filter(impact -> capture.isEmpty()), List.copyOf(touched));
 	}

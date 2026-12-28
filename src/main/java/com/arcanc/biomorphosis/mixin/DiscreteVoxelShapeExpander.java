@@ -26,36 +26,34 @@ public abstract class DiscreteVoxelShapeExpander implements VoxelShapeHelper.Dis
 	@Shadow
 	@Final
 	protected int xSize;
-	
+
 	@Shadow
 	@Final
 	protected int ySize;
-	
+
 	@Shadow
 	@Final
 	protected int zSize;
-	
+
 	@Shadow
 	public abstract boolean isFull(int x, int y, int z);
-	
+
 	@Override
 	public DiscreteVoxelShape biomorphosis$rotate(OctahedralGroup rotation)
 	{
 		if (rotation == OctahedralGroup.IDENTITY)
 			return (DiscreteVoxelShape) (Object)this;
-		else {
+		else
+		{
 			Vector3i v = ((VoxelShapeHelper.OctahedralGroupExpanderHelper)(Object)rotation).biomorphosis$rotate(new Vector3i(this.xSize, this.ySize, this.zSize));
 			int shiftX = biomorphosis$fixupCoordinate(v, 0);
 			int shiftY = biomorphosis$fixupCoordinate(v, 1);
 			int shiftZ = biomorphosis$fixupCoordinate(v, 2);
 			DiscreteVoxelShape newShape = new BitSetDiscreteVoxelShape(v.x, v.y, v.z);
-			
-			for(int x = 0; x < this.xSize; ++x)
-			{
-				for(int y = 0; y < this.ySize; ++y)
-				{
-					for(int z = 0; z < this.zSize; ++z)
-					{
+
+			for (int x = 0; x < this.xSize; ++x)
+				for (int y = 0; y < this.ySize; ++y)
+					for (int z = 0; z < this.zSize; ++z)
 						if (this.isFull(x, y, z))
 						{
 							Vector3i newPos = ((VoxelShapeHelper.OctahedralGroupExpanderHelper)(Object)rotation).biomorphosis$rotate(v.set(x, y, z));
@@ -64,14 +62,11 @@ public abstract class DiscreteVoxelShapeExpander implements VoxelShapeHelper.Dis
 							int newZ = shiftZ + newPos.z;
 							newShape.fill(newX, newY, newZ);
 						}
-					}
-				}
-			}
-			
+
 			return newShape;
 		}
 	}
-	
+
 	@Unique
 	private static int biomorphosis$fixupCoordinate(Vector3i v, int index)
 	{

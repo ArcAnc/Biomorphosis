@@ -25,14 +25,14 @@ public class WorldGenHelper
 		{
 			if (key == null)
 				continue;
-			
+
 			if (key.location().getNamespace().equals(Database.MOD_ID) || key.location().getNamespace().equals("minecraft"))
 				return key;
 		}
-		
+
 		throw new RuntimeException("Failed to find fallback for biome!");
 	}
-	
+
 	public static boolean isInsideBuildHeight(ServerLevelAccessor level, int y, int structureHeight)
 	{
 		LevelHeightAccessor heightAccessor = level.getLevel();

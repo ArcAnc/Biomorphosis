@@ -14,20 +14,20 @@ import net.minecraft.resources.ResourceLocation;
 
 public class ImageIcon implements Icon
 {
-    private final ResourceLocation image;
-    private final int imgWidth;
-    private final int imgHeight;
+	private final ResourceLocation image;
+	private final int imgWidth;
+	private final int imgHeight;
 
-    public ImageIcon(ResourceLocation image, int imgWidth, int imgHeight)
-    {
-        this.image = image;
-        this.imgWidth = imgWidth;
-        this.imgHeight = imgHeight;
-    }
+	public ImageIcon(ResourceLocation image, int imgWidth, int imgHeight)
+	{
+		this.image = image;
+		this.imgWidth = imgWidth;
+		this.imgHeight = imgHeight;
+	}
 
-    @Override
-    public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
-    {
-        graphics.blit(this.image, xPos, yPos, 0, 0, this.imgWidth, this.imgHeight, width, height, this.imgWidth, this.imgHeight);
-    }
+	@Override
+	public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
+	{
+		graphics.blit(this.image, xPos, yPos, 0, 0, this.imgWidth, this.imgHeight, width, height, this.imgWidth, this.imgHeight);
+	}
 }

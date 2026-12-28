@@ -31,5 +31,5 @@ public abstract class WingModel
 	}
 
 	public abstract void render(WingAnimator animator, float partialTick, PoseStack poseStack,
-	                            VertexConsumer consumer, int light, int overlay, int color);
+								VertexConsumer consumer, int light, int overlay, int color);
 }

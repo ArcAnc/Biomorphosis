@@ -24,5 +24,9 @@
       "amount": 25,
       "target": "target"
     }
-  ]
+  ],
+  "impact": {
+    "soft": true,
+    "minimum_speed": 0.05
+  }
 }

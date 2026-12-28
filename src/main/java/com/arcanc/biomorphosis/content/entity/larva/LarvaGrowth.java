@@ -140,7 +140,7 @@ final class LarvaGrowth
 	{
 		if (this.morph != null || !canPrepare(player))
 			return false;
-		var holder = level.getRecipeManager().byKey(recipeId).orElse(null);
+		RecipeHolder<?> holder = level.getRecipeManager().byKey(recipeId).orElse(null);
 		if (holder == null || !(holder.value() instanceof LarvaMorphRecipe recipe) ||
 				!recipe.matches(new LarvaMorphRecipeInput(this.deposits), level))
 			return false;
@@ -165,7 +165,7 @@ final class LarvaGrowth
 		ServerLevel level = viewer.serverLevel();
 		if (this.morph != null)
 		{
-			var recipe = BuiltInRegistries.ENTITY_TYPE.getOptional(this.morph.result).
+			Optional<S2CLarvaMorphView.RecipeView> recipe = BuiltInRegistries.ENTITY_TYPE.getOptional(this.morph.result).
 					map(type -> new S2CLarvaMorphView.RecipeView(this.morph.result, type, MathHelper.ticksToSecondsCeil(this.morph.remainingTicks), List.of()));
 			S2CLarvaMorphView.State state = S2CLarvaMorphView.State.BLOCKED;
 			if (this.morph.remainingTicks > 0)

@@ -21,8 +21,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.client.ClientHooks;
+import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector2ic;
 
 import java.util.List;
 import java.util.Optional;
@@ -89,19 +91,19 @@ public final class GuiTooltips
 		List<ClientTooltipComponent> tooltip = ClientHooks.gatherTooltipComponents(item, lines, image, pointerX, width, height, font);
 		if (tooltip.isEmpty())
 			return;
-		var pre = ClientHooks.onRenderTooltipPre(item, graphics, pointerX, pointerY, width, height, tooltip, font, DefaultTooltipPositioner.INSTANCE);
+		RenderTooltipEvent.Pre pre = ClientHooks.onRenderTooltipPre(item, graphics, pointerX, pointerY, width, height, tooltip, font, DefaultTooltipPositioner.INSTANCE);
 		if (pre.isCanceled())
 			return;
 		Font tooltipFont = pre.getFont();
 		int tooltipWidth = tooltip.stream().mapToInt(line -> line.getWidth(tooltipFont)).max().orElse(0);
 		int tooltipHeight = tooltip.stream().mapToInt(ClientTooltipComponent :: getHeight).sum() - (tooltip.size() == 1 ? 2 : 0);
-		var position = pre.getTooltipPositioner().positionTooltip(width, height, pre.getX(), pre.getY(), tooltipWidth, tooltipHeight);
+		Vector2ic position = pre.getTooltipPositioner().positionTooltip(width, height, pre.getX(), pre.getY(), tooltipWidth, tooltipHeight);
 		int x = Math.clamp(position.x(), 4, Math.max(4, width - tooltipWidth - 4));
 		int y = Math.clamp(position.y(), 4, Math.max(4, height - tooltipHeight - 4));
 		graphics.pose().pushPose();
 		try
 		{
-			var colors = ClientHooks.onRenderTooltipColor(item, graphics, x, y, tooltipFont, tooltip);
+			RenderTooltipEvent.Color colors = ClientHooks.onRenderTooltipColor(item, graphics, x, y, tooltipFont, tooltip);
 			TooltipRenderUtil.renderTooltipBackground(graphics, x, y, tooltipWidth, tooltipHeight, 400,
 					colors.getBackgroundStart(), colors.getBackgroundEnd(), colors.getBorderStart(), colors.getBorderEnd());
 			graphics.pose().translate(0, 0, 400);

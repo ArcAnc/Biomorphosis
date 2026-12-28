@@ -51,7 +51,7 @@ public final class AbilityHelper
 
 		return getLoadout(player).getSlot(slot).flatMap(AbilityHelper :: getAbility);
 	}
-	
+
 	public static Set<ResourceLocation> getInnateAbilities(LivingEntity entity)
 	{
 		ResourceKey<EntityAbilityDefinition> definitionKey = ResourceKey.create(
@@ -79,7 +79,7 @@ public final class AbilityHelper
 		if (!assignAbility(player, slot, abilityId))
 			throw new IllegalArgumentException("Unknown ability or invalid slot: " + abilityId);
 	}
-	
+
 	public static boolean assignAbility(Player player, int slot, ResourceLocation abilityId)
 	{
 		if (slot < 0 || slot >= AbilityLoadout.SLOT_COUNT || getAbility(abilityId).isEmpty())

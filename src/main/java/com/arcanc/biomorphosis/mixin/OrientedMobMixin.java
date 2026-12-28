@@ -24,19 +24,19 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(Mob.class)
 public abstract class OrientedMobMixin
 {
-    @Shadow @Final private static double DEFAULT_ATTACK_REACH;
+	@Shadow @Final private static double DEFAULT_ATTACK_REACH;
 
-    @WrapOperation(method = "isWithinMeleeAttackRange", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/phys/AABB;intersects(Lnet/minecraft/world/phys/AABB;)Z"), require = 1)
-    private boolean biomorphosis$melee(AABB attack, AABB targetBox, Operation<Boolean> original, LivingEntity target)
-    {
-        if (!(this instanceof IOrientedHitbox) && !(target instanceof IOrientedHitbox))
-            return original.call(attack, targetBox);
-        OBB attacking = (Object)this instanceof IOrientedHitbox oriented ?
-		        oriented.getOrientedHitbox().inflate(DEFAULT_ATTACK_REACH, 0, DEFAULT_ATTACK_REACH) :
-		        OBB.fromAABB(attack);
-        return target instanceof IOrientedHitbox oriented ?
-		        attacking.intersects(oriented.getOrientedHitbox()) :
-		        attacking.intersects(targetBox);
-    }
+	@WrapOperation(method = "isWithinMeleeAttackRange", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/phys/AABB;intersects(Lnet/minecraft/world/phys/AABB;)Z"), require = 1)
+	private boolean biomorphosis$melee(AABB attack, AABB targetBox, Operation<Boolean> original, LivingEntity target)
+	{
+		if (!(this instanceof IOrientedHitbox) && !(target instanceof IOrientedHitbox))
+			return original.call(attack, targetBox);
+		OBB attacking = (Object)this instanceof IOrientedHitbox oriented ?
+				oriented.getOrientedHitbox().inflate(DEFAULT_ATTACK_REACH, 0, DEFAULT_ATTACK_REACH) :
+				OBB.fromAABB(attack);
+		return target instanceof IOrientedHitbox oriented ?
+				attacking.intersects(oriented.getOrientedHitbox()) :
+				attacking.intersects(targetBox);
+	}
 }

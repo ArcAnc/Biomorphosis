@@ -37,11 +37,11 @@ public class BioSpawner
 	private static final int SEPARATION = 2;
 	private static final int SALT = 120643834;
 	private static final float FREQUENCY = 1f;
-	
+
 	public static void structures(BootstrapContext<Structure> context)
 	{
 		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
-		
+
 		context.register(SPAWNER_KEYS.structure(), new SpawnerStructure(
 				new Structure.StructureSettings.Builder(biomes.getOrThrow(BioBiomesTags.HAS_SPAWNER)).
 						generationStep(GenerationStep.Decoration.SURFACE_STRUCTURES).
@@ -51,11 +51,11 @@ public class BioSpawner
 						map(SpawnerType :: setup).
 						toList()));
 	}
-	
+
 	public static void structureSets(BootstrapContext<StructureSet> context)
 	{
 		HolderGetter<Structure> structures = context.lookup(Registries.STRUCTURE);
-		
+
 		context.register(SPAWNER_KEYS.structureSet(), new StructureSet(
 				structures.getOrThrow(SPAWNER_KEYS.structure()),
 				new RandomSpreadStructurePlacement(
@@ -68,12 +68,12 @@ public class BioSpawner
 						SEPARATION,
 						RandomSpreadType.LINEAR)));
 	}
-	
+
 	public static void templatePools(BootstrapContext<StructureTemplatePool> context)
 	{
 		// SpawnerStructure places structure NBTs directly, so no template pools are required here.
 	}
-	
+
 	private record KeysData(ResourceKey<Structure> structure, ResourceKey<StructureSet> structureSet)
 	{
 		private KeysData(String name)
@@ -83,7 +83,7 @@ public class BioSpawner
 					ResourceKey.create(Registries.STRUCTURE_SET, Database.rl(name)));
 		}
 	}
-	
+
 	private enum SpawnerType
 	{
 		INFESTOR("infestor", 1, 2, 1),
@@ -92,12 +92,12 @@ public class BioSpawner
 		SWARMLING("swarmling", 1, 2, 1),
 		ZIRIS("ziris", 1, 0, 1),
 		MELONMAW("melonmaw", 1, 4, 1);
-		
+
 		private final String name;
 		private final int variants;
 		private final int sink;
 		private final float weight;
-		
+
 		SpawnerType(String name, int variants, int sink, float weight)
 		{
 			this.name = name;
@@ -105,7 +105,7 @@ public class BioSpawner
 			this.sink = sink;
 			this.weight = weight;
 		}
-		
+
 		private SpawnerStructure.SpawnerSetup setup()
 		{
 			return new SpawnerStructure.SpawnerSetup(Database.rl(this.name), this.variants, this.sink, this.weight);

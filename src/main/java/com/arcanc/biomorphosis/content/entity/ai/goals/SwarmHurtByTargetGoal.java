@@ -80,10 +80,10 @@ public class SwarmHurtByTargetGoal extends TargetGoal
 		return this.mob.level().getEntitiesOfClass(LivingEntity.class, area, SwarmTargeting :: isSwarmMember).
 				stream().
 				filter(ally -> ally != this.mob).
-				map(ally -> new SwarmAlert(ally.getLastHurtByMob(), ally.getLastHurtByMobTimestamp()))
-				.filter(alert -> alert.timestamp() != this.lastAllyHurtTimestamp)
-				.filter(alert -> canRetaliate(alert.attacker()))
-				.max(Comparator.comparingInt(SwarmAlert :: timestamp).
+				map(ally -> new SwarmAlert(ally.getLastHurtByMob(), ally.getLastHurtByMobTimestamp())).
+				filter(alert -> alert.timestamp() != this.lastAllyHurtTimestamp).
+				filter(alert -> canRetaliate(alert.attacker())).
+				max(Comparator.comparingInt(SwarmAlert :: timestamp).
 						thenComparingDouble(alert -> -this.mob.distanceToSqr(alert.attacker())));
 	}
 

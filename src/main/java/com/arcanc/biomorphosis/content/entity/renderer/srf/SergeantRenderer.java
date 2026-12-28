@@ -20,18 +20,18 @@ import net.minecraft.resources.ResourceLocation;
 public class SergeantRenderer extends LivingEntityRenderer<Sergeant, SergeantModel>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("textures/entity/srf/sergeant.png");
-	
+
 	public SergeantRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, new SergeantModel(context.bakeLayer(SergeantModel.LAYER_LOCATION)), 0.5f);
 	}
-	
+
 	@Override
 	protected boolean shouldShowName(Sergeant entity)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public ResourceLocation getTextureLocation(Sergeant entity)
 	{

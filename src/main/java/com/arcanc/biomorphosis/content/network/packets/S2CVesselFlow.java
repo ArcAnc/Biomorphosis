@@ -36,7 +36,7 @@ public record S2CVesselFlow(ResourceLocation dimension, List<Appearance> palette
 	{
 		palette = List.copyOf(palette);
 		pulses = List.copyOf(pulses);
-		for (var pulse : pulses)
+		for (S2CVesselFlow.Pulse pulse : pulses)
 			if (pulse.appearance() < 0 || pulse.appearance() >= palette.size())
 				throw new IllegalArgumentException("Invalid vessel flow palette index");
 	}

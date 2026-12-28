@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.mutations.wings.client;
 
 import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.mutations.types.WingsEffectType;
+import com.arcanc.biomorphosis.content.mutations.wings.WingsFlightInput;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SWings;
 import com.arcanc.biomorphosis.content.network.packets.C2SWingsFlightInput;
@@ -64,7 +65,9 @@ public final class WingsClient
 	public static final KeyMapping TOGGLE_FLIGHT = new KeyMapping(Database.HotKeys.WINGS,
 			KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, Database.HotKeys.CATEGORY);
 
-	private WingsClient() {}
+	private WingsClient()
+	{
+	}
 
 	public static void init (final IEventBus modEventBus)
 	{
@@ -72,7 +75,7 @@ public final class WingsClient
 		NeoForge.EVENT_BUS.addListener(WingsClient :: clientPlayerTick);
 		NeoForge.EVENT_BUS.addListener(WingsClient :: computeCameraAngles);
 		NeoForge.EVENT_BUS.addListener(WingsClient :: renderFlyingOffHand);
-		
+
 		modEventBus.addListener(WingsAttachmentRenderHandler :: registerLayerDefinition);
 		modEventBus.addListener(WingsAttachmentRenderHandler :: addLayers);
 	}
@@ -81,7 +84,7 @@ public final class WingsClient
 	{
 		registrar.model(FLIGHT_MODEL);
 	}
-	
+
 	private static void registerKeyMapping(RegisterKeyMappingsEvent event)
 	{
 		event.register(TOGGLE_FLIGHT);
@@ -131,7 +134,7 @@ public final class WingsClient
 		WingsEffectType.tickClient(event.getEntity());
 		if (WingsEffectType.isFlying(event.getEntity()))
 		{
-			var input = WingsEffectType.getLocalFlightInput(event.getEntity());
+			WingsFlightInput input = WingsEffectType.getLocalFlightInput(event.getEntity());
 			NetworkEngine.sendToServer(new C2SWingsFlightInput(input.strafe(), input.forward(), input.jumping(), input.descending()));
 		}
 		updateFlightSound(minecraft.player);

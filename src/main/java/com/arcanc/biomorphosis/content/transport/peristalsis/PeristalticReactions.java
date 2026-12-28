@@ -12,19 +12,23 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportEndpoint;
+import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan.ExternalStep;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
+import com.arcanc.biomorphosis.content.transport.interaction.Presentation;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.State;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Turn;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
 
@@ -60,15 +64,15 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 
 	void tick()
 	{
-		var catalog = InteractionCatalog.get(this.level);
-		var batch = this.contacts.collect(catalog);
-		var matched = this.engine.process(catalog, this.level, batch.samples(), this);
-		var pairs = batch.collisions().entrySet().stream().
+		InteractionCatalog catalog = InteractionCatalog.get(this.level);
+		PeristalticContacts.Batch batch = this.contacts.collect(catalog);
+		Set<InteractionEngine.Pair> matched = this.engine.process(catalog, this.level, batch.samples(), this);
+		List<Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision>> pairs = batch.collisions().entrySet().stream().
 				sorted(Map.Entry.comparingByKey(Comparator.comparing(InteractionEngine.Pair :: first).thenComparing(InteractionEngine.Pair :: second))).
 				limit(COLLISION_BUDGET).toList();
-		for (var entry : pairs)
+		for (Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision> entry : pairs)
 		{
-			var collision = entry.getValue();
+			PeristalticContacts.Collision collision = entry.getValue();
 			if (!matched.contains(entry.getKey()) && valid(collision.first()) && valid(collision.second()))
 				conflict(collision);
 		}
@@ -76,14 +80,14 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 
 	private void conflict(PeristalticContacts.Collision collision)
 	{
-		var first = collision.first();
-		var second = collision.second();
+		InteractionParticipant.Cargo first = collision.first();
+		InteractionParticipant.Cargo second = collision.second();
 		if (precedes(second.cargo(), first.cargo()))
 		{
 			first = collision.second();
 			second = collision.first();
 		}
-		var merge = InteractionEngine.mergePlan(this.level, collision.contact(), first, second);
+		InteractionExecutionPlan merge = InteractionEngine.mergePlan(this.level, collision.contact(), first, second);
 		if (!merge.changes().isEmpty() && commit(merge))
 			return;
 		this.network.shipment(second.cargo().id()).ifPresent(this.network :: returnUnreacted);
@@ -115,7 +119,7 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	@Override
 	public VesselWall wall(UUID space)
 	{
-		var edge = this.topology.edge(space);
+		VesselTopology.Edge edge = this.topology.edge(space);
 		return edge == null ? VesselWall.CLOSED : edge.vessel().wall();
 	}
 
@@ -138,21 +142,21 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	{
 		if (!this.level.getServer().isSameThread() || !plan.contact().location().isAvailable(this.level))
 			return false;
-		var edge = this.topology.edge(plan.contact().space());
+		VesselTopology.Edge edge = this.topology.edge(plan.contact().space());
 		if (edge == null || !this.topology.isLoaded(edge.vessel().id()) ||
 				!this.topology.exists(new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), true)))
 			return false;
-		var changes = new LinkedHashMap<UUID, Optional<PeristalticData.Shipment>>();
-		for (var change : plan.changes().values())
+		LinkedHashMap<UUID, Optional<PeristalticData.Shipment>> changes = new LinkedHashMap<UUID, Optional<PeristalticData.Shipment>>();
+		for (InteractionExecutionPlan.Change change : plan.changes().values())
 		{
 			if (!(change.participant() instanceof InteractionParticipant.Cargo before) || !valid(before))
 				return false;
-			var shipment = this.network.shipment(before.cargo().id()).orElseThrow();
+			PeristalticData.Shipment shipment = this.network.shipment(before.cargo().id()).orElseThrow();
 			if (change.remaining().isEmpty())
 				changes.put(shipment.cargo().id(), Optional.empty());
 			else
 			{
-				var drafted = revise(shipment, change.remaining().get(), change.route(), plan);
+				Optional<PeristalticData.Shipment> drafted = revise(shipment, change.remaining().get(), change.route(), plan);
 				if (drafted.isEmpty())
 					return false;
 				changes.put(shipment.cargo().id(), drafted);
@@ -160,17 +164,17 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		}
 
 		List<PeristalticData.Shipment> products = new ArrayList<>();
-		var recipients = new HashMap<BlockTransportEndpoint, Integer>();
-		for (var request : plan.products())
+		HashMap<BlockTransportEndpoint, Integer> recipients = new HashMap<BlockTransportEndpoint, Integer>();
+		for (InteractionExecutionPlan.Product request : plan.products())
 		{
-			var product = product(plan, request, edge, recipients);
+			Optional<PeristalticData.Shipment> product = product(plan, request, edge, recipients);
 			if (product.isEmpty())
 				return false;
 			products.add(product.get());
 		}
 
 		List<ExternalStep> external = new ArrayList<>();
-		for (var impact : plan.impacts())
+		for (InteractionExecutionPlan.Impact impact : plan.impacts())
 		{
 			if (!(impact.participant() instanceof InteractionParticipant.ObjectView object) ||
 					!object.damageable() || !Float.isFinite(impact.damage()))
@@ -192,7 +196,6 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		// Release requests are committed as saved held cargo before the external operation.
 		for (int index = 0; index < products.size(); index++)
 			if (plan.products().get(index).release())
-			{
 				try
 				{
 					if (!this.network.releaseReaction(products.get(index)))
@@ -202,7 +205,6 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 				{
 					Database.LOGGER.error("Transport reaction release failed at {}", plan.contact().location(), error);
 				}
-			}
 		for (ExternalStep step : external)
 		{
 			try
@@ -217,26 +219,26 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 			}
 			return;
 		}
-		for (var presentation : plan.presentations())
+		for (Presentation presentation : plan.presentations())
 			presentation.send(this.level, plan.contact().location().position());
 	}
 
 	private Optional<PeristalticData.Shipment> revise(PeristalticData.Shipment shipment, TransportResource resource,
 													 Optional<InteractionExecutionPlan.Route> redirect, InteractionExecutionPlan plan)
 	{
-		var cargo = shipment.cargo();
+		TransportCargo cargo = shipment.cargo();
 		if (!(cargo.movement().orElse(null) instanceof State state))
 			return Optional.empty();
-		var recipient = cargo.recipient();
+		Optional<TransportEndpoint> recipient = cargo.recipient();
 		if (redirect.isPresent())
 		{
-			var edge = this.topology.edge(state.leg().vessel());
+			VesselTopology.Edge edge = this.topology.edge(state.leg().vessel());
 			if (edge == null)
 				return Optional.empty();
-			var route = redirect.get();
+			InteractionExecutionPlan.Route route = redirect.get();
 			recipient = route.recipient().or(cargo :: recipient);
 			boolean forward = route.direction().map(direction -> direction.dot(plan.contact().axis()) >= 0).orElse(state.leg().forward());
-			var redirected = redirect(state, edge, forward, recipient, resource);
+			Optional<PeristalticMedium.State> redirected = redirect(state, edge, forward, recipient, resource);
 			if (redirected.isEmpty() && route.direction().isEmpty())
 				redirected = redirect(state, edge, !forward, recipient, resource);
 			if (redirected.isEmpty())
@@ -249,10 +251,10 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	private Optional<State> redirect(State state, VesselTopology.Edge edge, boolean forward, Optional<TransportEndpoint> recipient,
 									 TransportResource resource)
 	{
-		var current = state.leg();
-		var leg = new Leg(current.vessel(), current.topologyVersion(), forward);
-		var prefix = new ArrayList<>(state.legs().subList(0, state.cursor() + 1));
-		var turns = new ArrayList<>(state.turns().stream().filter(turn -> turn.leg() < state.cursor()).toList());
+		PeristalticMedium.Leg current = state.leg();
+		PeristalticMedium.Leg leg = new Leg(current.vessel(), current.topologyVersion(), forward);
+		ArrayList<PeristalticMedium.Leg> prefix = new ArrayList<>(state.legs().subList(0, state.cursor() + 1));
+		ArrayList<PeristalticMedium.Turn> turns = new ArrayList<>(state.turns().stream().filter(turn -> turn.leg() < state.cursor()).toList());
 		double distance = state.distance();
 		if (forward != current.forward())
 		{
@@ -261,7 +263,7 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 			distance = edge.vessel().path().length() - distance;
 		}
 		int cursor = prefix.size() - 1;
-		var suffix = suffix(edge, leg, recipient, resource);
+		Optional<List<PeristalticMedium.Leg>> suffix = suffix(edge, leg, recipient, resource);
 		if (suffix.isEmpty() || prefix.size() + suffix.get().size() > VesselTopology.MAX_ROUTE_EDGES)
 			return Optional.empty();
 		prefix.addAll(suffix.get());
@@ -280,24 +282,24 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	private Optional<PeristalticData.Shipment> product(InteractionExecutionPlan plan, InteractionExecutionPlan.Product product,
 													 VesselTopology.Edge edge, Map<BlockTransportEndpoint, Integer> assigned)
 	{
-		var at = plan.contact().location();
-		var origin = plan.productOrigin(product);
+		TransportLocation at = plan.contact().location();
+		TransportCargo.Origin origin = plan.productOrigin(product);
 		int priority = plan.roles().values().stream().filter(InteractionParticipant.Cargo.class :: isInstance).
 				map(InteractionParticipant.Cargo.class :: cast).mapToInt(actor -> actor.cargo().priority()).max().orElse(0);
-		var resource = product.resource();
-		var cargo = TransportCargo.create(resource, origin, product.route().recipient(), priority);
+		TransportResource resource = product.resource();
+		TransportCargo cargo = TransportCargo.create(resource, origin, product.route().recipient(), priority);
 		if (product.release())
 		{
 			if (!resource.canReleaseAt(this.level, at))
 				return Optional.empty();
-			var held = new TransportCargo(cargo.id(), resource, origin, Optional.empty(), at, priority, true, List.of(), Optional.empty());
+			TransportCargo held = new TransportCargo(cargo.id(), resource, origin, Optional.empty(), at, priority, true, List.of(), Optional.empty());
 			return Optional.of(new PeristalticData.Shipment(Optional.empty(), held, 0));
 		}
 
-		var vessel = edge.vessel();
+		VesselObject vessel = edge.vessel();
 		double distance = vessel.path().distanceAt(at.position());
-		var direction = product.route().direction();
-		var recipient = product.route().recipient();
+		Optional<Vec3> direction = product.route().direction();
+		Optional<TransportEndpoint> recipient = product.route().recipient();
 		Optional<List<Leg>> continuation = Optional.empty();
 		boolean awaitingReceiver = false;
 		boolean forward = direction.map(explicit -> explicit.dot(plan.contact().axis()) >= 0).orElse(true);
@@ -315,11 +317,11 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		}
 		else if (direction.isEmpty())
 		{
-			var destination = productDestination(cargo, edge, assigned);
+			PeristalticReactions.ProductDestination destination = productDestination(cargo, edge, assigned);
 			awaitingReceiver = destination.pending();
 			if (destination.target().isPresent())
 			{
-				var receiver = destination.target().get();
+				ReceptorPlanner.TargetChoice receiver = destination.target().get();
 				forward = destination.forward();
 				recipient = Optional.of(receiver.endpoint());
 				continuation = Optional.of(receiver.legs());
@@ -330,7 +332,7 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 				// Keep the source in the world until a complete delivery can be reserved.
 				if (awaitingReceiver || !(product.origin().orElse(null) instanceof InteractionParticipant.Cargo actor))
 					return Optional.empty();
-				var collector = this.network.cargo(actor.cargo().id()).orElse(null);
+				TransportCargo collector = this.network.cargo(actor.cargo().id()).orElse(null);
 				if (collector == null || collector.returning() ||
 						!(collector.movement().orElse(null) instanceof State movement) ||
 						!movement.leg().vessel().equals(vessel.id()) ||
@@ -346,14 +348,14 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 				forward = plan.routing().direction(plan.contact(), plan.roles().values(), this.level.random).dot(plan.contact().axis()) >= 0;
 		}
 
-		var route = new ArrayList<Leg>();
+		ArrayList<PeristalticMedium.Leg> route = new ArrayList<Leg>();
 		route.add(new Leg(vessel.id(), vessel.topologyVersion(), forward));
 		continuation.ifPresent(route :: addAll);
 		if (route.size() > VesselTopology.MAX_ROUTE_EDGES)
 			return Optional.empty();
 		double start = forward ? distance : vessel.path().length() - distance;
-		var state = new State(route, 0, start, start);
-		var moved = new TransportCargo(cargo.id(), resource, origin, recipient, at, priority, false, List.of(), Optional.of(state));
+		PeristalticMedium.State state = new State(route, 0, start, start);
+		TransportCargo moved = new TransportCargo(cargo.id(), resource, origin, recipient, at, priority, false, List.of(), Optional.of(state));
 		return Optional.of(new PeristalticData.Shipment(Optional.empty(), moved,
 				this.level.getGameTime() + PRODUCT_LIFETIME, true, awaitingReceiver, PeristalticData.Heat.COLD));
 	}
@@ -372,19 +374,19 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 
 	ProductDestination productDestination(TransportCargo cargo, VesselTopology.Edge edge, Map<BlockTransportEndpoint, Integer> assigned)
 	{
-		var forward = receiver(cargo, edge, true, assigned);
-		var backward = receiver(cargo, edge, false, assigned);
+		ReceptorPlanner.ReceiverSearch forward = receiver(cargo, edge, true, assigned);
+		ReceptorPlanner.ReceiverSearch backward = receiver(cargo, edge, false, assigned);
 		boolean chooseBack = forward.target().isEmpty() ||
 				backward.target().isPresent() && compare(backward.target().get(), forward.target().get()) < 0;
-		var choice = chooseBack ? backward.target() : forward.target();
+		Optional<ReceptorPlanner.TargetChoice> choice = chooseBack ? backward.target() : forward.target();
 		return new ProductDestination(choice, !chooseBack, choice.isEmpty() && (forward.pending() || backward.pending()));
 	}
 
 	private ReceptorPlanner.ReceiverSearch receiver(TransportCargo cargo, VesselTopology.Edge edge, boolean forward,
 													Map<BlockTransportEndpoint, Integer> assigned)
 	{
-		var leg = new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), forward);
-		var search = this.network.reactionReceiver(cargo, edge, leg);
+		PeristalticMedium.Leg leg = new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), forward);
+		ReceptorPlanner.ReceiverSearch search = this.network.reactionReceiver(cargo, edge, leg);
 		if (search.target().filter(choice -> assigned.containsKey(choice.endpoint())).isPresent())
 			return new ReceptorPlanner.ReceiverSearch(Optional.empty(), true);
 		return search;

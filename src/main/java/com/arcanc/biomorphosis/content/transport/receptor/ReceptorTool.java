@@ -20,19 +20,24 @@ import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselConstruction;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
+import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
 
 import java.util.List;
 import java.util.Optional;
@@ -53,15 +58,15 @@ public final class ReceptorTool
 		if (!player.mayBuild())
 			return;
 		double distance = vessel.path().distanceAt(hit);
-		var frame = vessel.along(distance, 0).orElseThrow();
+		SpatialAttachment.Frame frame = vessel.along(distance, 0).orElseThrow();
 		Vec3 relative = hit.subtract(frame.position());
 		Vec3 sideways = frame.forward().cross(frame.up());
 		double roll = Math.atan2(relative.dot(sideways), relative.dot(frame.up()));
-		var anchor = new Attachments.Along(vessel.id(), distance, roll, vessel.geometryVersion());
-		var config = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), ReceptorSettings.DEFAULT);
-		var mounted = vessel.along(distance, roll).orElseThrow();
-		var placed = ReceptorObject.mount(UUID.randomUUID(), player.getUUID(), anchor, mounted, vessel.path().radius(), config);
-		var level = player.serverLevel();
+		Attachments.Along anchor = new Attachments.Along(vessel.id(), distance, roll, vessel.geometryVersion());
+		ReceptorConfiguration config = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), ReceptorSettings.DEFAULT);
+		SpatialAttachment.Frame mounted = vessel.along(distance, roll).orElseThrow();
+		ReceptorObject placed = ReceptorObject.mount(UUID.randomUUID(), player.getUUID(), anchor, mounted, vessel.path().radius(), config);
+		ServerLevel level = player.serverLevel();
 		if (!VesselConstruction.receptorFits(level, vessel, placed.geometry().center(), pos -> level.mayInteract(player, pos)))
 		{
 			player.displayClientMessage(Component.translatable(Database.GUI.Construction.BLOCKED), true);
@@ -73,8 +78,8 @@ public final class ReceptorTool
 
 	public static void open(ServerPlayer player, ReceptorObject object, long revision)
 	{
-		var level = player.serverLevel();
-		var network = PeristalticNetwork.get(level).receptorNetwork(object.id(), object.anchor().object());
+		ServerLevel level = player.serverLevel();
+		PeristalticNetwork.ReceptorNetwork network = PeristalticNetwork.get(level).receptorNetwork(object.id(), object.anchor().object());
 		NetworkEngine.sendToPlayer(player, new S2CReceptorView(level.dimension().location(), object.id(), revision,
 				object.configuration(), network.id(), network.powered(), network.paused(), network.endpoints()));
 	}
@@ -82,11 +87,11 @@ public final class ReceptorTool
 	public static void edit(ServerPlayer player, ResourceLocation dimension, UUID id, long revision,
 							ReceptorConfiguration proposed, int sampleSlot, boolean refresh)
 	{
-		var level = player.serverLevel();
+		ServerLevel level = player.serverLevel();
 		if (!player.mayBuild() || player.isSpectator() || !player.isAlive() || !dimension.equals(level.dimension().location()))
 			return;
-		var objects = WorldObjectManager.get(level);
-		var snapshot = objects.find(id).orElse(null);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		WorldObjectSnapshot snapshot = objects.find(id).orElse(null);
 		if (snapshot == null || !(snapshot.object() instanceof ReceptorObject object) || !object.permitted(player) || !objects.isActive(id) ||
 				!visible(player, object))
 			return;
@@ -96,24 +101,24 @@ public final class ReceptorTool
 			return;
 		}
 
-		var old = object.configuration().settings();
-		var samples = resolveSamples(player.getInventory(), old, proposed.settings(), sampleSlot);
+		ReceptorSettings old = object.configuration().settings();
+		Optional<List<Optional<TransportResource>>> samples = resolveSamples(player.getInventory(), old, proposed.settings(), sampleSlot);
 		if (samples.isEmpty())
 		{
 			player.displayClientMessage(Component.translatable(Database.GUI.Receptors.INVALID), true);
 			return;
 		}
-		var rules = sampleSlot == KEEP_SAMPLE ? old.rules() : sampleSlot == CLEAR_SAMPLE ? ReceptorFilterRules.EMPTY :
+		ReceptorFilterRules rules = sampleSlot == KEEP_SAMPLE ? old.rules() : sampleSlot == CLEAR_SAMPLE ? ReceptorFilterRules.EMPTY :
 				ReceptorFilterItem.rules(player.getInventory().getItem(sampleSlot));
 		if (sampleSlot >= 0 && !rules.equals(proposed.settings().rules()))
 		{
 			player.displayClientMessage(Component.translatable(Database.GUI.Receptors.INVALID), true);
 			return;
 		}
-		var options = proposed.settings().withFilter(sampleSlot == KEEP_SAMPLE ? old.predicate() : Optional.empty(), samples.get(), rules);
+		ReceptorSettings options = proposed.settings().withFilter(sampleSlot == KEEP_SAMPLE ? old.predicate() : Optional.empty(), samples.get(), rules);
 
-		var network = PeristalticNetwork.get(level);
-		var oldEndpoints = endpoints(old).toList();
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		List<BlockTransportEndpoint> oldEndpoints = endpoints(old).toList();
 		if (endpoints(options).anyMatch(endpoint -> !oldEndpoints.contains(endpoint) &&
 				(!network.inReceptorNetwork(object.anchor().object(), endpoint) || !endpoint.available(level) ||
 						!level.mayInteract(player, endpoint.block().pos()))))
@@ -121,7 +126,7 @@ public final class ReceptorTool
 			player.displayClientMessage(Component.translatable(Database.GUI.Receptors.INVALID), true);
 			return;
 		}
-		var updated = object.configured(new ReceptorConfiguration(proposed.mode(), options));
+		ReceptorObject updated = object.configured(new ReceptorConfiguration(proposed.mode(), options));
 		objects.replace(updated, revision).ifPresent(current -> open(player, updated, current.revision()));
 	}
 
@@ -132,13 +137,13 @@ public final class ReceptorTool
 
 	private static boolean visible(ServerPlayer player, ReceptorObject object)
 	{
-		var eye = player.getEyePosition();
-		var point = object.interactionPoint();
+		Vec3 eye = player.getEyePosition();
+		Vec3 point = object.interactionPoint();
 		double reach = Math.min(16, player.blockInteractionRange()) + ReceptorObject.RADIUS;
 		if (eye.distanceToSqr(point) > reach * reach ||
 				!player.serverLevel().mayInteract(player, BlockPos.containing(point)))
 			return false;
-		var ray = new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
+		ClipContext ray = new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player);
 		return LoadedBlockShapes.clip(player.serverLevel(), ray).filter(hit -> hit.getType() == HitResult.Type.MISS).isPresent();
 	}
 
@@ -151,13 +156,13 @@ public final class ReceptorTool
 			return Optional.of(List.of());
 		if (slot < 0 || slot >= Inventory.INVENTORY_SIZE || inventory.getItem(slot).isEmpty())
 			return Optional.empty();
-		var samples = readSamples(inventory.getItem(slot));
+		List<Optional<TransportResource>> samples = readSamples(inventory.getItem(slot));
 		if (proposed.samples().size() != samples.size())
 			return Optional.empty();
 		for (int index = 0; index < samples.size(); index++)
 		{
-			var actual = samples.get(index).orElse(null);
-			var expected = proposed.sample(index).orElse(null);
+			TransportResource actual = samples.get(index).orElse(null);
+			TransportResource expected = proposed.sample(index).orElse(null);
 			if (actual == null ? expected != null : expected == null || expected.type() != actual.type() || !expected.sameVariant(actual))
 				return Optional.empty();
 		}
@@ -168,13 +173,13 @@ public final class ReceptorTool
 	{
 		if (stack.is(Registration.ItemReg.RECEPTOR_FILTER))
 			return ReceptorFilterItem.samples(stack).stream().limit(ReceptorSettings.MAX_SAMPLES).map(ReceptorTool :: sample).toList();
-		var sample = sample(stack);
+		Optional<TransportResource> sample = sample(stack);
 		return sample.isPresent() ? List.of(sample) : List.of();
 	}
 
 	public static List<ReceptorFilterRules.Rule> sampleTags(ItemStack stack)
 	{
-		var resource = sample(stack).orElse(null);
+		TransportResource resource = sample(stack).orElse(null);
 		Stream<ResourceLocation> tags;
 		if (resource instanceof StackResources.Fluid fluid)
 			tags = fluid.stack().getFluid().builtInRegistryHolder().tags().map(tag -> tag.location());
@@ -189,11 +194,11 @@ public final class ReceptorTool
 	{
 		if (stack.isEmpty())
 			return Optional.empty();
-		var handler = FluidHelper.getFluidHandler(stack.copy()).orElse(null);
+		IFluidHandlerItem handler = FluidHelper.getFluidHandler(stack.copy()).orElse(null);
 		if (handler != null)
 			for (int i = 0; i < handler.getTanks(); i++)
 			{
-				var fluid = handler.getFluidInTank(i);
+				FluidStack fluid = handler.getFluidInTank(i);
 				if (!fluid.isEmpty())
 					return Optional.of(new StackResources.Fluid(fluid.copyWithAmount(1)));
 			}

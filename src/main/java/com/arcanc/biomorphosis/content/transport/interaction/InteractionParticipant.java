@@ -89,7 +89,7 @@ public interface InteractionParticipant
 		@Override
 		public boolean present(ServerLevel level)
 		{
-			var objects = WorldObjectManager.get(level);
+			WorldObjectManager objects = WorldObjectManager.get(level);
 			return objects.isActive(this.id) && objects.find(this.id).filter(snapshot -> snapshot.revision() == this.revision).isPresent();
 		}
 

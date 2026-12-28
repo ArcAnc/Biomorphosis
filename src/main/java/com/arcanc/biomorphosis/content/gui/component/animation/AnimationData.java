@@ -16,43 +16,43 @@ import java.util.List;
 
 public record AnimationData(List<Pair<Integer, Integer>> frames, int totalLength)
 {
-    public AnimationData
-    {
-        if (frames == null || frames.isEmpty())
-            throw new IllegalArgumentException("Frames cannot be null or empty");
-        if (totalLength <= 0)
-            throw new IllegalArgumentException("Total length must be positive");
-    }
+	public AnimationData
+	{
+		if (frames == null || frames.isEmpty())
+			throw new IllegalArgumentException("Frames cannot be null or empty");
+		if (totalLength <= 0)
+			throw new IllegalArgumentException("Total length must be positive");
+	}
 
-    public Pair<Integer, Integer> getFrameByTime(long time)
-    {
-        long remainder = time % totalLength;
+	public Pair<Integer, Integer> getFrameByTime(long time)
+	{
+		long remainder = time % totalLength;
 
-        for (Pair<Integer, Integer> pair : frames)
-        {
-            if (remainder < pair.getSecond())
-                return pair;
-            remainder -= pair.getSecond();
-        }
-        return frames.getFirst();
-    }
+		for (Pair<Integer, Integer> pair : frames)
+		{
+			if (remainder < pair.getSecond())
+				return pair;
+			remainder -= pair.getSecond();
+		}
+		return frames.getFirst();
+	}
 
-    public static AnimationData construct(int texHeight, int patternHeight, int frameTime)
-    {
-        if (texHeight <= 0 || patternHeight <= 0 || frameTime <= 0)
-            throw new IllegalArgumentException("Input values must be positive");
+	public static AnimationData construct(int texHeight, int patternHeight, int frameTime)
+	{
+		if (texHeight <= 0 || patternHeight <= 0 || frameTime <= 0)
+			throw new IllegalArgumentException("Input values must be positive");
 
-        int frameCount = texHeight / patternHeight;
-        List<Pair<Integer, Integer>> frames = new ArrayList<>(frameCount);
-        int totalLength = 0;
+		int frameCount = texHeight / patternHeight;
+		List<Pair<Integer, Integer>> frames = new ArrayList<>(frameCount);
+		int totalLength = 0;
 
-        for (int i = 0; i < frameCount; i++)
-        {
-            frames.add(Pair.of(i, frameTime));
-            totalLength += frameTime;
-        }
+		for (int i = 0; i < frameCount; i++)
+		{
+			frames.add(Pair.of(i, frameTime));
+			totalLength += frameTime;
+		}
 
-        return new AnimationData(List.copyOf(frames), totalLength);
-    }
+		return new AnimationData(List.copyOf(frames), totalLength);
+	}
 }
 

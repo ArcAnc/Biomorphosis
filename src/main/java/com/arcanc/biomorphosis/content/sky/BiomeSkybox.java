@@ -16,20 +16,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 public record BiomeSkybox(CubemapDefinition day,
-                          CubemapDefinition night,
-                          ResourceLocation sun,
-                          ResourceLocation moon,
-                          int noonColor,
-                          int midnightColor,
-                          int noonFogColor,
-                          int midnightFogColor,
-                          List<BiomeSkyboxEffect> effects)
+						  CubemapDefinition night,
+						  ResourceLocation sun,
+						  ResourceLocation moon,
+						  int noonColor,
+						  int midnightColor,
+						  int noonFogColor,
+						  int midnightFogColor,
+						  List<BiomeSkyboxEffect> effects)
 {
 	public static Builder builder(ResourceLocation basePath)
 	{
 		return new Builder(basePath);
 	}
-	
+
 	public static final class Builder
 	{
 		private final List<BiomeSkyboxEffect> effects = new ArrayList<>();
@@ -41,7 +41,7 @@ public record BiomeSkybox(CubemapDefinition day,
 		private int midnightColor = MathHelper.ColorHelper.color(82, 92, 140);
 		private int noonFogColor = MathHelper.ColorHelper.color(255, 255, 255);
 		private int midnightFogColor = MathHelper.ColorHelper.color(82, 92, 140);
-		
+
 		private Builder(ResourceLocation basePath)
 		{
 			this.day = CubemapDefinition.fromDirectory(basePath.withSuffix("/day"));
@@ -49,81 +49,81 @@ public record BiomeSkybox(CubemapDefinition day,
 			this.sun = texture(basePath, "sun");
 			this.moon = texture(basePath, "moon");
 		}
-		
+
 		public Builder day(CubemapDefinition cubemap)
 		{
 			this.day = cubemap;
 			return this;
 		}
-		
+
 		public Builder night(CubemapDefinition cubemap)
 		{
 			this.night = cubemap;
 			return this;
 		}
-		
+
 		public Builder sun(ResourceLocation texture)
 		{
 			this.sun = texture;
 			return this;
 		}
-		
+
 		public Builder moon(ResourceLocation texture)
 		{
 			this.moon = texture;
 			return this;
 		}
-		
+
 		public Builder noonColor(int rgb)
 		{
 			this.noonColor = rgb;
 			return this;
 		}
-		
+
 		public Builder noonColor(int red, int green, int blue)
 		{
 			return noonColor(MathHelper.ColorHelper.color(red, green, blue));
 		}
-		
+
 		public Builder midnightColor(int rgb)
 		{
 			this.midnightColor = rgb;
 			return this;
 		}
-		
+
 		public Builder midnightColor(int red, int green, int blue)
 		{
 			return midnightColor(MathHelper.ColorHelper.color(red, green, blue));
 		}
-		
+
 		public Builder noonFogColor(int rgb)
 		{
 			this.noonFogColor = rgb;
 			return this;
 		}
-		
+
 		public Builder noonFogColor(int red, int green, int blue)
 		{
 			return noonFogColor(MathHelper.ColorHelper.color(red, green, blue));
 		}
-		
+
 		public Builder midnightFogColor(int rgb)
 		{
 			this.midnightFogColor = rgb;
 			return this;
 		}
-		
+
 		public Builder midnightFogColor(int red, int green, int blue)
 		{
 			return midnightFogColor(MathHelper.ColorHelper.color(red, green, blue));
 		}
-		
+
 		public Builder effect(BiomeSkyboxEffect effect)
 		{
 			this.effects.add(effect);
 			return this;
 		}
-		
+
 		public BiomeSkybox build()
 		{
 			return new BiomeSkybox(
@@ -137,7 +137,7 @@ public record BiomeSkybox(CubemapDefinition day,
 					this.midnightFogColor,
 					List.copyOf(this.effects));
 		}
-		
+
 		private static ResourceLocation texture(ResourceLocation basePath, String face)
 		{
 			return basePath.withSuffix("/" + face + ".png").withPrefix("textures/");

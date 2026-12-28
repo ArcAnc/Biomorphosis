@@ -23,6 +23,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidActionResult;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import org.jetbrains.annotations.Nullable;
@@ -66,14 +68,14 @@ public final class SpleenMenu extends AbstractContainerMenu
 			return;
 		for (int slot = 0; slot < CargoRecovery.SLOTS; slot++)
 		{
-			var resource = this.organ.resource(slot);
+			TransportResource resource = this.organ.resource(slot);
 			if (resource == this.shown[slot])
 				continue;
 			this.shown[slot] = resource;
-			var stack = resource instanceof StackResources.Item item ? item.stack() : ItemStack.EMPTY;
+			ItemStack stack = resource instanceof StackResources.Item item ? item.stack() : ItemStack.EMPTY;
 			if (resource instanceof StackResources.Fluid liquid)
 			{
-				var fluid = liquid.stack();
+				FluidStack fluid = liquid.stack();
 				stack = Registration.ItemReg.FLUID_CAPSULE.get().getDefaultInstance();
 				stack.set(Registration.DataComponentsReg.FLUID_CAPSULE.get(),
 						new FluidCapsuleItem.CapsuleContainer(fluid, fluid.getAmount()));
@@ -117,7 +119,6 @@ public final class SpleenMenu extends AbstractContainerMenu
 		if (click == ClickType.QUICK_MOVE)
 			quickMoveStack(player, slot);
 		else if (click == ClickType.PICKUP && (button == 0 || button == 1))
-		{
 			if (getCarried().isEmpty())
 			{
 				int count = this.organ.getStackInSlot(slot).getCount();
@@ -125,7 +126,6 @@ public final class SpleenMenu extends AbstractContainerMenu
 			}
 			else if (getCarried().getCount() == 1)
 				fillContainer(slot);
-		}
 		broadcastChanges();
 	}
 
@@ -133,12 +133,12 @@ public final class SpleenMenu extends AbstractContainerMenu
 	{
 		if (this.organ == null)
 			return;
-		var fluid = this.organ.getFluidInTank(slot);
+		FluidStack fluid = this.organ.getFluidInTank(slot);
 		if (fluid.isEmpty())
 			return;
-		var sample = new FluidTank(fluid.getAmount());
+		FluidTank sample = new FluidTank(fluid.getAmount());
 		sample.setFluid(fluid.copy());
-		var result = FluidUtil.tryFillContainer(getCarried().copy(), sample, fluid.getAmount(), null, true);
+		FluidActionResult result = FluidUtil.tryFillContainer(getCarried().copy(), sample, fluid.getAmount(), null, true);
 		int filled = fluid.getAmount() - sample.getFluidAmount();
 		if (result.isSuccess() && filled > 0 && this.organ.withdrawFluid(slot, fluid.copyWithAmount(filled)))
 			setCarried(result.getResult());
@@ -149,15 +149,15 @@ public final class SpleenMenu extends AbstractContainerMenu
 	{
 		if (this.organ == null || slot < 0 || slot >= CargoRecovery.SLOTS || !stillValid(player))
 			return ItemStack.EMPTY;
-		var inventory = player.getInventory();
-		var stack = this.organ.getStackInSlot(slot);
+		Inventory inventory = player.getInventory();
+		ItemStack stack = this.organ.getStackInSlot(slot);
 		if (stack.isEmpty())
 			return ItemStack.EMPTY;
 		int target = inventory.getSlotWithRemainingSpace(stack);
 		if (target < 0 && inventory.getFreeSlot() < 0)
 			return ItemStack.EMPTY;
 		int room = target < 0 ? stack.getCount() : stack.getMaxStackSize() - inventory.getItem(target).getCount();
-		var taken = this.organ.extractItem(slot, room, false);
+		ItemStack taken = this.organ.extractItem(slot, room, false);
 		if (!taken.isEmpty())
 			inventory.placeItemBackInInventory(taken);
 		return ItemStack.EMPTY;

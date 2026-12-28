@@ -23,6 +23,7 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.system.MemoryUtil;
 
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
@@ -148,7 +149,7 @@ public final class GuiMeshRenderer implements AutoCloseable
 				this.generatedMeshes++;
 				if (this.meshes.size() > MAX_CACHED_MESHES)
 				{
-					var iterator = this.meshes.entrySet().
+					Iterator<Map.Entry<GuiMesh.Resolution, VertexBuffer>> iterator = this.meshes.entrySet().
 							iterator();
 					iterator.next().
 							getValue().

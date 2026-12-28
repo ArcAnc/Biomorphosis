@@ -14,6 +14,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
@@ -96,7 +97,7 @@ public final class GuiButton extends GuiElement
 		int width = (int) this.width.get(), height = (int) this.height.get();
 		int color = this.hovered || this.selected ? this.highlight : this.background;
 		graphics.fill(0, 0, width, height, fade(color, opacity));
-		var text = Language.getInstance().getVisualOrder(this.font.substrByWidth(this.label, Math.max(0, width - 8)));
+		FormattedCharSequence text = Language.getInstance().getVisualOrder(this.font.substrByWidth(this.label, Math.max(0, width - 8)));
 		graphics.drawString(this.font, text, 4,
 				(height - this.font.lineHeight) / 2, fade(this.foreground, opacity), false);
 		if (this.hovered && this.document != null && this.font.width(this.label) > width - 8)

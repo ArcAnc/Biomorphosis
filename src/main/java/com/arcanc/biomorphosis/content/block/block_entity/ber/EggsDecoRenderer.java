@@ -23,13 +23,13 @@ public class EggsDecoRenderer extends PBlockRenderer<EggsDeco>
 {
 	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("eggs"));
 	private static final ResourceLocation TEXTURE = Database.rl("block/eggs/0");
-	
+
 	public EggsDecoRenderer(final BlockEntityRendererProvider.Context ctx)
 	{
 		super(MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesTranslucent);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

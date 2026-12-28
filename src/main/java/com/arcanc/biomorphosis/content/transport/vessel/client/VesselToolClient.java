@@ -21,7 +21,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
@@ -116,7 +118,7 @@ public final class VesselToolClient
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || !previewing() || preview == null)
 			return;
 
-		var buffers = RenderHelper.mc().renderBuffers().bufferSource();
+		MultiBufferSource.BufferSource buffers = RenderHelper.mc().renderBuffers().bufferSource();
 		WorldObjectRenderers.Context context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers,
 				event.getCamera().getPosition(), false, event.getPartialTick().getGameTimeDeltaPartialTick(false));
 		double radius = preview.radius();
@@ -124,7 +126,7 @@ public final class VesselToolClient
 			VesselRenderers.tube(previewPath, preview.live() ? 0xa54ce593 : 0xb350dcff, context);
 		else if (!preview.live())
 			VesselRenderers.sphere(preview.points().getFirst(), radius, 0x9655e7bf, context);
-		for (var marker : preview.waypoints())
+		for (Vec3 marker : preview.waypoints())
 			VesselRenderers.sphere(marker, radius * 1.4, 0xeaffd66b, context);
 		if (preview.blocked().isPresent())
 			VesselRenderers.sphere(preview.blocked().get(), radius * 1.6, 0xeeff514b, context);

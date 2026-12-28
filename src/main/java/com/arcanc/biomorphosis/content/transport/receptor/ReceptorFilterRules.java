@@ -63,7 +63,7 @@ public record ReceptorFilterRules(List<Rule> entries, boolean requireAll) implem
 	{
 		if (samples.isEmpty())
 			return this;
-		var sampleGroup = samples.size() == 1 ? samples.getFirst() : new ResourcePredicates.AnyOf(samples);
+		ResourcePredicate sampleGroup = samples.size() == 1 ? samples.getFirst() : new ResourcePredicates.AnyOf(samples);
 		if (this.entries.isEmpty())
 			return sampleGroup;
 		return this.requireAll ? new ResourcePredicates.AllOf(List.of(sampleGroup, this)) :
@@ -83,7 +83,7 @@ public record ReceptorFilterRules(List<Rule> entries, boolean requireAll) implem
 				value = value.substring(1);
 			if (value.isEmpty())
 				return Optional.empty();
-			var id = kind == Kind.MOD_ID ? ResourceLocation.tryBuild(value, "mod") : ResourceLocation.tryParse(value);
+			ResourceLocation id = kind == Kind.MOD_ID ? ResourceLocation.tryBuild(value, "mod") : ResourceLocation.tryParse(value);
 			return Optional.ofNullable(id).filter(key -> !key.getPath().isEmpty()).map(key -> new Rule(kind, key));
 		}
 

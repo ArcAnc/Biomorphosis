@@ -21,23 +21,23 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BioMeatMelonBlock extends BioBaseBlock
 {
 	private static final int REQUIRED_BLOCKS = 3;
-	
+
 	public BioMeatMelonBlock(Properties props)
 	{
 		super(props);
 	}
-	
+
 	@Override
 	protected void onPlace(BlockState state,
-	                       Level level,
-	                       BlockPos pos,
-	                       BlockState oldState,
-	                       boolean movedByPiston)
+						   Level level,
+						   BlockPos pos,
+						   BlockState oldState,
+						   boolean movedByPiston)
 	{
 		super.onPlace(state, level, pos, oldState, movedByPiston);
 		if (!(level instanceof ServerLevel serverLevel))
 			return;
-		
+
 		for (int offset = REQUIRED_BLOCKS - 1; offset >= 0; offset--)
 		{
 			BlockPos bottomPos = pos.below(offset);
@@ -45,19 +45,17 @@ public class BioMeatMelonBlock extends BioBaseBlock
 				return;
 		}
 	}
-	
+
 	private boolean trySpawnMelonMaw(ServerLevel level, BlockPos bottomPos)
 	{
 		for (int offset = 0; offset < REQUIRED_BLOCKS; offset++)
-		{
 			if (!level.getBlockState(bottomPos.above(offset)).is(this))
 				return false;
-		}
-		
+
 		MelonMaw melonMaw = Registration.EntityReg.MOB_MELON_MAW.getEntityHolder().get().create(level);
 		if (melonMaw == null)
 			return false;
-		
+
 		melonMaw.moveTo(
 				bottomPos.getX() + 0.5,
 				bottomPos.getY(),
@@ -66,7 +64,7 @@ public class BioMeatMelonBlock extends BioBaseBlock
 				0.0f);
 		if (!level.addFreshEntity(melonMaw))
 			return false;
-		
+
 		for (int offset = 0; offset < REQUIRED_BLOCKS; offset++)
 			level.setBlock(bottomPos.above(offset), Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		return true;

@@ -19,36 +19,36 @@ import java.util.Set;
 
 public abstract class BioRegistryData
 {
-    private static final Set<BioRegistryData> DATA = new HashSet<>();
+	private static final Set<BioRegistryData> DATA = new HashSet<>();
 
-    protected BioRegistryData()
-    {
-    }
+	protected BioRegistryData()
+	{
+	}
 
-    public static void register(BioRegistryData data)
-    {
-        data.addContent();
-        DATA.add(data);
-    }
+	public static void register(BioRegistryData data)
+	{
+		data.addContent();
+		DATA.add(data);
+	}
 
-    protected abstract void addContent();
-    protected abstract void registerContent(RegistrySetBuilder registrySetBuilder);
+	protected abstract void addContent();
+	protected abstract void registerContent(RegistrySetBuilder registrySetBuilder);
 
-    protected  <T> ResourceKey<T> getResourceKey(ResourceKey<Registry<T>> registryKey, ResourceLocation location)
-    {
-        return ResourceKey.create(registryKey, location);
-    }
+	protected  <T> ResourceKey<T> getResourceKey(ResourceKey<Registry<T>> registryKey, ResourceLocation location)
+	{
+		return ResourceKey.create(registryKey, location);
+	}
 
-    public static RegistrySetBuilder getBuilder()
-    {
-        RegistrySetBuilder builder = new RegistrySetBuilder();
-        DATA.forEach(bioRegistryData ->
-                bioRegistryData.registerContent(builder));
-        return builder;
-    }
+	public static RegistrySetBuilder getBuilder()
+	{
+		RegistrySetBuilder builder = new RegistrySetBuilder();
+		DATA.forEach(bioRegistryData ->
+				bioRegistryData.registerContent(builder));
+		return builder;
+	}
 
-    public static void clear()
-    {
-        DATA.clear();
-    }
+	public static void clear()
+	{
+		DATA.clear();
+	}
 }

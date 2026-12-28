@@ -27,59 +27,59 @@ import java.util.function.Supplier;
 
 public class BioNorphDependentBlock<T extends BioBaseBlockEntity> extends BioBaseEntityBlock<T>
 {
-    public BioNorphDependentBlock(BiFunction<BlockPos, BlockState, T> makeEntity, Properties props)
-    {
-        super(makeEntity, props);
-    }
+	public BioNorphDependentBlock(BiFunction<BlockPos, BlockState, T> makeEntity, Properties props)
+	{
+		super(makeEntity, props);
+	}
 
-    public BioNorphDependentBlock(Supplier<BlockEntityType<T>> tileType, Properties blockProps)
-    {
-        super(tileType, blockProps);
-    }
+	public BioNorphDependentBlock(Supplier<BlockEntityType<T>> tileType, Properties blockProps)
+	{
+		super(tileType, blockProps);
+	}
 
-    @Override
-    public void setPlacedBy(Level level,
-                            BlockPos pos,
-                            BlockState state,
-                            @Nullable LivingEntity placer,
-                            ItemStack stack)
-    {
-        if (!isConnectedToNorph(level, pos, state))
-            dropBlock(level, pos);
-    }
-    
-    @Override
-    protected void neighborChanged(BlockState state,
-                                   Level level,
-                                   BlockPos pos,
-                                   Block neighborBlock,
-                                   BlockPos neighborPos, boolean movedByPiston)
-    {
-        if (!isConnectedToNorph(level, pos, state))
-            dropBlock(level, pos);
-        super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
-    }
+	@Override
+	public void setPlacedBy(Level level,
+							BlockPos pos,
+							BlockState state,
+							@Nullable LivingEntity placer,
+							ItemStack stack)
+	{
+		if (!isConnectedToNorph(level, pos, state))
+			dropBlock(level, pos);
+	}
 
-    public boolean isConnectedToNorph(Level level,
-                                       BlockPos pos,
-                                       BlockState state)
-    {
-        if (state.is(Registration.BlockReg.NORPH_OVERLAY))
-            return true;
+	@Override
+	protected void neighborChanged(BlockState state,
+								   Level level,
+								   BlockPos pos,
+								   Block neighborBlock,
+								   BlockPos neighborPos, boolean movedByPiston)
+	{
+		if (!isConnectedToNorph(level, pos, state))
+			dropBlock(level, pos);
+		super.neighborChanged(state, level, pos, neighborBlock, neighborPos, movedByPiston);
+	}
 
-        for (Direction direction : Direction.values())
-        {
-            BlockPos checkPos = pos.relative(direction);
-            BlockState checkState = level.getBlockState(checkPos);
-            if (checkState.is(BioBlockTags.NORPH))
-                return true;
-        }
-        return false;
-    }
+	public boolean isConnectedToNorph(Level level,
+									   BlockPos pos,
+									   BlockState state)
+	{
+		if (state.is(Registration.BlockReg.NORPH_OVERLAY))
+			return true;
 
-    protected void dropBlock(Level level, BlockPos pos)
-    {
-        level.destroyBlock(pos, true);
-        level.sendBlockUpdated(pos, defaultBlockState(), level.getBlockState(pos), UPDATE_ALL);
-    }
+		for (Direction direction : Direction.values())
+		{
+			BlockPos checkPos = pos.relative(direction);
+			BlockState checkState = level.getBlockState(checkPos);
+			if (checkState.is(BioBlockTags.NORPH))
+				return true;
+		}
+		return false;
+	}
+
+	protected void dropBlock(Level level, BlockPos pos)
+	{
+		level.destroyBlock(pos, true);
+		level.sendBlockUpdated(pos, defaultBlockState(), level.getBlockState(pos), UPDATE_ALL);
+	}
 }

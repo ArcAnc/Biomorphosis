@@ -28,11 +28,11 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 public class BioWorldGenProvider extends BioRegistryData
 {
 	public static final ResourceKey<StructureTemplatePool> EMPTY_POOL = ResourceKey.create(Registries.TEMPLATE_POOL, Database.rl("empty"));
-	
+
 	@Override
 	protected void addContent()
 	{
-	
+
 	}
 
 	@Override
@@ -41,28 +41,28 @@ public class BioWorldGenProvider extends BioRegistryData
 		registrySetBuilder.add(Registries.BIOME, BioBiomes :: bootstrap);
 		registrySetBuilder.add(Registries.CONFIGURED_FEATURE, BioFeatures :: configuredFeatures);
 		registrySetBuilder.add(Registries.PLACED_FEATURE, BioFeatures :: placedFeatures);
-		
+
 		SwarmResistanceForces.init();
-		
+
 		registrySetBuilder.add(Registries.STRUCTURE, BioWorldGenProvider :: registerStructures);
 		registrySetBuilder.add(Registries.STRUCTURE_SET, BioWorldGenProvider :: registerStructureSets);
 		registrySetBuilder.add(Registries.TEMPLATE_POOL, BioWorldGenProvider :: registerTemplatePools);
 	}
-	
+
 	private static void registerStructures(BootstrapContext<Structure> context)
 	{
 		SwarmVillage.structures(context);
 		SwarmResistanceForces.structures(context);
 		BioSpawner.structures(context);
 	}
-	
+
 	private static void registerStructureSets(BootstrapContext<StructureSet> context)
 	{
 		SwarmVillage.structureSets(context);
 		SwarmResistanceForces.structureSets(context);
 		BioSpawner.structureSets(context);
 	}
-	
+
 	private static void registerTemplatePools(BootstrapContext<StructureTemplatePool> context)
 	{
 		SwarmVillage.templatePools(context);

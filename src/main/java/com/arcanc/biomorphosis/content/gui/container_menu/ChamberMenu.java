@@ -24,48 +24,48 @@ import net.minecraft.world.level.Level;
 
 public class ChamberMenu extends BioContainerMenu
 {
-    private final BlockPos pos;
+	private final BlockPos pos;
 
-    public static ChamberMenu makeServer(MenuType<?> type, int id, Inventory playerInv, MultiblockChamber chamber)
-    {
-        return new ChamberMenu(blockCtx(type, id, chamber), playerInv, chamber.getBlockPos());
-    }
+	public static ChamberMenu makeServer(MenuType<?> type, int id, Inventory playerInv, MultiblockChamber chamber)
+	{
+		return new ChamberMenu(blockCtx(type, id, chamber), playerInv, chamber.getBlockPos());
+	}
 
-    public static ChamberMenu makeClient(MenuType<?> type, int id, Inventory playerInv, BlockPos chamberPos)
-    {
-        return new ChamberMenu(clientCtx(type, id, ContextType.BLOCK), playerInv, chamberPos);
-    }
+	public static ChamberMenu makeClient(MenuType<?> type, int id, Inventory playerInv, BlockPos chamberPos)
+	{
+		return new ChamberMenu(clientCtx(type, id, ContextType.BLOCK), playerInv, chamberPos);
+	}
 
-    private ChamberMenu(MenuContext ctx, Inventory playerInventory, BlockPos chamberPos)
-    {
-        super(ctx);
+	private ChamberMenu(MenuContext ctx, Inventory playerInventory, BlockPos chamberPos)
+	{
+		super(ctx);
 
-        this.pos = chamberPos;
+		this.pos = chamberPos;
 
-        Level level = playerInventory.player.level();
-        ItemHelper.getItemHandler(level, chamberPos).ifPresent(handler ->
-        {
-            this.addSlot(new BioSlot.Output(this, handler, 0, 77, 13));
-            for (int q = 0; q < MultiblockChamber.MAX_SLOT_AMOUNT; q++)
-                this.addSlot(new BioSlot(this, handler, q + 1, 29 + (q % 6) * 19, 38 + (q / 6) * 19));
-            this.ownSlotCount = 13;
-        });
+		Level level = playerInventory.player.level();
+		ItemHelper.getItemHandler(level, chamberPos).ifPresent(handler ->
+		{
+			this.addSlot(new BioSlot.Output(this, handler, 0, 77, 13));
+			for (int q = 0; q < MultiblockChamber.MAX_SLOT_AMOUNT; q++)
+				this.addSlot(new BioSlot(this, handler, q + 1, 29 + (q % 6) * 19, 38 + (q / 6) * 19));
+			this.ownSlotCount = 13;
+		});
 
-        this.addStandardInventorySlots(playerInventory, 8, 95);
-    }
+		this.addStandardInventorySlots(playerInventory, 8, 95);
+	}
 
-    @Override
-    protected void handleMessage(ServerPlayer player, CompoundTag tag)
-    {
-        ServerLevel level = player.serverLevel();
-        BlockPos bePos = TagHelper.readBlockPos(tag, "block_entity_pos");
-        BlockHelper.castTileEntity(level, bePos, MultiblockChamber.class).
-                ifPresent(MultiblockChamber :: tryStart);
-    }
+	@Override
+	protected void handleMessage(ServerPlayer player, CompoundTag tag)
+	{
+		ServerLevel level = player.serverLevel();
+		BlockPos bePos = TagHelper.readBlockPos(tag, "block_entity_pos");
+		BlockHelper.castTileEntity(level, bePos, MultiblockChamber.class).
+				ifPresent(MultiblockChamber :: tryStart);
+	}
 
-    @Override
-    public BlockPos getBlockPos()
-    {
-        return this.pos;
-    }
+	@Override
+	public BlockPos getBlockPos()
+	{
+		return this.pos;
+	}
 }

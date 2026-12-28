@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.interaction;
 
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant.BlockView;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
@@ -21,6 +22,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.ItemAbilities;
 import net.neoforged.neoforge.common.ItemAbility;
 import org.jetbrains.annotations.Nullable;
@@ -46,7 +48,7 @@ record TransportToolUse(BlockView block, UseOnContext context, ItemAbility abili
 	{
 		if (!(actor instanceof InteractionParticipant.Cargo cargo) || !(cargo.cargo().resource() instanceof StackResources.Item item))
 			return false;
-		for (var ability : abilities())
+		for (ItemAbility ability : abilities())
 			if (item.canPerformAction(ability))
 				return true;
 		return false;
@@ -54,23 +56,23 @@ record TransportToolUse(BlockView block, UseOnContext context, ItemAbility abili
 
 	static @Nullable TransportToolUse simulate(ServerLevel level, BlockView block, Vec3 at, ItemStack stack)
 	{
-		var pos = block.pos();
+		BlockPos pos = block.pos();
 		if (!block.present(level) || !level.isAreaLoaded(pos, 1) || !level.getWorldBorder().isWithinBounds(pos))
 			return null;
-		var corner = Vec3.atLowerCornerOf(pos);
-		var shape = block.state().getShape(level, pos);
-		var point = shape.closestPointTo(at.subtract(corner)).map(corner :: add).orElse(at);
-		var offset = at.subtract(point);
+		Vec3 corner = Vec3.atLowerCornerOf(pos);
+		VoxelShape shape = block.state().getShape(level, pos);
+		Vec3 point = shape.closestPointTo(at.subtract(corner)).map(corner :: add).orElse(at);
+		Vec3 offset = at.subtract(point);
 		if (offset.lengthSqr() < 1e-10)
 			offset = at.subtract(Vec3.atCenterOf(pos));
-		var face = Direction.getNearest(offset.x, offset.y, offset.z);
-		var hit = new BlockHitResult(point, face, pos, false);
-		var context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, stack, hit);
-		for (var ability : abilities())
+		Direction face = Direction.getNearest(offset.x, offset.y, offset.z);
+		BlockHitResult hit = new BlockHitResult(point, face, pos, false);
+		UseOnContext context = new UseOnContext(level, null, InteractionHand.MAIN_HAND, stack, hit);
+		for (ItemAbility ability : abilities())
 		{
 			if (!stack.canPerformAction(ability) || !allowed(level, hit, ability))
 				continue;
-			var result = block.state().getToolModifiedState(context, ability, true);
+			BlockState result = block.state().getToolModifiedState(context, ability, true);
 			if (result != null && result != block.state())
 				return new TransportToolUse(block, context, ability, result);
 		}
@@ -98,7 +100,7 @@ record TransportToolUse(BlockView block, UseOnContext context, ItemAbility abili
 	{
 		if (!this.block.present(level) || !this.context.getItemInHand().canPerformAction(this.ability))
 			return false;
-		var result = this.block.state().getToolModifiedState(this.context, this.ability, false);
+		BlockState result = this.block.state().getToolModifiedState(this.context, this.ability, false);
 		if (result != this.expected || !this.block.present(level) || !level.setBlockAndUpdate(this.block.pos(), result))
 			return false;
 		level.gameEvent(GameEvent.BLOCK_CHANGE, this.block.pos(), GameEvent.Context.of(result));

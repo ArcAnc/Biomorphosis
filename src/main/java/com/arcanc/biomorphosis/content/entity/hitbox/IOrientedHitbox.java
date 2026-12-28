@@ -11,5 +11,5 @@ package com.arcanc.biomorphosis.content.entity.hitbox;
 
 public interface IOrientedHitbox
 {
-    OBB getOrientedHitbox();
+	OBB getOrientedHitbox();
 }

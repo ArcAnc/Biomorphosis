@@ -23,7 +23,7 @@ public class WingsPlayerRendererMixin
 {
 	@Inject(method = "setupRotations", at = @At("TAIL"))
 	private void biomorphosis$applyFlightPitchAndRoll(AbstractClientPlayer player, PoseStack poseStack, float bob,
-	                                                 float yBodyRot, float partialTick, float scale, CallbackInfo callback)
+													 float yBodyRot, float partialTick, float scale, CallbackInfo callback)
 	{
 		WingsClient.applyFlightModelRotation(player, poseStack, partialTick);
 	}

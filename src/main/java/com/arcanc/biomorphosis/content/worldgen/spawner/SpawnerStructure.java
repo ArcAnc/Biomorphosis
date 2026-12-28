@@ -42,22 +42,22 @@ import java.util.Optional;
 public class SpawnerStructure extends Structure
 {
 	private static final int MAX_TERRAIN_DELTA = 4;
-	
+
 	public static final MapCodec<SpawnerStructure> CODEC = RecordCodecBuilder.mapCodec(instance ->
 			instance.group(
 					settingsCodec(instance),
 					ExtraCodecs.nonEmptyList(SpawnerSetup.CODEC.listOf()).
 							fieldOf("setups").forGetter(spawner -> spawner.setups)
 			).apply(instance, SpawnerStructure :: new));
-	
+
 	private final List<SpawnerSetup> setups;
-	
+
 	public SpawnerStructure(StructureSettings settings, List<SpawnerSetup> setups)
 	{
 		super(settings);
 		this.setups = setups;
 	}
-	
+
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(GenerationContext context)
 	{
@@ -71,14 +71,14 @@ public class SpawnerStructure extends Structure
 		BlockPos chunkOrigin = context.chunkPos().getWorldPosition();
 		BoundingBox box = template.getBoundingBox(chunkOrigin, rotation, pivot, mirror);
 		Optional<Integer> surface = findSurfaceY(context, box);
-		
+
 		if (surface.isEmpty())
 			return Optional.empty();
-		
+
 		int y = surface.get() - setup.sink();
 		if (y < context.heightAccessor().getMinBuildHeight())
 			return Optional.empty();
-		
+
 		BlockPos templatePos = new BlockPos(chunkOrigin.getX(), y, chunkOrigin.getZ());
 		return Optional.of(new GenerationStub(templatePos, builder ->
 				builder.addPiece(new Piece(
@@ -90,13 +90,13 @@ public class SpawnerStructure extends Structure
 						mirror,
 						pivot))));
 	}
-	
+
 	private SpawnerSetup selectSetup(RandomSource random)
 	{
 		float totalWeight = 0;
 		for (SpawnerSetup setup : this.setups)
 			totalWeight += setup.weight();
-		
+
 		float value = random.nextFloat() * totalWeight;
 		for (SpawnerSetup setup : this.setups)
 		{
@@ -104,26 +104,27 @@ public class SpawnerStructure extends Structure
 			if (value <= 0)
 				return setup;
 		}
-		
+
 		return this.setups.getLast();
 	}
-	
+
 	private static Optional<Integer> findSurfaceY(GenerationContext context, BoundingBox box)
 	{
 		ChunkGenerator generator = context.chunkGenerator();
 		RandomState randomState = context.randomState();
-		
-		int[][] points = {
+
+		int[][] points =
+		{
 				{box.minX(), box.minZ()},
 				{box.maxX(), box.minZ()},
 				{box.minX(), box.maxZ()},
 				{box.maxX(), box.maxZ()},
 				{box.getCenter().getX(), box.getCenter().getZ()}
 		};
-		
+
 		int min = Integer.MAX_VALUE;
 		int max = Integer.MIN_VALUE;
-		
+
 		for (int[] point : points)
 		{
 			int x = point[0];
@@ -135,26 +136,26 @@ public class SpawnerStructure extends Structure
 
 			NoiseColumn column = generator.getBaseColumn(x, z, context.heightAccessor(), randomState);
 			BlockState surface = column.getBlock(surfaceY);
-			
+
 			if (surface.isAir() || !surface.getFluidState().isEmpty())
 				return Optional.empty();
-			
+
 			min = Math.min(min, y);
 			max = Math.max(max, y);
 		}
-		
+
 		if (max - min > MAX_TERRAIN_DELTA)
 			return Optional.empty();
-		
+
 		return Optional.of(min);
 	}
-	
+
 	@Override
 	public StructureType<?> type()
 	{
 		return Registration.StructureTypeReg.SPAWNER_STRUCTURE.get();
 	}
-	
+
 	public record SpawnerSetup(
 			ResourceLocation template,
 			int variants,
@@ -169,14 +170,14 @@ public class SpawnerStructure extends Structure
 						Codec.intRange(-50, 50).fieldOf("sink").forGetter(SpawnerSetup :: sink),
 						ExtraCodecs.POSITIVE_FLOAT.fieldOf("weight").forGetter(SpawnerSetup :: weight)
 				).apply(instance, SpawnerSetup :: new));
-		
+
 		private ResourceLocation getRandomVariantLocation(RandomSource random)
 		{
 			int variant = this.variants == 1 ? 0 : random.nextInt(this.variants);
 			return this.template.withPath(path -> "spawner/" + path + "/" + variant);
 		}
 	}
-	
+
 	public static class Piece extends TemplateStructurePiece
 	{
 		public Piece(
@@ -198,12 +199,12 @@ public class SpawnerStructure extends Structure
 					templatePosition);
 			this.template = template;
 		}
-		
+
 		public Piece(StructureTemplateManager structureTemplateManager, CompoundTag tag)
 		{
 			super(Registration.StructurePieceTypeReg.SPAWNER_STRUCTURE.get(), tag, structureTemplateManager, location -> makeSettings(tag, structureTemplateManager, location));
 		}
-		
+
 		@Override
 		protected void addAdditionalSaveData(StructurePieceSerializationContext context, CompoundTag tag)
 		{
@@ -211,14 +212,14 @@ public class SpawnerStructure extends Structure
 			tag.putString("Rotation", this.placeSettings.getRotation().name());
 			tag.putString("Mirror", this.placeSettings.getMirror().name());
 		}
-		
+
 		private static StructurePlaceSettings makeSettings(CompoundTag tag, StructureTemplateManager structureTemplateManager, ResourceLocation location)
 		{
 			StructureTemplate template = structureTemplateManager.getOrCreate(location);
 			BlockPos pivot = new BlockPos(template.getSize().getX() / 2, 0, template.getSize().getZ() / 2);
 			return makeSettings(Rotation.valueOf(tag.getString("Rotation")), Mirror.valueOf(tag.getString("Mirror")), pivot);
 		}
-		
+
 		private static StructurePlaceSettings makeSettings(Rotation rotation, Mirror mirror, BlockPos pivot)
 		{
 			return new StructurePlaceSettings().
@@ -228,11 +229,11 @@ public class SpawnerStructure extends Structure
 					addProcessor(BlockIgnoreProcessor.STRUCTURE_BLOCK).
 					addProcessor(new ProtectedBlockProcessor(BlockTags.FEATURES_CANNOT_REPLACE));
 		}
-		
+
 		@Override
 		protected void handleDataMarker(String name, BlockPos pos, ServerLevelAccessor level, RandomSource random, BoundingBox box)
 		{
-		
+
 		}
 	}
 }

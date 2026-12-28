@@ -22,7 +22,7 @@ public abstract class SymmetricGroup3Expander implements VoxelShapeHelper.Symmet
 {
 	@Shadow
 	public abstract int permutation(int element);
-	
+
 	@Override
 	public int biomorphosis$permute(int i)
 	{
@@ -34,7 +34,7 @@ public abstract class SymmetricGroup3Expander implements VoxelShapeHelper.Symmet
 			default -> throw new IllegalArgumentException("Must be 0, 1 or 2, but got " + i);
 		};
 	}
-	
+
 	@Override
 	public Vector3i biomorphosis$permuteVector(Vector3i vector)
 	{
@@ -43,7 +43,7 @@ public abstract class SymmetricGroup3Expander implements VoxelShapeHelper.Symmet
 		int v2 = vector.get(this.permutation(2));
 		return vector.set(v0, v1, v2);
 	}
-	
+
 	@Override
 	public Direction.Axis biomorphosis$permuteAxis(Direction.Axis axis)
 	{

@@ -29,35 +29,35 @@ public class GeneInjector extends BioBaseItem
 {
 	public static final ItemAbility INJECTOR_INJECT = ItemAbility.get(Database.rlStr("injector_inject"));
 	public static final Set<ItemAbility> INJECTOR_ACTIONS = Stream.of(INJECTOR_INJECT).collect(Collectors.toCollection(Sets :: newIdentityHashSet));
-	
+
 	public GeneInjector(Properties properties)
 	{
 		super(properties);
 	}
-	
+
 	@Override
 	public boolean canAttackBlock(BlockState state,
-	                              Level level,
-	                              BlockPos pos,
-	                              Player player)
+								  Level level,
+								  BlockPos pos,
+								  Player player)
 	{
 		return !player.isCreative();
 	}
-	
+
 	@Override
 	public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
 	{
 		return true;
 	}
-	
+
 	@Override
 	public void postHurtEnemy(ItemStack stack,
-	                          LivingEntity enemy,
-	                          LivingEntity attacker)
+							  LivingEntity enemy,
+							  LivingEntity attacker)
 	{
 		stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
 	}
-	
+
 	@Override
 	public boolean canPerformAction(ItemStack stack, ItemAbility itemAbility)
 	{

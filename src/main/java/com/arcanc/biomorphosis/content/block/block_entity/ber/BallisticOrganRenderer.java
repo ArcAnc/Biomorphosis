@@ -17,6 +17,7 @@ import com.arcanc.pulselib.api.registration.PModelRegistrar;
 import com.arcanc.pulselib.content.animatable.PAnimationController;
 import com.arcanc.pulselib.content.model.animation.PPose;
 import com.arcanc.pulselib.content.model.baked.PBakedBone;
+import com.arcanc.pulselib.content.model.baked.PBakedModel;
 import com.arcanc.pulselib.content.model.baked.PMeshRenderContext;
 import com.arcanc.pulselib.content.renderer.PBlockRenderer;
 import com.arcanc.pulselib.content.renderer.modelData.PModelData;
@@ -62,11 +63,11 @@ public final class BallisticOrganRenderer extends PBlockRenderer<BioBallisticOrg
 	public void preSubmit(PoseStack poseStack, BioBallisticOrganBlockEntity organ, Function<ResourceLocation, RenderType> renderType,
 						  MultiBufferSource buffers, int light, int overlay, float partialTick, @Nullable Object... additionalData)
 	{
-		var model = getModel(organ);
+		PBakedModel model = getModel(organ);
 		if (model == null)
 			return;
-		var sample = organ.animation(partialTick);
-		var controller = PLibHelper.getManager(organ).getControllers().get(BioBallisticOrganBlockEntity.ANIMATION_CONTROLLER);
+		BioBallisticOrganBlockEntity.AnimationSample sample = organ.animation(partialTick);
+		PAnimationController<BioBallisticOrganBlockEntity> controller = PLibHelper.getManager(organ).getControllers().get(BioBallisticOrganBlockEntity.ANIMATION_CONTROLLER);
 		controller.play(sample.clip());
 		if (sample.tick() >= 0)
 			controller.seek(model, sample.tick());
@@ -81,14 +82,14 @@ public final class BallisticOrganRenderer extends PBlockRenderer<BioBallisticOrg
 		boolean yaw = "aim_yaw".equals(bone.name());
 		if (yaw || "aim_pitch".equals(bone.name()))
 		{
-			var preview = BallisticAimScreen.preview(organ.getBlockPos());
-			var start = preview == null ? organ.aimStart() : preview;
-			var target = preview == null ? organ.aimTarget() : null;
-			var model = getModel(organ);
+			BioBallisticOrganBlockEntity.Aim preview = BallisticAimScreen.preview(organ.getBlockPos());
+			BioBallisticOrganBlockEntity.Aim start = preview == null ? organ.aimStart() : preview;
+			BioBallisticOrganBlockEntity.Aim target = preview == null ? organ.aimTarget() : null;
+			PBakedModel model = getModel(organ);
 			if (model != null && (start != null || target != null))
 			{
 				int index = model.boneIndex(bone);
-				var rotation = start == null ? new Quaternionf(pose.rotation(index)) : rotation(start, yaw);
+				Quaternionf rotation = start == null ? new Quaternionf(pose.rotation(index)) : rotation(start, yaw);
 				if (target != null)
 					rotation.slerp(rotation(target, yaw), organ.aimProgress(partialTick));
 				pose.rotation(index, rotation);

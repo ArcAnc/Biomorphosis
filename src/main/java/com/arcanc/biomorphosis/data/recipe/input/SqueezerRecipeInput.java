@@ -16,13 +16,13 @@ import net.neoforged.neoforge.fluids.FluidStack;
 public class SqueezerRecipeInput extends BioBaseInput
 {
 	private final ItemStack stack;
-	
+
 	public SqueezerRecipeInput(ItemStack stack, FluidStack acid, FluidStack adrenaline)
 	{
 		super(FluidStack.EMPTY, acid, adrenaline);
 		this.stack = stack;
 	}
-	
+
 	@Override
 	public ItemStack getItem(int index)
 	{
@@ -30,7 +30,7 @@ public class SqueezerRecipeInput extends BioBaseInput
 			throw new IllegalArgumentException("No item for index " + index);
 		return this.stack;
 	}
-	
+
 	@Override
 	public int size()
 	{

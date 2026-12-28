@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.Slot;
 
 public final class SpleenScreen extends AbstractContainerScreen<SpleenMenu>
 {
@@ -40,7 +41,7 @@ public final class SpleenScreen extends AbstractContainerScreen<SpleenMenu>
 		int y = this.topPos;
 		graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xff81576e);
 		graphics.fill(x + 1, y + 1, x + this.imageWidth - 1, y + this.imageHeight - 1, 0xff261b24);
-		for (var slot : this.menu.slots)
+		for (Slot slot : this.menu.slots)
 		{
 			int left = x + slot.x;
 			int top = y + slot.y;

@@ -23,13 +23,13 @@ public class WorkerRenderer extends PEntityRenderer<Worker>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("worker"));
 	private static final ResourceLocation TEXTURE = Database.rl("entity/worker/0");
-	
+
 	public WorkerRenderer(EntityRendererProvider.Context ctx)
 	{
 		super(ctx, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

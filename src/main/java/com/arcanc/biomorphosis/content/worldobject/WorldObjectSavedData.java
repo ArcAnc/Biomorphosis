@@ -14,6 +14,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
@@ -70,11 +71,11 @@ final class WorldObjectSavedData extends SavedData
 
 	private static CompoundTag removeLegacyMarkers(CompoundTag tag)
 	{
-		var objects = tag.getList("objects", Tag.TAG_COMPOUND);
+		ListTag objects = tag.getList("objects", Tag.TAG_COMPOUND);
 		if (objects.stream().noneMatch(WorldObjectSavedData :: isLegacyMarker))
 			return tag;
 		// Filter a copy so an unsuccessful decode cannot change the original save.
-		var cleaned = tag.copy();
+		CompoundTag cleaned = tag.copy();
 		cleaned.getList("objects", Tag.TAG_COMPOUND).removeIf(WorldObjectSavedData :: isLegacyMarker);
 		return cleaned;
 	}

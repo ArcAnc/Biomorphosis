@@ -18,55 +18,55 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class DynamicMultiblockBuilder
 {
-    private final ResourceLocation location;
-    private DynamicMultiblockDefinition.ScanBehavior behavior;
-    private BlockPos maxSize;
-    private BlockState allowedBlockType;
-    private GrowthPattern pattern;
+	private final ResourceLocation location;
+	private DynamicMultiblockDefinition.ScanBehavior behavior;
+	private BlockPos maxSize;
+	private BlockState allowedBlockType;
+	private GrowthPattern pattern;
 
-    public DynamicMultiblockBuilder(ResourceLocation location)
-    {
-        Preconditions.checkNotNull(location);
-        this.location = location;
-    }
+	public DynamicMultiblockBuilder(ResourceLocation location)
+	{
+		Preconditions.checkNotNull(location);
+		this.location = location;
+	}
 
-    public DynamicMultiblockBuilder setBehavior(DynamicMultiblockDefinition.ScanBehavior behavior)
-    {
-        Preconditions.checkNotNull(behavior);
-        this.behavior = behavior;
-        return this;
-    }
+	public DynamicMultiblockBuilder setBehavior(DynamicMultiblockDefinition.ScanBehavior behavior)
+	{
+		Preconditions.checkNotNull(behavior);
+		this.behavior = behavior;
+		return this;
+	}
 
-    public DynamicMultiblockBuilder setMaxSize(BlockPos localSize)
-    {
-        Preconditions.checkNotNull(localSize);
-        this.maxSize = localSize;
-        return this;
-    }
+	public DynamicMultiblockBuilder setMaxSize(BlockPos localSize)
+	{
+		Preconditions.checkNotNull(localSize);
+		this.maxSize = localSize;
+		return this;
+	}
 
-    public DynamicMultiblockBuilder setMaxSize(int x, int y, int z)
-    {
-        return setMaxSize(new BlockPos(x, y, z));
-    }
+	public DynamicMultiblockBuilder setMaxSize(int x, int y, int z)
+	{
+		return setMaxSize(new BlockPos(x, y, z));
+	}
 
-    public DynamicMultiblockBuilder setAllowedBlockType(BlockState block)
-    {
-        Preconditions.checkNotNull(block);
-        this.allowedBlockType = block;
-        return this;
-    }
-    
-    public DynamicMultiblockBuilder setPattern(GrowthPattern pattern)
-    {
-        Preconditions.checkNotNull(pattern);
-        this.pattern = pattern;
-        return this;
-    }
+	public DynamicMultiblockBuilder setAllowedBlockType(BlockState block)
+	{
+		Preconditions.checkNotNull(block);
+		this.allowedBlockType = block;
+		return this;
+	}
 
-    public DynamicMultiblockDefinition end()
-    {
-        if (this.pattern != null)
-            return new DynamicMultiblockDefinition(this.location, this.maxSize, this.pattern);
-        return new DynamicMultiblockDefinition(this.location, this.behavior, this.maxSize, this.allowedBlockType);
-    }
+	public DynamicMultiblockBuilder setPattern(GrowthPattern pattern)
+	{
+		Preconditions.checkNotNull(pattern);
+		this.pattern = pattern;
+		return this;
+	}
+
+	public DynamicMultiblockDefinition end()
+	{
+		if (this.pattern != null)
+			return new DynamicMultiblockDefinition(this.location, this.maxSize, this.pattern);
+		return new DynamicMultiblockDefinition(this.location, this.behavior, this.maxSize, this.allowedBlockType);
+	}
 }

@@ -44,7 +44,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
 	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	
+
 	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
 
 	public Infestor(EntityType<? extends Monster> type, Level level)
@@ -102,9 +102,9 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	@Override
 	@SuppressWarnings("deprecation")
 	public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
-	                                              DifficultyInstance difficulty,
-	                                              MobSpawnType spawnType,
-	                                              @Nullable SpawnGroupData spawnGroupData)
+												  DifficultyInstance difficulty,
+												  MobSpawnType spawnType,
+												  @Nullable SpawnGroupData spawnGroupData)
 	{
 		this.getBrain().setMemory(Registration.AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
 		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
@@ -138,7 +138,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 		if (this.getBrain().getMemory(Registration.AIReg.INFESTOR_HOME_POS.get()).isEmpty())
 			this.getBrain().setMemory(Registration.AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Infestor> registrar)
 	{
@@ -147,13 +147,10 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 					Infestor animatable = state.animatable();
 					if (animatable.swinging)
 						state.controller().play(ATTACK);
+					else if (animatable.walkAnimation.isMoving())
+						state.controller().play(WALK);
 					else
-					{
-						if (animatable.walkAnimation.isMoving())
-							state.controller().play(WALK);
-						else
-							state.controller().play(IDLE);
-					}
+						state.controller().play(IDLE);
 					return state.controller().getState();
 				}).
 				add("death", () -> state ->
@@ -183,7 +180,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	{
 		return Registration.EntityReg.MOB_INFESTOR.getSounds().getIdleSound().get();
 	}
-	
+
 	@Override
 	public PAnimationManager<Infestor> getAnimationManager(AnimManagerKey key)
 	{

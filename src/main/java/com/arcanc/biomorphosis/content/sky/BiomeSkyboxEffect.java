@@ -13,7 +13,7 @@ package com.arcanc.biomorphosis.content.sky;
 public interface BiomeSkyboxEffect
 {
 	void render(BiomeSkyboxRenderContext context);
-	
+
 	default boolean isForeground()
 	{
 		return false;

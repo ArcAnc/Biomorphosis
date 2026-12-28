@@ -21,7 +21,7 @@ public class CommonAbilitiesHandler
 	{
 		AbilityAcquisitionHandler.register();
 		AbilityCastingHandler.register();
-		
+
 		WaveHandler.register();
 		HookHandler.register();
 		SpikeBarrageHandler.register();

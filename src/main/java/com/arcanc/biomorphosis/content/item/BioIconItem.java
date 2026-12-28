@@ -11,14 +11,14 @@ package com.arcanc.biomorphosis.content.item;
 
 public class BioIconItem extends BioBaseItem
 {
-    public BioIconItem(Properties props)
-    {
-        super(props);
-    }
+	public BioIconItem(Properties props)
+	{
+		super(props);
+	}
 
-    @Override
-    public boolean addSelfToCreativeTab()
-    {
-        return false;
-    }
+	@Override
+	public boolean addSelfToCreativeTab()
+	{
+		return false;
+	}
 }

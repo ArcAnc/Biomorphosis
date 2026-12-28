@@ -35,3 +35,13 @@ if (condition)
 - Reuse existing helpers and utilities from the `util` packages instead of duplicating their logic. Check for a suitable utility before implementing new helper code.
 - Extend existing utilities when appropriate, and add new classes to the relevant `util` package when reusable functionality has no suitable home.
 - Feel free to use `static` nested classes to group closely related utility methods by topic, such as `MathHelper.ColorHelper`. Prefer cohesive, discoverable grouping over scattering related helpers across unrelated classes.
+
+## Java local variable types
+
+- Use explicit types for all new or modified local variable declarations, including loop variables and try-with-resources declarations. Do not use `var` for lambda parameters.
+- Allow `var` only in these two cases:
+  - The code requires an inferred type that Java cannot express explicitly, such as an anonymous class with additional methods used through the variable.
+  - In an enhanced `for` loop, a deeply nested generic element type would make the loop header hard to read. For example, use `var` for `Map.Entry<ResourceLocation, List<Pair<BlockPos, BlockState>>>` if needed.
+- An obvious initializer, a long class name or existing uses of `var` do not justify an exception.
+- When editing an existing `var` declaration, use an explicit type unless an exception applies. Preserve generic arguments, overload resolution and runtime behavior. Leave unrelated declarations unchanged.
+- Before finishing, review the Java diff and verify that each new or modified use of `var` meets one of the two exceptions.

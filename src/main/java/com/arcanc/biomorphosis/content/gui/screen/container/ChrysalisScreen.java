@@ -53,7 +53,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 	private Tab activeTab = Tab.MUTATION;
 	private final Player player;
 	private final Button[] armorActionButtons = new Button[ARMOR_SLOTS.length];
-	
+
 	private GeneChooser chooser;
 	private OwnedGeneList ownedGeneList;
 	private OwnedRarityList ownedRarityList;
@@ -61,7 +61,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 	private ErrorInfoArea errorInfoArea;
 	private AbilityLoadout abilityLoadout;
 	private int selectedAbilitySlot = -1;
-	
+
 	public ChrysalisScreen(ChrysalisMenu menu, Inventory playerInventory, Component title)
 	{
 		super(menu, playerInventory, title);
@@ -69,7 +69,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 		this.imageWidth = 250;
 		this.player = playerInventory.player;
 	}
-	
+
 	@Override
 	protected void init()
 	{
@@ -116,7 +116,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 				82,
 				18,
 				this.ownedRarityList));
-		
+
 		addRenderableWidget(new TexturedButton(
 				this.getGuiLeft() + 66,
 				this.getGuiTop() + 151,
@@ -129,19 +129,19 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 					OwnedGeneList.OwnedGeneEntry entry = this.ownedGeneList.getSelected();
 					if (entry == null)
 						return;
-					
+
 					ResourceLocation id = entry.getValue();
 					OwnedRarityList.OwnedRarityEntry rarityEntry = this.ownedRarityList.getSelected();
 					if (rarityEntry == null)
 						return;
-					
+
 					GeneInstance gene = new GeneInstance(id, rarityEntry.getValue());
-					
+
 					if (this.chooser.canAddGene(gene))
 						this.chooser.addGene(gene);
 				},
 				Tooltip.create(Component.literal("Add Gene"))));
-		
+
 		addRenderableWidget(new TexturedButton(
 				this.getGuiLeft() + 36,
 				this.getGuiTop() + 151,
@@ -152,7 +152,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 						button -> this.chooser.removeGene(),
 				Tooltip.create(Component.literal("Remove gene")))
 		);
-		
+
 			addRenderableWidget(new TexturedButton(
 					this.getGuiLeft() + 95,
 					this.getGuiTop() + 151,
@@ -169,11 +169,11 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 								map(written -> tag.put("genome", written)));
 					},
 					Tooltip.create(Component.literal("Start Mutation"))));
-		
+
 		BlockHelper.castTileEntity(this.minecraft.level, this.menu.getBlockPos(), MultiblockChrysalis.class).ifPresent(chrysalis ->
 		{
 			FluidSidedStorage handler = MultiblockChrysalis.getFluidHandler(chrysalis, null);
-			
+
 			if (handler == null)
 				return;
 			handler.getHolderAt(null, 0).ifPresent(biomass ->
@@ -373,7 +373,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 		guiGraphics.drawCenteredString(this.minecraft.font, Component.literal("Level " + this.player.experienceLevel),
 				barX + barWidth / 2, barY + 11, 0xFFFFFFFF);
 	}
-	
+
 	@Override
 	protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
 	{
@@ -390,7 +390,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 				-1,
 				false);
 		guiGraphics.pose().popPose();
-		
+
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate(191, 72, 0);
 		guiGraphics.pose().scale(0.7f, 0.7f, 1);
@@ -435,7 +435,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 		graphics.drawString(this.minecraft.font, text, 0, 0, color, false);
 		graphics.pose().popPose();
 	}
-	
+
 	@Override
 	protected void renderSlot(GuiGraphics guiGraphics, Slot slot)
 	{
@@ -443,21 +443,21 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 		if (OrganicArmorSlotRenderer.shouldReplace(slot))
 			OrganicArmorSlotRenderer.render(guiGraphics, slot);
 	}
-	
+
 	private enum Tab
 	{
 		MUTATION,
 		ORGANIC_ARMOR,
 		ABILITIES
 	}
-	
+
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double p_364436_, double p_364417_)
 	{
 		return super.mouseScrolled(mouseX, mouseY, p_364436_, p_364417_) ||
 				this.getChildAt(mouseX, mouseY).filter(p_293596_ -> p_293596_.mouseScrolled(mouseX, mouseY, p_364436_, p_364417_)).isPresent();
 	}
-	
+
 	@Override
 	public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY)
 	{

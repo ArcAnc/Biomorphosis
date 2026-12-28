@@ -12,10 +12,16 @@ package com.arcanc.biomorphosis.content.transport.interaction;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.TamableAnimal;
@@ -35,6 +41,7 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.common.IShearable;
 
@@ -46,8 +53,8 @@ final class EntityActions
 
 	static boolean plan(WorldAction action, InteractionExecutionPlan plan, InteractionParticipant.EntityView view, ItemStack stack)
 	{
-		var level = plan.level();
-		var entity = level.getEntity(view.id());
+		ServerLevel level = plan.level();
+		Entity entity = level.getEntity(view.id());
 		if (entity == null || !entity.isAlive() || entity.isSpectator() || entity instanceof Player ||
 				entity instanceof TamableAnimal pet && pet.isTame() || entity.getBoundingBox().distanceToSqr(plan.contact().location().position()) > 4)
 			return false;
@@ -57,13 +64,13 @@ final class EntityActions
 					drop.hasPickUpDelay() || drop.getTarget() != null || drop.getItem().isEmpty())
 				return false;
 			double radius = PeristalticMedium.pickupRadius(actor);
-			var from = plan.contact().location().position();
+			Vec3 from = plan.contact().location().position();
 			if (radius <= 0 || drop.getBoundingBox().distanceToSqr(from) > radius * radius ||
 					LoadedBlockShapes.clip(level, new ClipContext(from, drop.getBoundingBox().getCenter(),
 							ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, drop)).
 							filter(hit -> hit.getType() == HitResult.Type.MISS).isEmpty())
 				return false;
-			var picked = drop.getItem().copy();
+			ItemStack picked = drop.getItem().copy();
 			return plan.collect(action.participant(), new StackResources.Item(picked)) && plan.act(() ->
 			{
 				if (!drop.isAlive() || !ItemStack.matches(picked, drop.getItem()) || drop.hasPickUpDelay() || drop.getTarget() != null)
@@ -74,7 +81,7 @@ final class EntityActions
 		}
 		if (!(entity instanceof LivingEntity living))
 			return false;
-		var pos = living.blockPosition();
+		BlockPos pos = living.blockPosition();
 		boolean prepared = switch (action.kind())
 		{
 			case MILK -> living instanceof Cow cow && !cow.isBaby() && (stack.is(Items.BUCKET) ||
@@ -105,16 +112,16 @@ final class EntityActions
 				}
 				case SHEAR ->
 				{
-					var shearable = (IShearable)living;
+					IShearable shearable = (IShearable)living;
 					if (!shearable.isShearable(player, stack, level, pos))
 						return false;
-					for (var drop : shearable.onSheared(player, stack, level, pos))
+					for (ItemStack drop : shearable.onSheared(player, stack, level, pos))
 						shearable.spawnShearedDrop(level, pos, drop);
 					return true;
 				}
 				case NAME ->
 				{
-					var name = stack.get(DataComponents.CUSTOM_NAME);
+					Component name = stack.get(DataComponents.CUSTOM_NAME);
 					if (!(living instanceof Mob mob) || name == null || name.equals(mob.getCustomName()))
 						return false;
 					mob.setCustomName(name);
@@ -125,7 +132,7 @@ final class EntityActions
 				{
 					if (!(living instanceof Mob || living instanceof ArmorStand) || stack.isEmpty())
 						return false;
-					var slot = living.getEquipmentSlotForItem(stack);
+					EquipmentSlot slot = living.getEquipmentSlotForItem(stack);
 					if (!living.getItemBySlot(slot).isEmpty() || !living.canUseSlot(slot))
 						return false;
 					living.setItemSlot(slot, stack.copyWithCount(1));
@@ -158,7 +165,7 @@ final class EntityActions
 				}
 				case STRIKE ->
 				{
-					var source = level.damageSources().playerAttack(player);
+					DamageSource source = level.damageSources().playerAttack(player);
 					float damage = action.power();
 					if (plan.participant(action.participant()).orElse(null) instanceof InteractionParticipant.Cargo cargo)
 						damage *= (float)Math.clamp(cargo.velocity().length() * 5, 0.25, 1.5);
@@ -200,7 +207,7 @@ final class EntityActions
 	static boolean potion(ItemStack stack, LivingEntity target)
 	{
 		boolean applied = false;
-		for (var effect : stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects())
+		for (MobEffectInstance effect : stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY).getAllEffects())
 			if (effect.getEffect().value().isInstantenous())
 			{
 				effect.getEffect().value().applyInstantenousEffect(null, null, target, effect.getAmplifier(), 1);

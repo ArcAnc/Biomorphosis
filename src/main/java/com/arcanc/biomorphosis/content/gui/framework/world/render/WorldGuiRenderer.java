@@ -176,7 +176,7 @@ public final class WorldGuiRenderer implements AutoCloseable
 		this.grids.put(resolution, result);
 		if (this.grids.size() > MAX_GRIDS)
 		{
-			var iterator = this.grids.entrySet().
+			Iterator<Map.Entry<GuiMesh.Resolution, WorldGuiRenderer.Grid>> iterator = this.grids.entrySet().
 					iterator();
 			iterator.next().
 					getValue().

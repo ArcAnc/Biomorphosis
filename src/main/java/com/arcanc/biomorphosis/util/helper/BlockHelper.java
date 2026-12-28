@@ -39,37 +39,33 @@ import java.util.function.Predicate;
 
 public class BlockHelper
 {
-    public static final class BlockProperties
-    {
-        public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
-        public static final BooleanProperty LIT = BlockStateProperties.LIT;
-        public static final BooleanProperty TIP = BooleanProperty.create("tip");
+	public static final class BlockProperties
+	{
+		public static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+		public static final BooleanProperty LIT = BlockStateProperties.LIT;
+		public static final BooleanProperty TIP = BooleanProperty.create("tip");
 
-        public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
-        public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
+		public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockStateProperties.HORIZONTAL_FACING;
+		public static final EnumProperty<Direction> FACING = BlockStateProperties.FACING;
 
-        public static final BooleanProperty IS_DOUBLE = BooleanProperty.create("is_double");
+		public static final BooleanProperty IS_DOUBLE = BooleanProperty.create("is_double");
 
-        public static final EnumProperty<MultiblockState> MULTIBLOCK_STATE = EnumProperty.create("multiblock_state", MultiblockState.class);
-    }
+		public static final EnumProperty<MultiblockState> MULTIBLOCK_STATE = EnumProperty.create("multiblock_state", MultiblockState.class);
+	}
 
-    public static Optional<BlockEntity> getTileEntity(BlockGetter world, Vec3 pos)
-    {
-        if (pos != null)
-        {
-            return getTileEntity(world, BlockPos.containing(pos));
-        }
-        return Optional.empty();
-    }
+	public static Optional<BlockEntity> getTileEntity(BlockGetter world, Vec3 pos)
+	{
+		if (pos != null)
+			return getTileEntity(world, BlockPos.containing(pos));
+		return Optional.empty();
+	}
 
-    public static Optional<BlockEntity> getTileEntity(BlockGetter world, BlockPos pos)
-    {
-        if (world != null)
-        {
-            return Optional.ofNullable(world.getBlockEntity(pos));
-        }
-        return Optional.empty();
-    }
+	public static Optional<BlockEntity> getTileEntity(BlockGetter world, BlockPos pos)
+	{
+		if (world != null)
+			return Optional.ofNullable(world.getBlockEntity(pos));
+		return Optional.empty();
+	}
 
 	public static boolean isBlockAvailable(BlockGetter world, BlockPos pos)
 	{
@@ -124,86 +120,82 @@ public class BlockHelper
 		return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 	}
 
-    @SuppressWarnings("unchecked")
-    public static <T> Optional<T> castTileEntity(BlockEntity tile, Class<T> to)
-    {
-        if (tile != null && to.isAssignableFrom(tile.getClass()))
-        {
-            T entity = (T) tile;
-            return Optional.of(entity);
-        }
-        return Optional.empty();
-    }
+	@SuppressWarnings("unchecked")
+	public static <T> Optional<T> castTileEntity(BlockEntity tile, Class<T> to)
+	{
+		if (tile != null && to.isAssignableFrom(tile.getClass()))
+		{
+			T entity = (T) tile;
+			return Optional.of(entity);
+		}
+		return Optional.empty();
+	}
 
-    public static <T> Optional<T> castTileEntity(BlockGetter world, BlockPos pos, Class<T> to)
-    {
-        if (world != null && pos != null)
-        {
-            return getTileEntity(world, pos).flatMap(tile -> castTileEntity(tile, to));
-        }
-        return Optional.empty();
-    }
+	public static <T> Optional<T> castTileEntity(BlockGetter world, BlockPos pos, Class<T> to)
+	{
+		if (world != null && pos != null)
+			return getTileEntity(world, pos).flatMap(tile -> castTileEntity(tile, to));
+		return Optional.empty();
+	}
 
-    public static <T> Optional<T> castTileEntity(BlockGetter world, Vec3 pos, Class<T> to)
-    {
-        if (world != null && pos != null)
-        {
-            return castTileEntity(world, BlockPos.containing(pos.x(), pos.y(), pos.z()), to);
-        }
-        return Optional.empty();
-    }
+	public static <T> Optional<T> castTileEntity(BlockGetter world, Vec3 pos, Class<T> to)
+	{
+		if (world != null && pos != null)
+			return castTileEntity(world, BlockPos.containing(pos.x(), pos.y(), pos.z()), to);
+		return Optional.empty();
+	}
 
-    public static BlockState nextDirection(BlockState state)
-    {
-        if (state.hasProperty(BlockProperties.FACING))
-        {
-            int dirIndex = state.getValue(BlockProperties.FACING).get3DDataValue();
-            return state.setValue(BlockProperties.FACING, Direction.from3DDataValue((dirIndex + 1) % Direction.values().length));
-        }
-        return state;
-    }
+	public static BlockState nextDirection(BlockState state)
+	{
+		if (state.hasProperty(BlockProperties.FACING))
+		{
+			int dirIndex = state.getValue(BlockProperties.FACING).get3DDataValue();
+			return state.setValue(BlockProperties.FACING, Direction.from3DDataValue((dirIndex + 1) % Direction.values().length));
+		}
+		return state;
+	}
 
-    public static BlockState nextHorizontalDirection(BlockState state)
-    {
-        if (state.hasProperty(BlockProperties.HORIZONTAL_FACING))
-        {
-            int dirIndex = state.getValue(BlockProperties.HORIZONTAL_FACING).get2DDataValue();
-            return state.setValue(BlockProperties.HORIZONTAL_FACING, Direction.from2DDataValue((dirIndex + 1) % 4));
-        }
-        return state;
-    }
-    
-    public static BlockState getRandomStateFromTag(TagKey<Block> tag, Level level)
-    {
-        return BuiltInRegistries.BLOCK.getTag(tag).map(holders -> holders.
-                getRandomElement(level.random).orElseThrow()).
-                orElseThrow().
-                value().
-                defaultBlockState();
-    }
+	public static BlockState nextHorizontalDirection(BlockState state)
+	{
+		if (state.hasProperty(BlockProperties.HORIZONTAL_FACING))
+		{
+			int dirIndex = state.getValue(BlockProperties.HORIZONTAL_FACING).get2DDataValue();
+			return state.setValue(BlockProperties.HORIZONTAL_FACING, Direction.from2DDataValue((dirIndex + 1) % 4));
+		}
+		return state;
+	}
 
-    public static boolean statesEquivalent(BlockState expected, BlockState actual)
-    {
-        if (expected.getBlock() != actual.getBlock())
-            return false;
+	public static BlockState getRandomStateFromTag(TagKey<Block> tag, Level level)
+	{
+		return BuiltInRegistries.BLOCK.getTag(tag).map(holders -> holders.
+				getRandomElement(level.random).orElseThrow()).
+				orElseThrow().
+				value().
+				defaultBlockState();
+	}
 
-        for (Property<?> property : expected.getProperties())
-        {
-            if (!actual.hasProperty(property))
-                return false;
+	public static boolean statesEquivalent(BlockState expected, BlockState actual)
+	{
+		if (expected.getBlock() != actual.getBlock())
+			return false;
 
-            Comparable<?> expectedValue = expected.getValue(property);
-            Comparable<?> actualValue = actual.getValue(property);
+		for (Property<?> property : expected.getProperties())
+		{
+			if (!actual.hasProperty(property))
+				return false;
 
-            if (!expectedValue.equals(actualValue))
-                return false;
-        }
+			Comparable<?> expectedValue = expected.getValue(property);
+			Comparable<?> actualValue = actual.getValue(property);
 
-        return true;
-    }
+			if (!expectedValue.equals(actualValue))
+				return false;
+		}
 
-    public static ResourceLocation getRegistryName (Block block)
-    {
-        return BuiltInRegistries.BLOCK.getKey(block);
-    }
+		return true;
+	}
+
+	public static ResourceLocation getRegistryName (Block block)
+	{
+		return BuiltInRegistries.BLOCK.getKey(block);
+	}
 }

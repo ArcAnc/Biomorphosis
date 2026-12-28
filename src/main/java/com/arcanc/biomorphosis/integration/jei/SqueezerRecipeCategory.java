@@ -43,24 +43,24 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 	private final IDrawable icon;
 	private final IDrawable arrow;
 
-    public SqueezerRecipeCategory(IGuiHelper guiHelper)
+	public SqueezerRecipeCategory(IGuiHelper guiHelper)
 	{
 		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.SQUEEZER));
 		this.arrow = guiHelper.createAnimatedRecipeArrow(400);
 	}
-	
+
 	@Override
 	public RecipeType<RecipeHolder<SqueezerRecipe>> getRecipeType()
 	{
 		return RECIPE_TYPE;
 	}
-	
+
 	@Override
 	public Component getTitle()
 	{
 		return Component.translatable(Database.Integration.JeiInfo.SQUEEZER_RECIPE_NAME);
 	}
-	
+
 	@Override
 	public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<SqueezerRecipe> holder, IFocusGroup focuses)
 	{
@@ -69,22 +69,22 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 		builder.addSlot(RecipeIngredientRole.OUTPUT, 42, 80).
 				setFluidRenderer(recipe.result().getAmount(), false, 16, 16).
 				addIngredient(NeoForgeTypes.FLUID_STACK, recipe.result());
-		
+
 		recipe.getResources().adrenaline().ifPresent(info ->
 		{
 			int amount = (int) (info.perSecond() * recipe.getResources().time());
-			
+
 			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
 					setFluidRenderer(amount, false, 20, 10).
 					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 					tooltip.add(Component.literal("Required: " + info.required())));
 		});
-		
+
 		recipe.getResources().acid().ifPresent(info ->
 		{
 			int amount = (int) (info.perSecond() * recipe.getResources().time());
-			
+
 			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
 					setFluidRenderer(amount, false, 20, 10).
 					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
@@ -92,7 +92,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 					tooltip.add(Component.literal("Required: " + info.required())));
 		});
 	}
-	
+
 	@Override
 	public void draw(
 		RecipeHolder<SqueezerRecipe> holder,
@@ -105,10 +105,10 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 		Minecraft mc = RenderHelper.mc();
 		Font font = mc.font;
 		boolean shift = Screen.hasShiftDown();
-		
+
 		guiGraphics.blitSprite(BioSlot.FRAME, 42 - 1, 35 - 1, 18, 18);
 		guiGraphics.blitSprite(BioSlot.MASK, 42 - 1, 35 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
-		
+
 		if (!shift)
 		{
 			guiGraphics.pose().pushPose();
@@ -120,7 +120,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 		{
 			guiGraphics.pose().pushPose();
 			guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
-			
+
 			recipe.getResources().adrenaline().ifPresent(info ->
 			{
 				guiGraphics.drawString(font, info.required() ?
@@ -132,7 +132,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 				guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, info.perSecond()),
 						80, 55, 0, false);
 			});
-			
+
 			recipe.getResources().acid().ifPresent(info ->
 			{
 				guiGraphics.drawString(font, info.required() ?
@@ -146,29 +146,29 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 			});
 			guiGraphics.pose().popPose();
 		}
-		
+
 		guiGraphics.pose().pushPose();
 		guiGraphics.pose().translate(58, 55, 0);
 		guiGraphics.pose().mulPose(Axis.ZP.rotationDegrees(90));
 		this.arrow.draw(guiGraphics);
 		guiGraphics.pose().popPose();
-		
+
 		guiGraphics.blit(Database.GUI.Textures.JEI.TIME, 5, 60, 8, 8, 0, 0, 16, 16,16, 16);
 		guiGraphics.drawString(RenderHelper.mc().font, Component.literal(Integer.toString(recipe.getResources().time())), 15, 60, 0, false);
 	}
-	
+
 	@Override
 	public @Nullable IDrawable getIcon()
 	{
 		return this.icon;
 	}
-	
+
 	@Override
 	public int getWidth()
 	{
 		return 100;
 	}
-	
+
 	@Override
 	public int getHeight()
 	{

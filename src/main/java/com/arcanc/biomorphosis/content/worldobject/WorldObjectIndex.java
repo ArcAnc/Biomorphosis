@@ -67,16 +67,16 @@ public final class WorldObjectIndex
 	boolean apply(List<WorldObjectSnapshot> before, List<WorldObjectSnapshot> after)
 	{
 		// Resolve bounds before changing the live index, including invalid bounds that throw.
-		for (var snapshot : after)
+		for (WorldObjectSnapshot snapshot : after)
 			coveredChunks(snapshot.object().bounds(), MAX_OBJECT_CHUNKS);
-		for (var snapshot : before)
+		for (WorldObjectSnapshot snapshot : before)
 			remove(snapshot.id());
-		for (var snapshot : after)
+		for (WorldObjectSnapshot snapshot : after)
 			if (!put(snapshot))
 			{
-				for (var changed : after)
+				for (WorldObjectSnapshot changed : after)
 					remove(changed.id());
-				for (var original : before)
+				for (WorldObjectSnapshot original : before)
 					put(original);
 				return false;
 			}

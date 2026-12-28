@@ -39,90 +39,90 @@ public class BioGlyphProvider implements GlyphProvider
 {
 	private final NativeImage image;
 	private final CodepointMap<GlyphInfo> glyphs;
-	
+
 	BioGlyphProvider(NativeImage image, CodepointMap<GlyphInfo> glyphs)
 	{
 		this.image = image;
 		this.glyphs = glyphs;
 	}
-	
+
 	@Override
 	public void close()
 	{
 		this.image.close();
 	}
-	
+
 	@Nullable
 	@Override
 	public GlyphInfo getGlyph(int character)
 	{
 		return this.glyphs.get(character);
 	}
-	
+
 	@Override
 	public IntSet getSupportedGlyphs()
 	{
 		return IntSets.unmodifiable(this.glyphs.keySet());
 	}
-	
+
 	@OnlyIn (Dist.CLIENT)
 	public record Definition(ResourceLocation file,
-	                         int height,
-	                         Optional<Integer> ascent) implements GlyphProviderDefinition
+							 int height,
+							 Optional<Integer> ascent) implements GlyphProviderDefinition
 	{
 		public static final MapCodec<Definition> CODEC = RecordCodecBuilder.<Definition>mapCodec(
 						instance -> instance.group(
 										ResourceLocation.CODEC.fieldOf("file").forGetter(Definition :: file),
 										Codec.INT.optionalFieldOf("height", 8).forGetter(Definition :: height),
 										Codec.INT.optionalFieldOf("ascent").forGetter(Definition :: ascent)
-								)
-								.apply(instance, Definition::new)
-				)
-				.validate(Definition :: validate);
-		
+								).
+								apply(instance, Definition::new)
+				).
+				validate(Definition :: validate);
+
 		private static DataResult<BioGlyphProvider.Definition> validate(BioGlyphProvider.Definition definition)
 		{
 			if (definition.ascent.isPresent() && definition.ascent.get() > definition.height)
 				return DataResult.error(() -> "Ascent " + definition.ascent.get() + " higher than height " + definition.height);
 			return DataResult.success(definition);
 		}
-		
+
 		@Override
 		public GlyphProviderType type()
 		{
 			return GlyphProviderTypeExtension.BIO_BITMAP.getValue();
 		}
-		
+
 		@Override
 		public Either<Loader, Reference> unpack()
 		{
 			return Either.left(this :: load);
 		}
-		
+
 		private BioGlyphProvider load(ResourceManager resourceManager) throws IOException
 		{
 			ResourceLocation resourcelocation = this.file.withPrefix("textures/");
-			
+
 			BioGlyphProvider glyphProvider;
 			try (InputStream inputstream = resourceManager.open(resourcelocation))
 			{
 				NativeImage nativeimage = NativeImage.read(NativeImage.Format.RGBA, inputstream);
 				CodepointMap<GlyphInfo> codepointmap = new CodepointMap<>(GlyphInfo[] :: new, GlyphInfo[][] :: new);
 				BioMsdfAtlas msdfAtlas = BioMsdfAtlas.load(resourceManager, resourcelocation);
-				
+
 				this.loadMsdfGlyphs(msdfAtlas, nativeimage, codepointmap, resourcelocation);
 				this.loadMissingWhitespace(msdfAtlas, codepointmap);
-				
+
 				glyphProvider = new BioGlyphProvider(nativeimage, codepointmap);
 			}
-			
+
 			return glyphProvider;
 		}
-		
+
 		private void loadMsdfGlyphs(BioMsdfAtlas atlas,
-		                            NativeImage image,
-		                            CodepointMap<GlyphInfo> glyphs,
-		                            ResourceLocation textureLocation)
+									NativeImage image,
+									CodepointMap<GlyphInfo> glyphs,
+									ResourceLocation textureLocation)
 		{
 			atlas.supportedCodepoints().forEach(codepoint ->
 			{
@@ -132,13 +132,13 @@ public class BioGlyphProvider implements GlyphProvider
 					Database.LOGGER.warn("Codepoint '{}' was indexed in {}, but missing in {}", Integer.toHexString(codepoint), textureLocation, atlas.source());
 					return;
 				}
-				
+
 				GlyphInfo glyphInfo = glyphs.put(codepoint, atlas.toGlyphInfo(image, glyph.get(), this.height));
 				if (glyphInfo != null)
 					Database.LOGGER.warn("Codepoint '{}' declared multiple times in {}", Integer.toHexString(codepoint), textureLocation);
 			});
 		}
-		
+
 		private void loadMissingWhitespace(BioMsdfAtlas atlas, CodepointMap<GlyphInfo> glyphs)
 		{
 			if (glyphs.get(atlas.spaceCodepoint()) == null)

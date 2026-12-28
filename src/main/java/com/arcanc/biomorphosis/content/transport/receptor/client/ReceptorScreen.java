@@ -28,9 +28,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.*;
@@ -70,7 +72,7 @@ public final class ReceptorScreen extends Screen
 		this.view = view;
 		this.inventory = inventory;
 		this.mode = view.configuration().mode();
-		var options = view.configuration().settings();
+		ReceptorSettings options = view.configuration().settings();
 		this.source = options.source();
 		this.recipient = options.recipient();
 		this.sources = new LinkedHashSet<>(options.sources());
@@ -115,13 +117,13 @@ public final class ReceptorScreen extends Screen
 			return;
 		}
 		label(this.title.getString(), 12, 13);
-		var status = this.view.paused() ? Database.GUI.Receptors.PAUSED :
+		String status = this.view.paused() ? Database.GUI.Receptors.PAUSED :
 				this.view.powered() ? Database.GUI.Receptors.ONLINE : Database.GUI.Receptors.OFFLINE;
 		label(Component.translatable(status).getString() + "  " +
 				this.view.network().map(id -> id.toString().substring(0, 8)).orElse(""), 12, 30);
 		button(Component.translatable(this.mode.translationKey()), 154, 9, 125, this :: nextMode);
 		int row = FORM_TOP;
-		for (var field : this.mode.fields())
+		for (ReceptorMode.Field field : this.mode.fields())
 		{
 			label(Component.translatable(field.translationKey()).getString(), 12, row + 4);
 			switch (field)
@@ -141,7 +143,7 @@ public final class ReceptorScreen extends Screen
 				case DIRECTION -> button(Component.translatable(this.direction.translationKey()),
 						112, row, 167, () ->
 						{
-							var choices = ReceptorSettings.Direction.values();
+							ReceptorSettings.Direction[] choices = ReceptorSettings.Direction.values();
 							this.direction = choices[(this.direction.ordinal() + 1) % choices.length];
 							rebuild();
 						});
@@ -154,7 +156,7 @@ public final class ReceptorScreen extends Screen
 				case SAMPLE -> this.scene.add(new SampleSlot(-1, true)).position(112, row);
 				default ->
 				{
-					var editor = this.scene.add(new GuiTextField(this.font, 167, 17, Component.empty(), value -> this.values.put(field, value)));
+					GuiTextField editor = this.scene.add(new GuiTextField(this.font, 167, 17, Component.empty(), value -> this.values.put(field, value)));
 					editor.position(112, row);
 					editor.value(this.values.getOrDefault(field, ""));
 				}
@@ -176,8 +178,8 @@ public final class ReceptorScreen extends Screen
 	private void openSources()
 	{
 		// Keep the order stable while toggling rows, including saved endpoints outside the current view.
-		var options = new LinkedHashSet<>(this.sources);
-		for (var endpoint : this.view.endpoints())
+		LinkedHashSet<BlockTransportEndpoint> options = new LinkedHashSet<>(this.sources);
+		for (BlockTransportEndpoint endpoint : this.view.endpoints())
 			if (this.recipient.filter(endpoint :: sameFace).isEmpty())
 				options.add(endpoint);
 		this.sourceOptions = List.copyOf(options);
@@ -201,15 +203,15 @@ public final class ReceptorScreen extends Screen
 			label(Component.translatable(Database.GUI.Receptors.SOURCE_EMPTY).getString(), 12, FORM_TOP);
 		for (int index = first; index < Math.min(first + SOURCE_ROWS, this.sourceOptions.size()); index++)
 		{
-			var endpoint = this.sourceOptions.get(index);
+			BlockTransportEndpoint endpoint = this.sourceOptions.get(index);
 			boolean selected = this.sources.contains(endpoint);
 			boolean available = this.view.endpoints().contains(endpoint) && this.recipient.filter(endpoint :: sameFace).isEmpty();
 			boolean enabled = selected || available && this.sources.size() < ReceptorSettings.MAX_SOURCES;
-			var text = Component.literal(selected ? "[x]  " : "[ ]  ").append(describe(Optional.of(endpoint)));
+			MutableComponent text = Component.literal(selected ? "[x]  " : "[ ]  ").append(describe(Optional.of(endpoint)));
 			if (!available)
 				text.append("  ").append(Component.translatable(Database.GUI.Receptors.SOURCE_UNAVAILABLE));
 			int color = !available ? 0xffffb492 : enabled ? TEXT : 0xff9d8995;
-			var row = this.scene.add(new GuiButton(this.font, text, WIDTH - 24, 19, selected ? 0xff285953 : 0xff53384a,
+			GuiButton row = this.scene.add(new GuiButton(this.font, text, WIDTH - 24, 19, selected ? 0xff285953 : 0xff53384a,
 					selected ? 0xff39776e : 0xff80556d, color, () ->
 			{
 				if (!enabled)
@@ -280,7 +282,7 @@ public final class ReceptorScreen extends Screen
 
 	private Optional<BlockTransportEndpoint> cycle(Optional<BlockTransportEndpoint> current)
 	{
-		var endpoints = this.view.endpoints();
+		List<BlockTransportEndpoint> endpoints = this.view.endpoints();
 		int next = current.map(endpoints :: indexOf).orElse(-1) + 1;
 		return next >= endpoints.size() ? Optional.empty() : Optional.of(endpoints.get(next));
 	}
@@ -305,7 +307,7 @@ public final class ReceptorScreen extends Screen
 		if (this.selectedInventorySlot < 0)
 			return;
 		int index = this.selectedInventorySlot;
-		var stack = this.inventory.getItem(index);
+		ItemStack stack = this.inventory.getItem(index);
 		if (!stack.isEmpty())
 		{
 			this.samples = ReceptorTool.readSamples(stack);
@@ -318,11 +320,11 @@ public final class ReceptorScreen extends Screen
 
 	private void send(boolean refresh)
 	{
-		var configuration = this.view.configuration();
+		ReceptorConfiguration configuration = this.view.configuration();
 		if (!refresh)
 			try
 			{
-				var options = new ReceptorSettings(this.source, this.recipient, this.legacyPredicate,
+				ReceptorSettings options = new ReceptorSettings(this.source, this.recipient, this.legacyPredicate,
 						this.samples, this.rules, number(ReceptorMode.Field.AMOUNT), number(ReceptorMode.Field.INTERVAL),
 						number(ReceptorMode.Field.PRIORITY), number(this.mode.fields().contains(ReceptorMode.Field.TARGET_STOCK) ?
 						ReceptorMode.Field.TARGET_STOCK : ReceptorMode.Field.RESERVE), this.direction, this.deny, List.copyOf(this.sources),
@@ -457,10 +459,10 @@ public final class ReceptorScreen extends Screen
 			graphics.fill(1, 1, BUTTON_WIDTH - 1, BUTTON_HEIGHT - 1, this.hovered ? 0xff704960 : 0xff53384a);
 			graphics.fill(1, 1, 23, BUTTON_HEIGHT - 1, 0xff332833);
 			drawIcon(graphics, accent);
-			var name = Component.translatable(extraction.translationKey());
+			MutableComponent name = Component.translatable(extraction.translationKey());
 			graphics.drawString(font, font.plainSubstrByWidth(name.getString(), 109), 29,
 					(BUTTON_HEIGHT - font.lineHeight) / 2, TEXT, false);
-			for (var mode : MODES)
+			for (ReceptorSettings.Extraction mode : MODES)
 			{
 				int left = 142 + 7 * mode.ordinal();
 				graphics.fill(left, 8, left + 4, 12, mode == extraction ? accent : 0xff966b82);
@@ -574,7 +576,7 @@ public final class ReceptorScreen extends Screen
 				drawSamples(context, graphics);
 				return;
 			}
-			var stack = inventory.getItem(this.slot);
+			ItemStack stack = inventory.getItem(this.slot);
 			if (stack.isEmpty())
 				return;
 			graphics.renderItem(stack, 1, 1);
@@ -586,16 +588,16 @@ public final class ReceptorScreen extends Screen
 
 		private void drawSamples(GuiRenderContext context, GuiGraphics graphics)
 		{
-			var resources = samples.stream().flatMap(Optional :: stream).toList();
+			List<TransportResource> resources = samples.stream().flatMap(Optional :: stream).toList();
 			if (resources.size() > 1 || !rules.entries().isEmpty() || legacyPredicate.isPresent())
 			{
 				graphics.renderItem(new ItemStack(Registration.ItemReg.RECEPTOR_FILTER.get()), 1, 1);
-				var label = legacyPredicate.isPresent() ? Component.translatable(Database.GUI.Receptors.FILTER_LEGACY) :
+				MutableComponent label = legacyPredicate.isPresent() ? Component.translatable(Database.GUI.Receptors.FILTER_LEGACY) :
 						Component.translatable(Database.GUI.Receptors.FILTER_COUNT, resources.size() + rules.entries().size());
 				graphics.drawString(font, label, 24, 5, MUTED, false);
 				if (this.hovered && this.document != null)
 				{
-					var lines = new ArrayList<Component>();
+					ArrayList<Component> lines = new ArrayList<Component>();
 					legacyPredicate.ifPresent(id -> lines.add(Component.literal(id.toString())));
 					resources.stream().map(TransportResource :: displayName).forEach(lines :: add);
 					rules.entries().stream().map(ReceptorFilterScreen :: ruleLabel).forEach(lines :: add);
@@ -606,10 +608,10 @@ public final class ReceptorScreen extends Screen
 			}
 			if (resources.isEmpty())
 				return;
-			var resource = resources.getFirst();
+			TransportResource resource = resources.getFirst();
 			if (resource instanceof StackResources.Fluid fluid)
 			{
-				var stack = fluid.stack();
+				FluidStack stack = fluid.stack();
 				new FluidIcon(stack).render(graphics, 1, 1, 16, 16);
 				if (this.hovered && this.document != null)
 					context.tooltip(font, List.of(stack.getHoverName()), Optional.empty(), ItemStack.EMPTY,
@@ -619,7 +621,7 @@ public final class ReceptorScreen extends Screen
 
 			if (resource instanceof StackResources.Item item)
 			{
-				var stack = item.stack();
+				ItemStack stack = item.stack();
 				graphics.renderItem(stack, 1, 1);
 				if (this.hovered && this.document != null)
 					context.tooltip(font, getTooltipFromItem(Minecraft.getInstance(), stack), stack.getTooltipImage(), stack,

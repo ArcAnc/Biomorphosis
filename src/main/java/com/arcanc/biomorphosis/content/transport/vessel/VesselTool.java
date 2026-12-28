@@ -17,6 +17,7 @@ import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectRaycast;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
@@ -35,6 +36,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.MultifaceBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -83,7 +85,7 @@ public final class VesselTool
 
 		BlockHitResult target = hit.get();
 		ServerLevel level = player.serverLevel();
-		var attachment = surface(level, target);
+		Optional<Attachments.Surface> attachment = surface(level, target);
 		if (!level.mayInteract(player, target.getBlockPos()) || attachment.isEmpty() ||
 				!level.mayInteract(player, attachment.get().block()))
 		{
@@ -115,16 +117,16 @@ public final class VesselTool
 
 	private static @Nullable Aim aim(ServerPlayer player)
 	{
-		var level = player.serverLevel();
-		var ray = aimRay(player);
-		var hit = WorldObjectManager.get(level).raycast(ray).orElse(null);
+		ServerLevel level = player.serverLevel();
+		ClipContext ray = aimRay(player);
+		WorldObjectRaycast.Hit hit = WorldObjectManager.get(level).raycast(ray).orElse(null);
 		if (hit != null && hit.snapshot().object() instanceof TrophicNodeObject node)
 		{
 			int port = node.closestPort(hit.position());
 			return new Aim(hit.position(), player.hasPermissions(2) || player.getUUID().equals(node.owner()) ?
 					new Attachments.Port(node.id(), port, node.geometryVersion(), 0) : null);
 		}
-		var block = LoadedBlockShapes.clip(level, ray).orElse(null);
+		BlockHitResult block = LoadedBlockShapes.clip(level, ray).orElse(null);
 		if (block == null || block.getType() != HitResult.Type.BLOCK)
 			return null;
 		return new Aim(block.getLocation(), level.mayInteract(player, block.getBlockPos()) ?
@@ -136,15 +138,15 @@ public final class VesselTool
 	{
 		if (!(event.getLevel() instanceof ServerLevel level))
 			return;
-		var players = level.players();
+		List<ServerPlayer> players = level.players();
 		long now = level.getGameTime();
 		for (int i = 0; i < players.size(); i++)
 		{
-			var player = players.get((int)((now + i) % players.size()));
-			var packet = updatePreview(player, now);
+			ServerPlayer player = players.get((int)((now + i) % players.size()));
+			S2CVesselPreview packet = updatePreview(player, now);
 			if (packet == null)
 				continue;
-			var draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+			VesselTool.Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
 			if (!packet.equals(draft.lastSent))
 				NetworkEngine.sendToPlayer(player, packet);
 			draft.lastSent = packet;
@@ -156,7 +158,7 @@ public final class VesselTool
 	{
 		if (!player.hasData(Registration.DataAttachmentsReg.VESSEL_DRAFT))
 			return null;
-		var draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+		VesselTool.Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
 		if (!player.serverLevel().dimension().location().equals(draft.dimension))
 		{
 			if (draft.dimension != null)
@@ -168,12 +170,12 @@ public final class VesselTool
 		}
 		if (draft.waypoints.isEmpty() || draft.preview != null || now < draft.nextPreview)
 			return null;
-		var stack = player.getMainHandItem();
+		ItemStack stack = player.getMainHandItem();
 		if (!isWrench(stack) || mode(stack) != Mode.VESSEL || !canBuild(player))
 			return null;
 
 		draft.nextPreview = now + PREVIEW_INTERVAL;
-		var target = aim(player);
+		VesselTool.Aim target = aim(player);
 		if (!draft.pendingExtension && draft.pinned != null && now < draft.refresh &&
 				(target == null ? draft.aim == null : target.near(draft.aim)))
 			return null;
@@ -184,18 +186,18 @@ public final class VesselTool
 
 	private static S2CVesselPreview livePreview(ServerPlayer player, Draft draft, @Nullable Aim target, long now)
 	{
-		var level = player.serverLevel();
+		ServerLevel level = player.serverLevel();
 		if (draft.pinned == null || now >= draft.refresh)
 		{
 			draft.refresh = now + PREVIEW_REFRESH;
-			var profile = VesselProfiles.vessel(level, VesselProfiles.DEFAULT);
+			Optional<VesselProfiles.Vessel> profile = VesselProfiles.vessel(level, VesselProfiles.DEFAULT);
 			if (profile.isEmpty())
 				return unavailable(level, draft);
 			double radius = profile.get().radius();
 			List<Vec3> markers = new ArrayList<>();
-			for (var anchor : draft.waypoints)
+			for (SpatialAttachment anchor : draft.waypoints)
 			{
-				var frame = anchor.frame(level).orElse(null);
+				SpatialAttachment.Frame frame = anchor.frame(level).orElse(null);
 				if (frame == null)
 					return unavailable(level, draft);
 				double offset = radius + (anchor instanceof Attachments.Surface ? VesselConstruction.SURFACE_CLEARANCE : 0);
@@ -214,15 +216,15 @@ public final class VesselTool
 				return draft.lastSent != null && draft.lastSent.live() ? draft.lastSent : draft.pinned;
 			}
 		}
-		var pinned = draft.pinned;
+		S2CVesselPreview pinned = draft.pinned;
 		if (target == null || pinned.blocked().isPresent() || draft.waypoints.getLast().equals(target.anchor()))
 			return pinned;
 
 		if (target.anchor() != null)
 		{
-			var anchors = new ArrayList<>(draft.waypoints);
+			ArrayList<SpatialAttachment> anchors = new ArrayList<>(draft.waypoints);
 			anchors.add(target.anchor());
-			var result = plan(player, Mode.VESSEL, anchors);
+			Optional<WorldObject> result = plan(player, Mode.VESSEL, anchors);
 			if (result.isPresent())
 				return new S2CVesselPreview(draft.dimension, preview(result.get()).points(), pinned.radius(), pinned.waypoints(), Optional.empty());
 		}
@@ -243,7 +245,7 @@ public final class VesselTool
 			return Optional.of(surface);
 
 		Direction backing = hit.getDirection().getOpposite();
-		var cover = LoadedBlockShapes.state(level, hit.getBlockPos());
+		Optional<BlockState> cover = LoadedBlockShapes.state(level, hit.getBlockPos());
 		if (cover.isEmpty() || !(cover.get().getBlock() instanceof MultifaceBlock) ||
 				!MultifaceBlock.hasFace(cover.get(), backing) || !cover.get().getCollisionShape(level, hit.getBlockPos()).isEmpty())
 			return Optional.empty();
@@ -288,13 +290,13 @@ public final class VesselTool
 			return;
 		if (!storageAvailable(player))
 			return;
-		var draft = draft(player, Mode.NODE);
+		VesselTool.Draft draft = draft(player, Mode.NODE);
 		if (!allowSearch(player, draft))
 			return;
 		draft.request = List.of();
 		draft.splice = new SpliceRequest(vessel.id(), revision, vessel.path().distanceAt(hit), UUID.randomUUID(), UUID.randomUUID());
 		draft.preview = null;
-		var plan = planSplice(player, draft.splice);
+		Optional<VesselTool.SplicePlan> plan = planSplice(player, draft.splice);
 		if (plan.isEmpty())
 		{
 			send(player, Preview.EMPTY);
@@ -309,22 +311,22 @@ public final class VesselTool
 
 	private static Optional<SplicePlan> planSplice(ServerPlayer player, SpliceRequest request)
 	{
-		var level = player.serverLevel();
-		var objects = WorldObjectManager.get(level);
-		var snapshot = objects.find(request.vessel()).filter(entry -> entry.revision() == request.revision()).orElse(null);
+		ServerLevel level = player.serverLevel();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		WorldObjectSnapshot snapshot = objects.find(request.vessel()).filter(entry -> entry.revision() == request.revision()).orElse(null);
 		if (snapshot == null || !(snapshot.object() instanceof VesselObject vessel) || !objects.isActive(vessel.id()) ||
 				!player.hasPermissions(2) && !player.getUUID().equals(vessel.owner()))
 			return Optional.empty();
 		return VesselConstruction.planSplice(level, vessel, request.distance(), request.node(), request.second(),
 				pos -> level.mayInteract(player, pos)).flatMap(splice ->
 		{
-			var updates = new ArrayList<WorldObjectManager.Update>();
+			ArrayList<WorldObjectManager.Update> updates = new ArrayList<WorldObjectManager.Update>();
 			updates.add(new WorldObjectManager.Update(splice.node(), OptionalLong.empty()));
 			updates.add(new WorldObjectManager.Update(splice.first(), OptionalLong.of(snapshot.revision())));
 			updates.add(new WorldObjectManager.Update(splice.second(), OptionalLong.empty()));
 			for (WorldObjectSnapshot dependent : objects.dependents(vessel.id()))
 			{
-				var receptor = reattach(vessel, splice, dependent, player);
+				Optional<ReceptorObject> receptor = reattach(vessel, splice, dependent, player);
 				if (receptor.isEmpty())
 					return Optional.empty();
 				updates.add(new WorldObjectManager.Update(receptor.get(), OptionalLong.of(dependent.revision())));
@@ -343,7 +345,7 @@ public final class VesselTool
 		boolean left = distance < splice.firstEnd();
 		if (!left && distance <= splice.secondStart())
 			return Optional.empty();
-		var vessel = left ? splice.first() : splice.second();
+		VesselObject vessel = left ? splice.first() : splice.second();
 		double along = left ? distance : vessel.path().length() - (old.path().length() - distance);
 		return Optional.of(VesselConstruction.remount(receptor, vessel, Math.clamp(along, 0, vessel.path().length())));
 	}
@@ -490,7 +492,7 @@ public final class VesselTool
 
 	private static void confirmSplice(ServerPlayer player, Draft draft, SpliceRequest request)
 	{
-		var planned = planSplice(player, request);
+		Optional<VesselTool.SplicePlan> planned = planSplice(player, request);
 		if (planned.isEmpty())
 		{
 			clearDraft(player);
@@ -498,9 +500,9 @@ public final class VesselTool
 			message(player, Database.GUI.Construction.SPLICE_BLOCKED);
 			return;
 		}
-		var plan = planned.get();
-		var splice = plan.splice();
-		var current = preview(splice.node());
+		VesselTool.SplicePlan plan = planned.get();
+		VesselConstruction.Splice splice = plan.splice();
+		VesselTool.Preview current = preview(splice.node());
 		if (!current.equals(draft.preview))
 		{
 			draft.preview = current;
@@ -508,8 +510,8 @@ public final class VesselTool
 			message(player, Database.GUI.Construction.CHANGED);
 			return;
 		}
-		var level = player.serverLevel();
-		var transfer = PeristalticNetwork.get(level).prepareSplice(plan.original(), splice.first(), splice.second(),
+		ServerLevel level = player.serverLevel();
+		Optional<Runnable> transfer = PeristalticNetwork.get(level).prepareSplice(plan.original(), splice.first(), splice.second(),
 				splice.firstEnd(), splice.secondStart());
 		if (transfer.isEmpty() || !WorldObjectManager.get(level).apply(plan.updates(), List.of(), transfer.get()))
 		{

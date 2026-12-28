@@ -24,14 +24,14 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public class BioShitBlock extends BioBaseBlock
 {
 	public static final MapCodec<BioShitBlock> CODEC = simpleCodec(BioShitBlock :: new);
-	
+
 	public static final VoxelShape SHAPE = box(0, 0, 0, 16, 1, 16);
-	
+
 	public BioShitBlock(Properties props)
 	{
 		super(props);
 	}
-	
+
 	@Override
 	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos)
 	{
@@ -39,19 +39,19 @@ public class BioShitBlock extends BioBaseBlock
 				? Blocks.AIR.defaultBlockState()
 				: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
-	
+
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos)
 	{
 		return !level.isEmptyBlock(pos.below());
 	}
-	
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
 	{
 		return SHAPE;
 	}
-	
+
 	@Override
 	protected MapCodec<BioShitBlock> codec()
 	{

@@ -16,6 +16,7 @@ import com.arcanc.biomorphosis.content.gui.framework.component.GuiContainer;
 import com.arcanc.biomorphosis.content.gui.framework.world.render.GuiRenderTarget;
 import com.arcanc.biomorphosis.content.gui.framework.world.surface.CurvedSurface;
 import com.arcanc.biomorphosis.content.gui.framework.world.surface.GuiSurface;
+import com.arcanc.biomorphosis.content.gui.framework.world.surface.SurfaceMesh;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.ChunkPos;
@@ -49,7 +50,7 @@ public final class WorldGuiInstance implements AutoCloseable
 
 	public AABB bounds()
 	{
-		var geometry = this.surface.visualGeometry();
+		SurfaceMesh geometry = this.surface.visualGeometry();
 		AABB local = geometry.bounds();
 		float padding = this.effects.relief() * Math.min(geometry.width(), geometry.height());
 		if (this.worldBounds == null || this.localBounds != local || this.boundsPoseRevision != this.transform.revision() || this.boundsPadding != padding)
@@ -114,7 +115,7 @@ public final class WorldGuiInstance implements AutoCloseable
 	{
 		return this.effects;
 	}
-	
+
 	public float opacity()
 	{
 		return (float) Math.clamp(this.opacity.get(), 0, 1);

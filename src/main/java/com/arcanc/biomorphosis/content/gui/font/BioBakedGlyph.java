@@ -10,7 +10,6 @@
 package com.arcanc.biomorphosis.content.gui.font;
 
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.font.GlyphRenderTypes;
@@ -23,32 +22,32 @@ public class BioBakedGlyph extends BakedGlyph
 {
 	private static final GlyphRenderTypes DUMMY_RENDER_TYPES = GlyphRenderTypes.createForColorTexture(
 			ResourceLocation.withDefaultNamespace("missing"));
-	
+
 	private final BakedGlyph delegate;
-	
+
 	public BioBakedGlyph(BakedGlyph delegate)
 	{
 		super(DUMMY_RENDER_TYPES, 0, 0, 0, 0, 0, 0, 0, 0);
 		this.delegate = delegate;
 	}
-	
+
 	@Override
 	public void render(boolean italic,
-	                   float x,
-	                   float y,
-	                   Matrix4f matrix,
-	                   VertexConsumer buffer,
-	                   float red,
-	                   float green,
-	                   float blue,
-	                   float alpha,
-	                   int packedLight)
+					   float x,
+					   float y,
+					   Matrix4f matrix,
+					   VertexConsumer buffer,
+					   float red,
+					   float green,
+					   float blue,
+					   float alpha,
+					   int packedLight)
 	{
 		float delLeft = this.delegate.left;
 		float delRight = this.delegate.right;
 		float delUp = this.delegate.up;
 		float delDown = this.delegate.down;
-		
+
 		float left = x + delLeft;
 		float right = x + delRight;
 		float up = y + delUp;
@@ -60,13 +59,13 @@ public class BioBakedGlyph extends BakedGlyph
 		buffer.addVertex(matrix, right + f5, down, 0.0F).setColor(red, green, blue, alpha).setUv(this.delegate.u1, this.delegate.v1).setLight(packedLight);
 		buffer.addVertex(matrix, right + f4, up, 0.0F).setColor(red, green, blue, alpha).setUv(this.delegate.u1, this.delegate.v0).setLight(packedLight);
 	}
-	
+
 	@Override
 	public void renderEffect(Effect effect, Matrix4f matrix, VertexConsumer buffer, int packedLight)
 	{
 		this.delegate.renderEffect(effect, matrix, buffer, packedLight);
 	}
-	
+
 	@Override
 	public RenderType renderType(Font.DisplayMode displayMode)
 	{

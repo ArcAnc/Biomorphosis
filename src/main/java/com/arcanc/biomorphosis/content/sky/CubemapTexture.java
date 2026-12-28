@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.sky;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11C;
@@ -20,12 +21,14 @@ import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL32C;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.IntBuffer;
 import java.util.List;
 
 final class CubemapTexture implements AutoCloseable
 {
-	private static final int[] FACE_TARGETS = {
+	private static final int[] FACE_TARGETS =
+	{
 			GL13C.GL_TEXTURE_CUBE_MAP_POSITIVE_X,
 			GL13C.GL_TEXTURE_CUBE_MAP_NEGATIVE_X,
 			GL13C.GL_TEXTURE_CUBE_MAP_POSITIVE_Y,
@@ -64,10 +67,10 @@ final class CubemapTexture implements AutoCloseable
 
 		for (int index = 0; index < faces.size(); index++)
 		{
-			var location = faces.get(index);
-			var resource = resourceManager.getResource(location).
+			ResourceLocation location = faces.get(index);
+			Resource resource = resourceManager.getResource(location).
 					orElseThrow(() -> new IllegalStateException("Missing cubemap face " + location));
-			try (var stream = resource.open();
+			try (InputStream stream = resource.open();
 				 NativeImage image = NativeImage.read(NativeImage.Format.RGBA, stream))
 			{
 				if (image.getWidth() != image.getHeight())
@@ -117,7 +120,7 @@ final class CubemapTexture implements AutoCloseable
 		GL11C.glBindTexture(GL13C.GL_TEXTURE_CUBE_MAP, previousCubemap);
 		RenderSystem.activeTexture(previousActiveTexture);
 	}
-	
+
 	private static int[] orientedPixels(int[] source, int size, int faceIndex)
 	{
 		if (faceIndex == 2 || faceIndex == 3)

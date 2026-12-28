@@ -27,107 +27,107 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class BioSidedAccessBlockEntity extends BioBaseBlockEntity implements BlockInterfaces.IWrencheable
 {
-    protected SidedConfig config = SidedConfig.zeroAccess();
+	protected SidedConfig config = SidedConfig.zeroAccess();
 
-    public static final ModelProperty<SidedConfig> ACCESS_PROPERTIES = new ModelProperty<>();
+	public static final ModelProperty<SidedConfig> ACCESS_PROPERTIES = new ModelProperty<>();
 
-    public BioSidedAccessBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
-    {
-        super(type, pos, blockState);
-    }
+	public BioSidedAccessBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
+	{
+		super(type, pos, blockState);
+	}
 
-    protected void nextMode(Direction dir)
-    {
-        BasicSidedStorage.RelativeFace face = DirectionHelper.getRelativeDirection(getBlockState(), dir);
-        this.config.nextMode(face);
-        this.markDirty();
-        if (this.level != null && this.level.isClientSide())
-            requestModelDataUpdate();
-    }
+	protected void nextMode(Direction dir)
+	{
+		BasicSidedStorage.RelativeFace face = DirectionHelper.getRelativeDirection(getBlockState(), dir);
+		this.config.nextMode(face);
+		this.markDirty();
+		if (this.level != null && this.level.isClientSide())
+			requestModelDataUpdate();
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        this.config.deserializeNBT(registries, tag.getList("config", Tag.TAG_COMPOUND));
-    }
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		this.config.deserializeNBT(registries, tag.getList("config", Tag.TAG_COMPOUND));
+	}
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        tag.put("config", this.config.serializeNBT(registries));
-    }
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		tag.put("config", this.config.serializeNBT(registries));
+	}
 
-    public boolean isAccessible(Direction direction)
-    {
-        return getFaceModeForDirection(direction) != BasicSidedStorage.FaceMode.INTERNAL && getFaceModeForDirection(direction) != BasicSidedStorage.FaceMode.BLOCKED;
-    }
+	public boolean isAccessible(Direction direction)
+	{
+		return getFaceModeForDirection(direction) != BasicSidedStorage.FaceMode.INTERNAL && getFaceModeForDirection(direction) != BasicSidedStorage.FaceMode.BLOCKED;
+	}
 
-    public BasicSidedStorage.FaceMode getFaceModeForDirection(Direction dir)
-    {
-        return getFaceModeForFace(getRelativeFace(dir));
-    }
+	public BasicSidedStorage.FaceMode getFaceModeForDirection(Direction dir)
+	{
+		return getFaceModeForFace(getRelativeFace(dir));
+	}
 
-    protected BasicSidedStorage.@Nullable RelativeFace getRelativeFace(Direction dir)
-    {
-        return DirectionHelper.getRelativeDirection(getBlockState(), dir);
-    }
+	protected BasicSidedStorage.@Nullable RelativeFace getRelativeFace(Direction dir)
+	{
+		return DirectionHelper.getRelativeDirection(getBlockState(), dir);
+	}
 
-    protected BasicSidedStorage.FaceMode getFaceModeForFace(BasicSidedStorage.@Nullable RelativeFace face)
-    {
-        return this.config.getMode(face);
-    }
+	protected BasicSidedStorage.FaceMode getFaceModeForFace(BasicSidedStorage.@Nullable RelativeFace face)
+	{
+		return this.config.getMode(face);
+	}
 
-    protected BioSidedAccessBlockEntity setSideMode(BasicSidedStorage.RelativeFace face, BasicSidedStorage.FaceMode mode)
-    {
-        Preconditions.checkNotNull(face);
-        Preconditions.checkNotNull(face);
-        this.config.setMode(face, mode);
-        return this;
-    }
+	protected BioSidedAccessBlockEntity setSideMode(BasicSidedStorage.RelativeFace face, BasicSidedStorage.FaceMode mode)
+	{
+		Preconditions.checkNotNull(face);
+		Preconditions.checkNotNull(face);
+		this.config.setMode(face, mode);
+		return this;
+	}
 
-    @Override
-    public ModelData getModelData()
-    {
-        return super.getModelData().derive().with(ACCESS_PROPERTIES, this.config.copy()).build();
-    }
+	@Override
+	public ModelData getModelData()
+	{
+		return super.getModelData().derive().with(ACCESS_PROPERTIES, this.config.copy()).build();
+	}
 
-    protected static final class ConsumedFluidsData
-    {
-        public int biomass = 0;
-        public int acid = 0;
-        public int adrenaline = 0;
+	protected static final class ConsumedFluidsData
+	{
+		public int biomass = 0;
+		public int acid = 0;
+		public int adrenaline = 0;
 
 		public float biomassReminder = 0.0f;
 		public float acidRemainder = 0.0f;
 		public float adrenalineReminder = 0.0f;
-		
-        public void clearData()
-        {
-            this.biomass = 0;
-            this.acid = 0;
-            this.adrenaline = 0;
-        }
 
-        public void writeData(CompoundTag tag)
-        {
-            tag.putInt("biomass", this.biomass);
-            tag.putInt("acid", this.acid);
-            tag.putInt("adrenaline", this.adrenaline);
-			
+		public void clearData()
+		{
+			this.biomass = 0;
+			this.acid = 0;
+			this.adrenaline = 0;
+		}
+
+		public void writeData(CompoundTag tag)
+		{
+			tag.putInt("biomass", this.biomass);
+			tag.putInt("acid", this.acid);
+			tag.putInt("adrenaline", this.adrenaline);
+
 			tag.putFloat("biomass_remainder", this.biomassReminder);
 			tag.putFloat("acid_remainder", this.acidRemainder);
 			tag.putFloat("adrenaline_remainder", this.adrenalineReminder);
-        }
+		}
 
-        public void readData(CompoundTag tag)
-        {
-            this.biomass = tag.getInt("biomass");
-            this.acid = tag.getInt("acid");
-            this.adrenaline = tag.getInt("adrenaline");
-			
+		public void readData(CompoundTag tag)
+		{
+			this.biomass = tag.getInt("biomass");
+			this.acid = tag.getInt("acid");
+			this.adrenaline = tag.getInt("adrenaline");
+
 			this.biomassReminder = tag.getFloat("biomass_remainder");
 			this.acidRemainder = tag.getFloat("acid_remainder");
 			this.adrenalineReminder = tag.getFloat("adrenaline_remainder");
-        }
-    }
+		}
+	}
 }

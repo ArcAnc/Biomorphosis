@@ -20,10 +20,10 @@ import java.util.function.Supplier;
 
 public class BioSpawnEgg extends DeferredSpawnEggItem implements ItemInterfaces.IMustAddToCreativeTab, ICustomTooltip
 {
-    public BioSpawnEgg(Supplier<EntityType<? extends Mob>> defaultType, int backgroundColor, int highlightColor, Properties properties)
-    {
-        super(defaultType, backgroundColor, highlightColor, properties);
-    }
+	public BioSpawnEgg(Supplier<EntityType<? extends Mob>> defaultType, int backgroundColor, int highlightColor, Properties properties)
+	{
+		super(defaultType, backgroundColor, highlightColor, properties);
+	}
 
 
 	@Override
@@ -34,9 +34,9 @@ public class BioSpawnEgg extends DeferredSpawnEggItem implements ItemInterfaces.
 		return this.descriptionId;
 	}
 
-    @Override
-    public StyleData getStyle()
-    {
-        return BioBaseItem.STYLE;
-    }
+	@Override
+	public StyleData getStyle()
+	{
+		return BioBaseItem.STYLE;
+	}
 }

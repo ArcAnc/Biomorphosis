@@ -24,10 +24,12 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class ReceptorFilterScreen extends AbstractContainerScreen<ReceptorFilterMenu>
 {
@@ -69,7 +71,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 		}
 		addRenderableWidget(Button.builder(kindLabel(this.kind), button ->
 		{
-			var kinds = ReceptorFilterRules.Kind.values();
+			ReceptorFilterRules.Kind[] kinds = ReceptorFilterRules.Kind.values();
 			this.kind = kinds[(this.kind.ordinal() + 1) % kinds.length];
 			button.setMessage(kindLabel(this.kind));
 			updateRuleInput();
@@ -133,7 +135,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 
 	private void toggleTag(ReceptorFilterRules.Rule tag)
 	{
-		var entries = new ArrayList<>(this.rules.entries());
+		ArrayList<ReceptorFilterRules.Rule> entries = new ArrayList<>(this.rules.entries());
 		if (!entries.remove(tag))
 		{
 			if (entries.size() >= ReceptorFilterRules.MAX_RULES)
@@ -150,11 +152,11 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 		for (int row = 0; row < TAG_ROWS; row++)
 		{
 			int index = this.tagPage * TAG_ROWS + row;
-			var button = this.tagButtons.get(row);
+			Button button = this.tagButtons.get(row);
 			button.visible = index < this.tags.size();
 			if (!button.visible)
 				continue;
-			var tag = this.tags.get(index);
+			ReceptorFilterRules.Rule tag = this.tags.get(index);
 			boolean selected = this.rules.entries().contains(tag);
 			button.active = selected || this.rules.entries().size() < ReceptorFilterRules.MAX_RULES;
 			button.setMessage(Component.literal((selected ? "[x] " : "[ ] ") + tag.value()));
@@ -181,7 +183,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 			case ITEM -> "minecraft:coal";
 			case FLUID -> "minecraft:water";
 		}));
-		var entry = ReceptorFilterRules.Rule.parse(this.kind, this.ruleInput.getValue());
+		Optional<ReceptorFilterRules.Rule> entry = ReceptorFilterRules.Rule.parse(this.kind, this.ruleInput.getValue());
 		this.addRule.active = this.rules.entries().size() < ReceptorFilterRules.MAX_RULES &&
 				entry.filter(rule -> !this.rules.entries().contains(rule)).isPresent();
 		this.ruleInput.setTextColor(entry.isPresent() || this.ruleInput.getValue().isBlank() ? 0xfff7eaf0 : 0xfff5a194);
@@ -193,7 +195,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 			return;
 		ReceptorFilterRules.Rule.parse(this.kind, this.ruleInput.getValue()).ifPresent(rule ->
 		{
-			var entries = new ArrayList<>(this.rules.entries());
+			ArrayList<ReceptorFilterRules.Rule> entries = new ArrayList<>(this.rules.entries());
 			entries.add(rule);
 			setRules(new ReceptorFilterRules(entries, this.rules.requireAll()));
 			this.ruleInput.setValue("");
@@ -202,7 +204,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 
 	private void removeRule(int slot)
 	{
-		var entries = new ArrayList<>(this.rules.entries());
+		ArrayList<ReceptorFilterRules.Rule> entries = new ArrayList<>(this.rules.entries());
 		entries.remove(slot);
 		setRules(new ReceptorFilterRules(entries, this.rules.requireAll()));
 	}
@@ -243,7 +245,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 		graphics.fill(x, y, x + this.imageWidth, y + this.imageHeight, 0xff81576e);
 		graphics.fill(x + 1, y + 1, x + this.imageWidth - 1, y + this.imageHeight - 1, 0xff261b24);
 		graphics.fill(x + 175, y + 7, x + 176, y + this.imageHeight - 7, 0xff81576e);
-		for (var slot : this.menu.slots)
+		for (Slot slot : this.menu.slots)
 		{
 			int left = x + slot.x;
 			int top = y + slot.y;
@@ -323,7 +325,7 @@ public final class ReceptorFilterScreen extends AbstractContainerScreen<Receptor
 				column < ReceptorSettings.MAX_SAMPLES * ReceptorFilterMenu.SLOT_STEP && column % ReceptorFilterMenu.SLOT_STEP < 16)
 		{
 			int index = (int)column / ReceptorFilterMenu.SLOT_STEP;
-			var slot = this.menu.getSlot(index);
+			Slot slot = this.menu.getSlot(index);
 			if (button == 0 && this.menu.getCarried().isEmpty() && slot.hasItem())
 				showTags(this.tagSlot == index ? -1 : index);
 			else

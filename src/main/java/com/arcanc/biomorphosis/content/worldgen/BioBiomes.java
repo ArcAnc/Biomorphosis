@@ -12,10 +12,13 @@ package com.arcanc.biomorphosis.content.worldgen;
 
 import com.arcanc.biomorphosis.content.worldgen.biome.OverworldBiomes;
 import com.arcanc.biomorphosis.util.Database;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.carver.ConfiguredWorldCarver;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 
 public class BioBiomes
 {
@@ -23,8 +26,8 @@ public class BioBiomes
 
 	public static void bootstrap(BootstrapContext<Biome> context)
 	{
-		var carver = context.lookup(Registries.CONFIGURED_CARVER);
-		var placedFeatures = context.lookup(Registries.PLACED_FEATURE);
+		HolderGetter<ConfiguredWorldCarver<?>> carver = context.lookup(Registries.CONFIGURED_CARVER);
+		HolderGetter<PlacedFeature> placedFeatures = context.lookup(Registries.PLACED_FEATURE);
 
 		register(context, WASTES, OverworldBiomes.wastes(placedFeatures, carver));
 	}

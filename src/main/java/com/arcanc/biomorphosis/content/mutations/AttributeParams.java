@@ -23,49 +23,49 @@ public record AttributeParams(Dynamic<?> rawData)
 {
 	public static final Codec<AttributeParams> CODEC = Codec.PASSTHROUGH.
 			xmap(AttributeParams::new, AttributeParams::rawData);
-	
+
 	public static final StreamCodec<ByteBuf, AttributeParams> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
-	
+
 	public double getDouble(String key, double defaultValue)
 	{
 		Optional<? extends Dynamic<?>> child = rawData.get(key).result();
 		if (child.isEmpty())
 			return defaultValue;
-		
+
 		DataResult<Number> num = child.get().asNumber();
 		return num.result().map(Number :: doubleValue).orElse(defaultValue);
 	}
-	
+
 	public int getInt(String key, int defaultValue)
 	{
 		Optional<? extends Dynamic<?>> child = rawData.get(key).result();
 		if (child.isEmpty())
 			return defaultValue;
-		
+
 		DataResult<Number> num = child.get().asNumber();
 		return num.result().map(Number :: intValue).orElse(defaultValue);
 	}
-	
+
 	public boolean getBool(String key, boolean defaultValue)
 	{
 		Optional<? extends Dynamic<?>> val = rawData.get(key).result();
 		if (val.isEmpty())
 			return defaultValue;
-		
+
 		DataResult<Boolean> bool = val.get().asBoolean();
 		return bool.result().orElse(defaultValue);
 	}
-	
+
 	public String getString(String key, String defaultData)
 	{
 		Optional<? extends Dynamic<?>> val = rawData.get(key).result();
 		if (val.isEmpty())
 			return defaultData;
-		
+
 		DataResult<String> str = val.get().asString();
 		return str.result().orElse(defaultData);
 	}
-	
+
 	public boolean has(String key)
 	{
 		return rawData.get(key).result().isPresent();

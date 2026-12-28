@@ -17,12 +17,12 @@ import java.util.List;
 
 public record BookPageData(String author, String title, ResourceLocation chapter, String text, List<String> tags)
 {
-    public static final Codec<BookPageData> CODEC = Codec.lazyInitialized(() ->
-            RecordCodecBuilder.create(instance -> instance.group(
-                    Codec.STRING.optionalFieldOf("author", "").forGetter(BookPageData :: author),
-                    Codec.STRING.optionalFieldOf("title", "").forGetter(BookPageData :: title),
-                    ResourceLocation.CODEC.fieldOf("chapter").forGetter(BookPageData :: chapter),
-                    Codec.STRING.fieldOf("text").forGetter(BookPageData :: text),
-                    Codec.STRING.listOf().fieldOf("tags").forGetter(BookPageData :: tags)
-            ).apply(instance, BookPageData :: new)));
+	public static final Codec<BookPageData> CODEC = Codec.lazyInitialized(() ->
+			RecordCodecBuilder.create(instance -> instance.group(
+					Codec.STRING.optionalFieldOf("author", "").forGetter(BookPageData :: author),
+					Codec.STRING.optionalFieldOf("title", "").forGetter(BookPageData :: title),
+					ResourceLocation.CODEC.fieldOf("chapter").forGetter(BookPageData :: chapter),
+					Codec.STRING.fieldOf("text").forGetter(BookPageData :: text),
+					Codec.STRING.listOf().fieldOf("tags").forGetter(BookPageData :: tags)
+			).apply(instance, BookPageData :: new)));
 }

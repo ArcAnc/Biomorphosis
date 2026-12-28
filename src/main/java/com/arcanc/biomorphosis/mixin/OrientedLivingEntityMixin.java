@@ -38,24 +38,24 @@ public abstract class OrientedLivingEntityMixin
 		original.call(entity, yaw);
 	}
 
-    @Inject(method = {"tick", "setYBodyRot", "lookAt"}, at = @At("TAIL"), require = 3)
-    private void biomorphosis$updateBodyBounds(CallbackInfo ci)
-    {
-        if ((Object)this instanceof IOrientedHitbox oriented)
-        {
-            Entity self = (Entity)(Object)this;
-            AABB bounds = oriented.getOrientedHitbox().enclosingAABB();
-            if (!bounds.equals(self.getBoundingBox()))
-                self.setBoundingBox(bounds);
-        }
-    }
+	@Inject(method = {"tick", "setYBodyRot", "lookAt"}, at = @At("TAIL"), require = 3)
+	private void biomorphosis$updateBodyBounds(CallbackInfo ci)
+	{
+		if ((Object)this instanceof IOrientedHitbox oriented)
+		{
+			Entity self = (Entity)(Object)this;
+			AABB bounds = oriented.getOrientedHitbox().enclosingAABB();
+			if (!bounds.equals(self.getBoundingBox()))
+				self.setBoundingBox(bounds);
+		}
+	}
 
-    @ModifyExpressionValue(method = "pushEntities", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"), require = 1)
-    private List<Entity> biomorphosis$contacts(List<Entity> candidates)
-    {
-        Entity self = (Entity)(Object)this;
-        return candidates.stream().filter(other -> OrientedHitboxes.
-		        intersects(self, other)).toList();
-    }
+	@ModifyExpressionValue(method = "pushEntities", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/Level;getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;"), require = 1)
+	private List<Entity> biomorphosis$contacts(List<Entity> candidates)
+	{
+		Entity self = (Entity)(Object)this;
+		return candidates.stream().filter(other -> OrientedHitboxes.
+				intersects(self, other)).toList();
+	}
 }

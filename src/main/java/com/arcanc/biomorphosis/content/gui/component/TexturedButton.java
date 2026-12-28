@@ -20,14 +20,14 @@ import net.minecraft.resources.ResourceLocation;
 public class TexturedButton extends Button
 {
 	protected final WidgetSprites sprites;
-	
+
 	public TexturedButton(int x, int y, int width, int height, WidgetSprites sprites, OnPress onPress, Tooltip tooltip)
 	{
 		super(x, y, width, height, CommonComponents.EMPTY, onPress, DEFAULT_NARRATION);
 		this.sprites = sprites;
 		this.setTooltip(tooltip);
 	}
-	
+
 	@Override
 	protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
 	{

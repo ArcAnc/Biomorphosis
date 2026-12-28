@@ -14,17 +14,17 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.List;
 
 public record CubemapDefinition(ResourceLocation positiveX,
-                                ResourceLocation negativeX,
-                                ResourceLocation positiveY,
-                                ResourceLocation negativeY,
-                                ResourceLocation positiveZ,
-                                ResourceLocation negativeZ)
+								ResourceLocation negativeX,
+								ResourceLocation positiveY,
+								ResourceLocation negativeY,
+								ResourceLocation positiveZ,
+								ResourceLocation negativeZ)
 {
 	public List<ResourceLocation> faces()
 	{
 		return List.of(positiveX, negativeX, positiveY, negativeY, positiveZ, negativeZ);
 	}
-	
+
 	public static CubemapDefinition fromDirectory(ResourceLocation directory)
 	{
 		return new CubemapDefinition(

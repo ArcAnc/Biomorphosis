@@ -21,6 +21,7 @@ import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.GeometryDistances;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.AABB;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -42,8 +43,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 public record VesselObject(UUID id, UUID owner, ResourceLocation profile, VesselProfiles.Vessel tissue, VesselPath path,
-                           List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int topologyVersion, int geometryVersion,
-                           Optional<DyeColor> dye, VesselWall wall)
+						   List<SpatialAttachment> anchors, List<SupportContact> contacts, float integrity, int topologyVersion, int geometryVersion,
+						   Optional<DyeColor> dye, VesselWall wall)
 		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.Adaptive, SpatialAttachment.PathHost
 {
 	public static final int MAX_ANCHORS = 12;
@@ -135,7 +136,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 	@Override
 	public boolean intersects(AABB box)
 	{
-		var points = this.path.points();
+		List<Vec3> points = this.path.points();
 		for (int i = 1; i < points.size(); i++)
 			if (GeometryDistances.segmentToBoxSquared(points.get(i - 1), points.get(i), box) < this.path.radius() * this.path.radius() - 1e-10)
 				return true;
@@ -169,7 +170,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 	@Override
 	public boolean canInteract(Action action, PlayerInteraction interaction)
 	{
-		var player = interaction.player();
+		ServerPlayer player = interaction.player();
 		if (action == Action.USE && player.getMainHandItem().getItem() instanceof DyeItem && !player.mayBuild())
 			return false;
 		return action == Action.SELECT || player.hasPermissions(2) || player.getUUID().equals(this.owner);
@@ -182,7 +183,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 			interaction.context().objects().remove(this.id, interaction.context().revision());
 		else if (action == Action.EDIT)
 		{
-			var level = interaction.context().level();
+			ServerLevel level = interaction.context().level();
 			NetworkEngine.sendToPlayer(interaction.player(), new S2CVesselWall(level.dimension().location(), this.id,
 					interaction.context().revision(), this.path.distanceAt(interaction.hit()), this.wall, InteractionCatalog.get(level).wallGroups()));
 		}
@@ -212,8 +213,8 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 		if (this.dye.orElse(null) == color)
 			return;
 
-		var context = interaction.context();
-		var painted = new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
+		WorldObject.ObjectContext context = interaction.context();
+		VesselObject painted = new VesselObject(this.id, this.owner, this.profile, this.tissue, this.path,
 				this.anchors, this.contacts, this.integrity, this.topologyVersion, this.geometryVersion, Optional.of(color), this.wall);
 		if (context.objects().replace(painted, context.revision()).isPresent())
 		{

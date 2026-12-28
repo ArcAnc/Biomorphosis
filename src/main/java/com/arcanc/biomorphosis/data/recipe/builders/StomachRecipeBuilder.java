@@ -19,40 +19,40 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class StomachRecipeBuilder extends BioBaseRecipeBuilder<StomachRecipeBuilder, StomachRecipe, StomachRecipeInput>
 {
-    private IngredientWithSize input;
-    private FluidStack result;
+	private IngredientWithSize input;
+	private FluidStack result;
 
-    public static StomachRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        return new StomachRecipeBuilder(info);
-    }
+	public static StomachRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		return new StomachRecipeBuilder(info);
+	}
 
-    private StomachRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        super(info);
-    }
+	private StomachRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		super(info);
+	}
 
-    @Override
-    protected StomachRecipe getRecipe()
-    {
-        return new StomachRecipe(this.group, this.input, this.info, this.result);
-    }
+	@Override
+	protected StomachRecipe getRecipe()
+	{
+		return new StomachRecipe(this.group, this.input, this.info, this.result);
+	}
 
-    public StomachRecipeBuilder setInput(IngredientWithSize input)
-    {
-        this.input = input;
-        return this;
-    }
+	public StomachRecipeBuilder setInput(IngredientWithSize input)
+	{
+		this.input = input;
+		return this;
+	}
 
-    public StomachRecipeBuilder setResult(FluidStack result)
-    {
-        this.result = result;
-        return this;
-    }
+	public StomachRecipeBuilder setResult(FluidStack result)
+	{
+		this.result = result;
+		return this;
+	}
 
-    @Override
-    public Item getResult()
-    {
-        return ItemStack.EMPTY.getItem();
-    }
+	@Override
+	public Item getResult()
+	{
+		return ItemStack.EMPTY.getItem();
+	}
 }

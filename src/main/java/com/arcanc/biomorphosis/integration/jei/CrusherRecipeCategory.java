@@ -38,159 +38,159 @@ import org.joml.Vector4f;
 
 public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<CrusherRecipe>>
 {
-    public static final RecipeType<RecipeHolder<CrusherRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<CrusherRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().getId());
 
-    private final IDrawable icon;
+	private final IDrawable icon;
 
-    public CrusherRecipeCategory(IGuiHelper guiHelper)
-    {
-        this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.CRUSHER));
-    }
+	public CrusherRecipeCategory(IGuiHelper guiHelper)
+	{
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.CRUSHER));
+	}
 
-    @Override
-    public RecipeType<RecipeHolder<CrusherRecipe>> getRecipeType()
-    {
-        return RECIPE_TYPE;
-    }
+	@Override
+	public RecipeType<RecipeHolder<CrusherRecipe>> getRecipeType()
+	{
+		return RECIPE_TYPE;
+	}
 
-    @Override
-    public Component getTitle()
-    {
-        return Component.translatable(Database.Integration.JeiInfo.CRUSHER_RECIPE_NAME);
-    }
+	@Override
+	public Component getTitle()
+	{
+		return Component.translatable(Database.Integration.JeiInfo.CRUSHER_RECIPE_NAME);
+	}
 
-    @Override
-    public @Nullable IDrawable getIcon()
-    {
-        return this.icon;
-    }
+	@Override
+	public @Nullable IDrawable getIcon()
+	{
+		return this.icon;
+	}
 
-    @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CrusherRecipe> holder, IFocusGroup focuses)
-    {
-        CrusherRecipe recipe = holder.value();
-        
-        BioIngredientTypes.addSizedInput(builder, builder.addSlot(RecipeIngredientRole.INPUT, 42, 35), recipe.input());
-        builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 80).addItemStack(recipe.result().copy());
+	@Override
+	public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<CrusherRecipe> holder, IFocusGroup focuses)
+	{
+		CrusherRecipe recipe = holder.value();
 
-
-        int biomassAmount = (int) (recipe.getResources().time() * recipe.getResources().biomass().perSecond());
-        builder.addSlot(RecipeIngredientRole.INPUT, 10, 10).
-                setFluidRenderer(biomassAmount,false,20,10).
-                addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassAmount)).
-                addRichTooltipCallback((recipeSlotView, tooltip) ->
-                        tooltip.add(Component.literal("Required: " + recipe.getResources().biomass().required())));
-
-        recipe.getResources().adrenaline().ifPresent(info ->
-        {
-            int amount = (int) (info.perSecond() * recipe.getResources().time());
-
-            builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
-                    setFluidRenderer(amount, false, 20, 10).
-                    addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
-                    addRichTooltipCallback((recipeSlotView, tooltip) ->
-                            tooltip.add(Component.literal("Required: " + info.required())));
-        });
-
-        recipe.getResources().acid().ifPresent(info ->
-        {
-            int amount = (int) (info.perSecond() * recipe.getResources().time());
-
-            builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
-                    setFluidRenderer(amount, false, 20, 10).
-                    addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
-                    addRichTooltipCallback((recipeSlotView, tooltip) ->
-                            tooltip.add(Component.literal("Required: " + info.required())));
-        });
-
-        if (recipe.secondaryResults().isEmpty())
-            return;
-        for (int q = 0; q < recipe.secondaryResults().size(); q++)
-        {
-            StackWithChance stack = recipe.secondaryResults().get(q);
-            BioIngredientTypes.addChanceOutput(builder, builder.addSlot(RecipeIngredientRole.OUTPUT, 60 + q % 2 * 19, 80 + q / 2 * 30), stack);
-        }
-    }
-
-    @Override
-    public void draw(RecipeHolder<CrusherRecipe> holder, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY)
-    {
-        CrusherRecipe recipe = holder.value();
-        Minecraft mc = RenderHelper.mc();
-        Font font = mc.font;
-        boolean shift = Screen.hasShiftDown();
-
-        guiGraphics.blitSprite(BioSlot.FRAME, 42 - 1, 35 - 1, 18, 18);
-        guiGraphics.blitSprite(BioSlot.MASK, 42 - 1, 35 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
-
-        guiGraphics.blitSprite(BioSlot.FRAME, 40 - 1, 80 - 1, 18, 18);
-        guiGraphics.blitSprite(BioSlot.MASK, 40 - 1, 80 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+		BioIngredientTypes.addSizedInput(builder, builder.addSlot(RecipeIngredientRole.INPUT, 42, 35), recipe.input());
+		builder.addSlot(RecipeIngredientRole.OUTPUT, 40, 80).addItemStack(recipe.result().copy());
 
 
-        if (!recipe.secondaryResults().isEmpty())
-            for (int q = 0; q < recipe.secondaryResults().size(); q++)
-            {
-                guiGraphics.blitSprite(BioSlot.FRAME, 60 + q % 2 * 19 - 1, 80 + q / 2 * 30 - 1, 18, 18);
-                guiGraphics.blitSprite(BioSlot.MASK, 60 + q % 2 * 19 - 1, 80 + q / 2 * 30 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
-            }
+		int biomassAmount = (int) (recipe.getResources().time() * recipe.getResources().biomass().perSecond());
+		builder.addSlot(RecipeIngredientRole.INPUT, 10, 10).
+				setFluidRenderer(biomassAmount,false,20,10).
+				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassAmount)).
+				addRichTooltipCallback((recipeSlotView, tooltip) ->
+						tooltip.add(Component.literal("Required: " + recipe.getResources().biomass().required())));
 
-        guiGraphics.pose().pushPose();
-        if (!shift)
-        {
-            guiGraphics.pose().scale(0.6f, 0.6f, 0.6f);
-            guiGraphics.drawString(font, Component.translatable(Database.GUI.HOLD_SHIFT), 5, 1, 0, false);
-        }
-        else
-        {
-            guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
-            guiGraphics.drawString(font, recipe.getResources().biomass().required() ?
-                    Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
-                    Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
-                    20, 5, 0, false);
-            guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, recipe.getResources().biomass().perSecond()),
-                    10, 50, 0, false);
+		recipe.getResources().adrenaline().ifPresent(info ->
+		{
+			int amount = (int) (info.perSecond() * recipe.getResources().time());
 
-            recipe.getResources().adrenaline().ifPresent(info ->
-            {
-                guiGraphics.drawString(font, info.required() ?
-                        Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
-                        Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
-                        80, 5, 0, false);
-                guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.WITH_ADRENALINE, info.modifier()),
-                        80, 45, 0, false);
-                guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, info.perSecond()),
-                        80, 55, 0, false);
-            });
+			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
+					setFluidRenderer(amount, false, 20, 10).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
+					addRichTooltipCallback((recipeSlotView, tooltip) ->
+							tooltip.add(Component.literal("Required: " + info.required())));
+		});
 
-            recipe.getResources().acid().ifPresent(info ->
-            {
-                guiGraphics.drawString(font, info.required() ?
-                                Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
-                                Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
-                        140, 5, 0, false);
-                guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.WITH_ACID, info.modifier()),
-                        140, 45, 0, false);
-                guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, info.perSecond()),
-                        140, 55, 0, false);
-            });
-        }
-        guiGraphics.pose().popPose();
+		recipe.getResources().acid().ifPresent(info ->
+		{
+			int amount = (int) (info.perSecond() * recipe.getResources().time());
 
-        guiGraphics.blit(Database.GUI.Textures.JEI.SECONDARY_OUTPUT, 48, 60, 16, 16, 0, 0, 16, 16, 16, 16);
+			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
+					setFluidRenderer(amount, false, 20, 10).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
+					addRichTooltipCallback((recipeSlotView, tooltip) ->
+							tooltip.add(Component.literal("Required: " + info.required())));
+		});
 
-        guiGraphics.blit(Database.GUI.Textures.JEI.TIME, 5, 55, 8, 8, 0, 0, 16, 16,16, 16);
-        guiGraphics.drawString(RenderHelper.mc().font, Component.literal(Integer.toString(recipe.getResources().time())), 15, 55, 0, false);
-    }
+		if (recipe.secondaryResults().isEmpty())
+			return;
+		for (int q = 0; q < recipe.secondaryResults().size(); q++)
+		{
+			StackWithChance stack = recipe.secondaryResults().get(q);
+			BioIngredientTypes.addChanceOutput(builder, builder.addSlot(RecipeIngredientRole.OUTPUT, 60 + q % 2 * 19, 80 + q / 2 * 30), stack);
+		}
+	}
 
-    @Override
-    public int getWidth()
-    {
-        return 100;
-    }
+	@Override
+	public void draw(RecipeHolder<CrusherRecipe> holder, IRecipeSlotsView recipeSlotsView, GuiGraphics guiGraphics, double mouseX, double mouseY)
+	{
+		CrusherRecipe recipe = holder.value();
+		Minecraft mc = RenderHelper.mc();
+		Font font = mc.font;
+		boolean shift = Screen.hasShiftDown();
 
-    @Override
-    public int getHeight()
-    {
-        return 110;
-    }
+		guiGraphics.blitSprite(BioSlot.FRAME, 42 - 1, 35 - 1, 18, 18);
+		guiGraphics.blitSprite(BioSlot.MASK, 42 - 1, 35 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+
+		guiGraphics.blitSprite(BioSlot.FRAME, 40 - 1, 80 - 1, 18, 18);
+		guiGraphics.blitSprite(BioSlot.MASK, 40 - 1, 80 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+
+
+		if (!recipe.secondaryResults().isEmpty())
+			for (int q = 0; q < recipe.secondaryResults().size(); q++)
+			{
+				guiGraphics.blitSprite(BioSlot.FRAME, 60 + q % 2 * 19 - 1, 80 + q / 2 * 30 - 1, 18, 18);
+				guiGraphics.blitSprite(BioSlot.MASK, 60 + q % 2 * 19 - 1, 80 + q / 2 * 30 - 1, 18, 18, MathHelper.ColorHelper.color(BioSlot.NORMAL_SLOT_COLOR.div(255f, new Vector4f())));
+			}
+
+		guiGraphics.pose().pushPose();
+		if (!shift)
+		{
+			guiGraphics.pose().scale(0.6f, 0.6f, 0.6f);
+			guiGraphics.drawString(font, Component.translatable(Database.GUI.HOLD_SHIFT), 5, 1, 0, false);
+		}
+		else
+		{
+			guiGraphics.pose().scale(0.5f, 0.5f, 0.5f);
+			guiGraphics.drawString(font, recipe.getResources().biomass().required() ?
+					Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
+					Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
+					20, 5, 0, false);
+			guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, recipe.getResources().biomass().perSecond()),
+					10, 50, 0, false);
+
+			recipe.getResources().adrenaline().ifPresent(info ->
+			{
+				guiGraphics.drawString(font, info.required() ?
+						Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
+						Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
+						80, 5, 0, false);
+				guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.WITH_ADRENALINE, info.modifier()),
+						80, 45, 0, false);
+				guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, info.perSecond()),
+						80, 55, 0, false);
+			});
+
+			recipe.getResources().acid().ifPresent(info ->
+			{
+				guiGraphics.drawString(font, info.required() ?
+								Component.translatable(Database.Integration.JeiInfo.REQUIRED) :
+								Component.translatable(Database.Integration.JeiInfo.OPTIONAL),
+						140, 5, 0, false);
+				guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.WITH_ACID, info.modifier()),
+						140, 45, 0, false);
+				guiGraphics.drawString(font, Component.translatable(Database.Integration.JeiInfo.PER_TICK, info.perSecond()),
+						140, 55, 0, false);
+			});
+		}
+		guiGraphics.pose().popPose();
+
+		guiGraphics.blit(Database.GUI.Textures.JEI.SECONDARY_OUTPUT, 48, 60, 16, 16, 0, 0, 16, 16, 16, 16);
+
+		guiGraphics.blit(Database.GUI.Textures.JEI.TIME, 5, 55, 8, 8, 0, 0, 16, 16,16, 16);
+		guiGraphics.drawString(RenderHelper.mc().font, Component.literal(Integer.toString(recipe.getResources().time())), 15, 55, 0, false);
+	}
+
+	@Override
+	public int getWidth()
+	{
+		return 100;
+	}
+
+	@Override
+	public int getHeight()
+	{
+		return 110;
+	}
 }

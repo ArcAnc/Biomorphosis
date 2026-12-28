@@ -28,7 +28,7 @@ public class ZirisProjectileRenderer extends PEntityRenderer<ZirisProjectile>
 		super(context, TurretProjectileRenderer.MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesTranslucent);
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(ZirisProjectile animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -42,7 +42,7 @@ public class ZirisProjectileRenderer extends PEntityRenderer<ZirisProjectile>
 				inherited.emissive(),
 				inherited.alphaModeOverride());
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		//event.addTextureLocation(TEXTURE);

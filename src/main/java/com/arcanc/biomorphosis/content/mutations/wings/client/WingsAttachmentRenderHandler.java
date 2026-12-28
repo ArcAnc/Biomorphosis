@@ -46,7 +46,9 @@ public final class WingsAttachmentRenderHandler
 	private static final Map<Player, AnimationInstance> ANIMATIONS = new WeakHashMap<>();
 	private static final float HOVER_ANIMATION_SPEED = 0.7F;
 
-	private WingsAttachmentRenderHandler() { }
+	private WingsAttachmentRenderHandler()
+	{
+	}
 
 	public static void registerLayerDefinition(EntityRenderersEvent.RegisterLayerDefinitions event)
 	{
@@ -75,8 +77,8 @@ public final class WingsAttachmentRenderHandler
 
 		@Override
 		public void render(PoseStack poseStack, MultiBufferSource buffers, int light, AbstractClientPlayer player,
-			                   float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
-			                   float netHeadYaw, float headPitch)
+							   float limbSwing, float limbSwingAmount, float partialTick, float ageInTicks,
+							   float netHeadYaw, float headPitch)
 		{
 			if (player.isInvisible() || !WingsEffectType.hasWings(player))
 				return;

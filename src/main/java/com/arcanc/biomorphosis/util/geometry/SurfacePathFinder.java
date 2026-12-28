@@ -40,7 +40,7 @@ public final class SurfacePathFinder
 	private int remainingVisits;
 
 	private SurfacePathFinder(Function<BlockPos, Optional<VoxelShape>> collisionShapes, Predicate<BlockPos> supportAllowed,
-	                          BiPredicate<Vec3, Vec3> clear, int maxVisitedNodes)
+							  BiPredicate<Vec3, Vec3> clear, int maxVisitedNodes)
 	{
 		this.graph = new SurfaceGraph(collisionShapes, supportAllowed);
 		this.clear = clear;
@@ -60,7 +60,7 @@ public final class SurfacePathFinder
 	 * @return immutable world-space points, or an empty list if no route is found within the budget
 	 */
 	public static List<Vec3> findAnchoredPath(List<Vec3> anchors, Function<BlockPos, Optional<VoxelShape>> collisionShapes,
-	                                          Predicate<BlockPos> supportAllowed, BiPredicate<Vec3, Vec3> clear, int maxVisitedNodes)
+											  Predicate<BlockPos> supportAllowed, BiPredicate<Vec3, Vec3> clear, int maxVisitedNodes)
 	{
 		if (anchors.size() < 2 || maxVisitedNodes <= 0)
 			throw new IllegalArgumentException("A bounded surface search requires at least two anchors");
@@ -89,7 +89,7 @@ public final class SurfacePathFinder
 	}
 
 	private List<Cell> findSegment(Set<Cell> starts, Set<Cell> goals,
-	                               ToDoubleFunction<Cell> startCost, ToDoubleFunction<Cell> endCost)
+								   ToDoubleFunction<Cell> startCost, ToDoubleFunction<Cell> endCost)
 	{
 		if (starts.isEmpty() || goals.isEmpty())
 			return List.of();

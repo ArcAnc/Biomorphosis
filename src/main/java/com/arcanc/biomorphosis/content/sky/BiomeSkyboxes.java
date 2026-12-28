@@ -51,26 +51,26 @@ public final class BiomeSkyboxes
 	private static final Map<ResourceKey<Biome>, Float> CURRENT_WEIGHTS = new HashMap<>();
 	private static final Map<ResourceLocation, Boolean> TEXTURE_EXISTS = new HashMap<>();
 	private static final Map<ResourceLocation, RenderType> CELESTIAL_RENDER_TYPES = new HashMap<>();
-	
+
 	private BiomeSkyboxes()
 	{
 	}
-	
+
 	public static void init(IEventBus modEventBus)
 	{
 		registerDefaults();
 		CubemapTextures.registerReloadListener(modEventBus);
 		CubemapSkyboxRenderer.register(modEventBus);
-		
+
 		NeoForge.EVENT_BUS.addListener(BiomeSkyboxes :: renderSkyboxes);
 		NeoForge.EVENT_BUS.addListener(BiomeSkyboxes :: modifyFogColor);
 	}
-	
+
 	private static void registerDefaults()
 	{
 		WastesSkybox.register();
 	}
-	
+
 	public static void register(ResourceKey<Biome> biome, BiomeSkybox skybox)
 	{
 		SKYBOXES.put(biome, skybox);
@@ -82,18 +82,18 @@ public final class BiomeSkyboxes
 	{
 		CubemapTextures.register(cubemap);
 	}
-	
+
 	public static void register(ResourceKey<Biome> biome, ResourceLocation skyboxPath)
 	{
 		register(biome, BiomeSkybox.builder(skyboxPath).build());
 	}
-	
+
 	public static void addEffect(ResourceKey<Biome> biome, BiomeSkyboxEffect effect)
 	{
 		BiomeSkybox skybox = SKYBOXES.get(biome);
 		if (skybox == null)
 			throw new IllegalArgumentException("No skybox registered for biome " + biome.location());
-		
+
 		List<BiomeSkyboxEffect> effects = new ArrayList<>(skybox.effects());
 		effects.add(effect);
 		register(biome, new BiomeSkybox(
@@ -107,7 +107,7 @@ public final class BiomeSkyboxes
 				skybox.midnightFogColor(),
 				List.copyOf(effects)));
 	}
-	
+
 	public static boolean shouldHideClouds()
 	{
 		return CURRENT_WEIGHTS.values().stream().anyMatch(weight -> weight > CLOUD_HIDE_WEIGHT);
@@ -117,19 +117,19 @@ public final class BiomeSkyboxes
 	{
 		return shouldHideClouds();
 	}
-	
+
 	public static void modifyFogColor(final ViewportEvent.ComputeFogColor event)
 	{
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 		if (level == null || event.getCamera().getFluidInCamera() != FogType.NONE)
 			return;
-		
+
 		float partialTick = (float)event.getPartialTick();
 		float red = event.getRed();
 		float green = event.getGreen();
 		float blue = event.getBlue();
-		
+
 		for (Map.Entry<ResourceKey<Biome>, Float> entry : CURRENT_WEIGHTS.entrySet().stream().
 				filter(entry -> entry.getValue() > 0.001F).
 				sorted(Map.Entry.comparingByValue()).
@@ -138,45 +138,45 @@ public final class BiomeSkyboxes
 			BiomeSkybox skybox = SKYBOXES.get(entry.getKey());
 			if (skybox == null)
 				continue;
-			
+
 			int fogColor = timeBlendColor(level, partialTick, skybox.noonFogColor(), skybox.midnightFogColor());
 			float weight = Mth.clamp(entry.getValue(), 0.0F, 1.0F);
 			red = Mth.lerp(weight, red, MathHelper.ColorHelper.redFloat(fogColor));
 			green = Mth.lerp(weight, green, MathHelper.ColorHelper.greenFloat(fogColor));
 			blue = Mth.lerp(weight, blue, MathHelper.ColorHelper.blueFloat(fogColor));
 		}
-		
+
 		event.setRed(red);
 		event.setGreen(green);
 		event.setBlue(blue);
 	}
-	
+
 	public static void renderSkyboxes(final RenderLevelStageEvent event)
 	{
 		if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || SKYBOXES.isEmpty())
 			return;
-		
+
 		Minecraft minecraft = Minecraft.getInstance();
 		ClientLevel level = minecraft.level;
 		if (level == null)
 			return;
-		
+
 		float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
 		Map<ResourceKey<Biome>, Float> targets = sampleTargets(level, event.getCamera().getPosition());
 		updateWeights(targets);
-		
+
 		if (CURRENT_WEIGHTS.values().stream().allMatch(value -> value <= 0.001F))
 			return;
-		
+
 		PoseStack poseStack = new PoseStack();
 		poseStack.mulPose(event.getModelViewMatrix());
-		
+
 		RenderSystem.enableBlend();
 		RenderSystem.disableCull();
 		RenderSystem.defaultBlendFunc();
 		RenderSystem.depthMask(false);
 		RenderSystem.setShader(GameRenderer :: getPositionTexColorShader);
-		
+
 		CURRENT_WEIGHTS.entrySet().stream().
 				filter(entry -> entry.getValue() > 0.001F).
 				sorted(Map.Entry.comparingByValue()).
@@ -190,7 +190,7 @@ public final class BiomeSkyboxes
 						event.getCamera(),
 						event.getRenderTick(),
 						partialTick));
-		
+
 		RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
 		RenderSystem.setShader(GameRenderer :: getPositionTexColorShader);
 		RenderSystem.depthMask(true);
@@ -198,7 +198,7 @@ public final class BiomeSkyboxes
 		RenderSystem.defaultBlendFunc();
 		RenderSystem.disableBlend();
 	}
-	
+
 	private static Map<ResourceKey<Biome>, Float> sampleTargets(ClientLevel level, Vec3 cameraPos)
 	{
 		Map<ResourceKey<Biome>, Float> result = new HashMap<>();
@@ -210,35 +210,33 @@ public final class BiomeSkyboxes
 			result.put(centerBiome.get(), 1.0F);
 			return result;
 		}
-		
+
 		for (int x = -SAMPLE_RADIUS; x <= SAMPLE_RADIUS; x += SAMPLE_STEP)
-		{
 			for (int z = -SAMPLE_RADIUS; z <= SAMPLE_RADIUS; z += SAMPLE_STEP)
 			{
 				float distance = Mth.sqrt((float)(x * x + z * z));
 				if (distance > SAMPLE_RADIUS)
 					continue;
-				
+
 				float rawSampleWeight = 1.0F - distance / SAMPLE_RADIUS;
 				final float sampleWeight = rawSampleWeight * rawSampleWeight;
 				totalWeight += sampleWeight;
-				
+
 				BlockPos samplePos = center.offset(x, 0, z);
 				level.getBiome(samplePos).unwrapKey().
 						filter(SKYBOXES :: containsKey).
 						ifPresent(key -> result.merge(key, sampleWeight, Float :: sum));
 			}
-		}
-		
+
 		if (totalWeight <= 0.0F)
 			return result;
-		
+
 		final float divisor = totalWeight;
 		result.replaceAll((key, weight) -> weight / divisor);
 		result.replaceAll((key, weight) -> weight * OUTSIDE_NEIGHBOR_WEIGHT);
 		return result;
 	}
-	
+
 	private static void updateWeights(Map<ResourceKey<Biome>, Float> targets)
 	{
 		SKYBOXES.keySet().forEach(key ->
@@ -246,26 +244,26 @@ public final class BiomeSkyboxes
 			float current = CURRENT_WEIGHTS.getOrDefault(key, 0.0F);
 			float target = targets.getOrDefault(key, 0.0F);
 			float next = Mth.lerp(BLEND_SPEED, current, target);
-			
+
 			if (next <= 0.001F && target <= 0.001F)
 				CURRENT_WEIGHTS.remove(key);
 			else
 				CURRENT_WEIGHTS.put(key, next);
 		});
 	}
-	
+
 	private static void renderSkybox(ClientLevel level,
-	                                 ResourceKey<Biome> biome,
-	                                 BiomeSkybox skybox,
-	                                 float alpha,
-	                                 PoseStack poseStack,
-	                                 Matrix4f projectionMatrix,
-	                                 Camera camera,
-	                                 int renderTick,
-	                                 float partialTick)
+									 ResourceKey<Biome> biome,
+									 BiomeSkybox skybox,
+									 float alpha,
+									 PoseStack poseStack,
+									 Matrix4f projectionMatrix,
+									 Camera camera,
+									 int renderTick,
+									 float partialTick)
 	{
 		renderDome(level, skybox, alpha, poseStack, partialTick);
-		
+
 		BiomeSkyboxRenderContext context = new BiomeSkyboxRenderContext(
 				level,
 				biome,
@@ -276,18 +274,18 @@ public final class BiomeSkyboxes
 				renderTick,
 				partialTick,
 				alpha);
-		
+
 		for (BiomeSkyboxEffect effect : skybox.effects())
 			if (!effect.isForeground())
 				effect.render(context);
-		
+
 		renderCelestialDiscs(level, skybox, alpha, poseStack, projectionMatrix, partialTick);
-		
+
 		for (BiomeSkyboxEffect effect : skybox.effects())
 			if (effect.isForeground())
 				effect.render(context);
 	}
-	
+
 	static boolean hasTexture(ResourceLocation texture)
 	{
 		return TEXTURE_EXISTS.computeIfAbsent(texture, location -> Minecraft.getInstance().getResourceManager().getResource(location).isPresent());
@@ -297,12 +295,12 @@ public final class BiomeSkyboxes
 	{
 		TEXTURE_EXISTS.clear();
 	}
-	
+
 	private static RenderType celestialRenderType(ResourceLocation texture)
 	{
 		return CELESTIAL_RENDER_TYPES.computeIfAbsent(texture, BiomeSkyboxes :: createCelestialRenderType);
 	}
-	
+
 	private static RenderType createCelestialRenderType(ResourceLocation texture)
 	{
 		RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -323,12 +321,12 @@ public final class BiomeSkyboxes
 				true,
 				state);
 	}
-	
+
 	private static void renderDome(ClientLevel level,
-	                               BiomeSkybox skybox,
-	                               float alpha,
-	                               PoseStack poseStack,
-	                               float partialTick)
+								   BiomeSkybox skybox,
+								   float alpha,
+								   PoseStack poseStack,
+								   float partialTick)
 	{
 		int skyColor = skyColor(level, skybox, partialTick);
 		float red = MathHelper.ColorHelper.redFloat(skyColor);
@@ -339,7 +337,7 @@ public final class BiomeSkyboxes
 		CubemapSkyboxRenderer.render(skybox.day(), alpha * (1.0F - nightWeight), rotation, red, green, blue, poseStack);
 		CubemapSkyboxRenderer.render(skybox.night(), alpha * nightWeight, rotation, red, green, blue, poseStack);
 	}
-	
+
 	static float sphereTravelAngle(ClientLevel level, float partialTick)
 	{
 		return level.getSunAngle(partialTick) * DOME_DAY_CYCLE_SCROLL;
@@ -350,12 +348,12 @@ public final class BiomeSkyboxes
 		float time = level.getTimeOfDay(partialTick);
 		return (1.0F - Mth.cos(time * Mth.TWO_PI)) * 0.5F;
 	}
-	
+
 	private static int skyColor(ClientLevel level, BiomeSkybox skybox, float partialTick)
 	{
 		return timeBlendColor(level, partialTick, skybox.noonColor(), skybox.midnightColor());
 	}
-	
+
 	private static int timeBlendColor(ClientLevel level, float partialTick, int noon, int midnight)
 	{
 		float time = level.getTimeOfDay(partialTick);
@@ -365,38 +363,38 @@ public final class BiomeSkyboxes
 				Mth.lerpInt(noonWeight, MathHelper.ColorHelper.green(midnight), MathHelper.ColorHelper.green(noon)),
 				Mth.lerpInt(noonWeight, MathHelper.ColorHelper.blue(midnight), MathHelper.ColorHelper.blue(noon)));
 	}
-	
+
 	private static void renderCelestialDiscs(ClientLevel level,
-	                                         BiomeSkybox skybox,
-	                                         float alpha,
-	                                         PoseStack poseStack,
-	                                         Matrix4f projectionMatrix,
-	                                         float partialTick)
+											 BiomeSkybox skybox,
+											 float alpha,
+											 PoseStack poseStack,
+											 Matrix4f projectionMatrix,
+											 float partialTick)
 	{
 		float angle = sphereTravelAngle(level, partialTick);
 		if (hasTexture(skybox.sun()))
 			renderTexturedCelestialDisc(skybox.sun(), poseStack.last().pose(), angle, alpha, SUN_SIZE);
 		else
 			renderColoredCelestialDisc(poseStack.last().pose(), angle, alpha, SUN_SIZE, 1.0F, 0.36F, 0.22F);
-		
+
 		if (hasTexture(skybox.moon()))
 			renderTexturedCelestialDisc(skybox.moon(), poseStack.last().pose(), angle + Mth.PI, alpha, MOON_SIZE);
 		else
 			renderColoredCelestialDisc(poseStack.last().pose(), angle + Mth.PI, alpha, MOON_SIZE, 0.62F, 0.25F, 0.45F);
-		
+
 		RenderSystem.setShader(GameRenderer :: getPositionTexColorShader);
 	}
-	
+
 	private static void renderTexturedCelestialDisc(ResourceLocation texture,
-	                                                Matrix4f matrix,
-	                                                float angle,
-	                                                float alpha,
-	                                                float size)
+													Matrix4f matrix,
+													float angle,
+													float alpha,
+													float size)
 	{
 		DiscBasis basis = discBasis(angle);
 		if (basis.visibility() <= 0.001F)
 			return;
-		
+
 		float visibleAlpha = alpha * basis.visibility();
 		int alphaInt = alphaToInt(visibleAlpha);
 		BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
@@ -406,19 +404,19 @@ public final class BiomeSkyboxes
 		addCelestialVertex(buffer, matrix, basis, -size, size, 0.0F, 0.0F, alphaInt);
 		celestialRenderType(texture).draw(buffer.buildOrThrow());
 	}
-	
+
 	private static void renderColoredCelestialDisc(Matrix4f matrix,
-	                                               float angle,
-	                                               float alpha,
-	                                               float size,
-	                                               float red,
-	                                               float green,
-	                                               float blue)
+												   float angle,
+												   float alpha,
+												   float size,
+												   float red,
+												   float green,
+												   float blue)
 	{
 		DiscBasis basis = discBasis(angle);
 		if (basis.visibility() <= 0.001F)
 			return;
-		
+
 		RenderSystem.setShader(GameRenderer :: getPositionColorShader);
 		int alphaInt = alphaToInt(alpha * basis.visibility());
 		BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
@@ -428,24 +426,24 @@ public final class BiomeSkyboxes
 		addColoredCelestialVertex(buffer, matrix, basis, -size, size, red, green, blue, alphaInt);
 		BufferUploader.drawWithShader(buffer.buildOrThrow());
 	}
-	
+
 	private static DiscBasis discBasis(float angle)
 	{
 		float dirX = -Mth.sin(angle);
 		float dirY = Mth.cos(angle);
 		float dirZ = 0.0F;
 		float visibility = Mth.clamp((dirY + 0.08F) / 0.16F, 0.0F, 1.0F);
-		
+
 		float rightX = 0.0F;
 		float rightY = 0.0F;
 		float rightZ = 1.0F;
 		float upX = -Mth.cos(angle);
 		float upY = -Mth.sin(angle);
 		float upZ = 0.0F;
-		
+
 		return new DiscBasis(dirX, dirY, dirZ, rightX, rightY, rightZ, upX, upY, upZ, visibility);
 	}
-	
+
 	private static void addCelestialVertex(BufferBuilder buffer, Matrix4f matrix, DiscBasis basis, float right, float up, float u, float v, int alpha)
 	{
 		buffer.addVertex(matrix,
@@ -455,7 +453,7 @@ public final class BiomeSkyboxes
 				setUv(u, v).
 				setColor(255, 255, 255, alpha);
 	}
-	
+
 	private static void addColoredCelestialVertex(BufferBuilder buffer, Matrix4f matrix, DiscBasis basis, float right, float up, float red, float green, float blue, int alpha)
 	{
 		buffer.addVertex(matrix,
@@ -464,7 +462,7 @@ public final class BiomeSkyboxes
 						basis.dirZ() * CELESTIAL_DISTANCE + basis.rightZ() * right + basis.upZ() * up).
 				setColor(colorToInt(red), colorToInt(green), colorToInt(blue), alpha);
 	}
-	
+
 	static int alphaToInt(float alpha)
 	{
 		if (alpha > 0.98F)
@@ -476,18 +474,18 @@ public final class BiomeSkyboxes
 	{
 		return Mth.clamp((int)(color * 255.0F), 0, 255);
 	}
-	
+
 	private record DiscBasis(float dirX,
-	                         float dirY,
-	                         float dirZ,
-	                         float rightX,
-	                         float rightY,
-	                         float rightZ,
-	                         float upX,
-	                         float upY,
-	                         float upZ,
-	                         float visibility)
+							 float dirY,
+							 float dirZ,
+							 float rightX,
+							 float rightY,
+							 float rightZ,
+							 float upX,
+							 float upY,
+							 float upZ,
+							 float visibility)
 	{
 	}
-	
+
 }

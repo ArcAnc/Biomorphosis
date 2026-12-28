@@ -25,43 +25,43 @@ import java.util.Objects;
 
 public final class AnimatedTerrainShader extends ShaderInstance
 {
-    private static final long SHADER_DAY_MILLIS = 1_200_000L;
-    private static AnimatedTerrainShader shader;
+	private static final long SHADER_DAY_MILLIS = 1_200_000L;
+	private static AnimatedTerrainShader shader;
 
-    private AnimatedTerrainShader(ResourceProvider resources) throws IOException
-    {
-        super(resources, Database.rl("animated_terrain"), AnimatedTerrainRenderType.FORMAT);
-    }
+	private AnimatedTerrainShader(ResourceProvider resources) throws IOException
+	{
+		super(resources, Database.rl("animated_terrain"), AnimatedTerrainRenderType.FORMAT);
+	}
 
-    public static void register(IEventBus bus)
-    {
-        bus.addListener(AnimatedTerrainShader::registerShader);
-    }
+	public static void register(IEventBus bus)
+	{
+		bus.addListener(AnimatedTerrainShader::registerShader);
+	}
 
-    private static void registerShader(RegisterShadersEvent event)
-    {
-        try
-        {
-            event.registerShader(new AnimatedTerrainShader(event.getResourceProvider()),
-                    loaded -> shader = (AnimatedTerrainShader)loaded);
-        }
-        catch (IOException exception)
-        {
-            throw new UncheckedIOException("Failed to load animated terrain shader", exception);
-        }
-    }
+	private static void registerShader(RegisterShadersEvent event)
+	{
+		try
+		{
+			event.registerShader(new AnimatedTerrainShader(event.getResourceProvider()),
+					loaded -> shader = (AnimatedTerrainShader)loaded);
+		}
+		catch (IOException exception)
+		{
+			throw new UncheckedIOException("Failed to load animated terrain shader", exception);
+		}
+	}
 
-    public static ShaderInstance get()
-    {
-        return Objects.requireNonNull(shader, "Animated terrain shader has not been loaded");
-    }
+	public static ShaderInstance get()
+	{
+		return Objects.requireNonNull(shader, "Animated terrain shader has not been loaded");
+	}
 
-    @Override
-    public void setDefaultUniforms(VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection, Window window)
-    {
-        super.setDefaultUniforms(mode, modelView, projection, window);
-        long renderTimeMillis = Util.getMillis();
-        safeGetUniform("GameTime").set(Math.floorMod(renderTimeMillis, SHADER_DAY_MILLIS) / (float)SHADER_DAY_MILLIS);
-        safeGetUniform("AnimationDay").set((int)Math.floorDiv(renderTimeMillis, SHADER_DAY_MILLIS));
-    }
+	@Override
+	public void setDefaultUniforms(VertexFormat.Mode mode, Matrix4f modelView, Matrix4f projection, Window window)
+	{
+		super.setDefaultUniforms(mode, modelView, projection, window);
+		long renderTimeMillis = Util.getMillis();
+		safeGetUniform("GameTime").set(Math.floorMod(renderTimeMillis, SHADER_DAY_MILLIS) / (float)SHADER_DAY_MILLIS);
+		safeGetUniform("AnimationDay").set((int)Math.floorDiv(renderTimeMillis, SHADER_DAY_MILLIS));
+	}
 }

@@ -34,7 +34,7 @@ public class QueenGuardRenderer extends PEntityRenderer<QueenGuard>
 		super(ctx, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesCutout);
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(QueenGuard animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -46,7 +46,7 @@ public class QueenGuardRenderer extends PEntityRenderer<QueenGuard>
 						inherited.packedLight(),
 						inherited.packedOverlay());
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

@@ -26,13 +26,13 @@ public class TurretProjectileRenderer extends PEntityRenderer<TurretProjectile>
 {
 	public static final PModelData MODEL_DATA = PModelData.entity(Database.rl("projectile_turret"));
 	private static final ResourceLocation TEXTURE = Database.rl("entity/projectile_turret/0");
-	
+
 	public TurretProjectileRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesTranslucent);
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(TurretProjectile animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -48,7 +48,7 @@ public class TurretProjectileRenderer extends PEntityRenderer<TurretProjectile>
 				inherited.emissive(),
 				inherited.alphaModeOverride());
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

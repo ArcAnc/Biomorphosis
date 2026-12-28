@@ -22,6 +22,7 @@ import com.arcanc.biomorphosis.content.gui.framework.component.GuiWidgetElement;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.EntityType;
 
 public final class BookContentPresentation
 {
@@ -48,7 +49,7 @@ public final class BookContentPresentation
 		});
 		register(BuiltInBookContent.ENTITY, (data, context) ->
 		{
-			var type = BuiltInRegistries.ENTITY_TYPE.getOptional(data.id()).orElseThrow();
+			EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(data.id()).orElseThrow();
 			ClientLevel level = RenderHelper.mc().level;
 			if (level == null)
 				throw new IllegalStateException("Entity preview requires a client level");

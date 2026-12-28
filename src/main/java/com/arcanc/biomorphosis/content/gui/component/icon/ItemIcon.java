@@ -15,12 +15,12 @@ import net.minecraft.world.item.ItemStack;
 
 public class ItemIcon implements Icon
 {
-    private final ItemStack item;
+	private final ItemStack item;
 
-    public ItemIcon(Item item)
-    {
-        this.item = new ItemStack(item);
-    }
+	public ItemIcon(Item item)
+	{
+		this.item = new ItemStack(item);
+	}
 
 	@Override
 	public ItemStack tooltipStack()
@@ -28,16 +28,16 @@ public class ItemIcon implements Icon
 		return this.item.copy();
 	}
 
-    @Override
-    public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
-    {
-        float scaleX = width / 16f;
-        float scaleY = height / 16f;
+	@Override
+	public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
+	{
+		float scaleX = width / 16f;
+		float scaleY = height / 16f;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(xPos, yPos, 0.f);
-        graphics.pose().scale(scaleX, scaleY, 1.f);
-        graphics.renderItem(this.item, 0,0);
-        graphics.pose().popPose();
-    }
+		graphics.pose().pushPose();
+		graphics.pose().translate(xPos, yPos, 0.f);
+		graphics.pose().scale(scaleX, scaleY, 1.f);
+		graphics.renderItem(this.item, 0,0);
+		graphics.pose().popPose();
+	}
 }

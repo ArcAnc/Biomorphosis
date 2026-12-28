@@ -65,11 +65,11 @@ public class FluidCapsuleItem extends BioBaseItem
 		ItemStack stack = context.getItemInHand();
 		if (!getFluid(stack).isEmpty())
 			return InteractionResult.PASS;
-		
+
 		Level level = context.getLevel();
 		BlockPos pos = context.getClickedPos();
 		Direction side = context.getClickedFace();
-		
+
 		if (level.isClientSide())
 			return canFillFromClientView(level, pos, side) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 
@@ -92,9 +92,9 @@ public class FluidCapsuleItem extends BioBaseItem
 		ItemStack stack = player.getItemInHand(usedHand);
 		if (!FluidHelper.isFluidHandler(stack))
 			return InteractionResultHolder.pass(stack);
-		
+
 		FluidStack fluid = getFluid(stack);
-		
+
 		if (fluid.isEmpty())
 			return tryFillFromSource(level, player, usedHand, stack);
 
@@ -223,7 +223,7 @@ public class FluidCapsuleItem extends BioBaseItem
 	{
 		if (isSourceFluid(level, pos))
 			return true;
-		
+
 		return FluidHelper.isFluidHandler(level, pos, direction);
 	}
 
@@ -271,6 +271,53 @@ public class FluidCapsuleItem extends BioBaseItem
 		level.playSound(null, pos, sound == null ? SoundEvents.BUCKET_FILL : sound, SoundSource.PLAYERS, 1.0f, 1.0f);
 	}
 
+	/** A single-use remainder, never refilled or returned as an empty container. */
+	public static final class Residue extends BioBaseItem
+	{
+		public Residue(Properties properties)
+		{
+			super(properties);
+		}
+
+		@Override
+		public InteractionResult useOn(UseOnContext context)
+		{
+			ItemStack stack = context.getItemInHand();
+			FluidStack fluid = getFluid(stack);
+			Player player = context.getPlayer();
+			BlockPos pos = context.getClickedPos();
+			Level level = context.getLevel();
+			if (stack.getCount() != 1 || fluid.isEmpty() || player == null || player.isCreative() ||
+					!level.mayInteract(player, pos) || !player.mayUseItemAt(pos, context.getClickedFace(), stack))
+				return InteractionResult.PASS;
+			if (level.isClientSide())
+				return InteractionResult.SUCCESS;
+			IFluidHandler handler = FluidHelper.getFluidHandler(level, pos, context.getClickedFace()).orElse(null);
+			if (handler == null)
+				return InteractionResult.PASS;
+			int offered = Math.min(fluid.getAmount(), handler.fill(fluid.copy(), IFluidHandler.FluidAction.SIMULATE));
+			if (offered <= 0)
+				return InteractionResult.PASS;
+			int accepted = handler.fill(fluid.copyWithAmount(offered), IFluidHandler.FluidAction.EXECUTE);
+			if (accepted <= 0)
+				return InteractionResult.PASS;
+			fluid.shrink(Math.min(accepted, offered));
+			if (fluid.isEmpty())
+				stack.shrink(1);
+			else
+				setFluid(stack, fluid);
+			return InteractionResult.CONSUME;
+		}
+
+		@Override
+		public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag)
+		{
+			FluidStack fluid = getFluid(stack);
+			if (!fluid.isEmpty())
+				tooltip.add(fluid.getHoverName().copy().append(" · " + fluid.getAmount() + " mB"));
+		}
+	}
+
 	public record CapsuleContainer(FluidStack fluid, int containerSize)
 	{
 		public static final CapsuleContainer EMPTY = new CapsuleContainer(FluidStack.EMPTY, DEFAULT_CAPACITY);
@@ -286,13 +333,13 @@ public class FluidCapsuleItem extends BioBaseItem
 		{
 			return this.fluid.copy();
 		}
-		
+
 		public static final Codec<CapsuleContainer> CODEC = RecordCodecBuilder.create(instance ->
 				instance.group(
 						FluidStack.OPTIONAL_CODEC.fieldOf("fluid").forGetter(CapsuleContainer :: fluid),
 						Codec.intRange(0, Integer.MAX_VALUE).fieldOf("size").forGetter(CapsuleContainer :: containerSize)).
 				apply(instance, CapsuleContainer :: new));
-		
+
 		public static final StreamCodec<RegistryFriendlyByteBuf, CapsuleContainer> STREAM_CODEC = StreamCodec.composite(
 				FluidStack.OPTIONAL_STREAM_CODEC,
 				CapsuleContainer :: fluid,
@@ -310,7 +357,7 @@ public class FluidCapsuleItem extends BioBaseItem
 			return copy;
 		}
 	}
-	
+
 	public static class CapsuleFluidHandler implements IFluidHandlerItem
 	{
 		private final ItemStack container;

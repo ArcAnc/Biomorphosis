@@ -66,9 +66,9 @@ public class TagPageComponent extends AbstractPageComponent
 			GuiTooltips.show(graphics, RenderHelper.mc().font, stack, mouseX, mouseY);
 	}
 
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
-    {
+	@Override
+	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
+	{
 
-    }
+	}
 }

@@ -54,14 +54,14 @@ public final class MorpherGuiClient
 	private MorpherGuiClient()
 	{
 	}
-	
+
 	public static void register()
 	{
 		NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, MorpherGuiClient :: render);
 		NeoForge.EVENT_BUS.addListener(MorpherGuiClient :: logout);
 		NeoForge.EVENT_BUS.addListener(MorpherGuiClient :: unload);
 	}
-	
+
 	public static void receive(S2CMorpherContents packet)
 	{
 		Minecraft mc = RenderHelper.mc();
@@ -165,7 +165,7 @@ public final class MorpherGuiClient
 		PREVIEWS.clear();
 		level = null;
 	}
-	
+
 	private static final class Preview
 	{
 		private final WorldGuiInstance gui;

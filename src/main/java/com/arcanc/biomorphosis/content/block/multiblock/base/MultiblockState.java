@@ -13,20 +13,20 @@ import net.minecraft.util.StringRepresentable;
 
 public enum MultiblockState implements StringRepresentable
 {
-    DISASSEMBLED("disassembled"),
-    MORPHING("morphing"),
-    FORMED("formed");
+	DISASSEMBLED("disassembled"),
+	MORPHING("morphing"),
+	FORMED("formed");
 
-    private final String name;
+	private final String name;
 
-    MultiblockState(String name)
-    {
-        this.name = name;
-    }
+	MultiblockState(String name)
+	{
+		this.name = name;
+	}
 
-    @Override
-    public String getSerializedName()
-    {
-        return name;
-    }
+	@Override
+	public String getSerializedName()
+	{
+		return name;
+	}
 }

@@ -95,7 +95,7 @@ public class WingsEffectType implements IGeneEffectType<WingsEffectType>
 		player.refreshDimensions();
 		return true;
 	}
-	
+
 	public static void syncFlying(Player player, boolean flying)
 	{
 		setFlightData(player, getFlightData(player).withFlying(flying));
@@ -110,13 +110,13 @@ public class WingsEffectType implements IGeneEffectType<WingsEffectType>
 		return isFlying(player) && !getFlightInput(player).hasInput() &&
 				player.getDeltaMovement().lengthSqr() <= HOVER_STOP_SPEED_SQR;
 	}
-	
+
 	public static WingsFlightInput getLocalFlightInput(Player player)
 	{
 		return new WingsFlightInput(player.xxa, player.zza,
 				((LivingEntityAccessor) player).biomorphosis$isJumping(), player.isShiftKeyDown());
 	}
-	
+
 	public static void setFlightInput(Player player, float strafe, float forward, boolean jumping, boolean descending)
 	{
 		if (!isFlying(player))
@@ -160,7 +160,7 @@ public class WingsEffectType implements IGeneEffectType<WingsEffectType>
 			boolean jumping = input.jumping();
 			boolean descending = input.descending();
 			boolean hasFlightInput = input.hasInput();
-			
+
 			if (!hasFlightInput)
 			{
 				Vec3 movement = player.getDeltaMovement();

@@ -25,15 +25,15 @@ import net.minecraft.resources.ResourceLocation;
 public class NorphSourceRenderer extends PBlockRenderer<NorphSource>
 {
 	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("norph_source"));
-    private static final ResourceLocation MAIN = Database.rl("block/norph_source/main");
-    private static final ResourceLocation FLUID = Database.rl("block/norph_source/fluid");
-    
-    public NorphSourceRenderer(final BlockEntityRendererProvider.Context ctx)
-    {
-        super(MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-	
+	private static final ResourceLocation MAIN = Database.rl("block/norph_source/main");
+	private static final ResourceLocation FLUID = Database.rl("block/norph_source/fluid");
+
+	public NorphSourceRenderer(final BlockEntityRendererProvider.Context ctx)
+	{
+		super(MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(NorphSource animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -50,7 +50,7 @@ public class NorphSourceRenderer extends PBlockRenderer<NorphSource>
 				inherited.emissive(),
 				PAlphaMode.TRANSLUCENT);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

@@ -24,20 +24,20 @@ import net.minecraft.resources.ResourceLocation;
 public class ZirisRenderer extends PEntityRenderer<Ziris>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("ziris"));
-    private static final ResourceLocation TEXTURE = Database.rl("entity/ziris/0");
-    
-    public ZirisRenderer(EntityRendererProvider.Context ctx)
-    {
-        super(ctx, MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-    
+	private static final ResourceLocation TEXTURE = Database.rl("entity/ziris/0");
+
+	public ZirisRenderer(EntityRendererProvider.Context ctx)
+	{
+		super(ctx, MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).
 				texture("0", TEXTURE);
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveBoneRender(Ziris animatable, PBakedBone bone, PMeshRenderContext inherited, float partialTick)
 	{

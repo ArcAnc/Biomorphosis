@@ -9,7 +9,10 @@
 
 package com.arcanc.biomorphosis.integration.jade;
 
+import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus;
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus.Face;
+import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorMode;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorInspection;
@@ -19,14 +22,17 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselFlowClient;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselWallScreen;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectRaycast;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectClient;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.tags.FluidTags;
@@ -59,15 +65,15 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 		registration.registerAccessorHandler(Target.class, new VesselInfo());
 		registration.addRayTraceCallback((hit, current, original) ->
 		{
-			var game = RenderHelper.mc();
-			var player = game.player;
+			Minecraft game = RenderHelper.mc();
+			LocalPlayer player = game.player;
 			if (player == null || game.getCameraEntity() != player)
 				return current;
 			float partial = game.getTimer().getGameTimeDeltaPartialTick(false);
-			var picked = WorldObjectClient.pick(game, player, partial).orElse(null);
+			WorldObjectRaycast.Hit picked = WorldObjectClient.pick(game, player, partial).orElse(null);
 			if (picked == null || !(picked.snapshot().object() instanceof VesselObject || picked.snapshot().object() instanceof ReceptorObject))
 				return current;
-			var eye = player.getEyePosition(partial);
+			Vec3 eye = player.getEyePosition(partial);
 			if (hit != null && hit.getType() != HitResult.Type.MISS &&
 					eye.distanceToSqr(hit.getLocation()) < eye.distanceToSqr(picked.position()) &&
 					!(picked.snapshot().object() instanceof VesselObject && hit instanceof BlockHitResult block &&
@@ -115,16 +121,16 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 			receptorInfo(tooltip.apply(this), accessor.snapshot, receptor);
 			return;
 		}
-		var vessel = (VesselObject)accessor.getTarget();
+		VesselObject vessel = (VesselObject)accessor.getTarget();
 		float integrity = vessel.integrity();
 		float maximum = vessel.tissue().integrity();
 		float ratio = Math.clamp(integrity / maximum, 0f, 1f);
 		int color = ratio <= 0.25f ? 0xFFBE4444 : ratio <= 0.5f ? 0xFFD49A35 : 0xFF489C60;
-		var elements = IElementHelper.get();
-		var lines = tooltip.apply(this);
+		IElementHelper elements = IElementHelper.get();
+		ITooltip lines = tooltip.apply(this);
 		lines.add(Component.translatable(Database.GUI.Construction.MODE_VESSEL));
-		var wall = vessel.wall();
-		var tint = switch (wall.mode())
+		VesselWall wall = vessel.wall();
+		ChatFormatting tint = switch (wall.mode())
 		{
 			case OPEN -> ChatFormatting.GREEN;
 			case CLOSED -> ChatFormatting.GRAY;
@@ -132,7 +138,7 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 		};
 		lines.add(Component.translatable(Database.GUI.WorldObjects.WALL).append(" · ").
 				append(Component.translatable(wall.mode().translationKey()).withStyle(tint)));
-		var player = RenderHelper.mc().player;
+		LocalPlayer player = RenderHelper.mc().player;
 		if (wall.mode() == VesselWall.Mode.SELECTIVE)
 		{
 			lines.add(Component.translatable(Database.GUI.WorldObjects.WALL + ".count", wall.groups().size()));
@@ -143,16 +149,16 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 			lines.add(Component.translatable(Database.GUI.WorldObjects.WALL + ".hint").withStyle(ChatFormatting.GRAY));
 		lines.add(elements.progress(ratio, Component.translatable(Database.GUI.WorldObjects.VESSEL_INTEGRITY,
 				number(integrity), number(maximum)), elements.progressStyle().color(color), BoxStyle.getNestedBox(), false));
-		var contents = VesselFlowClient.inspect(vessel.id());
+		S2CVesselContents contents = VesselFlowClient.inspect(vessel.id());
 		if (contents == null)
 			return;
 		String key = Database.GUI.WorldObjects.VESSEL_STATE;
-		var state = Component.translatable(key);
+		MutableComponent state = Component.translatable(key);
 		if (contents.conditions().isEmpty())
 			state.append(" · ").append(Component.translatable(key + ".normal").withStyle(ChatFormatting.GREEN));
-		for (var condition : contents.conditions())
+		for (S2CVesselContents.Condition condition : contents.conditions())
 		{
-			var style = switch (condition)
+			ChatFormatting style = switch (condition)
 			{
 				case HEATED -> ChatFormatting.GOLD;
 				case CHILLED -> ChatFormatting.AQUA;
@@ -165,13 +171,13 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 		lines.add(state);
 		if (contents.entries().isEmpty())
 			lines.add(Component.translatable(Database.GUI.WorldObjects.VESSEL_EMPTY).withStyle(ChatFormatting.GRAY));
-		for (var entry : contents.entries())
+		for (S2CVesselContents.Entry entry : contents.entries())
 		{
-			var line = Component.translatable(entry.fluid() ? Database.GUI.WorldObjects.VESSEL_FLUID :
+			MutableComponent line = Component.translatable(entry.fluid() ? Database.GUI.WorldObjects.VESSEL_FLUID :
 					Database.GUI.WorldObjects.VESSEL_CARGO, entry.name(), entry.amount());
 			entry.progress().ifPresent(progress ->
 			{
-				var id = progress.reaction();
+				ResourceLocation id = progress.reaction();
 				line.append(" · ").append(Component.translatableWithFallback(id.toLanguageKey("exposure"), id.toString()).
 						append(" " + progress.percent() + "%").withStyle(ChatFormatting.AQUA));
 			});
@@ -183,12 +189,12 @@ final class VesselInfo implements AccessorClientHandler<VesselInfo.Target>, IJad
 
 	private static void receptorInfo(ITooltip lines, WorldObjectSnapshot snapshot, ReceptorObject receptor)
 	{
-		var mode = receptor.configuration().mode();
+		ReceptorMode mode = receptor.configuration().mode();
 		lines.add(Component.translatable(mode.translationKey()).withColor(mode.color() & 0xffffff));
-		var info = ReceptorInspection.inspect(snapshot);
+		S2CReceptorStatus info = ReceptorInspection.inspect(snapshot);
 		if (info == null)
 			return;
-		var color = switch (info.status())
+		ChatFormatting color = switch (info.status())
 		{
 			case SENT, FILTER, STOCK -> ChatFormatting.GREEN;
 			case WAITING, SEARCHING, RESERVE, EMPTY, NO_MATCH -> ChatFormatting.GRAY;

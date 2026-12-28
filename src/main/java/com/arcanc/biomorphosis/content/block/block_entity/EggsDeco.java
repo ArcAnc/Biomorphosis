@@ -26,7 +26,7 @@ public class EggsDeco extends BioBaseBlockEntity implements PAnimatable<EggsDeco
 {
 	private final PAnimationManager<EggsDeco> manager = PLibHelper.createManager(this);
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	
+
 	public EggsDeco(BlockPos pos, BlockState blockState)
 	{
 		super(Registration.BETypeReg.BE_EGGS_DECO.get(), pos, blockState);
@@ -49,13 +49,13 @@ public class EggsDeco extends BioBaseBlockEntity implements PAnimatable<EggsDeco
 	{
 
 	}
-	
+
 	@Override
 	public PAnimationManager<EggsDeco> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<EggsDeco> registrar)
 	{

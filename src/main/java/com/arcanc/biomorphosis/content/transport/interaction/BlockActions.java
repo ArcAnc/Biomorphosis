@@ -40,6 +40,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
@@ -51,9 +52,11 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
-final class BlockActions
+public final class BlockActions
 {
 	private BlockActions()
 	{
@@ -61,7 +64,7 @@ final class BlockActions
 
 	static boolean plan(WorldAction action, InteractionExecutionPlan plan, @Nullable InteractionParticipant actor, ItemStack stack)
 	{
-		var level = plan.level();
+		ServerLevel level = plan.level();
 		BlockPos pos;
 		if (actor instanceof InteractionParticipant.BlockView block)
 			pos = block.pos();
@@ -71,8 +74,8 @@ final class BlockActions
 			return false;
 		if (!actor.present(level) || !level.isAreaLoaded(pos, 1))
 			return false;
-		var state = level.getBlockState(pos);
-		var above = pos.above();
+		BlockState state = level.getBlockState(pos);
+		BlockPos above = pos.above();
 		boolean prepared = switch (action.kind())
 		{
 			case HARVEST -> state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state) &&
@@ -81,6 +84,9 @@ final class BlockActions
 					(!state.requiresCorrectToolForDrops() || stack.isCorrectToolForDrops(state)) && action.wear(plan, stack);
 			case BRUSH -> level.getBlockEntity(pos) instanceof BrushableBlockEntity && action.wear(plan, stack);
 			case FISH -> state.getFluidState().is(FluidTags.WATER) && level.isEmptyBlock(above) && action.wear(plan, stack);
+			case PLACE -> stack.is(net.minecraft.tags.ItemTags.PLANKS) && stack.getItem() instanceof BlockItem item &&
+					!item.getBlock().defaultBlockState().hasBlockEntity() &&
+					stack.getComponentsPatch().isEmpty() && action.consume(plan);
 			case PLANT -> stack.getItem() instanceof BlockItem && level.isEmptyBlock(above) && action.consume(plan);
 			case COLLECT_HONEY -> state.getBlock() instanceof BeehiveBlock && state.getValue(BeehiveBlock.HONEY_LEVEL) == 5 &&
 					action.exchange(plan, new StackResources.Item(Items.HONEY_BOTTLE.getDefaultInstance()));
@@ -104,15 +110,21 @@ final class BlockActions
 
 	private static boolean apply(WorldAction action, InteractionExecutionPlan plan, BlockPos pos, BlockState state, ServerPlayer player)
 	{
-		var level = plan.level();
-		var held = player.getMainHandItem();
-		var above = pos.above();
+		ServerLevel level = plan.level();
+		ItemStack held = player.getMainHandItem();
+		BlockPos above = pos.above();
 		return switch (action.kind())
 		{
 			case HARVEST -> harvest(level, pos, state, player);
 			case MINE -> state.canHarvestBlock(level, pos, player) && player.gameMode.destroyBlock(pos) && level.getBlockState(pos) != state;
 			case BRUSH -> level.getBlockEntity(pos) instanceof BrushableBlockEntity brush && brush.brush(level.getGameTime(), player, Direction.UP);
 			case FISH -> fish(level, pos, player);
+			case PLACE ->
+			{
+				Vec3 normal = plan.contact().axis();
+				Direction face = Direction.getNearest(normal.x, normal.y, normal.z);
+				yield place(level, pos.relative(face), ((BlockItem)held.getItem()).getBlock().defaultBlockState(), player, face);
+			}
 			case PLANT -> place(level, above, ((BlockItem)held.getItem()).getBlock().defaultBlockState(), player);
 			case FERTILIZE -> BoneMealItem.applyBonemeal(held, level, pos, player);
 			case COLLECT_HONEY -> level.setBlockAndUpdate(pos, state.setValue(BeehiveBlock.HONEY_LEVEL, 0));
@@ -122,8 +134,8 @@ final class BlockActions
 			{
 				if (!mayBreak(level, pos, state, player))
 					yield false;
-				var snapshot = BlockSnapshot.create(level.dimension(), level, pos);
-				var picked = ((BucketPickup)state.getBlock()).pickupBlock(player, level, pos, state);
+				BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
+				ItemStack picked = ((BucketPickup)state.getBlock()).pickupBlock(player, level, pos, state);
 				if (ItemStack.matches(picked, state.getFluidState().getType().getBucket().getDefaultInstance()))
 					yield true;
 				if (level.getBlockState(pos) != state)
@@ -171,7 +183,7 @@ final class BlockActions
 		}
 		if (!(state.getBlock() instanceof BasePressurePlateBlock))
 			return false;
-		var pressed = state.hasProperty(BlockStateProperties.POWERED) ? state.setValue(BlockStateProperties.POWERED, true) :
+		BlockState pressed = state.hasProperty(BlockStateProperties.POWERED) ? state.setValue(BlockStateProperties.POWERED, true) :
 				state.setValue(BlockStateProperties.POWER, PeristalticNetwork.get(level).signal(space));
 		if (pressed == state || !level.setBlockAndUpdate(pos, pressed))
 			return false;
@@ -180,20 +192,25 @@ final class BlockActions
 		return true;
 	}
 
-	static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player)
+	public static boolean mayBreak(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player)
 	{
 		return !CommonHooks.fireBlockBreak(level, GameType.SURVIVAL, player, pos, state).isCanceled() && level.getBlockState(pos) == state;
 	}
 
-	static boolean place(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player)
+	public static boolean place(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player)
+	{
+		return place(level, pos, state, player, Direction.UP);
+	}
+
+	private static boolean place(ServerLevel level, BlockPos pos, BlockState state, ServerPlayer player, Direction face)
 	{
 		if (!level.isAreaLoaded(pos, 1) || !level.isEmptyBlock(pos) || !level.mayInteract(player, pos) ||
 				!level.getWorldBorder().isWithinBounds(pos) || !state.canSurvive(level, pos) || state.hasBlockEntity())
 			return false;
-		var snapshot = BlockSnapshot.create(level.dimension(), level, pos);
+		BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
 		if (!level.setBlock(pos, state, Block.UPDATE_CLIENTS))
 			return false;
-		if (EventHooks.onBlockPlace(player, snapshot, Direction.UP))
+		if (EventHooks.onBlockPlace(player, snapshot, face))
 		{
 			snapshot.restore();
 			return false;
@@ -206,23 +223,23 @@ final class BlockActions
 	{
 		if (!(state.getBlock() instanceof CropBlock crop) || !mayBreak(level, pos, state, player))
 			return false;
-		var drops = Block.getDrops(state, level, pos, null, player, player.getMainHandItem());
-		var seed = crop.getCloneItemStack(level, pos, state);
-		var replant = drops.stream().filter(drop -> drop.is(seed.getItem())).findFirst();
+		List<ItemStack> drops = Block.getDrops(state, level, pos, null, player, player.getMainHandItem());
+		ItemStack seed = crop.getCloneItemStack(level, pos, state);
+		Optional<ItemStack> replant = drops.stream().filter(drop -> drop.is(seed.getItem())).findFirst();
 		if (!level.setBlockAndUpdate(pos, replant.isPresent() ? crop.getStateForAge(0) : Blocks.AIR.defaultBlockState()))
 			return false;
 		replant.ifPresent(drop -> drop.shrink(1));
-		for (var drop : drops)
+		for (ItemStack drop : drops)
 			Block.popResource(level, pos, drop);
 		return true;
 	}
 
 	private static boolean fish(ServerLevel level, BlockPos pos, ServerPlayer player)
 	{
-		var params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).
+		LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos)).
 				withParameter(LootContextParams.TOOL, player.getMainHandItem()).create(LootContextParamSets.FISHING);
-		var table = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING_FISH);
-		for (var drop : table.getRandomItems(params))
+		LootTable table = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.FISHING_FISH);
+		for (ItemStack drop : table.getRandomItems(params))
 			Block.popResource(level, pos.above(), drop);
 		return true;
 	}

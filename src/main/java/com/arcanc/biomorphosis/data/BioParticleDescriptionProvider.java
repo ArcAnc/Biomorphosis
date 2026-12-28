@@ -22,7 +22,7 @@ public class BioParticleDescriptionProvider extends ParticleDescriptionProvider
 	{
 		super(output, fileHelper);
 	}
-	
+
 	@Override
 	protected void addDescriptions()
 	{

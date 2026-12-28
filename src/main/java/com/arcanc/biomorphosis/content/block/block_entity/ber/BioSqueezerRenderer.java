@@ -34,25 +34,25 @@ public class BioSqueezerRenderer extends PBlockRenderer<BioSqueezer>
 {
 	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("squeezer"));
 	private static final ResourceLocation TEXTURE = Database.rl("block/squeezer/0");
-	
+
 	public BioSqueezerRenderer(final BlockEntityRendererProvider.Context ctx)
 	{
 		super(MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	@Override
 	protected void perBoneSubmit(BioSqueezer animatable,
-	                             PoseStack poseStack,
-	                             PBakedBone bone,
-	                             PPose pose,
-	                             Collection<PAnimationController<BioSqueezer>> animationControllers,
-	                             Map<PAnimationController<BioSqueezer>, MolangParser.Context> molangContexts,
-	                             Function<ResourceLocation, RenderType> renderType,
-	                             int packedColor,
-	                             int packedLight,
-	                             int packedOverlay,
-	                             float partialTick)
+								 PoseStack poseStack,
+								 PBakedBone bone,
+								 PPose pose,
+								 Collection<PAnimationController<BioSqueezer>> animationControllers,
+								 Map<PAnimationController<BioSqueezer>, MolangParser.Context> molangContexts,
+								 Function<ResourceLocation, RenderType> renderType,
+								 int packedColor,
+								 int packedLight,
+								 int packedOverlay,
+								 float partialTick)
 	{
 		if (!bone.name().equals("main"))
 		{
@@ -67,7 +67,7 @@ public class BioSqueezerRenderer extends PBlockRenderer<BioSqueezer>
 		super.perBoneSubmit(animatable, poseStack, bone, pose, animationControllers, molangContexts, renderType, packedColor, packedLight, packedOverlay, partialTick);
 		poseStack.popPose();
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

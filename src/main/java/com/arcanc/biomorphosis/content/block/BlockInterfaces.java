@@ -24,38 +24,38 @@ import org.jetbrains.annotations.Nullable;
 
 public class BlockInterfaces
 {
-    public interface IWrencheable
-    {
-        InteractionResult onUsed(ItemStack stack, UseOnContext ctx);
-    }
+	public interface IWrencheable
+	{
+		InteractionResult onUsed(ItemStack stack, UseOnContext ctx);
+	}
 
-    public interface IInteractionObject<T extends BlockEntity & IInteractionObject<T>> extends MenuProvider
-    {
-        @Nullable
-        T getGuiMaster();
+	public interface IInteractionObject<T extends BlockEntity & IInteractionObject<T>> extends MenuProvider
+	{
+		@Nullable
+		T getGuiMaster();
 
-        Registration.MenuTypeReg.ArgContainer<? super T, ?> getContainerType();
+		Registration.MenuTypeReg.ArgContainer<? super T, ?> getContainerType();
 
-        boolean canUseGui(Player player);
+		boolean canUseGui(Player player);
 
-        default boolean isValid()
-        {
-            return getGuiMaster()!=null;
-        }
+		default boolean isValid()
+		{
+			return getGuiMaster()!=null;
+		}
 
-        @Override
-        default AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player playerEntity)
-        {
-            T master = getGuiMaster();
-            Preconditions.checkNotNull(master);
-            Registration.MenuTypeReg.ArgContainer<? super T, ?> type = getContainerType();
-            return type.create(id, playerInventory, master);
-        }
+		@Override
+		default AbstractContainerMenu createMenu(int id, Inventory playerInventory, Player playerEntity)
+		{
+			T master = getGuiMaster();
+			Preconditions.checkNotNull(master);
+			Registration.MenuTypeReg.ArgContainer<? super T, ?> type = getContainerType();
+			return type.create(id, playerInventory, master);
+		}
 
-        @Override
-        default Component getDisplayName()
-        {
-            return Component.empty();
-        }
-    }
+		@Override
+		default Component getDisplayName()
+		{
+			return Component.empty();
+		}
+	}
 }

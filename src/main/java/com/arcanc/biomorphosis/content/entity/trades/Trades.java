@@ -28,9 +28,9 @@ import java.util.Map;
 public class Trades
 {
 	//FIXME: whole structure requires total redesign. This shit was created just to fast production and nothing more
-	
+
 	private static final Map<ResourceKey<PalladinOrder>, Map<PalladinTraderType, VillagerTrades.ItemListing[]>> PALLADIN_TRADES = new HashMap<>();
-	
+
 	private static void registerTrades(final ServerAboutToStartEvent event)
 	{
 		PALLADIN_TRADES.put(PalladinOrders.BASE_ORDER, ImmutableMap.<PalladinTraderType, VillagerTrades.ItemListing[]>builder().
@@ -66,19 +66,19 @@ public class Trades
 						new VillagerTrades.EmeraldForItems(Items.ARROW, 16, 100, 1),
 						new VillagerTrades.EmeraldForItems(Items.BOW, 1, 100, 5, 2)
 				}).build());
-		
+
 	}
-	
+
 	public static VillagerTrades.ItemListing[] getOffers(ResourceKey<PalladinOrder> order, PalladinTraderType traderType)
 	{
 		return PALLADIN_TRADES.get(order).get(traderType);
 	}
-	
+
 	public static void register(IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(Trades :: registerTrades);
 	}
-	
+
 	public enum PalladinTraderType
 	{
 		CAPTAIN, BLACKSMITH;

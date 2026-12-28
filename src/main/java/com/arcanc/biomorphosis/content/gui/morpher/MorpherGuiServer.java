@@ -46,7 +46,7 @@ public final class MorpherGuiServer
 		NeoForge.EVENT_BUS.addListener(MorpherGuiServer :: unload);
 		NeoForge.EVENT_BUS.addListener(MorpherGuiServer :: stopped);
 	}
-	
+
 	private static void tick(ServerTickEvent.Post event)
 	{
 		for (ServerLevel level : event.getServer().

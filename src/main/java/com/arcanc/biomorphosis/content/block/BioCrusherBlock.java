@@ -40,168 +40,161 @@ import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.fluids.FluidUtil;
 
-import java.util.EnumMap;
 import java.util.Map;
 
 public class BioCrusherBlock extends BioNorphDependentBlock<BioCrusher>
 {
-    public static final MapCodec<BioCrusherBlock> CODEC = simpleCodec(BioCrusherBlock :: new);
-    public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
+	public static final MapCodec<BioCrusherBlock> CODEC = simpleCodec(BioCrusherBlock :: new);
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
 
-    private static final VoxelShape SHAPE = Shapes.or(
-            Shapes.box(0.1875, 0.125, 0.1875, 0.8125, 0.5625, 0.8125),
-            Shapes.box(0, 0.5625, 0, 1, 0.6875, 1),
-            Shapes.box(0.5625, 0.75, 0.125, 0.8125, 1, 0.875),
-            Shapes.box(0.875, 0.6875, 0.0625, 1, 1.0625, 0.9375),
-            Shapes.box(0, 0.6875, 0.9375, 1, 0.875, 1),
-            Shapes.box(0.3125, 0.179126875, 0.03125, 0.6875, 0.366626875, 0.34375),
-            Shapes.box(0.5625, 0.75, 0.0625, 0.8125, 1, 0.9375),
-            Shapes.box(0.1875, 0.75, 0.0625, 0.4375, 1, 0.9375),
-            Shapes.box(0.1875, 0.75, 0.125, 0.4375, 1, 0.875),
-            Shapes.box(0, 0.6875, 0.0625, 0.125, 1.0625, 0.9375),
-            Shapes.box(0, 0.6875, 0, 1, 0.875, 0.0625),
-            Shapes.box(0, 0, 0, 1, 0.125, 1),
-            Shapes.box(0.0625, 1, 0.5625, 0.125, 1.25, 0.625),
-            Shapes.box(0.0625, 1, 0.1875, 0.125, 1.25, 0.25),
-            Shapes.box(0.0625, 1.0625, 0.1875, 0.125, 1.25, 0.25),
-            Shapes.box(0.0625, 1.0625, 0.5625, 0.125, 1.25, 0.625),
-            Shapes.box(0.0625, 1.0625, 0.75, 0.125, 1.25, 0.8125),
-            Shapes.box(0.0625, 1.0625, 0.375, 0.125, 1.25, 0.4375),
-            Shapes.box(0.875, 1.0625, 0.75, 0.9375, 1.25, 0.8125),
-            Shapes.box(0.875, 1.0625, 0.375, 0.9375, 1.25, 0.4375),
-            Shapes.box(0.875, 1.0625, 0.1875, 0.9375, 1.25, 0.25),
-            Shapes.box(0.875, 1.0625, 0.5625, 0.9375, 1.25, 0.625));
+	private static final VoxelShape SHAPE = Shapes.or(
+			Shapes.box(0.1875, 0.125, 0.1875, 0.8125, 0.5625, 0.8125),
+			Shapes.box(0, 0.5625, 0, 1, 0.6875, 1),
+			Shapes.box(0.5625, 0.75, 0.125, 0.8125, 1, 0.875),
+			Shapes.box(0.875, 0.6875, 0.0625, 1, 1.0625, 0.9375),
+			Shapes.box(0, 0.6875, 0.9375, 1, 0.875, 1),
+			Shapes.box(0.3125, 0.179126875, 0.03125, 0.6875, 0.366626875, 0.34375),
+			Shapes.box(0.5625, 0.75, 0.0625, 0.8125, 1, 0.9375),
+			Shapes.box(0.1875, 0.75, 0.0625, 0.4375, 1, 0.9375),
+			Shapes.box(0.1875, 0.75, 0.125, 0.4375, 1, 0.875),
+			Shapes.box(0, 0.6875, 0.0625, 0.125, 1.0625, 0.9375),
+			Shapes.box(0, 0.6875, 0, 1, 0.875, 0.0625),
+			Shapes.box(0, 0, 0, 1, 0.125, 1),
+			Shapes.box(0.0625, 1, 0.5625, 0.125, 1.25, 0.625),
+			Shapes.box(0.0625, 1, 0.1875, 0.125, 1.25, 0.25),
+			Shapes.box(0.0625, 1.0625, 0.1875, 0.125, 1.25, 0.25),
+			Shapes.box(0.0625, 1.0625, 0.5625, 0.125, 1.25, 0.625),
+			Shapes.box(0.0625, 1.0625, 0.75, 0.125, 1.25, 0.8125),
+			Shapes.box(0.0625, 1.0625, 0.375, 0.125, 1.25, 0.4375),
+			Shapes.box(0.875, 1.0625, 0.75, 0.9375, 1.25, 0.8125),
+			Shapes.box(0.875, 1.0625, 0.375, 0.9375, 1.25, 0.4375),
+			Shapes.box(0.875, 1.0625, 0.1875, 0.9375, 1.25, 0.25),
+			Shapes.box(0.875, 1.0625, 0.5625, 0.9375, 1.25, 0.625));
 
-    private final Map<Direction, VoxelShape> BY_DIRECTION;//= new EnumMap<>(Direction.class);
+	private final Map<Direction, VoxelShape> BY_DIRECTION;//= new EnumMap<>(Direction.class);
 
-    public BioCrusherBlock(Properties blockProps)
-    {
-        super(Registration.BETypeReg.BE_CRUSHER, blockProps);
-        BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
-        /*BY_DIRECTION.put(Direction.NORTH, SHAPE);
-        BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));
-        BY_DIRECTION.put(Direction.WEST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.WEST));
-        BY_DIRECTION.put(Direction.EAST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.EAST));*/
-    }
+	public BioCrusherBlock(Properties blockProps)
+	{
+		super(Registration.BETypeReg.BE_CRUSHER, blockProps);
+		BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
+		/*BY_DIRECTION.put(Direction.NORTH, SHAPE);
+		BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));
+		BY_DIRECTION.put(Direction.WEST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.WEST));
+		BY_DIRECTION.put(Direction.EAST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.EAST));*/
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        if (FluidHelper.isFluidHandler(stack))
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-                return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
-                        ItemInteractionResult.CONSUME :
-                        ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		if (FluidHelper.isFluidHandler(stack))
+			if (level.isClientSide())
+				return ItemInteractionResult.SUCCESS;
+			else
+				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
+						ItemInteractionResult.CONSUME :
+						ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+	}
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state,
-                                                        Level level,
-                                                        BlockPos pos,
-                                                        Player player,
-                                                        BlockHitResult hitResult)
-    {
-        if (player.isShiftKeyDown())
-        {
-            if (ItemHelper.isItemHandler(level, pos))
-                if (level.isClientSide())
-                    return InteractionResult.SUCCESS;
-                else
-                {
-                    player.addItem(ItemHelper.getItemHandler(level, pos).
-                            map(handler -> handler.extractItem(0, Integer.MAX_VALUE, false)).
-                            orElse(ItemStack.EMPTY));
-                    return InteractionResult.CONSUME;
-                }
-        }
-        return super.useWithoutItem(state, level, pos, player, hitResult);
-    }
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state,
+														Level level,
+														BlockPos pos,
+														Player player,
+														BlockHitResult hitResult)
+	{
+		if (player.isShiftKeyDown())
+			if (ItemHelper.isItemHandler(level, pos))
+				if (level.isClientSide())
+					return InteractionResult.SUCCESS;
+				else
+				{
+					player.addItem(ItemHelper.getItemHandler(level, pos).
+							map(handler -> handler.extractItem(0, Integer.MAX_VALUE, false)).
+							orElse(ItemStack.EMPTY));
+					return InteractionResult.CONSUME;
+				}
+		return super.useWithoutItem(state, level, pos, player, hitResult);
+	}
 
-    @Override
-    protected BlockState getInitDefaultState()
-    {
-        BlockState state = super.getInitDefaultState();
-        if (state.hasProperty(HORIZONTAL_FACING))
-            state = state.setValue(HORIZONTAL_FACING, Direction.NORTH);
-        return state;
-    }
+	@Override
+	protected BlockState getInitDefaultState()
+	{
+		BlockState state = super.getInitDefaultState();
+		if (state.hasProperty(HORIZONTAL_FACING))
+			state = state.setValue(HORIZONTAL_FACING, Direction.NORTH);
+		return state;
+	}
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        Direction dir = context.getHorizontalDirection();
-        return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, dir.getOpposite());
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		Direction dir = context.getHorizontalDirection();
+		return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, dir.getOpposite());
+	}
 
-    @Override
-    protected BlockState mirror(BlockState state, Mirror mirror)
-    {
-        return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
-    }
+	@Override
+	protected BlockState mirror(BlockState state, Mirror mirror)
+	{
+		return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @Override
-    protected BlockState rotate(BlockState state, Rotation rotation)
-    {
-        return BlockHelper.nextHorizontalDirection(state);
-    }
+	@Override
+	protected BlockState rotate(BlockState state, Rotation rotation)
+	{
+		return BlockHelper.nextHorizontalDirection(state);
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                           BlockGetter level,
-                                           BlockPos pos,
-                                           CollisionContext context)
-    {
-        return BY_DIRECTION.get(state.getValue(HORIZONTAL_FACING));
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state,
+										   BlockGetter level,
+										   BlockPos pos,
+										   CollisionContext context)
+	{
+		return BY_DIRECTION.get(state.getValue(HORIZONTAL_FACING));
+	}
 
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        builder.add(HORIZONTAL_FACING);
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		builder.add(HORIZONTAL_FACING);
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected MapCodec<BioCrusherBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<BioCrusherBlock> codec()
+	{
+		return CODEC;
+	}
 
-    @Override
-    protected void onRemove(BlockState state,
-                            Level level,
-                            BlockPos pos,
-                            BlockState newState,
-                            boolean movedByPiston)
-    {
-        if (!state.is(newState.getBlock()))
-        {
-            BlockHelper.castTileEntity(level, pos, BioCrusher.class).
-                    map(crusher -> BioCrusher.getItemHandler(crusher, null)).
-                    ifPresentOrElse(storage ->
-                    {
-                        if (level instanceof ServerLevel serverLevel)
-                            ItemHelper.dropContents(serverLevel, pos, storage);
-                        super.onRemove(state, level, pos, newState, movedByPiston);
-                        level.updateNeighbourForOutputSignal(pos, this);
-                    },
-                    () -> super.onRemove(state, level, pos, newState, movedByPiston));
-        }
-    }
+	@Override
+	protected void onRemove(BlockState state,
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
+	{
+		if (!state.is(newState.getBlock()))
+			BlockHelper.castTileEntity(level, pos, BioCrusher.class).
+					map(crusher -> BioCrusher.getItemHandler(crusher, null)).
+					ifPresentOrElse(storage ->
+					{
+						if (level instanceof ServerLevel serverLevel)
+							ItemHelper.dropContents(serverLevel, pos, storage);
+						super.onRemove(state, level, pos, newState, movedByPiston);
+						level.updateNeighbourForOutputSignal(pos, this);
+					},
+					() -> super.onRemove(state, level, pos, newState, movedByPiston));
+	}
 }

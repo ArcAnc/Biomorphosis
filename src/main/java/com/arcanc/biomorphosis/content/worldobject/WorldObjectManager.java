@@ -20,6 +20,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
@@ -188,7 +189,7 @@ public final class WorldObjectManager
 		if (!this.data.writable() || updates.isEmpty())
 			return false;
 		Set<UUID> ids = new HashSet<>();
-		for (var update : updates)
+		for (WorldObjectManager.Update update : updates)
 			if (!ids.add(update.object().id()))
 				return false;
 
@@ -197,15 +198,15 @@ public final class WorldObjectManager
 		Map<UUID, Set<Long>> previousChunks = new HashMap<>();
 		Map<UUID, Integer> parentCounts = new HashMap<>();
 		Map<BlockPos, Integer> supportCounts = new HashMap<>();
-		for (var update : updates)
+		for (WorldObjectManager.Update update : updates)
 		{
-			var object = update.object();
-			var before = this.index.get(object.id());
+			WorldObject object = update.object();
+			Optional<WorldObjectSnapshot> before = this.index.get(object.id());
 			if (before.isPresent() != update.expectedRevision().isPresent() ||
 					before.filter(old -> old.revision() != update.expectedRevision().orElse(-1) ||
 							old.object().type() != object.type()).isPresent() || WorldObjectTypes.REGISTRY.getKey(object.type()) == null)
 				return false;
-			var parents = parents(object);
+			Set<UUID> parents = parents(object);
 			if (parents.stream().anyMatch(parent -> !ids.contains(parent) && this.index.get(parent).isEmpty()))
 				return false;
 			before.ifPresent(old ->
@@ -218,7 +219,7 @@ public final class WorldObjectManager
 			changes.add(new Change(before, Optional.of(new WorldObjectSnapshot(object, revision))));
 			previousChunks.put(object.id(), this.index.chunks(object.id()));
 		}
-		for (var removed : removals)
+		for (WorldObjectSnapshot removed : removals)
 		{
 			if (!ids.add(removed.id()) || this.index.get(removed.id()).orElse(null) != removed)
 				return false;
@@ -231,21 +232,21 @@ public final class WorldObjectManager
 						this.bySupport.getOrDefault(entry.getKey(), Set.of()).size() + entry.getValue() > MAX_DEPENDENTS))
 			return false;
 
-		var before = changes.stream().flatMap(change -> change.before().stream()).toList();
-		var after = changes.stream().flatMap(change -> change.after().stream()).toList();
+		List<WorldObjectSnapshot> before = changes.stream().flatMap(change -> change.before().stream()).toList();
+		List<WorldObjectSnapshot> after = changes.stream().flatMap(change -> change.after().stream()).toList();
 		if (!this.index.apply(before, after))
 			return false;
-		for (var snapshot : before)
+		for (WorldObjectSnapshot snapshot : before)
 			detach(snapshot.object());
-		for (var snapshot : after)
+		for (WorldObjectSnapshot snapshot : after)
 			attach(snapshot.object(), supports(snapshot.object()));
-		for (var snapshot : before)
+		for (WorldObjectSnapshot snapshot : before)
 			this.attachmentQueue.addAll(this.byParent.getOrDefault(snapshot.id(), Set.of()));
 		this.data.commit(revision);
 		commit.run();
-		for (var removed : removals)
+		for (WorldObjectSnapshot removed : removals)
 			publish(removed.id(), previousChunks.get(removed.id()), Optional.empty());
-		for (var snapshot : after)
+		for (WorldObjectSnapshot snapshot : after)
 			publish(snapshot.id(), previousChunks.get(snapshot.id()), Optional.of(snapshot));
 		changes.forEach(this :: notifyObservers);
 		return true;
@@ -398,7 +399,7 @@ public final class WorldObjectManager
 	{
 		if (!(object instanceof WorldObject.Attachable attachable))
 			return Set.of();
-		var attachments = attachable.attachments();
+		List<? extends WorldObject.Attachment> attachments = attachable.attachments();
 		if (attachments.size() > MAX_ATTACHMENTS)
 			throw new IllegalArgumentException("Too many spatial attachments");
 		Set<UUID> parents = new HashSet<>();
@@ -567,7 +568,7 @@ public final class WorldObjectManager
 				continue;
 			}
 			this.loadedChunks.add(chunk);
-			var waiting = this.waiting.remove(chunk);
+			Set<UUID> waiting = this.waiting.remove(chunk);
 			if (waiting != null)
 			{
 				waiting.forEach(this.waitingChunk :: remove);
@@ -635,7 +636,7 @@ public final class WorldObjectManager
 
 	private void clearWait(UUID id)
 	{
-		var chunk = this.waitingChunk.remove(id);
+		Long chunk = this.waitingChunk.remove(id);
 		if (chunk != null)
 			this.waiting.computeIfPresent(chunk, (key, ids) ->
 			{
@@ -647,16 +648,16 @@ public final class WorldObjectManager
 	/** Block events queued just before an unload or save may never have been processed. */
 	private void inspect(WorldObject.Adaptive adaptive)
 	{
-		var bounds = adaptive.bounds().inflate(1);
-		for (var position : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+		AABB bounds = adaptive.bounds().inflate(1);
+		for (BlockPos position : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
 				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
 		{
-			var shape = LoadedBlockShapes.collision(this.level, position);
+			Optional<VoxelShape> shape = LoadedBlockShapes.collision(this.level, position);
 			if (shape.isEmpty() || shape.get().isEmpty())
 				continue;
-			for (var local : shape.get().toAabbs())
+			for (AABB local : shape.get().toAabbs())
 			{
-				var box = local.move(position);
+				AABB box = local.move(position);
 				if (adaptive.bounds().intersects(box) && adaptive.intersects(box))
 				{
 					this.repairs.add(adaptive.id());
@@ -670,16 +671,16 @@ public final class WorldObjectManager
 	{
 		for (int i = 0; i < SUPPORT_BUDGET && !this.changedBlocks.isEmpty(); i++)
 		{
-			var position = this.changedBlocks.removeFirst();
-			var nearby = this.index.query(new AABB(position).inflate(1));
+			BlockPos position = this.changedBlocks.removeFirst();
+			List<WorldObjectSnapshot> nearby = this.index.query(new AABB(position).inflate(1));
 			if (nearby.isEmpty())
 				continue;
 			LoadedBlockShapes.collision(this.level, position).ifPresent(shape ->
 			{
-				for (var box : shape.toAabbs())
+				for (AABB box : shape.toAabbs())
 				{
-					var world = box.move(position);
-					for (var snapshot : nearby)
+					AABB world = box.move(position);
+					for (WorldObjectSnapshot snapshot : nearby)
 						if (snapshot.object() instanceof WorldObject.Adaptive adaptive && adaptive.bounds().intersects(world) &&
 								adaptive.intersects(world))
 							this.repairs.add(snapshot.id());
@@ -688,7 +689,7 @@ public final class WorldObjectManager
 		}
 		for (int i = 0; i < REPAIR_BUDGET && !this.inspections.isEmpty(); i++)
 		{
-			var id = this.inspections.removeFirst();
+			UUID id = this.inspections.removeFirst();
 			if (!this.repairs.contains(id) && isActive(id))
 				this.index.get(id).map(WorldObjectSnapshot :: object).filter(WorldObject.Adaptive.class :: isInstance).
 						map(WorldObject.Adaptive.class :: cast).ifPresent(this :: inspect);
@@ -728,13 +729,13 @@ public final class WorldObjectManager
 		int budget = SYNC_BUDGET;
 		while (budget > 0 && !this.syncQueue.isEmpty())
 		{
-			var player = this.syncQueue.pollFirstEntry();
+			Map.Entry<ServerPlayer, Map<UUID, Optional<WorldObjectSnapshot>>> player = this.syncQueue.pollFirstEntry();
 			if (player.getKey().serverLevel() != this.level)
 				continue;
-			var updates = player.getValue().entrySet().iterator();
+			Iterator<Map.Entry<UUID, Optional<WorldObjectSnapshot>>> updates = player.getValue().entrySet().iterator();
 			for (int quota = Math.min(64, budget); quota > 0 && updates.hasNext(); quota--)
 			{
-				var update = updates.next();
+				Map.Entry<UUID, Optional<WorldObjectSnapshot>> update = updates.next();
 				NetworkEngine.sendToPlayer(player.getKey(), new S2CWorldObject(this.level.dimension().location(), update.getKey(), update.getValue()));
 				updates.remove();
 				budget--;

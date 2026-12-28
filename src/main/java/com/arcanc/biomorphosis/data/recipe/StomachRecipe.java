@@ -30,91 +30,91 @@ import java.util.List;
 
 public class StomachRecipe extends BioBaseRecipe<StomachRecipeInput>
 {
-    public static final List<StomachRecipe> RECIPES = new ArrayList<>();
+	public static final List<StomachRecipe> RECIPES = new ArrayList<>();
 
-    private final IngredientWithSize input;
-    private final FluidStack result;
+	private final IngredientWithSize input;
+	private final FluidStack result;
 
-    public StomachRecipe(String id, IngredientWithSize input, ResourcesInfo resources, FluidStack result)
-    {
-        super(id, resources);
-        this.input = input;
-        this.result = result;
-    }
+	public StomachRecipe(String id, IngredientWithSize input, ResourcesInfo resources, FluidStack result)
+	{
+		super(id, resources);
+		this.input = input;
+		this.result = result;
+	}
 
-    @Override
-    public boolean matches(StomachRecipeInput input, Level level)
-    {
-        ItemStack inputItem = input.getItem(0);
-        return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
-    }
+	@Override
+	public boolean matches(StomachRecipeInput input, Level level)
+	{
+		ItemStack inputItem = input.getItem(0);
+		return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
+	}
 
-    public IngredientWithSize input()
-    {
-        return input;
-    }
+	public IngredientWithSize input()
+	{
+		return input;
+	}
 
-    public FluidStack result()
-    {
-        return result;
-    }
-    
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries)
-    {
-        return ItemStack.EMPTY;
-    }
-    
-    @Override
-    public ItemStack assemble(StomachRecipeInput input, HolderLookup.Provider registries)
-    {
-        return ItemStack.EMPTY;
-    }
+	public FluidStack result()
+	{
+		return result;
+	}
 
-    @Override
-    public RecipeSerializer<StomachRecipe> getSerializer()
-    {
-        return Registration.RecipeReg.STOMACH_RECIPE.getSerializer().get();
-    }
+	@Override
+	public ItemStack getResultItem(HolderLookup.Provider registries)
+	{
+		return ItemStack.EMPTY;
+	}
 
-    @Override
-    public RecipeType<StomachRecipe> getType()
-    {
-        return Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get();
-    }
+	@Override
+	public ItemStack assemble(StomachRecipeInput input, HolderLookup.Provider registries)
+	{
+		return ItemStack.EMPTY;
+	}
 
-    public static class StomachRecipeSerializer implements RecipeSerializer<StomachRecipe>
-    {
+	@Override
+	public RecipeSerializer<StomachRecipe> getSerializer()
+	{
+		return Registration.RecipeReg.STOMACH_RECIPE.getSerializer().get();
+	}
 
-        public static final MapCodec<StomachRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
-                group(
-                        Codec.STRING.fieldOf("id").forGetter(StomachRecipe :: getGroup),
-                        IngredientWithSize.CODEC.fieldOf("input").forGetter(StomachRecipe :: input),
-                        ResourcesInfo.CODEC.fieldOf("resources").forGetter(StomachRecipe :: getResources),
-                        FluidStack.OPTIONAL_CODEC.fieldOf("result").forGetter(StomachRecipe :: result)).
-                apply(instance, StomachRecipe :: new));
+	@Override
+	public RecipeType<StomachRecipe> getType()
+	{
+		return Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get();
+	}
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, StomachRecipe> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                StomachRecipe :: getGroup,
-                IngredientWithSize.STREAM_CODEC,
-                StomachRecipe :: input,
-                ResourcesInfo.STREAM_CODEC,
-                StomachRecipe :: getResources,
-                FluidStack.OPTIONAL_STREAM_CODEC,
-                StomachRecipe :: result,
-                StomachRecipe :: new);
+	public static class StomachRecipeSerializer implements RecipeSerializer<StomachRecipe>
+	{
 
-        @Override
-        public MapCodec<StomachRecipe> codec()
-        {
-            return CODEC;
-        }
+		public static final MapCodec<StomachRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
+				group(
+						Codec.STRING.fieldOf("id").forGetter(StomachRecipe :: getGroup),
+						IngredientWithSize.CODEC.fieldOf("input").forGetter(StomachRecipe :: input),
+						ResourcesInfo.CODEC.fieldOf("resources").forGetter(StomachRecipe :: getResources),
+						FluidStack.OPTIONAL_CODEC.fieldOf("result").forGetter(StomachRecipe :: result)).
+				apply(instance, StomachRecipe :: new));
 
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, StomachRecipe> streamCodec()
-        {
-            return STREAM_CODEC;
-        }
-    }
+		public static final StreamCodec<RegistryFriendlyByteBuf, StomachRecipe> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8,
+				StomachRecipe :: getGroup,
+				IngredientWithSize.STREAM_CODEC,
+				StomachRecipe :: input,
+				ResourcesInfo.STREAM_CODEC,
+				StomachRecipe :: getResources,
+				FluidStack.OPTIONAL_STREAM_CODEC,
+				StomachRecipe :: result,
+				StomachRecipe :: new);
+
+		@Override
+		public MapCodec<StomachRecipe> codec()
+		{
+			return CODEC;
+		}
+
+		@Override
+		public StreamCodec<RegistryFriendlyByteBuf, StomachRecipe> streamCodec()
+		{
+			return STREAM_CODEC;
+		}
+	}
 }

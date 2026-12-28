@@ -78,7 +78,7 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 	/** Only one observation per reaction and tick, even across adjoining blocks or a reload. */
 	public Optional<Exposure> sampleExposure(ResourceLocation reaction, long now, int threshold, double decay)
 	{
-		var previous = exposure(reaction).orElse(null);
+		TransportCargo.Exposure previous = exposure(reaction).orElse(null);
 		if (previous != null)
 			return previous.tick() == now ? Optional.empty() : Optional.of(previous.sample(now, threshold, decay));
 		if (this.exposures.size() == MAX_EXPOSURES && this.exposures.getFirst().tick() == now)
@@ -88,7 +88,7 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 
 	public TransportCargo withExposure(Exposure sample)
 	{
-		var updated = new ArrayList<>(this.exposures);
+		ArrayList<TransportCargo.Exposure> updated = new ArrayList<>(this.exposures);
 		updated.removeIf(entry -> entry.reaction().equals(sample.reaction()));
 		if (updated.size() == MAX_EXPOSURES)
 			updated.removeFirst();
@@ -157,8 +157,13 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 				this.returning, this.history, Optional.of(step.state()), this.exposures);
 	}
 
-	public record Origin(TransportLocation position, Optional<TransportEndpoint> endpoint, Optional<UUID> owner)
+	public record Origin(TransportLocation position, Optional<TransportEndpoint> endpoint, Optional<UUID> owner, TransportDomain domain)
 	{
+		public Origin(TransportLocation position, Optional<TransportEndpoint> endpoint, Optional<UUID> owner)
+		{
+			this(position, endpoint, owner, TransportDomain.forOwner(owner));
+		}
+
 		public Origin(TransportLocation position, Optional<TransportEndpoint> endpoint)
 		{
 			this(position, endpoint, Optional.empty());
@@ -167,8 +172,10 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 		private static final Codec<Origin> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				TransportLocation.CODEC.fieldOf("position").forGetter(Origin :: position),
 				TransportEndpoint.CODEC.optionalFieldOf("endpoint").forGetter(Origin :: endpoint),
-				UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Origin :: owner)).
-				apply(instance, Origin :: new));
+				UUIDUtil.CODEC.optionalFieldOf("owner").forGetter(Origin :: owner),
+				TransportDomain.CODEC.optionalFieldOf("domain").forGetter(origin -> Optional.of(origin.domain()))).
+				apply(instance, (position, endpoint, owner, domain) ->
+						new Origin(position, endpoint, owner, domain.orElseGet(() -> TransportDomain.forOwner(owner)))));
 	}
 
 	/** The medium can preserve the exact traversed section and orientation in this snapshot. */

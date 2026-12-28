@@ -28,7 +28,7 @@ public class OwnedRarityList extends AbstractSelectionList<OwnedRarityList.Owned
 		super(minecraft, width, height, y, itemHeight);
 		this.setX(x);
 	}
-	
+
 	@Override
 	public int getRowWidth()
 	{
@@ -39,13 +39,13 @@ public class OwnedRarityList extends AbstractSelectionList<OwnedRarityList.Owned
 	{
 		replaceEntries(availableRarities.stream().map(OwnedRarityEntry :: new).toList());
 	}
-	
+
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
 	{
-	
+
 	}
-	
+
 	@Override
 	public boolean mouseScrolled(double mouseX, double mouseY, double p_388604_, double p_386550_)
 	{
@@ -53,22 +53,22 @@ public class OwnedRarityList extends AbstractSelectionList<OwnedRarityList.Owned
 			return super.mouseScrolled(mouseX, mouseY, p_388604_, p_386550_);
 		return false;
 	}
-	
+
 	public static class OwnedRarityEntry extends AbstractSelectionList.Entry<OwnedRarityEntry>
 	{
 		private final GeneRarity value;
-		
+
 		private OwnedRarityEntry(GeneRarity rarity)
 		{
 			this.value = rarity;
 		}
-		
+
 		@Override
 		public void render(GuiGraphics guiGraphics, int index, int top, int left, int width, int height, int mouseX, int mouseY, boolean hovering, float partialTick)
 		{
 			Minecraft mc = RenderHelper.mc();
 			Font font = mc.font;
-			
+
 			guiGraphics.drawString(font,
 					Component.literal(getValue().getSerializedName()).
 							withColor(getValue().getColor()),
@@ -77,12 +77,12 @@ public class OwnedRarityList extends AbstractSelectionList<OwnedRarityList.Owned
 					-1,
 					false);
 		}
-		
+
 		public GeneRarity getValue()
 		{
 			return this.value;
 		}
-		
+
 		@Override
 		public boolean mouseClicked(double mouseX, double mouseY, int button)
 		{

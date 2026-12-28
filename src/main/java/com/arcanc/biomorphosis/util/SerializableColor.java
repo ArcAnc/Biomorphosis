@@ -24,9 +24,9 @@ import java.util.function.Function;
 public record SerializableColor(int color, boolean isRaw)
 {
 	private static final Codec<SerializableColor> RGB_CODEC = RecordCodecBuilder.create(instance -> instance.group(Codec.intRange(0, 255).fieldOf("red").forGetter(SerializableColor :: red), Codec.intRange(0, 255).fieldOf("green").forGetter(SerializableColor :: green), Codec.intRange(0, 255).fieldOf("blue").forGetter(SerializableColor :: blue)).apply(instance, SerializableColor :: new));
-	
+
 	private static final Codec<SerializableColor> INT_CODEC = Codec.INT.xmap(SerializableColor :: new, SerializableColor :: color);
-	
+
 	public static final Codec<SerializableColor> CODEC = Codec.xor(RGB_CODEC, INT_CODEC).xmap(either -> either.map(Function.identity(), Function.identity()), serializableColor ->
 	{
 		if (! serializableColor.isRaw())
@@ -34,29 +34,29 @@ public record SerializableColor(int color, boolean isRaw)
 		else
 			return Either.right(serializableColor);
 	});
-	
+
 	public static final StreamCodec<ByteBuf, SerializableColor> STREAM_CODEC = ByteBufCodecs.INT.map(SerializableColor :: new, SerializableColor :: color);
-	
+
 	public SerializableColor(int color)
 	{
 		this(color, true);
 	}
-	
+
 	public SerializableColor(int red, int green, int blue)
 	{
 		this(MathHelper.ColorHelper.color(red, green, blue), false);
 	}
-	
+
 	public int red()
 	{
 		return MathHelper.ColorHelper.red(this.color);
 	}
-	
+
 	public int green()
 	{
 		return MathHelper.ColorHelper.green(this.color);
 	}
-	
+
 	public int blue()
 	{
 		return MathHelper.ColorHelper.blue(this.color);

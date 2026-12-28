@@ -16,13 +16,13 @@ import net.minecraft.world.level.BlockGetter;
 
 public interface IMultiblockDefinition
 {
-    Codec<IMultiblockDefinition> CODEC = MultiblockType.CODEC.dispatch(IMultiblockDefinition :: type, MultiblockType :: codecForType);
+	Codec<IMultiblockDefinition> CODEC = MultiblockType.CODEC.dispatch(IMultiblockDefinition :: type, MultiblockType :: codecForType);
 
-    ResourceLocation getId();
+	ResourceLocation getId();
 
-    MultiblockType type();
+	MultiblockType type();
 
-    PartsMap getStructure(BlockGetter level, BlockPos origin);
+	PartsMap getStructure(BlockGetter level, BlockPos origin);
 
-    BlockPos size();
+	BlockPos size();
 }

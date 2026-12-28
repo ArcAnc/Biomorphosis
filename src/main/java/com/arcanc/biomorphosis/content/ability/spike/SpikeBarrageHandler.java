@@ -58,7 +58,7 @@ public final class SpikeBarrageHandler
 		NetworkEngine.sendToPlayerNear(level, null, caster.position(), 64d,
 				new S2CSpikeBarrageCast(caster.getUUID(), SpikeBarrageAbility.BARRAGE_ANIMATION_TICKS));
 	}
-	
+
 	public static Vec3 findAimPoint(ServerPlayer player, double range)
 	{
 		ServerLevel level = player.serverLevel();

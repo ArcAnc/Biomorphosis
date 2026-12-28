@@ -18,40 +18,40 @@ import net.minecraft.world.item.ItemStack;
 
 public class ForgeRecipeBuilder extends BioBaseRecipeBuilder<ForgeRecipeBuilder, ForgeRecipe, ForgeRecipeInput>
 {
-    private IngredientWithSize input;
-    private ItemStack result;
+	private IngredientWithSize input;
+	private ItemStack result;
 
-    public static ForgeRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        return new ForgeRecipeBuilder(info);
-    }
+	public static ForgeRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		return new ForgeRecipeBuilder(info);
+	}
 
-    private ForgeRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        super(info);
-    }
+	private ForgeRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		super(info);
+	}
 
-    @Override
-    protected ForgeRecipe getRecipe()
-    {
-        return new ForgeRecipe(this.group, this.input, this.info, this.result);
-    }
+	@Override
+	protected ForgeRecipe getRecipe()
+	{
+		return new ForgeRecipe(this.group, this.input, this.info, this.result);
+	}
 
-    public ForgeRecipeBuilder setInput(IngredientWithSize input)
-    {
-        this.input = input;
-        return this;
-    }
+	public ForgeRecipeBuilder setInput(IngredientWithSize input)
+	{
+		this.input = input;
+		return this;
+	}
 
-    public ForgeRecipeBuilder setResult(ItemStack result)
-    {
-        this.result = result;
-        return this;
-    }
+	public ForgeRecipeBuilder setResult(ItemStack result)
+	{
+		this.result = result;
+		return this;
+	}
 
-    @Override
-    public Item getResult()
-    {
-        return this.result.getItem();
-    }
+	@Override
+	public Item getResult()
+	{
+		return this.result.getItem();
+	}
 }

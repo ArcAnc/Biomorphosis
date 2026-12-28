@@ -37,7 +37,7 @@ public final class ReceptorTypes
 			new Mode(Database.GUI.Receptors.FILTER, 0xc477dd, 0.72, 64000, List.of(SAMPLE, AMOUNT, DIRECTION, DENY),
 					(object, planner) -> planner.restrict(object, (level, resource, forward) ->
 					{
-						var settings = object.configuration().settings();
+						ReceptorSettings settings = object.configuration().settings();
 						return settings.defined(level) && settings.direction().allows(forward) &&
 								resource.amount() <= settings.amount() && settings.matches(level, resource) != settings.deny();
 					})));

@@ -15,12 +15,12 @@ import net.minecraft.world.level.block.Block;
 
 public class BlockIcon implements Icon
 {
-    private final Block block;
+	private final Block block;
 
-    public BlockIcon(Block block)
-    {
-        this.block = block;
-    }
+	public BlockIcon(Block block)
+	{
+		this.block = block;
+	}
 
 	@Override
 	public ItemStack tooltipStack()
@@ -28,15 +28,15 @@ public class BlockIcon implements Icon
 		return new ItemStack(this.block);
 	}
 
-    @Override
-    public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
-    {
-        graphics.pose().pushPose();
-        float scaleX = width / 16.0f;
-        float scaleY = height / 16.0f;
-        graphics.pose().translate(xPos, yPos, 0.f);
-        graphics.pose().scale(scaleX, scaleY, 1.f);
-        graphics.renderItem(new ItemStack(block), 0, 0);
-        graphics.pose().popPose();
-    }
+	@Override
+	public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
+	{
+		graphics.pose().pushPose();
+		float scaleX = width / 16.0f;
+		float scaleY = height / 16.0f;
+		graphics.pose().translate(xPos, yPos, 0.f);
+		graphics.pose().scale(scaleX, scaleY, 1.f);
+		graphics.renderItem(new ItemStack(block), 0, 0);
+		graphics.pose().popPose();
+	}
 }

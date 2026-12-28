@@ -89,14 +89,14 @@ final class VesselShaderRenderer
 
 	static void flush(RenderLevelStageEvent event, Vec3 camera, float partialTick)
 	{
-		var program = shader;
+		VesselShaderRenderer.VesselShader program = shader;
 		if (program == null || VISIBLE.isEmpty())
 		{
 			VISIBLE.clear();
 			return;
 		}
 
-		var previousShader = RenderSystem.getShader();
+		ShaderInstance previousShader = RenderSystem.getShader();
 		LAYER.setupRenderState();
 		try
 		{

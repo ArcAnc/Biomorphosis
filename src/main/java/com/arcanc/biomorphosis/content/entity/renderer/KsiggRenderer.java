@@ -31,28 +31,28 @@ import java.util.function.Function;
 public class KsiggRenderer extends PEntityRenderer<Ksigg>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("ksigg"));
-    private static final ResourceLocation TEXTURE = Database.rl("entity/ksigg/0");
-	
-    public KsiggRenderer(EntityRendererProvider.Context ctx)
-    {
-        super(ctx, MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-    
-    @Override
-    public void trueSubmit(PoseStack poseStack, Ksigg animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
-    {
-        if (!animatable.isBaby())
-        {
-            poseStack.pushPose();
-            poseStack.scale(1.5f, 1.5f, 1.5f);
-            super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
-            poseStack.popPose();
-        }
-        else
-            super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
-    }
-	
+	private static final ResourceLocation TEXTURE = Database.rl("entity/ksigg/0");
+
+	public KsiggRenderer(EntityRendererProvider.Context ctx)
+	{
+		super(ctx, MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
+
+	@Override
+	public void trueSubmit(PoseStack poseStack, Ksigg animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
+	{
+		if (!animatable.isBaby())
+		{
+			poseStack.pushPose();
+			poseStack.scale(1.5f, 1.5f, 1.5f);
+			super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
+			poseStack.popPose();
+		}
+		else
+			super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
+	}
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(Ksigg animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -68,7 +68,7 @@ public class KsiggRenderer extends PEntityRenderer<Ksigg>
 				inherited.emissive(),
 				PAlphaMode.TRANSLUCENT);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

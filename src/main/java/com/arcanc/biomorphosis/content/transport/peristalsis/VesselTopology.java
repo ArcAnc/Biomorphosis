@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
+import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
@@ -23,6 +24,8 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -62,8 +65,8 @@ final class VesselTopology
 
 	private void changed(WorldObjectManager.Change change)
 	{
-		var after = change.after().map(WorldObjectSnapshot :: object);
-		var before = change.before().map(WorldObjectSnapshot :: object);
+		Optional<WorldObject> after = change.after().map(WorldObjectSnapshot :: object);
+		Optional<WorldObject> before = change.before().map(WorldObjectSnapshot :: object);
 		if (after.orElse(null) instanceof VesselObject vessel)
 		{
 			if (before.orElse(null) instanceof VesselObject old && old.geometryVersion() == vessel.geometryVersion() &&
@@ -74,7 +77,7 @@ final class VesselTopology
 				if (!old.wall().equals(vessel.wall()) && !this.changes.contains(vessel.id()))
 				{
 					this.vessels.put(vessel.id(), vessel);
-					var edge = this.edges.get(vessel.id());
+					VesselTopology.Edge edge = this.edges.get(vessel.id());
 					if (edge != null)
 						putEdge(new Edge(vessel, edge.first, edge.last));
 				}
@@ -85,19 +88,17 @@ final class VesselTopology
 		else if (before.orElse(null) instanceof VesselObject old)
 			queue(old.id());
 		else
-		{
 			after.or(() -> before).ifPresent(parent ->
 			{
 				for (WorldObjectSnapshot dependent : this.objects.dependents(parent.id()))
 					if (dependent.object() instanceof VesselObject)
 						queue(dependent.id());
 			});
-		}
 	}
 
 	void chunkChanged(long chunk, boolean load)
 	{
-		var affected = this.byChunk.get(chunk);
+		Set<UUID> affected = this.byChunk.get(chunk);
 		if (affected == null)
 			return;
 		if (load)
@@ -121,10 +122,10 @@ final class VesselTopology
 	{
 		if (!this.changes.add(id))
 			return;
-		var edge = this.edges.get(id);
+		VesselTopology.Edge edge = this.edges.get(id);
 		if (edge != null)
 		{
-			var component = this.components.get(edge.first);
+			VesselTopology.Component component = this.components.get(edge.first);
 			if (component != null)
 				component.pending.add(id);
 		}
@@ -152,7 +153,7 @@ final class VesselTopology
 
 	private void invalidate(Vertex vertex)
 	{
-		var component = this.components.remove(vertex);
+		VesselTopology.Component component = this.components.remove(vertex);
 		if (component != null)
 			retire(component);
 	}
@@ -232,7 +233,7 @@ final class VesselTopology
 
 	private void putEdge(Edge edge)
 	{
-		var id = edge.vessel.id();
+		UUID id = edge.vessel.id();
 		this.edges.put(id, edge);
 		this.adjacency.computeIfAbsent(edge.first, unused -> new LinkedHashMap<>()).put(id, edge);
 		this.adjacency.computeIfAbsent(edge.last, unused -> new LinkedHashMap<>()).put(id, edge);
@@ -245,7 +246,7 @@ final class VesselTopology
 
 	private void removeEdge(Vertex vertex, UUID id)
 	{
-		var incident = this.adjacency.get(vertex);
+		Map<UUID, VesselTopology.Edge> incident = this.adjacency.get(vertex);
 		if (incident != null)
 		{
 			incident.remove(id);
@@ -287,7 +288,7 @@ final class VesselTopology
 
 	private static Set<Long> chunks(VesselObject vessel)
 	{
-		var bounds = vessel.bounds();
+		AABB bounds = vessel.bounds();
 		int minX = Mth.floor(bounds.minX) >> 4;
 		int minZ = Mth.floor(bounds.minZ) >> 4;
 		int maxX = Mth.floor(bounds.maxX) >> 4;
@@ -324,12 +325,12 @@ final class VesselTopology
 
 	private @Nullable Vertex vertex(VesselObject vessel, boolean last)
 	{
-		var anchor = anchor(vessel, last);
+		SpatialAttachment anchor = anchor(vessel, last);
 		if (anchor instanceof Attachments.Port port)
 			return port.frame(this.level).isPresent() ? new Junction(port.object()) : null;
 		if (anchor instanceof Attachments.Surface surface)
 		{
-			var block = this.level.getChunkSource().getChunkNow(surface.block().getX() >> 4, surface.block().getZ() >> 4);
+			LevelChunk block = this.level.getChunkSource().getChunkNow(surface.block().getX() >> 4, surface.block().getZ() >> 4);
 			if (block != null && block.getBlockEntity(surface.block()) instanceof BioFluidTransmitter)
 				return new Organ(surface.block());
 		}
@@ -338,7 +339,7 @@ final class VesselTopology
 
 	boolean connected(UUID node, BlockTransportEndpoint source)
 	{
-		var origin = terminal(source).map(this :: component).orElse(null);
+		VesselTopology.Component origin = terminal(source).map(this :: component).orElse(null);
 		return origin != null && component(new Junction(node)) == origin;
 	}
 
@@ -346,7 +347,7 @@ final class VesselTopology
 	{
 		if (!endpoint.block().dimension().equals(this.level.dimension()))
 			return Optional.empty();
-		var ends = this.byFace.getOrDefault(new Face(endpoint.block().pos(), endpoint.side()), Set.of());
+		Set<VesselTopology.End> ends = this.byFace.getOrDefault(new Face(endpoint.block().pos(), endpoint.side()), Set.of());
 		if (ends.size() != 1)
 			return Optional.empty();
 		End end = ends.iterator().next();
@@ -354,7 +355,8 @@ final class VesselTopology
 		return edge != null && end.equals(edge.at(end.last())) ? Optional.of(end) : Optional.empty();
 	}
 
-	@Nullable Edge edge(UUID id)
+	@Nullable
+	Edge edge(UUID id)
 	{
 		return this.changes.contains(id) ? null : this.edges.get(id);
 	}
@@ -372,18 +374,21 @@ final class VesselTopology
 		return !this.changes.contains(id) && vessel != null && loaded(vessel);
 	}
 
-	@Nullable Component indexedComponent(UUID id)
+	@Nullable
+	Component indexedComponent(UUID id)
 	{
-		var edge = this.edges.get(id);
+		VesselTopology.Edge edge = this.edges.get(id);
 		return edge == null ? null : this.components.get(edge.first);
 	}
 
-	@Nullable Component component(Edge edge)
+	@Nullable
+	Component component(Edge edge)
 	{
 		return edge(edge.vessel.id()) == edge ? component(edge.first) : null;
 	}
 
-	@Nullable Component transmitterComponent(BlockPos position)
+	@Nullable
+	Component transmitterComponent(BlockPos position)
 	{
 		return component(new Organ(position));
 	}
@@ -418,10 +423,10 @@ final class VesselTopology
 			if (!this.componentRequests.isEmpty() && (this.building.isEmpty() || budget % 4 == 0))
 			{
 				Vertex next = this.componentRequests.removeFirst();
-				var owner = this.components.get(next);
+				VesselTopology.Component owner = this.components.get(next);
 				if (owner != null && !owner.retired || !this.adjacency.containsKey(next))
 					continue;
-				var component = new Component(++this.sequence);
+				VesselTopology.Component component = new Component(++this.sequence);
 				this.components.put(next, component);
 				component.open.add(next);
 				this.building.add(component);
@@ -429,7 +434,7 @@ final class VesselTopology
 			}
 			if (this.building.isEmpty())
 				break;
-			var component = this.building.removeFirst();
+			VesselTopology.Component component = this.building.removeFirst();
 			visit(component);
 			if (!component.retired && !component.complete)
 				this.building.add(component);
@@ -450,7 +455,7 @@ final class VesselTopology
 				component.pending.add(id);
 			component.account(id, maintenance(edge));
 			Vertex other = edge.other(current);
-			var owner = this.components.get(other);
+			VesselTopology.Component owner = this.components.get(other);
 			if (owner == component)
 				continue;
 			// Concurrent floods met. Only the older one continues across the shared graph.
@@ -471,7 +476,7 @@ final class VesselTopology
 
 	Optional<List<Leg>> route(End from, End to)
 	{
-		return route(from, to, Set.of()).filter(legs -> !legs.isEmpty());
+		return route(from, to, Set.of());
 	}
 
 	Optional<List<Leg>> route(Vertex from, End to, Set<Directed> blocked)
@@ -484,8 +489,8 @@ final class VesselTopology
 		Component end = component(to);
 		if (start == null || start != end)
 			return Optional.empty();
-		var key = new RouteKey(from, to, blocked);
-		var cached = start.routes.get(key);
+		VesselTopology.RouteKey key = new RouteKey(from, to, blocked);
+		Optional<List<PeristalticMedium.Leg>> cached = start.routes.get(key);
 		if (cached != null)
 			return cached;
 		if (start.searches.size() < MAX_SEARCHES)
@@ -496,21 +501,41 @@ final class VesselTopology
 		return Optional.empty();
 	}
 
+	enum RouteStatus
+	{
+		FOUND, SEARCHING, BUDGET, UNREACHABLE
+	}
+
+	RouteStatus routeStatus(Vertex from, End to, Set<Directed> blocked)
+	{
+		VesselTopology.Component start = component(from);
+		VesselTopology.Component end = component(to);
+		if (start == null || end == null)
+			return RouteStatus.SEARCHING;
+		if (start != end)
+			return RouteStatus.UNREACHABLE;
+		if (from.equals(to))
+			return RouteStatus.FOUND;
+		VesselTopology.RouteKey key = new RouteKey(from, to, blocked);
+		Optional<List<PeristalticMedium.Leg>> cached = start.routes.get(key);
+		if (cached != null)
+			return cached.isPresent() ? RouteStatus.FOUND : RouteStatus.UNREACHABLE;
+		return !start.searches.containsKey(key) && start.searches.size() >= MAX_SEARCHES ?
+				RouteStatus.BUDGET : RouteStatus.SEARCHING;
+	}
+
 	boolean routePending(Vertex from, End to, Set<Directed> blocked)
 	{
-		var component = component(from);
-		var destination = component(to);
-		// A full search queue also leaves the request pending until a later planning pass.
-		return component == null || destination == null ||
-				component == destination && !from.equals(to) && !component.routes.containsKey(new RouteKey(from, to, blocked));
+		VesselTopology.RouteStatus status = routeStatus(from, to, blocked);
+		return status == RouteStatus.SEARCHING || status == RouteStatus.BUDGET;
 	}
 
 	private void updateRoutes()
 	{
 		for (int budget = GRAPH_BUDGET; budget > 0 && !this.routing.isEmpty(); budget--)
 		{
-			var component = this.routing.removeFirst();
-			var search = component.searches.pollFirstEntry().getValue();
+			VesselTopology.Component component = this.routing.removeFirst();
+			VesselTopology.RouteSearch search = component.searches.pollFirstEntry().getValue();
 			if (search.step())
 			{
 				component.routes.put(search.key, search.result());
@@ -607,7 +632,7 @@ final class VesselTopology
 		double generation(double power, java.util.function.Predicate<BlockPos> active)
 		{
 			double generated = 0;
-			for (var pos : this.organs)
+			for (BlockPos pos : this.organs)
 				if (active.test(pos))
 					generated += power;
 			return generated;

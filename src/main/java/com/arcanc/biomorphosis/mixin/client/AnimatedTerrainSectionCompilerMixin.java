@@ -26,16 +26,16 @@ import java.util.Map;
 @Mixin(SectionCompiler.class)
 public abstract class AnimatedTerrainSectionCompilerMixin
 {
-    @Redirect(method = "getOrBeginLayer", at = @At(value = "NEW", target = "com/mojang/blaze3d/vertex/BufferBuilder"), require = 1)
-    private BufferBuilder biomorphosis$createLayerBuffer(ByteBufferBuilder buffer,
-                                                         VertexFormat.Mode mode,
-                                                         VertexFormat format,
-                                                         Map<RenderType, BufferBuilder> layers,
-                                                         SectionBufferBuilderPack pack,
-                                                         RenderType layer)
-    {
-        return layer == AnimatedTerrainRenderType.animatedTerrain() ?
-		        new AnimatedTerrainBufferBuilder(buffer) :
-		        new BufferBuilder(buffer, mode, format);
-    }
+	@Redirect(method = "getOrBeginLayer", at = @At(value = "NEW", target = "com/mojang/blaze3d/vertex/BufferBuilder"), require = 1)
+	private BufferBuilder biomorphosis$createLayerBuffer(ByteBufferBuilder buffer,
+														 VertexFormat.Mode mode,
+														 VertexFormat format,
+														 Map<RenderType, BufferBuilder> layers,
+														 SectionBufferBuilderPack pack,
+														 RenderType layer)
+	{
+		return layer == AnimatedTerrainRenderType.animatedTerrain() ?
+				new AnimatedTerrainBufferBuilder(buffer) :
+				new BufferBuilder(buffer, mode, format);
+	}
 }

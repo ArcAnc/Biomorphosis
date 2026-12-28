@@ -28,28 +28,28 @@ public class GeneDefinitionBuilder
 	private final ResourceLocation id;
 	private ResourceLocation image;
 	private final Map<GeneRarity, GeneDefinition.RarityData> rarityInfo = new EnumMap<>(GeneRarity.class);
-	
+
 	public static GeneDefinitionBuilder builder(ResourceLocation id)
 	{
 		return new GeneDefinitionBuilder(id);
 	}
-	
+
 	private GeneDefinitionBuilder (ResourceLocation id)
 	{
 		this.id = id;
 	}
-	
+
 	public GeneDefinitionBuilder setImage(ResourceLocation image)
 	{
 		this.image = image;
 		return this;
 	}
-	
+
 	public RarityDataBuilder addRarityInfo(GeneRarity rarity)
 	{
 		return this.new RarityDataBuilder(rarity);
 	}
-	
+
 	public GeneDefinitionBuilder addRarityInfo(GeneRarity rarity, GeneDefinition.RarityData data)
 	{
 		Preconditions.checkNotNull(rarity);
@@ -57,12 +57,12 @@ public class GeneDefinitionBuilder
 		this.rarityInfo.put(rarity, data);
 		return this;
 	}
-	
+
 	public GeneDefinition end()
 	{
 		return new GeneDefinition(this.id, this.image, this.rarityInfo);
 	}
-	
+
 	public class RarityDataBuilder
 	{
 		private final GeneRarity rarity;
@@ -71,25 +71,25 @@ public class GeneDefinitionBuilder
 		private int destabilizationAmount;
 		private SerializableColor mainColor = new SerializableColor(-1);
 		private SerializableColor secondaryColor = new SerializableColor(-1);
-		
+
 		private RarityDataBuilder(GeneRarity rarity)
 		{
 			this.rarity = rarity;
 		}
-		
+
 		public RarityDataBuilder setDestabilizationAmount(int destabilizationAmount)
 		{
 			this.destabilizationAmount = destabilizationAmount;
 			return this;
 		}
-		
+
 		public RarityDataBuilder addIncompatibilities(ResourceLocation geneId)
 		{
 			Preconditions.checkNotNull(geneId);
 			this.incompatibilities.add(geneId);
 			return this;
 		}
-		
+
 		public RarityDataBuilder addEffect(IGeneEffectType<?> type, AttributeParams params)
 		{
 			Preconditions.checkNotNull(type);
@@ -97,32 +97,32 @@ public class GeneDefinitionBuilder
 			this.effects.add(new GeneDefinition.GeneEffectEntry(type, params));
 			return this;
 		}
-		
+
 		public RarityDataBuilder setMainColor(int red, int green, int blue)
 		{
 			return this.setMainColor(new SerializableColor(red, green, blue));
 		}
-		
-		
+
+
 		public RarityDataBuilder setMainColor(SerializableColor mainColor)
 		{
 			Preconditions.checkNotNull(mainColor);
 			this.mainColor = mainColor;
 			return this;
 		}
-		
+
 		public RarityDataBuilder setSecondaryColor(int red, int green, int blue)
 		{
 			return this.setSecondaryColor(new SerializableColor(red, green, blue));
 		}
-		
+
 		public RarityDataBuilder setSecondaryColor(SerializableColor secondaryColor)
 		{
 			Preconditions.checkNotNull(secondaryColor);
 			this.secondaryColor = secondaryColor;
 			return this;
 		}
-		
+
 		public GeneDefinitionBuilder end()
 		{
 			return GeneDefinitionBuilder.this.addRarityInfo(this.rarity, new GeneDefinition.RarityData(this.effects, this.incompatibilities, this.destabilizationAmount, this.mainColor, this.secondaryColor));

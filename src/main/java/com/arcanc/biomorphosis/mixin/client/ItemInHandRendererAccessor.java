@@ -21,5 +21,5 @@ public interface ItemInHandRendererAccessor
 {
 	@Invoker("renderPlayerArm")
 	void biomorphosis$renderPlayerArm(PoseStack poseStack, MultiBufferSource buffer, int packedLight,
-	                                 float equippedProgress, float swingProgress, HumanoidArm side);
+									 float equippedProgress, float swingProgress, HumanoidArm side);
 }

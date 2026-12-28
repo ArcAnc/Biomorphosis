@@ -28,9 +28,9 @@ public class ArmorItemMixin
 					target = "Lnet/minecraft/world/item/ItemStack;canEquip(Lnet/minecraft/world/entity/EquipmentSlot;Lnet/minecraft/world/entity/LivingEntity;)Z"),
 			require = 1)
 	private static boolean blockOrganicArmorSlotDispense(ItemStack stack,
-	                                                     EquipmentSlot slot,
-	                                                     LivingEntity entity,
-	                                                     Operation<Boolean> original)
+														 EquipmentSlot slot,
+														 LivingEntity entity,
+														 Operation<Boolean> original)
 	{
 		return !GenomeHelper.hasArmorGene(entity, slot) && original.call(stack, slot, entity);
 	}

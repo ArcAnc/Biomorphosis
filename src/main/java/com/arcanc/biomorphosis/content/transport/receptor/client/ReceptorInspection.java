@@ -41,7 +41,7 @@ public final class ReceptorInspection
 
 	public static @Nullable S2CReceptorStatus inspect(WorldObjectSnapshot snapshot)
 	{
-		var current = RenderHelper.mc().level;
+		ClientLevel current = RenderHelper.mc().level;
 		if (current != level)
 		{
 			clear();

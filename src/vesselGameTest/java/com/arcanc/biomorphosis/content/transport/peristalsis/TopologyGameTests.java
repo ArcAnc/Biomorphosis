@@ -30,6 +30,7 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionPredicate;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorConfiguration;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorFilterRules;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorMode;
@@ -49,23 +50,31 @@ import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectIndex;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectRaycast;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.content.worldobject.attachment.Attachments;
 import com.arcanc.biomorphosis.content.worldobject.attachment.SpatialAttachment;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.authlib.GameProfile;
+import com.mojang.serialization.Codec;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Sheep;
@@ -74,9 +83,11 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.DirectionalPlaceContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
@@ -101,23 +112,23 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void safeFluidContacts(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var at = new TransportLocation(level.dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
-		var origin = new TransportCargo.Origin(at, Optional.empty());
-		var samples = new ArrayList<InteractionContact>();
-		for (var fluid : List.of(new FluidStack(Fluids.LAVA, 1000), new FluidStack(Registration.FluidReg.ACID.still(), 4),
+		ServerLevel level = test.getLevel();
+		TransportLocation at = new TransportLocation(level.dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
+		TransportCargo.Origin origin = new TransportCargo.Origin(at, Optional.empty());
+		ArrayList<InteractionContact> samples = new ArrayList<InteractionContact>();
+		for (FluidStack fluid : List.of(new FluidStack(Fluids.LAVA, 1000), new FluidStack(Registration.FluidReg.ACID.still(), 4),
 				new FluidStack(Registration.FluidReg.ACID.still(), 1000), new FluidStack(Registration.FluidReg.BIOMASS.still(), 1000),
 				new FluidStack(Registration.FluidReg.ADRENALINE.still(), 1000)))
 		{
-			var cargo = TransportCargo.create(new StackResources.Fluid(fluid), origin, Optional.empty(), 0);
-			var vessel = new InteractionParticipant.ObjectView(UUID.randomUUID(), 1, VesselTypes.VESSEL.get(),
+			TransportCargo cargo = TransportCargo.create(new StackResources.Fluid(fluid), origin, Optional.empty(), 0);
+			InteractionParticipant.ObjectView vessel = new InteractionParticipant.ObjectView(UUID.randomUUID(), 1, VesselTypes.VESSEL.get(),
 					Optional.of(VesselProfiles.DEFAULT), Set.of(), true);
 			samples.add(new InteractionContact(vessel.id(), at, TransportRegistries.PERISTALTIC.get(), Vec3.ZERO,
 					new InteractionContact.Environment(level.getGameTime(), false, false, 0, false),
 					List.of(new InteractionParticipant.Cargo(cargo, Vec3.ZERO, 1), vessel), VesselProfiles.Exchange.STANDARD));
 		}
-		var impacts = new ArrayList<InteractionExecutionPlan.Impact>();
-		var host = new InteractionEngine.Host()
+		ArrayList<InteractionExecutionPlan.Impact> impacts = new ArrayList<InteractionExecutionPlan.Impact>();
+		InteractionEngine.Host host = new InteractionEngine.Host()
 		{
 			@Override
 			public boolean valid(InteractionParticipant participant)
@@ -132,7 +143,7 @@ public final class TopologyGameTests
 				return true;
 			}
 		};
-		var engine = new InteractionEngine();
+		InteractionEngine engine = new InteractionEngine();
 		long start = level.getGameTime();
 		test.onEachTick(() ->
 		{
@@ -147,41 +158,42 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void connectivity(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var objects = WorldObjectManager.get(level);
-		var graph = new VesselTopology(level);
-		var start = test.absolutePos(new BlockPos(1, 2, 3));
-		var center = Vec3.atCenterOf(start);
-		var tissue = VesselProfiles.vessel(level, VesselProfiles.DEFAULT).orElseThrow();
-		var node = VesselProfiles.node(level, VesselProfiles.DEFAULT).orElseThrow();
-		var a = UUID.randomUUID();
-		var b = UUID.randomUUID();
-		var source = new Attachments.Surface(start, Direction.UP, new Vec3(0.5, 1, 0.5));
-		var target = new Attachments.Surface(start.east(8), Direction.UP, source.localPoint());
+		ServerLevel level = test.getLevel();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		VesselTopology graph = new VesselTopology(level);
+		BlockPos start = test.absolutePos(new BlockPos(1, 2, 3));
+		Vec3 center = Vec3.atCenterOf(start);
+		VesselProfiles.Vessel tissue = VesselProfiles.vessel(level, VesselProfiles.DEFAULT).orElseThrow();
+		VesselProfiles.Node node = VesselProfiles.node(level, VesselProfiles.DEFAULT).orElseThrow();
+		UUID a = UUID.randomUUID();
+		UUID b = UUID.randomUUID();
+		Attachments.Surface source = new Attachments.Surface(start, Direction.UP, new Vec3(0.5, 1, 0.5));
+		Attachments.Surface target = new Attachments.Surface(start.east(8), Direction.UP, source.localPoint());
 		objects.add(new TrophicNodeObject(a, a, center, source, VesselProfiles.DEFAULT, node, node.integrity(), 1)).orElseThrow();
 		objects.add(new TrophicNodeObject(b, b, center.add(4, 0, 0), target, VesselProfiles.DEFAULT, node, node.integrity(), 1)).orElseThrow();
-		var left = edge(tissue, center, source, new Attachments.Port(a, 0, 1, 0), 1);
-		var right = edge(tissue, center, new Attachments.Port(b, 0, 1, 0), target, 1);
-		var separate = edge(tissue, center, source, target, 1);
+		VesselObject left = edge(tissue, center, source, new Attachments.Port(a, 0, 1, 0), 1);
+		VesselObject right = edge(tissue, center, new Attachments.Port(b, 0, 1, 0), target, 1);
+		VesselObject separate = edge(tissue, center, source, target, 1);
 		objects.add(left).orElseThrow();
 		objects.add(right).orElseThrow();
 		objects.add(separate).orElseThrow();
 		graph.update();
-		var from = new VesselTopology.End(left.id(), false);
-		var to = new VesselTopology.End(right.id(), true);
-		var other = new VesselTopology.End(separate.id(), false);
-		var end = new VesselTopology.End(separate.id(), true);
+		VesselTopology.End from = new VesselTopology.End(left.id(), false);
+		VesselTopology.End to = new VesselTopology.End(right.id(), true);
+		VesselTopology.End other = new VesselTopology.End(separate.id(), false);
+		VesselTopology.End end = new VesselTopology.End(separate.id(), true);
 		graph.route(from, to);
 		graph.route(other, end);
 		graph.update();
 		graph.route(other, end);
 		graph.update();
-		var isolated = graph.route(other, end).orElseThrow();
+		List<PeristalticMedium.Leg> isolated = graph.route(other, end).orElseThrow();
+		test.assertTrue(graph.route(other, other).filter(List :: isEmpty).isPresent(), "Lost zero-length terminal route");
 		test.assertTrue(graph.component(graph.edge(left.id())) != graph.component(graph.edge(right.id())), "Premature merge");
-		var bridge = edge(tissue, center, new Attachments.Port(a, 1, 1, 0), new Attachments.Port(b, 1, 1, 0), 2);
-		var alternate = edge(tissue, center, new Attachments.Port(a, 2, 1, 0), new Attachments.Port(b, 2, 1, 0), 3);
-		var initial = objects.add(bridge).orElseThrow();
-		var extra = objects.add(alternate).orElseThrow();
+		VesselObject bridge = edge(tissue, center, new Attachments.Port(a, 1, 1, 0), new Attachments.Port(b, 1, 1, 0), 2);
+		VesselObject alternate = edge(tissue, center, new Attachments.Port(a, 2, 1, 0), new Attachments.Port(b, 2, 1, 0), 3);
+		WorldObjectSnapshot initial = objects.add(bridge).orElseThrow();
+		WorldObjectSnapshot extra = objects.add(alternate).orElseThrow();
 		graph.update();
 		test.assertTrue(graph.route(other, end).orElseThrow() == isolated, "Unrelated cache discarded");
 		graph.route(from, to);
@@ -189,9 +201,9 @@ public final class TopologyGameTests
 		graph.route(from, to);
 		graph.update();
 		test.assertTrue(graph.route(from, to).orElseThrow().get(1).vessel().equals(bridge.id()), "Shortest route missing");
-		var longer = new VesselObject(bridge.id(), bridge.owner(), bridge.profile(), tissue,
+		VesselObject longer = new VesselObject(bridge.id(), bridge.owner(), bridge.profile(), tissue,
 				new VesselPath(List.of(center, center.add(5, 0, 0)), tissue.radius()), bridge.anchors(), List.of(), tissue.integrity(), 1, 2, Optional.empty(), bridge.wall());
-		var updated = objects.replace(longer, initial.revision()).orElseThrow();
+		WorldObjectSnapshot updated = objects.replace(longer, initial.revision()).orElseThrow();
 		graph.update();
 		graph.route(from, to);
 		graph.update();
@@ -213,7 +225,7 @@ public final class TopologyGameTests
 		graph.chunkChanged(chunk, true);
 		graph.update();
 		test.assertTrue(graph.edge(left.id()) != null, "Loaded edge not restored");
-		for (var id : List.of(left.id(), right.id(), separate.id(), a, b))
+		for (UUID id : List.of(left.id(), right.id(), separate.id(), a, b))
 			objects.remove(id, objects.find(id).orElseThrow().revision());
 		test.succeed();
 	}
@@ -232,17 +244,17 @@ public final class TopologyGameTests
 
 	private static VesselObject poweredVessel(GameTestHelper test, BlockPos start, int length)
 	{
-		var level = test.getLevel();
-		for (var pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
+		ServerLevel level = test.getLevel();
+		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
 			level.setBlockAndUpdate(pos.immutable(), Blocks.STONE.defaultBlockState());
 		level.setBlockAndUpdate(start, Registration.BlockReg.NORPH.get().defaultBlockState());
 		level.setBlockAndUpdate(start.above(), Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 				setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
-		var anchors = List.of(new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
 				new Attachments.Surface(start.east(length), Direction.UP, new Vec3(0.5, 1, 0.5)));
-		var id = UUID.randomUUID();
-		var vessel = VesselConstruction.planVessel(level, id, UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
-		var objects = WorldObjectManager.get(level);
+		UUID id = UUID.randomUUID();
+		VesselObject vessel = VesselConstruction.planVessel(level, id, UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
+		WorldObjectManager objects = WorldObjectManager.get(level);
 		objects.add(vessel).orElseThrow();
 		test.runAfterDelay(2, () -> PeristalticNetwork.get(level).powerAt(start.above()));
 		return vessel;
@@ -251,25 +263,25 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void shortVesselAdmission(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start, 2);
-		var source = barrel(test, start.east(2));
-		var storage = (Container)level.getBlockEntity(start.east(2));
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start, 2);
+		BlockTransportEndpoint source = barrel(test, start.east(2));
+		Container storage = (Container)level.getBlockEntity(start.east(2));
 		for (int slot = 0; slot < 5; slot++)
 			storage.setItem(slot, new ItemStack(Items.BEEF, 64));
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(6, () ->
 		{
 			test.assertTrue(vessel.path().length() < 2, "Expected short vessel");
-			var beef = new ResourcePredicates.ItemMatch(Items.BEEF.builtInRegistryHolder());
-			var receptor = UUID.randomUUID();
+			ResourcePredicates.ItemMatch beef = new ResourcePredicates.ItemMatch(Items.BEEF.builtInRegistryHolder());
+			UUID receptor = UUID.randomUUID();
 			for (int batch = 0; batch < 4; batch++)
 				test.assertTrue(network.send(receptor, source, Optional.empty(), beef, 64, 0, 10) == ReceptorStatus.SENT,
 						"Short vessel refused a full stack");
 			test.assertTrue(network.contents(vessel.id()).entries().getFirst().amount() == 256, "Portion was truncated");
-			var saved = PeristalticData.get(level).save(new CompoundTag(), level.registryAccess());
-			var loaded = PeristalticData.load(saved, level.registryAccess());
+			CompoundTag saved = PeristalticData.get(level).save(new CompoundTag(), level.registryAccess());
+			PeristalticData loaded = PeristalticData.load(saved, level.registryAccess());
 			test.assertTrue(!saved.contains("orders") && loaded.writable() && loaded.shipments.values().stream().
 					filter(shipment -> shipment.receptor().filter(receptor :: equals).isPresent()).count() == 4,
 					"Shipment ownership lost on reload");
@@ -283,14 +295,14 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void transmitterOrientation(GameTestHelper test)
 	{
-		var block = Registration.BlockReg.FLUID_TRANSMITTER.get();
-		var pos = test.absolutePos(new BlockPos(2, 2, 4));
+		BioFluidTransmitterBlock block = Registration.BlockReg.FLUID_TRANSMITTER.get();
+		BlockPos pos = test.absolutePos(new BlockPos(2, 2, 4));
 		for (Direction support : Direction.values())
 			for (Direction front : Direction.values())
 			{
 				if (support.getAxis() == front.getAxis())
 					continue;
-				var context = new DirectionalPlaceContext(test.getLevel(), pos, front.getOpposite(), new ItemStack(block), support.getOpposite())
+				DirectionalPlaceContext context = new DirectionalPlaceContext(test.getLevel(), pos, front.getOpposite(), new ItemStack(block), support.getOpposite())
 				{
 					@Override
 					public Vec3 getClickLocation()
@@ -298,16 +310,16 @@ public final class TopologyGameTests
 						return Vec3.atCenterOf(pos).relative(support, 0.5).relative(front, 0.4);
 					}
 				};
-				var state = block.getStateForPlacement(context);
+				BlockState state = block.getStateForPlacement(context);
 				test.assertTrue(state.getValue(BioFluidTransmitterBlock.FACING) == support && BioFluidTransmitterBlock.front(state) == front,
 						"Incorrect transmitter placement " + support + " / " + front);
-				var boxes = state.getShape(test.getLevel(), pos).toAabbs();
-				var normal = Vec3.atLowerCornerOf(support.getNormal()).scale(0.47);
-				var corner = new Vec3(0.05, 0.05, 0.05).with(support.getAxis(), 0.5);
+				List<AABB> boxes = state.getShape(test.getLevel(), pos).toAabbs();
+				Vec3 normal = Vec3.atLowerCornerOf(support.getNormal()).scale(0.47);
+				Vec3 corner = new Vec3(0.05, 0.05, 0.05).with(support.getAxis(), 0.5);
 				test.assertTrue(boxes.stream().anyMatch(box -> box.contains(corner.add(normal))) &&
 						boxes.stream().noneMatch(box -> box.contains(corner.subtract(normal))),
 						"Transmitter base faces away from " + support);
-				var tip = new Vec3(0.5, 0.5, 0.5).subtract(normal);
+				Vec3 tip = new Vec3(0.5, 0.5, 0.5).subtract(normal);
 				test.assertTrue(boxes.stream().anyMatch(box -> box.contains(tip.relative(front, -0.1))) &&
 						boxes.stream().noneMatch(box -> box.contains(tip.relative(front, 0.1))),
 						"Transmitter tip rotated away from " + front);
@@ -324,52 +336,52 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void transmitterPower(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var first = test.absolutePos(new BlockPos(2, 2, 4));
-		var second = first.east(7);
-		var isolated = first.south(2);
+		ServerLevel level = test.getLevel();
+		BlockPos first = test.absolutePos(new BlockPos(2, 2, 4));
+		BlockPos second = first.east(7);
+		BlockPos isolated = first.south(2);
 		for (int offset = 1; offset < 7; offset++)
 			level.setBlockAndUpdate(first.east(offset).below(), Blocks.STONE.defaultBlockState());
-		for (var pos : List.of(first, second, isolated))
+		for (BlockPos pos : List.of(first, second, isolated))
 		{
 			level.setBlockAndUpdate(pos.below(), Registration.BlockReg.NORPH.get().defaultBlockState());
 			level.setBlockAndUpdate(pos, Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 					setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
 		}
-		var anchors = List.of(new Attachments.Surface(first, Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(first, Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
 				new Attachments.Surface(second, Direction.WEST, new Vec3(1.0 / 16, 0.15, 0.5)));
-		var vessel = VesselConstruction.planVessel(level, UUID.randomUUID(), UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
+		VesselObject vessel = VesselConstruction.planVessel(level, UUID.randomUUID(), UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
 		WorldObjectManager.get(level).add(vessel).orElseThrow();
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		double unit = VesselProfiles.peristalsis(level).transmitterPower();
 		test.runAfterDelay(4, () -> network.powerAt(first));
 		test.runAfterDelay(7, () ->
 		{
-			var idle = network.powerAt(first).orElseThrow();
+			PeristalticNetwork.PowerStatus idle = network.powerAt(first).orElseThrow();
 			test.assertTrue(network.powerAt(second).orElseThrow().equals(idle) && idle.generated() == 2 * unit,
 					"Transmitters disagree on total generation");
 			test.assertTrue(network.powerAt(isolated).isEmpty(), "Unconnected transmitter shared a network");
 			test.assertTrue(Math.abs(idle.load() - vessel.path().length() * vessel.tissue().maintenance()) < 1e-8, "Idle load");
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			network.enqueueFree(vessel.id(), 1, true, new StackResources.Item(Items.DIAMOND.getDefaultInstance()), origin, 0).orElseThrow();
 		});
 		test.runAfterDelay(11, () ->
 		{
-			var busy = network.powerAt(first).orElseThrow();
+			PeristalticNetwork.PowerStatus busy = network.powerAt(first).orElseThrow();
 			test.assertTrue(busy.movement() > 0 && network.powerAt(second).orElseThrow().equals(busy), "Missing shared transport load");
 			test.assertTrue(Math.abs(busy.load() + busy.remaining() - 2 * unit) < 1e-8, "Power query changed budget");
 			((BioFluidTransmitter)level.getBlockEntity(first)).setEnabled(false);
 		});
 		test.runAfterDelay(14, () ->
 		{
-			var reduced = network.powerAt(first).orElseThrow();
+			PeristalticNetwork.PowerStatus reduced = network.powerAt(first).orElseThrow();
 			test.assertTrue(reduced.generated() == unit && network.powerAt(second).orElseThrow().equals(reduced), "Disabled generator counted");
 			((BioFluidTransmitter)level.getBlockEntity(second)).setEnabled(false);
 		});
 		test.runAfterDelay(17, () ->
 		{
-			var off = network.powerAt(second).orElseThrow();
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			PeristalticNetwork.PowerStatus off = network.powerAt(second).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			test.assertTrue(network.enqueueFree(vessel.id(), 1, true, new StackResources.Item(Items.BEEF.getDefaultInstance()),
 					origin, 0).isEmpty(), "Unpowered network admitted cargo");
 			test.assertTrue(off.generated() == 0 && off.remaining() == 0 && off.load() > 0 && off.movement() == 0, "Unpowered upkeep missing");
@@ -380,23 +392,23 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void receptorModeSettings(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		var pos = GlobalPos.of(level.dimension(), test.absolutePos(new BlockPos(3, 1, 4)));
-		var sources = List.of(BlockTransportEndpoint.items(pos, Direction.NORTH), BlockTransportEndpoint.items(pos, Direction.SOUTH));
-		var settings = new ReceptorSettings(Optional.empty(), Optional.empty(), Optional.empty(), List.of(),
+		ServerLevel level = test.getLevel();
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		GlobalPos pos = GlobalPos.of(level.dimension(), test.absolutePos(new BlockPos(3, 1, 4)));
+		List<BlockTransportEndpoint> sources = List.of(BlockTransportEndpoint.items(pos, Direction.NORTH), BlockTransportEndpoint.items(pos, Direction.SOUTH));
+		ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.empty(), Optional.empty(), List.of(),
 				4, 20, 0, 0, ReceptorSettings.Direction.REVERSE, false, sources);
-		var servo = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings);
-		var encoded = (CompoundTag)ReceptorConfiguration.CODEC.encodeStart(ops, servo).getOrThrow();
+		ReceptorConfiguration servo = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings);
+		CompoundTag encoded = (CompoundTag)ReceptorConfiguration.CODEC.encodeStart(ops, servo).getOrThrow();
 		test.assertTrue(!servo.mode().fields().contains(ReceptorMode.Field.DIRECTION) && !encoded.contains("direction"),
 				"Servo retained direction");
-		var filter = new ReceptorConfiguration(ReceptorTypes.FILTER.get(), settings);
-		var saved = ReceptorConfiguration.CODEC.encodeStart(ops, filter).getOrThrow();
-		var direction = ReceptorConfiguration.CODEC.parse(ops, saved).getOrThrow().settings().direction();
+		ReceptorConfiguration filter = new ReceptorConfiguration(ReceptorTypes.FILTER.get(), settings);
+		Tag saved = ReceptorConfiguration.CODEC.encodeStart(ops, filter).getOrThrow();
+		ReceptorSettings.Direction direction = ReceptorConfiguration.CODEC.parse(ops, saved).getOrThrow().settings().direction();
 		test.assertTrue(filter.mode().fields().contains(ReceptorMode.Field.DIRECTION) &&
 				!direction.allows(true) && direction.allows(false), "Filter direction lost");
-		var retriever = new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings);
-		var data = ReceptorConfiguration.CODEC.encodeStart(ops, retriever).getOrThrow();
+		ReceptorConfiguration retriever = new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings);
+		Tag data = ReceptorConfiguration.CODEC.encodeStart(ops, retriever).getOrThrow();
 		test.assertTrue(ReceptorConfiguration.CODEC.parse(ops, data).getOrThrow().settings().sources().equals(sources),
 				"Retriever lost distinct source faces");
 		test.succeed();
@@ -405,16 +417,16 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void sampleTagRules(GameTestHelper test)
 	{
-		var tags = ReceptorTool.sampleTags(Items.BIRCH_LOG.getDefaultInstance());
-		var logs = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:logs").orElseThrow();
-		var birch = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:birch_logs").orElseThrow();
+		List<ReceptorFilterRules.Rule> tags = ReceptorTool.sampleTags(Items.BIRCH_LOG.getDefaultInstance());
+		ReceptorFilterRules.Rule logs = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:logs").orElseThrow();
+		ReceptorFilterRules.Rule birch = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:birch_logs").orElseThrow();
 		test.assertTrue(tags.containsAll(List.of(logs, birch)), "Missing log tags");
-		var any = new ReceptorFilterRules(List.of(logs, birch), false);
-		var all = new ReceptorFilterRules(List.of(logs, birch), true);
-		var oak = new StackResources.Item(Items.OAK_LOG.getDefaultInstance());
+		ReceptorFilterRules any = new ReceptorFilterRules(List.of(logs, birch), false);
+		ReceptorFilterRules all = new ReceptorFilterRules(List.of(logs, birch), true);
+		StackResources.Item oak = new StackResources.Item(Items.OAK_LOG.getDefaultInstance());
 		test.assertTrue(any.test(oak) && !all.test(oak), "Tag match mode ignored");
 		test.assertTrue(all.test(new StackResources.Item(Items.BIRCH_WOOD.getDefaultInstance())), "Birch wood should match both tags");
-		var water = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:water").orElseThrow();
+		ReceptorFilterRules.Rule water = ReceptorFilterRules.Rule.parse(ReceptorFilterRules.Kind.TAG, "minecraft:water").orElseThrow();
 		test.assertTrue(ReceptorTool.sampleTags(Items.WATER_BUCKET.getDefaultInstance()).contains(water), "Missing fluid tag");
 		test.assertTrue(ReceptorTool.sampleTags(ItemStack.EMPTY).isEmpty(), "Empty sample supplied tags");
 		test.succeed();
@@ -423,27 +435,27 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void removeOverlappingReceptor(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var base = vessel.along(3, 0).orElseThrow();
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		SpatialAttachment.Frame base = vessel.along(3, 0).orElseThrow();
 		double roll = Math.atan2(base.forward().cross(base.up()).z, base.up().z);
-		var receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+		ReceptorObject receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
 				new Attachments.Along(vessel.id(), 3, roll, vessel.geometryVersion()), base.rolled(roll),
 				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.FILTER.get(), ReceptorSettings.DEFAULT));
-		var objects = WorldObjectManager.get(level);
-		var index = new WorldObjectIndex();
-		var parent = objects.find(vessel.id()).orElseThrow();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		WorldObjectIndex index = new WorldObjectIndex();
+		WorldObjectSnapshot parent = objects.find(vessel.id()).orElseThrow();
 		index.put(parent);
 		index.put(objects.add(receptor).orElseThrow());
-		var player = new FakePlayer(level, new GameProfile(vessel.owner(), "ReceptorTester"));
-		var center = receptor.geometry().center();
+		FakePlayer player = new FakePlayer(level, new GameProfile(vessel.owner(), "ReceptorTester"));
+		Vec3 center = receptor.geometry().center();
 		player.setYRot(0);
 		player.setXRot(0);
-		var eye = center.subtract(player.getViewVector(1).scale(2));
+		Vec3 eye = center.subtract(player.getViewVector(1).scale(2));
 		player.moveTo(eye.x, eye.y - player.getEyeHeight() + ReceptorObject.RADIUS * 1.5, eye.z, 0, 0);
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).isEmpty(),
 				"Closed receptor should not intercept the petal ray");
-		var wrench = new ItemStack(Registration.ItemReg.WRENCH.get());
+		ItemStack wrench = new ItemStack(Registration.ItemReg.WRENCH.get());
 		player.setItemInHand(InteractionHand.OFF_HAND, wrench);
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow().snapshot().id().equals(receptor.id()),
 				"Offhand manipulator missed an open petal");
@@ -458,9 +470,9 @@ public final class TopologyGameTests
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow().snapshot().equals(parent),
 				"Test ray must hit the wall before the receptor");
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Registration.ItemReg.WRENCH.get()));
-		var hit = WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow();
+		WorldObjectRaycast.Hit hit = WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow();
 		test.assertTrue(hit.snapshot().id().equals(receptor.id()), "Manipulator selected the mounting vessel");
-		var context = new WorldObject.ObjectContext(objects, level, hit.snapshot().revision());
+		WorldObject.ObjectContext context = new WorldObject.ObjectContext(objects, level, hit.snapshot().revision());
 		receptor.interact(WorldObject.Action.DESTROY, new WorldObject.PlayerInteraction(context, player, hit.position()));
 		test.assertTrue(objects.find(receptor.id()).isEmpty() && objects.find(vessel.id()).orElseThrow().equals(parent),
 				"Removing a receptor changed its vessel");
@@ -484,25 +496,25 @@ public final class TopologyGameTests
 
 	private static void servoExtraction(GameTestHelper test, ReceptorSettings.Extraction mode)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var source = barrel(test, start.east(7));
-		var storage = (Container)level.getBlockEntity(start.east(7));
-		var items = List.of(Items.COAL, Items.DIAMOND, Items.DIAMOND, Items.STICK, Items.GOLD_INGOT, Items.IRON_INGOT);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint source = barrel(test, start.east(7));
+		Container storage = (Container)level.getBlockEntity(start.east(7));
+		List<Item> items = List.of(Items.COAL, Items.DIAMOND, Items.DIAMOND, Items.STICK, Items.GOLD_INGOT, Items.IRON_INGOT);
 		for (int i = 0; i < items.size(); i++)
 			storage.setItem(i, new ItemStack(items.get(i), i == 4 ? 1 : 8));
-		var samples = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND).stream().
+		List<Optional<TransportResource>> samples = List.of(Items.IRON_INGOT, Items.GOLD_INGOT, Items.DIAMOND).stream().
 				map(item -> Optional.<TransportResource>of(new StackResources.Item(item.getDefaultInstance()))).toList();
-		var settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), samples,
-				ReceptorFilterRules.EMPTY, 1, 4, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of(), mode);
-		var variants = source.variants(level, settings.filterPredicate(), 1);
+		ReceptorSettings settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), samples,
+				ReceptorFilterRules.EMPTY, 1, 4, 0, 0, ReceptorSettings.Direction.FORWARD, false, List.of(), mode);
+		List<TransportResource> variants = source.variants(level, settings.filterPredicate(), 1);
 		test.assertTrue(variants.size() == 3 && storage.countItem(Items.DIAMOND) == 16, "Filtered variants duplicated or consumed");
-		var config = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings);
-		var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-		var decoded = ReceptorConfiguration.CODEC.parse(ops, ReceptorConfiguration.CODEC.encodeStart(ops, config).getOrThrow()).getOrThrow();
+		ReceptorConfiguration config = new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings);
+		RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ReceptorConfiguration decoded = ReceptorConfiguration.CODEC.parse(ops, ReceptorConfiguration.CODEC.encodeStart(ops, config).getOrThrow()).getOrThrow();
 		test.assertTrue(decoded.settings().extraction() == mode, "Lost extraction mode");
-		var servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+		ReceptorObject servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
 				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
 				vessel.path().radius(), decoded);
 		test.runAfterDelay(5, () -> WorldObjectManager.get(level).add(servo).orElseThrow());
@@ -528,22 +540,22 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void receptorDiagnostics(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var source = barrel(test, start.east(7));
-		var storage = (Container)level.getBlockEntity(start.east(7));
-		var sample = new StackResources.Item(Items.DIAMOND.getDefaultInstance());
-		var settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), List.of(Optional.of(sample)),
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint source = barrel(test, start.east(7));
+		Container storage = (Container)level.getBlockEntity(start.east(7));
+		StackResources.Item sample = new StackResources.Item(Items.DIAMOND.getDefaultInstance());
+		ReceptorSettings settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), List.of(Optional.of(sample)),
 				16, 2, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of());
-		var servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+		ReceptorObject servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
 				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
 				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings));
-		var revision = WorldObjectManager.get(level).add(servo).orElseThrow().revision();
-		var network = PeristalticNetwork.get(level);
+		long revision = WorldObjectManager.get(level).add(servo).orElseThrow().revision();
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(8, () ->
 		{
-			var report = network.inspect(servo, revision);
+			S2CReceptorStatus report = network.inspect(servo, revision);
 			test.assertTrue(report.status() == ReceptorStatus.EMPTY && report.amount() == 16 && report.limit() == 10,
 					"Wrong empty servo diagnostics " + report);
 			test.assertTrue(report.sources().equals(List.of(S2CReceptorStatus.Face.of(source))) && report.route().isEmpty(),
@@ -558,11 +570,11 @@ public final class TopologyGameTests
 		});
 		test.runAfterDelay(17, () ->
 		{
-			var report = network.inspect(servo, revision);
+			S2CReceptorStatus report = network.inspect(servo, revision);
 			test.assertTrue(report.active() == 1 && report.route().size() == 1 &&
 					report.route().getFirst().vessel().equals(vessel.id()) && !report.route().getFirst().forward() &&
 					report.route().getFirst().topologyVersion() == vessel.topologyVersion(), "Wrong active route " + report);
-			var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+			RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
 			try
 			{
 				S2CReceptorStatus.STREAM_CODEC.encode(buffer, report);
@@ -595,31 +607,31 @@ public final class TopologyGameTests
 
 	private static void checkRetrieverStock(GameTestHelper test, int target, int expected)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var end = start.east(7);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockPos end = start.east(7);
 		level.setBlockAndUpdate(end, Blocks.BARREL.defaultBlockState());
-		var barrel = (Container)level.getBlockEntity(end);
+		Container barrel = (Container)level.getBlockEntity(end);
 		barrel.setItem(0, new ItemStack(Items.DIAMOND, 8));
-		var endpoint = new BlockTransportEndpoint(GlobalPos.of(level.dimension(), end), Direction.UP, TransportRegistries.BLOCK_ITEM.get());
-		var settings = new ReceptorSettings(Optional.empty(), Optional.of(endpoint), Optional.empty(), List.of(),
+		BlockTransportEndpoint endpoint = new BlockTransportEndpoint(GlobalPos.of(level.dimension(), end), Direction.UP, TransportRegistries.BLOCK_ITEM.get());
+		ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.of(endpoint), Optional.empty(), List.of(),
 				4, 20, 0, target, ReceptorSettings.Direction.BOTH, false, List.of());
-		var receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+		ReceptorObject receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
 				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
 				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings));
 		WorldObjectManager.get(level).add(receptor).orElseThrow();
 		test.runAfterDelay(5, () ->
 		{
-			var network = PeristalticNetwork.get(level);
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
-			var diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND, 4));
+			PeristalticNetwork network = PeristalticNetwork.get(level);
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
+			StackResources.Item diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND, 4));
 			network.enqueueFree(vessel.id(), 3, true, diamonds, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 4, true, diamonds, origin, 0).orElseThrow();
 			test.runAfterDelay(35, () ->
 			{
 				int stored = barrel.countItem(Items.DIAMOND);
-				var report = network.inspect(receptor, WorldObjectManager.get(level).find(receptor.id()).orElseThrow().revision());
+				S2CReceptorStatus report = network.inspect(receptor, WorldObjectManager.get(level).find(receptor.id()).orElseThrow().revision());
 				test.assertTrue(report.destination().equals(Optional.of(S2CReceptorStatus.Face.of(endpoint))) &&
 						report.sources().isEmpty(), "Retriever must mark its destination and accept all sources");
 				test.assertTrue(report.stored() == stored && report.target() == target && report.incoming() == 0 &&
@@ -632,7 +644,7 @@ public final class TopologyGameTests
 
 	private static ItemEntity looseItem(GameTestHelper test, Vec3 position, ItemStack stack)
 	{
-		var drop = new ItemEntity(test.getLevel(), position.x, position.y, position.z, stack);
+		ItemEntity drop = new ItemEntity(test.getLevel(), position.x, position.y, position.z, stack);
 		drop.setDeltaMovement(Vec3.ZERO);
 		drop.setNoPickUpDelay();
 		test.getLevel().addFreshEntity(drop);
@@ -641,9 +653,9 @@ public final class TopologyGameTests
 
 	private static void collectTo(GameTestHelper test, VesselObject vessel, BlockTransportEndpoint endpoint, int amount, TransportResource... samples)
 	{
-		var settings = new ReceptorSettings(Optional.empty(), Optional.of(endpoint), Optional.empty(),
+		ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.of(endpoint), Optional.empty(),
 				Arrays.stream(samples).map(Optional :: of).toList(), amount, 20, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of());
-		var receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+		ReceptorObject receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
 				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
 				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings));
 		WorldObjectManager.get(test.getLevel()).add(receptor).orElseThrow();
@@ -651,7 +663,7 @@ public final class TopologyGameTests
 
 	private static BlockTransportEndpoint barrel(GameTestHelper test, BlockPos pos)
 	{
-		var level = test.getLevel();
+		ServerLevel level = test.getLevel();
 		level.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
 		return BlockTransportEndpoint.items(GlobalPos.of(level.dimension(), pos), Direction.UP);
 	}
@@ -682,34 +694,34 @@ public final class TopologyGameTests
 
 	private static void checkWallPickup(GameTestHelper test, VesselWall wall, boolean pickup)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var destination = barrel(test, start.east(7));
-		var slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
+		StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
 		collectTo(test, vessel, destination, 1, slime);
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(5, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			network.enqueueFree(vessel.id(), 1, true, slime, origin, 0).orElseThrow();
-			var objects = WorldObjectManager.get(level);
-			var original = objects.find(vessel.id()).orElseThrow();
-			var owner = new FakePlayer(level, new GameProfile(vessel.owner(), "WallTester"));
+			WorldObjectManager objects = WorldObjectManager.get(level);
+			WorldObjectSnapshot original = objects.find(vessel.id()).orElseThrow();
+			FakePlayer owner = new FakePlayer(level, new GameProfile(vessel.owner(), "WallTester"));
 			owner.setItemInHand(InteractionHand.MAIN_HAND, Registration.ItemReg.WRENCH.get().getDefaultInstance());
-			var at = vessel.path().position(3);
+			Vec3 at = vessel.path().position(3);
 			owner.moveTo(at.x, at.y + 1, at.z, 0, 90);
-			var view = new S2CVesselWall(level.dimension().location(), vessel.id(), original.revision(), 3,
+			S2CVesselWall view = new S2CVesselWall(level.dimension().location(), vessel.id(), original.revision(), 3,
 					vessel.wall(), InteractionCatalog.get(level).wallGroups());
-			var edit = new C2SVesselWall(view.dimension(), view.id(), view.revision(), view.distance(), wall);
-			var stranger = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherPlayer"));
+			C2SVesselWall edit = new C2SVesselWall(view.dimension(), view.id(), view.revision(), view.distance(), wall);
+			FakePlayer stranger = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherPlayer"));
 			stranger.moveTo(at.x, at.y + 1, at.z, 0, 90);
 			stranger.setItemInHand(InteractionHand.MAIN_HAND, Registration.ItemReg.WRENCH.get().getDefaultInstance());
 			test.assertTrue(!edit.apply(stranger), "Another player could configure the wall");
-			var missing = new VesselWall(VesselWall.Mode.SELECTIVE, Set.of(Database.rl("missing_wall_group")));
+			VesselWall missing = new VesselWall(VesselWall.Mode.SELECTIVE, Set.of(Database.rl("missing_wall_group")));
 			test.assertTrue(!new C2SVesselWall(view.dimension(), view.id(), view.revision(), 3, missing).apply(owner),
 					"Accepted an unknown wall group");
-			var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+			RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
 			try
 			{
 				S2CVesselWall.STREAM_CODEC.encode(buffer, view);
@@ -723,17 +735,17 @@ public final class TopologyGameTests
 			}
 			if (!wall.equals(VesselWall.OPEN))
 				test.assertTrue(!edit.apply(owner), "Accepted a stale wall edit");
-			var updated = (VesselObject)objects.find(vessel.id()).orElseThrow().object();
+			VesselObject updated = (VesselObject)objects.find(vessel.id()).orElseThrow().object();
 			test.assertTrue(updated.wall().equals(wall) && updated.geometryVersion() == vessel.geometryVersion() &&
 					updated.topologyVersion() == vessel.topologyVersion(), "Wall changed connectivity or geometry");
-			var ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-			var codec = VesselObject.CODEC.codec();
-			var saved = codec.encodeStart(ops, updated).getOrThrow();
+			RegistryOps<Tag> ops = level.registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			Codec<VesselObject> codec = VesselObject.CODEC.codec();
+			Tag saved = codec.encodeStart(ops, updated).getOrThrow();
 			test.assertTrue(codec.parse(ops, saved).getOrThrow().wall().equals(wall), "Vessel lost wall settings on reload");
-			var drop = looseItem(test, vessel.path().position(4), new ItemStack(Items.DIAMOND, 8));
+			ItemEntity drop = looseItem(test, vessel.path().position(4), new ItemStack(Items.DIAMOND, 8));
 			test.runAfterDelay(45, () ->
 			{
-				var storage = (Container)level.getBlockEntity(start.east(7));
+				Container storage = (Container)level.getBlockEntity(start.east(7));
 				test.assertTrue(drop.isAlive() != pickup && storage.countItem(Items.DIAMOND) == (pickup ? 8 : 0) &&
 						storage.countItem(Items.SLIME_BALL) == 1, "Wrong pickup or delivery for " + wall);
 				test.succeed();
@@ -744,34 +756,36 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void pickupPrefersRetriever(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var destination = barrel(test, start.east(7));
-		var other = barrel(test, start.south(3));
-		var anchors = List.of(new Attachments.Surface(start.above(), Direction.SOUTH, new Vec3(0.5, 0.15, 15.0 / 16)),
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
+		BlockTransportEndpoint other = barrel(test, start.south(3));
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.SOUTH, new Vec3(0.5, 0.15, 15.0 / 16)),
 				new Attachments.Surface(start.south(3), Direction.UP, new Vec3(0.5, 1, 0.5)));
-		var branch = VesselConstruction.planVessel(level, UUID.randomUUID(), vessel.owner(), VesselProfiles.DEFAULT,
+		VesselObject branch = VesselConstruction.planVessel(level, UUID.randomUUID(), vessel.owner(), VesselProfiles.DEFAULT,
 				anchors, pos -> true).orElseThrow();
 		WorldObjectManager.get(level).add(branch).orElseThrow();
-		var slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
+		StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
 		collectTo(test, vessel, destination, 1, slime);
 		collectTo(test, branch, other, 64, new StackResources.Item(Items.DIAMOND.getDefaultInstance()));
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(5, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			network.enqueueFree(vessel.id(), 1, true, slime, origin, 0).orElseThrow();
 			looseItem(test, vessel.path().position(4), new ItemStack(Items.DIAMOND, 8));
 			test.runAfterDelay(17, () ->
 			{
-				var diamonds = new ResourcePredicates.Sample(new StackResources.Item(Items.DIAMOND.getDefaultInstance()));
+				ResourcePredicates.Sample diamonds = new ResourcePredicates.Sample(new StackResources.Item(Items.DIAMOND.getDefaultInstance()));
 				test.assertTrue(network.inbound(other, diamonds, 64) == 8 && network.inbound(destination, diamonds, 64) == 0,
 						"Retriever did not take precedence over collector address");
+				StackResources.Item sample = new StackResources.Item(Items.DIAMOND.getDefaultInstance());
+				test.assertTrue(network.capacity(other, sample, 128) == 128, "Multiple barrel slots unavailable");
 			});
 			test.runAfterDelay(55, () ->
 			{
-				var storage = (Container)level.getBlockEntity(start.south(3));
+				Container storage = (Container)level.getBlockEntity(start.south(3));
 				test.assertTrue(storage.countItem(Items.DIAMOND) == 8, "Missing delivery to the branch");
 				test.succeed();
 			});
@@ -780,7 +794,7 @@ public final class TopologyGameTests
 
 	private static BlockTransportEndpoint tank(GameTestHelper test, BlockPos pos)
 	{
-		var level = test.getLevel();
+		ServerLevel level = test.getLevel();
 		level.setBlockAndUpdate(pos.below(), Registration.BlockReg.NORPH.get().defaultBlockState());
 		level.setBlockAndUpdate(pos, Registration.BlockReg.FLUID_STORAGE.get().defaultBlockState());
 		return BlockTransportEndpoint.fluids(GlobalPos.of(level.dimension(), pos), Direction.UP);
@@ -789,18 +803,18 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void fluidFollowsCollector(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var destination = tank(test, start.east(7));
-		var biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint destination = tank(test, start.east(7));
+		StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
 		collectTo(test, vessel, destination, 1, biomass);
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(5, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			network.enqueueFree(vessel.id(), 1, true, biomass, origin, 0).orElseThrow();
-			var source = BlockPos.containing(vessel.path().position(4));
+			BlockPos source = BlockPos.containing(vessel.path().position(4));
 			level.setBlockAndUpdate(source, Registration.FluidReg.BIOMASS.still().get().defaultFluidState().createLegacyBlock());
 			test.runAfterDelay(45, () ->
 			{
@@ -814,17 +828,17 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void pickupWithoutAddress(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var network = PeristalticNetwork.get(level);
-		var position = vessel.path().position(3);
-		var source = BlockPos.containing(position);
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		Vec3 position = vessel.path().position(3);
+		BlockPos source = BlockPos.containing(position);
 		level.setBlockAndUpdate(source, Blocks.WATER.defaultBlockState());
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
-			var drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
-			var biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
+			ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
+			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
 			network.enqueueFree(vessel.id(), 3, true, biomass, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 2, true, new StackResources.Item(Items.SLIME_BALL.getDefaultInstance()), origin, 0).orElseThrow();
 			test.runAfterDelay(9, () ->
@@ -838,31 +852,31 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void fluidCollector(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var destination = tank(test, start.east(7));
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint destination = tank(test, start.east(7));
 		collectTo(test, vessel, destination, 1000, new StackResources.Fluid(new FluidStack(Fluids.WATER, 1)));
-		var network = PeristalticNetwork.get(level);
-		var position = vessel.path().position(3);
-		var source = BlockPos.containing(position);
-		var nextSource = source.east();
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		Vec3 position = vessel.path().position(3);
+		BlockPos source = BlockPos.containing(position);
+		BlockPos nextSource = source.east();
 		level.setBlockAndUpdate(source, Blocks.WATER.defaultBlockState());
 		level.setBlockAndUpdate(nextSource, Blocks.WATER.defaultBlockState());
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
-			var slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
+			StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
 			network.enqueueFree(vessel.id(), 3, true, slime, origin, 0).orElseThrow();
 			test.runAfterDelay(12, () ->
 			{
 				test.assertTrue(level.getFluidState(source).isSource() && level.getFluidState(nextSource).isSource(), "Item collector drained a source");
-				var drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
-				var biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
-				var id = network.enqueueFree(vessel.id(), 3, true, biomass, origin, 0).orElseThrow();
+				ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
+				StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+				UUID id = network.enqueueFree(vessel.id(), 3, true, biomass, origin, 0).orElseThrow();
 				test.runAfterDelay(10, () ->
 				{
-					var entries = network.contents(vessel.id()).entries();
+					List<S2CVesselContents.Entry> entries = network.contents(vessel.id()).entries();
 					test.assertTrue(!level.getFluidState(source).isSource() && !level.getFluidState(nextSource).isSource(),
 							"Water sources were not collected");
 					test.assertTrue(drop.isAlive(), "Fluid collector picked up a dropped item");
@@ -878,24 +892,24 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void slimePickup(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var network = PeristalticNetwork.get(level);
-		var destination = barrel(test, start.east(7));
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
 		collectTo(test, vessel, destination, 64, new StackResources.Item(Items.DIAMOND.getDefaultInstance()),
 				new StackResources.Item(Items.IRON_INGOT.getDefaultInstance()));
-		var transmitter = (BioFluidTransmitter)level.getBlockEntity(start.above());
+		BioFluidTransmitter transmitter = (BioFluidTransmitter)level.getBlockEntity(start.above());
 		test.runAfterDelay(4, () ->
 		{
-			var position = vessel.path().position(3);
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
-			var slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
-			var id = network.enqueueFree(vessel.id(), 3, true, slime, origin, 0).orElseThrow();
+			Vec3 position = vessel.path().position(3);
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
+			StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
+			UUID id = network.enqueueFree(vessel.id(), 3, true, slime, origin, 0).orElseThrow();
 			transmitter.setEnabled(false);
-			var drop = looseItem(test, position.add(0, 0, 0.7), new ItemStack(Items.DIAMOND, 3));
-			var second = looseItem(test, vessel.path().position(4.5), new ItemStack(Items.IRON_INGOT, 2));
-			var owned = looseItem(test, position, new ItemStack(Items.EMERALD));
+			ItemEntity drop = looseItem(test, position.add(0, 0, 0.7), new ItemStack(Items.DIAMOND, 3));
+			ItemEntity second = looseItem(test, vessel.path().position(4.5), new ItemStack(Items.IRON_INGOT, 2));
+			ItemEntity owned = looseItem(test, position, new ItemStack(Items.EMERALD));
 			owned.setTarget(UUID.randomUUID());
 			test.runAfterDelay(5, () ->
 			{
@@ -903,7 +917,7 @@ public final class TopologyGameTests
 				transmitter.setEnabled(true);
 				test.runAfterDelay(6, () ->
 				{
-					var entries = network.contents(vessel.id()).entries();
+					List<S2CVesselContents.Entry> entries = network.contents(vessel.id()).entries();
 					test.assertTrue(!drop.isAlive() && !second.isAlive() && owned.isAlive(), "Only free loot should be collected");
 					test.assertTrue(network.cargo(id).orElseThrow().resource().amount() == 1, "Collection consumed slime");
 					test.assertTrue(entries.size() == 3 && entries.stream().anyMatch(entry -> entry.amount() == 2) &&
@@ -918,19 +932,19 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void pickupNeedsPower(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var network = PeristalticNetwork.get(level);
-		var destination = barrel(test, start.east(7));
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
 		collectTo(test, vessel, destination, 64, new StackResources.Item(Items.DIAMOND.getDefaultInstance()));
 		test.runAfterDelay(4, () ->
 		{
-			var position = vessel.path().position(3);
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
-			var drop = looseItem(test, position, new ItemStack(Items.DIAMOND, 64));
-			var slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
-			var load = new StackResources.Item(new ItemStack(Items.COBBLESTONE, 64));
+			Vec3 position = vessel.path().position(3);
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
+			ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND, 64));
+			StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
+			StackResources.Item load = new StackResources.Item(new ItemStack(Items.COBBLESTONE, 64));
 			for (int index = 0; index < 4; index++)
 				network.enqueueFree(vessel.id(), 4, true, load, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 3, true, slime, origin, 0).orElseThrow();
@@ -947,16 +961,16 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void pickupRequiresItemCollector(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(4, () ->
 		{
-			var position = vessel.path().position(3);
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
-			var drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
-			var water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 250));
-			var biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 4));
+			Vec3 position = vessel.path().position(3);
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
+			ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
+			StackResources.Fluid water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 250));
+			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 4));
 			network.enqueueFree(vessel.id(), 3, true, water, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 2, true, biomass, origin, 0).orElseThrow();
 			test.runAfterDelay(9, () ->
@@ -970,28 +984,28 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void vesselContents(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var network = PeristalticNetwork.get(level);
-		var id = vessel.id();
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		UUID id = vessel.id();
 		test.runAfterDelay(4, () ->
 		{
 			test.assertTrue(network.contents(id).entries().isEmpty(), "New vessel must be empty");
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
-			var diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND, 3));
-			var named = Items.DIAMOND.getDefaultInstance();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
+			StackResources.Item diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND, 3));
+			ItemStack named = Items.DIAMOND.getDefaultInstance();
 			named.set(DataComponents.CUSTOM_NAME, Component.literal("Sample"));
-			var water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 125));
+			StackResources.Fluid water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 125));
 			network.enqueueFree(id, 1, true, diamonds, origin, 0).orElseThrow();
-			var returning = network.enqueueFree(id, 2, true, diamonds.withAmount(4), origin, 0).orElseThrow();
+			UUID returning = network.enqueueFree(id, 2, true, diamonds.withAmount(4), origin, 0).orElseThrow();
 			network.beginReturn(network.shipment(returning).orElseThrow());
 			network.enqueueFree(id, 3, true, new StackResources.Item(named), origin, 0).orElseThrow();
-			var freezing = network.enqueueFree(id, 4, true, water, origin, 0).orElseThrow();
+			UUID freezing = network.enqueueFree(id, 4, true, water, origin, 0).orElseThrow();
 			network.recordExposure(freezing, new TransportCargo.Exposure(Database.rl("thermal/freeze"), 3, level.getGameTime()));
-			var point = vessel.path().position(3);
-			var support = BlockPos.containing(point).below();
-			var end = vessel.path().position(0);
-			var lava = BlockPos.containing(point);
+			Vec3 point = vessel.path().position(3);
+			BlockPos support = BlockPos.containing(point).below();
+			Vec3 end = vessel.path().position(0);
+			BlockPos lava = BlockPos.containing(point);
 			level.setBlock(lava, Blocks.LAVA.defaultBlockState(), 2);
 			test.assertTrue(network.contents(vessel, end).conditions().contains(S2CVesselContents.Condition.HEATED),
 					"Empty vessel lost lava heat");
@@ -1003,7 +1017,7 @@ public final class TopologyGameTests
 					"Missing heat at inspected segment");
 			level.setBlock(support, Blocks.PACKED_ICE.defaultBlockState(), 2);
 			network.stimulate(id, 1.5);
-			var contents = network.contents(vessel, point);
+			S2CVesselContents contents = network.contents(vessel, point);
 			test.assertTrue(contents.conditions().equals(List.of(S2CVesselContents.Condition.CHILLED, S2CVesselContents.Condition.STIMULATED)),
 					"Wrong conditions after changing support");
 			test.assertTrue(contents.entries().size() == 3 && contents.omittedShipments() == 0, "Mixed cargo grouped incorrectly");
@@ -1012,7 +1026,7 @@ public final class TopologyGameTests
 			test.assertTrue(contents.entries().stream().anyMatch(entry -> entry.name().getString().equals("Sample") &&
 					entry.amount() == 1), "Custom name lost");
 			test.assertTrue(network.contents(UUID.randomUUID()).entries().isEmpty(), "Cargo leaked into another vessel");
-			var buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
+			RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), level.registryAccess());
 			try
 			{
 				S2CVesselContents.STREAM_CODEC.encode(buffer, contents);
@@ -1022,10 +1036,10 @@ public final class TopologyGameTests
 			{
 				buffer.release();
 			}
-			for (var item : List.of(Items.COAL, Items.APPLE, Items.CARROT, Items.STICK, Items.STRING, Items.BEEF))
+			for (Item item : List.of(Items.COAL, Items.APPLE, Items.CARROT, Items.STICK, Items.STRING, Items.BEEF))
 				network.enqueueFree(id, 1, true, new StackResources.Item(item.getDefaultInstance()), origin, 0).orElseThrow();
 			network.enqueueFree(id, 1, true, diamonds, origin, 0).orElseThrow();
-			var limited = network.contents(id);
+			S2CVesselContents limited = network.contents(id);
 			test.assertTrue(limited.entries().size() == S2CVesselContents.MAX_ENTRIES && limited.omittedShipments() == 1,
 					"Unreported vessel contents overflow");
 			test.assertTrue(limited.entries().stream().anyMatch(entry -> entry.amount() == 10), "Visible total truncated");
@@ -1036,36 +1050,36 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void coldAcrossBlocks(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		for (int x = 1; x <= 6; x++)
 			level.setBlock(start.east(x), Blocks.PACKED_ICE.defaultBlockState(), 2);
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)),
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)),
 					Optional.empty(), Optional.of(vessel.owner()));
-			var water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 1000));
-			var id = network.enqueueFree(vessel.id(), 2, true, water, origin, 0).orElseThrow();
+			StackResources.Fluid water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 1000));
+			UUID id = network.enqueueFree(vessel.id(), 2, true, water, origin, 0).orElseThrow();
 			test.runAfterDelay(7, () ->
 			{
-				var cargo = network.cargo(id).orElseThrow();
-				var cold = cargo.exposure(Database.rl("thermal/freeze")).orElseThrow();
+				TransportCargo cargo = network.cargo(id).orElseThrow();
+				TransportCargo.Exposure cold = cargo.exposure(Database.rl("thermal/freeze")).orElseThrow();
 				test.assertTrue(cold.stored() >= 6 && cold.stored() <= 8, "Wrong tick count across overlapping blocks " + cold);
-				var progress = network.contents(vessel.id()).entries().getFirst().progress().orElseThrow();
+				S2CVesselContents.Progress progress = network.contents(vessel.id()).entries().getFirst().progress().orElseThrow();
 				test.assertTrue(progress.reaction().equals(cold.reaction()) && progress.percent() >= 55 && progress.percent() <= 80,
 						"Unexpected inspection progress " + progress);
 				test.assertTrue(cold.sample(cold.tick(), 10, 0.25) == cold, "Duplicate exposure in one tick");
 				test.assertTrue(cold.sample(cold.tick() + 9, 10, 0.25).stored() == cold.stored() - 1, "Wrong idle decay");
-				var registry = level.registryAccess();
-				var saved = PeristalticData.get(level).save(new CompoundTag(), registry);
-				var loaded = PeristalticData.load(saved, registry).shipments.get(id).cargo();
+				RegistryAccess registry = level.registryAccess();
+				CompoundTag saved = PeristalticData.get(level).save(new CompoundTag(), registry);
+				TransportCargo loaded = PeristalticData.load(saved, registry).shipments.get(id).cargo();
 				test.assertTrue(loaded.exposures().equals(cargo.exposures()) && loaded.origin().equals(origin), "Lost treatment or owner");
 			});
 			test.runAfterDelay(14, () ->
 			{
-				var cargo = network.cargo(id).orElseThrow();
+				TransportCargo cargo = network.cargo(id).orElseThrow();
 				test.assertTrue(cargo.resource() instanceof StackResources.Item ice && ice.stack().is(Items.ICE) &&
 						ice.amount() == 1 && cargo.exposures().isEmpty(), "Freezing did not convert and clear exposure");
 				test.succeed();
@@ -1076,22 +1090,22 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void recoverOwnedCargo(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var pos = test.absolutePos(new BlockPos(3, 2, 3));
-		var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "RecoveryTester"));
-		var other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherPlayer"));
-		var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), Vec3.atCenterOf(pos)),
+		ServerLevel level = test.getLevel();
+		BlockPos pos = test.absolutePos(new BlockPos(3, 2, 3));
+		FakePlayer owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "RecoveryTester"));
+		FakePlayer other = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherPlayer"));
+		TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), Vec3.atCenterOf(pos)),
 				Optional.empty(), Optional.of(owner.getUUID()));
-		var named = new ItemStack(Items.DIAMOND, 5);
+		ItemStack named = new ItemStack(Items.DIAMOND, 5);
 		named.set(DataComponents.CUSTOM_NAME, Component.literal("Recovered"));
-		var cargo = TransportCargo.create(new StackResources.Item(named), origin, Optional.empty(), 0);
-		var network = PeristalticNetwork.get(level);
-		var ledger = PeristalticData.get(level);
+		TransportCargo cargo = TransportCargo.create(new StackResources.Item(named), origin, Optional.empty(), 0);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		PeristalticData ledger = PeristalticData.get(level);
 		ledger.shipments.put(cargo.id(), new PeristalticData.Shipment(Optional.empty(), cargo, 0));
-		var stranger = TransportCargo.create(cargo.resource(), new TransportCargo.Origin(origin.position(),
+		TransportCargo stranger = TransportCargo.create(cargo.resource(), new TransportCargo.Origin(origin.position(),
 				Optional.empty(), Optional.of(other.getUUID())), Optional.empty(), 0);
 		ledger.shipments.put(stranger.id(), new PeristalticData.Shipment(Optional.empty(), stranger, 0));
-		var organ = induce(test, owner, pos);
+		SpleenInventory organ = induce(test, owner, pos);
 		test.runAfterDelay(42, () ->
 		{
 			test.assertTrue(organ.occupied() == 1 && !organ.accessible(other) && network.cargo(stranger.id()).isPresent(),
@@ -1099,22 +1113,22 @@ public final class TopologyGameTests
 			test.assertTrue(network.cargo(cargo.id()).isEmpty(), "Stored cargo also available to recovery commands");
 			revert(organ, owner);
 			test.assertTrue(organ.valid(), "Occupied spleen reverted");
-			var handler = organ;
+			SpleenInventory handler = organ;
 			test.assertTrue(handler.insertItem(1, named, false).getCount() == 5 && handler.extractItem(0, 2, true).getCount() == 2 &&
 					handler.getStackInSlot(0).getCount() == 5, "Spleen accepted normal input or simulated a real extraction");
 			owner.moveTo(pos.getX(), pos.getY() + 1, pos.getZ(), 0, 90);
-			var menu = new SpleenMenu(1, owner.getInventory(), organ);
+			SpleenMenu menu = new SpleenMenu(1, owner.getInventory(), organ);
 			test.assertTrue(menu.stillValid(owner) && !menu.stillValid(other) && ItemStack.matches(menu.getSlot(0).getItem(), named),
 					"Wrong contents or permissions in spleen menu");
 			menu.clicked(0, 1, ClickType.PICKUP, owner);
 			test.assertTrue(ItemStack.matches(menu.getCarried(), named.copyWithCount(3)) &&
 					handler.getStackInSlot(0).getCount() == 2, "Partial retrieval");
-			var registry = level.registryAccess();
-			var loaded = PeristalticData.load(ledger.save(new CompoundTag(), registry), registry);
+			RegistryAccess registry = level.registryAccess();
+			PeristalticData loaded = PeristalticData.load(ledger.save(new CompoundTag(), registry), registry);
 			test.assertTrue(loaded.spleens.get(organ.node().id(), 0).id().equals(cargo.id()) && !loaded.shipments.containsKey(cargo.id()) &&
 					loaded.spleens.get(organ.node().id(), 0).resource().amount() == 2, "Spleen contents changed on reload");
 			removeOrgan(organ);
-			var remainder = network.cargo(cargo.id()).orElseThrow();
+			TransportCargo remainder = network.cargo(cargo.id()).orElseThrow();
 			test.assertTrue(!menu.stillValid(owner) && remainder.resource().amount() == 2 && remainder.resource().sameVariant(cargo.resource()) &&
 					handler.extractItem(0, 3, false).isEmpty(), "Broken organ lost or duplicated the remainder");
 			ledger.shipments.remove(stranger.id());
@@ -1126,17 +1140,17 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel", timeoutTicks = 300)
 	public static void spleenOverflow(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var pos = test.absolutePos(new BlockPos(3, 2, 3));
-		var owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OverflowTester"));
-		var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), Vec3.atCenterOf(pos)),
+		ServerLevel level = test.getLevel();
+		BlockPos pos = test.absolutePos(new BlockPos(3, 2, 3));
+		FakePlayer owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OverflowTester"));
+		TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), Vec3.atCenterOf(pos)),
 				Optional.empty(), Optional.of(owner.getUUID()));
-		var organ = induce(test, owner, pos);
-		var data = PeristalticData.get(level);
-		var ids = new ArrayList<UUID>();
+		SpleenInventory organ = induce(test, owner, pos);
+		PeristalticData data = PeristalticData.get(level);
+		ArrayList<UUID> ids = new ArrayList<UUID>();
 		for (int i = 0; i <= CargoRecovery.SLOTS; i++)
 		{
-			var cargo = TransportCargo.create(new StackResources.Item(Items.COAL.getDefaultInstance()), origin, Optional.empty(), 0);
+			TransportCargo cargo = TransportCargo.create(new StackResources.Item(Items.COAL.getDefaultInstance()), origin, Optional.empty(), 0);
 			data.shipments.put(cargo.id(), new PeristalticData.Shipment(Optional.empty(), cargo, 0));
 			ids.add(cargo.id());
 		}
@@ -1161,36 +1175,36 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void heatAcrossBlocks(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		for (int x = 2; x <= 6; x++)
 			level.setBlock(start.east(x).above(), Blocks.LAVA.defaultBlockState(), 2);
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)), Optional.empty());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)), Optional.empty());
 			test.assertTrue(network.contents(vessel, vessel.path().position(3)).conditions().contains(S2CVesselContents.Condition.HEATED),
 					"Missing lava heat on submerged segment");
 			test.assertTrue(network.contents(vessel, vessel.path().position(0)).conditions().contains(S2CVesselContents.Condition.HEATED),
 					"Missing lava heat when inspecting exposed end");
-			var raw = new StackResources.Item(new ItemStack(Items.BEEF, 3));
-			var cargo = network.enqueueFree(vessel.id(), 2, true, raw, origin, 0).orElseThrow();
+			StackResources.Item raw = new StackResources.Item(new ItemStack(Items.BEEF, 3));
+			UUID cargo = network.enqueueFree(vessel.id(), 2, true, raw, origin, 0).orElseThrow();
 			test.runAfterDelay(8, () ->
 			{
-				var shipment = network.shipment(cargo).orElseThrow();
-				var heat = shipment.heat();
+				PeristalticData.Shipment shipment = network.shipment(cargo).orElseThrow();
+				PeristalticData.Heat heat = shipment.heat();
 				test.assertTrue(heat.stored() >= 6 && heat.stored() <= 9 && shipment.cargo().resource().sameVariant(raw),
 						"Expected partial heating without double counting, got " + heat);
-				var registry = level.registryAccess();
-				var saved = PeristalticData.get(level).save(new CompoundTag(), registry);
-				var loaded = PeristalticData.load(saved, registry);
+				RegistryAccess registry = level.registryAccess();
+				CompoundTag saved = PeristalticData.get(level).save(new CompoundTag(), registry);
+				PeristalticData loaded = PeristalticData.load(saved, registry);
 				test.assertTrue(loaded.shipments.get(cargo).heat().equals(heat), "Heat lost on reload");
 			});
 			test.runAfterDelay(16, () ->
 			{
-				var shipment = network.shipment(cargo).orElseThrow();
-				var output = (StackResources.Item)shipment.cargo().resource();
+				PeristalticData.Shipment shipment = network.shipment(cargo).orElseThrow();
+				StackResources.Item output = (StackResources.Item)shipment.cargo().resource();
 				test.assertTrue(output.stack().is(Items.COOKED_BEEF) && output.amount() == 3, "Beef failed to cook across lava blocks");
 				test.assertTrue(!shipment.cargo().returning() && shipment.cargo().movement().isPresent(), "Cooking interrupted transport");
 				test.succeed();
@@ -1212,21 +1226,21 @@ public final class TopologyGameTests
 
 	private static void checkInternalHeat(GameTestHelper test, VesselWall wall)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(4, () ->
 		{
-			var objects = WorldObjectManager.get(level);
+			WorldObjectManager objects = WorldObjectManager.get(level);
 			objects.replace(vessel.withWall(wall), objects.find(vessel.id()).orElseThrow().revision()).orElseThrow();
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
-			var raw = new StackResources.Item(new ItemStack(Items.PORKCHOP, 2));
-			var lava = new StackResources.Fluid(new FluidStack(Fluids.LAVA, 250));
-			var cargo = network.enqueueFree(vessel.id(), 3, true, raw, origin, 0).orElseThrow();
-			var fuel = network.enqueueFree(vessel.id(), 3, false, lava, origin, 0).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
+			StackResources.Item raw = new StackResources.Item(new ItemStack(Items.PORKCHOP, 2));
+			StackResources.Fluid lava = new StackResources.Fluid(new FluidStack(Fluids.LAVA, 250));
+			UUID cargo = network.enqueueFree(vessel.id(), 3, true, raw, origin, 0).orElseThrow();
+			UUID fuel = network.enqueueFree(vessel.id(), 3, false, lava, origin, 0).orElseThrow();
 			test.runAfterDelay(3, () ->
 			{
-				var output = (StackResources.Item)network.cargo(cargo).orElseThrow().resource();
+				StackResources.Item output = (StackResources.Item)network.cargo(cargo).orElseThrow().resource();
 				test.assertTrue(output.stack().is(Items.COOKED_PORKCHOP) && output.amount() == 2, "Lava contact did not cook pork");
 				test.assertTrue(network.cargo(fuel).orElseThrow().resource().amount() == 125, "Incorrect lava consumption");
 				test.succeed();
@@ -1237,16 +1251,16 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void invalidFuelPair(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
-			var diamond = new StackResources.Item(Items.DIAMOND.getDefaultInstance());
-			var lava = new StackResources.Fluid(new FluidStack(Fluids.LAVA, 250));
-			var cargo = network.enqueueFree(vessel.id(), 3, true, diamond, origin, 0).orElseThrow();
-			var fuel = network.enqueueFree(vessel.id(), 3, false, lava, origin, 1).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(3)), Optional.empty());
+			StackResources.Item diamond = new StackResources.Item(Items.DIAMOND.getDefaultInstance());
+			StackResources.Fluid lava = new StackResources.Fluid(new FluidStack(Fluids.LAVA, 250));
+			UUID cargo = network.enqueueFree(vessel.id(), 3, true, diamond, origin, 0).orElseThrow();
+			UUID fuel = network.enqueueFree(vessel.id(), 3, false, lava, origin, 1).orElseThrow();
 			test.runAfterDelay(2, () ->
 			{
 				test.assertTrue(network.cargo(fuel).orElseThrow().resource().amount() == 250, "Lava consumed without recipe");
@@ -1277,22 +1291,22 @@ public final class TopologyGameTests
 
 	private static void checkMagma(GameTestHelper test, VesselWall wall, boolean heated)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		for (int x = 1; x <= 6; x++)
 			level.setBlock(start.east(x), Blocks.MAGMA_BLOCK.defaultBlockState(), 2);
 		test.runAfterDelay(4, () ->
 		{
-			var objects = WorldObjectManager.get(level);
+			WorldObjectManager objects = WorldObjectManager.get(level);
 			objects.replace(vessel.withWall(wall), objects.find(vessel.id()).orElseThrow().revision()).orElseThrow();
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)), Optional.empty());
-			var raw = new StackResources.Item(Items.BEEF.getDefaultInstance());
-			var cargo = network.enqueueFree(vessel.id(), 2, true, raw, origin, 0).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(2)), Optional.empty());
+			StackResources.Item raw = new StackResources.Item(Items.BEEF.getDefaultInstance());
+			UUID cargo = network.enqueueFree(vessel.id(), 2, true, raw, origin, 0).orElseThrow();
 			test.runAfterDelay(12, () ->
 			{
-				var heat = network.shipment(cargo).orElseThrow().heat();
+				PeristalticData.Heat heat = network.shipment(cargo).orElseThrow().heat();
 				test.assertTrue(heated ? heat.stored() >= 2.75 && heat.stored() <= 3.25 : heat.stored() == 0,
 						"Unexpected magma heat " + heat + " for " + wall);
 				test.succeed();
@@ -1303,13 +1317,13 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void litHeatSources(GameTestHelper test)
 	{
-		var catalog = InteractionCatalog.get(test.getLevel());
-		for (var block : List.of(Blocks.CAMPFIRE, Blocks.SOUL_CAMPFIRE, Blocks.FURNACE, Blocks.BLAST_FURNACE, Blocks.SMOKER))
+		InteractionCatalog catalog = InteractionCatalog.get(test.getLevel());
+		for (Block block : List.of(Blocks.CAMPFIRE, Blocks.SOUL_CAMPFIRE, Blocks.FURNACE, Blocks.BLAST_FURNACE, Blocks.SMOKER))
 		{
 			boolean campfire = block == Blocks.CAMPFIRE || block == Blocks.SOUL_CAMPFIRE;
-			var id = Database.rl(campfire ? "thermal/campfire_heat" : "thermal/furnace");
-			var source = catalog.get(id).orElseThrow().participants().get(1).predicate().orElseThrow();
-			var lit = block.defaultBlockState().setValue(BlockStateProperties.LIT, true);
+			ResourceLocation id = Database.rl(campfire ? "thermal/campfire_heat" : "thermal/furnace");
+			InteractionPredicate source = catalog.get(id).orElseThrow().participants().get(1).predicate().orElseThrow();
+			BlockState lit = block.defaultBlockState().setValue(BlockStateProperties.LIT, true);
 			test.assertTrue(source.test(new InteractionParticipant.BlockView(BlockPos.ZERO, lit)), "Missing heat from " + block);
 			test.assertTrue(!source.test(new InteractionParticipant.BlockView(BlockPos.ZERO, lit.setValue(BlockStateProperties.LIT, false))),
 					"Heat from unlit " + block);
@@ -1320,7 +1334,7 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void heatAccounting(GameTestHelper test)
 	{
-		var heat = PeristalticData.Heat.COLD.expose(10, 0.25).expose(10, 1).expose(10, 0.75);
+		PeristalticData.Heat heat = PeristalticData.Heat.COLD.expose(10, 0.25).expose(10, 1).expose(10, 0.75);
 		test.assertTrue(heat.stored() == 1, "Multiple sources stacked in a tick");
 		heat = heat.expose(11, 0.75).expose(12, 0.5);
 		test.assertTrue(heat.stored() == 2.25, "Lost heat when changing sources");
@@ -1332,32 +1346,32 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void poweredReturn(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		var vessel = poweredVessel(test, start);
-		var id = vessel.id();
-		var objects = WorldObjectManager.get(level);
-		var network = PeristalticNetwork.get(level);
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		UUID id = vessel.id();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(0)), Optional.empty());
-			var cargo = network.enqueueFree(id, 0, true, new StackResources.Item(Items.DIAMOND.getDefaultInstance()), origin, 0).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(0)), Optional.empty());
+			UUID cargo = network.enqueueFree(id, 0, true, new StackResources.Item(Items.DIAMOND.getDefaultInstance()), origin, 0).orElseThrow();
 			test.runAfterDelay(15, () ->
 			{
-				var shipment = network.shipment(cargo).orElseThrow();
-				var before = (PeristalticMedium.State)shipment.cargo().movement().orElseThrow();
+				PeristalticData.Shipment shipment = network.shipment(cargo).orElseThrow();
+				PeristalticMedium.State before = (PeristalticMedium.State)shipment.cargo().movement().orElseThrow();
 				test.assertTrue(before.distance() > 1.5, "No powered movement");
 				network.beginReturn(shipment);
 				level.setBlockAndUpdate(start.east(5).above(), Blocks.STONE.defaultBlockState());
 				test.runAfterDelay(5, () ->
 				{
-					var moved = network.cargo(cargo).orElseThrow();
-					var after = (PeristalticMedium.State)moved.movement().orElseThrow();
-					var repaired = (VesselObject)objects.find(id).orElseThrow().object();
+					TransportCargo moved = network.cargo(cargo).orElseThrow();
+					PeristalticMedium.State after = (PeristalticMedium.State)moved.movement().orElseThrow();
+					VesselObject repaired = (VesselObject)objects.find(id).orElseThrow().object();
 					test.assertTrue(repaired.geometryVersion() == 2 && moved.returning(), "Return interrupted");
-					var registry = level.registryAccess();
-					var saved = PeristalticData.get(level).save(new CompoundTag(), registry);
-					var loaded = PeristalticData.load(saved, registry);
+					RegistryAccess registry = level.registryAccess();
+					CompoundTag saved = PeristalticData.get(level).save(new CompoundTag(), registry);
+					PeristalticData loaded = PeristalticData.load(saved, registry);
 					test.assertTrue(loaded.writable() && loaded.shipments.get(cargo).cargo().movement().equals(moved.movement()) &&
 							loaded.shipments.get(cargo).cargo().returning(), "Saved movement lost");
 					test.assertTrue(after.distance() < before.distance() && moved.position().position().
@@ -1371,24 +1385,24 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void passingShears(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
-		var at = vessel.path().position(3);
-		var sheep = new Sheep(EntityType.SHEEP, level);
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		Vec3 at = vessel.path().position(3);
+		Sheep sheep = new Sheep(EntityType.SHEEP, level);
 		sheep.setNoAi(true);
 		sheep.setPos(at.add(0, 0, 0.3));
 		level.addFreshEntity(sheep);
 		test.runAfterDelay(5, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), at), Optional.empty());
-			var shears = new StackResources.Item(Items.SHEARS.getDefaultInstance());
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), at), Optional.empty());
+			StackResources.Item shears = new StackResources.Item(Items.SHEARS.getDefaultInstance());
 			PeristalticNetwork.get(level).enqueueFree(vessel.id(), 3, true, shears, origin, 0).orElseThrow();
 			test.runAfterDelay(6, () ->
 			{
-				var wool = level.getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(2),
+				List<ItemEntity> wool = level.getEntitiesOfClass(ItemEntity.class, new AABB(at, at).inflate(2),
 						item -> item.getItem().is(Items.WHITE_WOOL));
 				test.assertTrue(sheep.isSheared() && !wool.isEmpty(), "Shearing produced no wool");
-				for (var drop : wool)
+				for (ItemEntity drop : wool)
 				{
 					test.assertTrue(drop.position().distanceToSqr(at) < 0.01, "Wool missed the contact point");
 					test.assertTrue(drop.getDeltaMovement().horizontalDistanceSqr() < 1e-8, "Shearing scattered wool");
@@ -1401,50 +1415,50 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void passingAxe(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var start = test.absolutePos(new BlockPos(2, 1, 4));
-		for (var pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
 			level.setBlockAndUpdate(pos.immutable(), Blocks.STONE.defaultBlockState());
 		level.setBlockAndUpdate(start, Registration.BlockReg.NORPH.get().defaultBlockState());
 		level.setBlockAndUpdate(start.above(), Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 				setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
-		var tree = start.east(4).south().above();
-		var nearby = Vec3.atCenterOf(tree.west());
-		var existing = looseItem(test, nearby, new ItemStack(Items.DIAMOND));
+		BlockPos tree = start.east(4).south().above();
+		Vec3 nearby = Vec3.atCenterOf(tree.west());
+		ItemEntity existing = looseItem(test, nearby, new ItemStack(Items.DIAMOND));
 		existing.setNoGravity(true);
 		level.setBlockAndUpdate(tree.below(), Blocks.DIRT.defaultBlockState());
 		for (int i = 0; i < 3; i++)
 			level.setBlockAndUpdate(tree.above(i), Blocks.OAK_LOG.defaultBlockState());
-		for (var face : Direction.Plane.HORIZONTAL)
+		for (Direction face : Direction.Plane.HORIZONTAL)
 			level.setBlockAndUpdate(tree.above(2).relative(face), Blocks.OAK_LEAVES.defaultBlockState().
 					setValue(BlockStateProperties.DISTANCE, 1));
-		var top = tree.above(2);
-		var leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.DISTANCE, 2);
+		BlockPos top = tree.above(2);
+		BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.DISTANCE, 2);
 		level.setBlockAndUpdate(top.north(2), leaves);
 		level.setBlockAndUpdate(top.south(2), leaves.setValue(BlockStateProperties.PERSISTENT, true));
 		level.setBlockAndUpdate(top.east(4), Blocks.OAK_LOG.defaultBlockState());
 		level.setBlockAndUpdate(top.east(3), leaves.setValue(BlockStateProperties.DISTANCE, 1));
 		level.setBlockAndUpdate(top.east(2), leaves);
-		var anchors = List.of(new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
 				new Attachments.Surface(start.east(7), Direction.UP, new Vec3(0.5, 1, 0.5)));
-		var id = UUID.randomUUID();
-		var vessel = VesselConstruction.planVessel(level, id, UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
-		var objects = WorldObjectManager.get(level);
+		UUID id = UUID.randomUUID();
+		VesselObject vessel = VesselConstruction.planVessel(level, id, UUID.randomUUID(), VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
+		WorldObjectManager objects = WorldObjectManager.get(level);
 		objects.add(vessel).orElseThrow();
-		var network = PeristalticNetwork.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(2, () -> network.powerAt(start.above()));
 		test.runAfterDelay(4, () ->
 		{
-			var origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(0)), Optional.empty());
-			var axe = new StackResources.Item(Items.IRON_AXE.getDefaultInstance());
-			var cargo = network.enqueueFree(id, 3.5, true, axe, origin, 0).orElseThrow();
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(0)), Optional.empty());
+			StackResources.Item axe = new StackResources.Item(Items.IRON_AXE.getDefaultInstance());
+			UUID cargo = network.enqueueFree(id, 3.5, true, axe, origin, 0).orElseThrow();
 			test.runAfterDelay(10, () ->
 			{
 				for (int i = 0; i < 3; i++)
 					test.assertTrue(level.isEmptyBlock(tree.above(i)), "Trunk left standing");
-				var item = (StackResources.Item)network.cargo(cargo).orElseThrow().resource();
+				StackResources.Item item = (StackResources.Item)network.cargo(cargo).orElseThrow().resource();
 				test.assertTrue(item.stack().getDamageValue() == 3, "Incorrect wear for three logs");
-				for (var face : Direction.Plane.HORIZONTAL)
+				for (Direction face : Direction.Plane.HORIZONTAL)
 					test.assertTrue(level.isEmptyBlock(top.relative(face)), "Crown still attached");
 				test.assertTrue(level.isEmptyBlock(top.north(2)), "Outer leaf left behind");
 				test.assertTrue(level.getBlockState(top.south(2)).is(Blocks.OAK_LEAVES), "Persistent leaf removed");
@@ -1452,15 +1466,15 @@ public final class TopologyGameTests
 						level.getBlockState(top.east(3)).is(Blocks.OAK_LEAVES), "Neighbouring crown damaged");
 				test.assertTrue(level.getBlockState(tree.below()).is(Blocks.DIRT), "Soil removed");
 				test.assertTrue(existing.position().distanceToSqr(nearby) < 1e-8, "Pre-existing drop moved");
-				var loot = level.getEntitiesOfClass(ItemEntity.class, new AABB(tree.above()).inflate(4), entity -> entity != existing);
+				List<ItemEntity> loot = level.getEntitiesOfClass(ItemEntity.class, new AABB(tree.above()).inflate(4), entity -> entity != existing);
 				int dropped = loot.stream().map(ItemEntity :: getItem).filter(stack -> stack.is(Items.OAK_LOG)).
 						mapToInt(ItemStack :: getCount).sum();
 				test.assertTrue(dropped == 3, "Unexpected log drops");
-				var point = loot.getFirst().position();
-				var contact = vessel.path().position(vessel.path().distanceAt(point));
+				Vec3 point = loot.getFirst().position();
+				Vec3 contact = vessel.path().position(vessel.path().distanceAt(point));
 				test.assertTrue(point.distanceToSqr(contact) < 0.02,
 						"Loot did not land at the vessel");
-				for (var drop : loot)
+				for (ItemEntity drop : loot)
 				{
 					test.assertTrue(drop.position().distanceToSqr(point) < 1e-6, "Tree drops scattered");
 					test.assertTrue(drop.getDeltaMovement().horizontalDistanceSqr() < 1e-8, "Loot has horizontal velocity");
@@ -1473,15 +1487,15 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void inductionRoundTrip(GameTestHelper test)
 	{
-		var level = test.getLevel();
-		var pos = test.absolutePos(new BlockPos(3, 2, 3));
-		var player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "InductionTester"));
-		var organ = induce(test, player, pos);
-		var objects = WorldObjectManager.get(level);
-		var id = organ.node().id();
+		ServerLevel level = test.getLevel();
+		BlockPos pos = test.absolutePos(new BlockPos(3, 2, 3));
+		FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "InductionTester"));
+		SpleenInventory organ = induce(test, player, pos);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		UUID id = organ.node().id();
 		revert(organ, player);
-		var snapshot = objects.find(id).orElseThrow();
-		var node = (TrophicNodeObject)snapshot.object();
+		WorldObjectSnapshot snapshot = objects.find(id).orElseThrow();
+		TrophicNodeObject node = (TrophicNodeObject)snapshot.object();
 		test.assertTrue(!organ.valid() && node.induction().isEmpty() && player.getInventory().countItem(Items.CHEST) == 1,
 				"Reverting an empty organ failed to return its chest");
 		level.setBlock(pos, Blocks.STONE_SLAB.defaultBlockState().
@@ -1497,8 +1511,8 @@ public final class TopologyGameTests
 
 	private static void revert(SpleenInventory organ, FakePlayer owner)
 	{
-		var objects = WorldObjectManager.get(organ.level());
-		var node = organ.node();
+		WorldObjectManager objects = WorldObjectManager.get(organ.level());
+		TrophicNodeObject node = organ.node();
 		owner.getInventory().setItem(0, Registration.ItemReg.WRENCH.get().getDefaultInstance());
 		node.interact(WorldObject.Action.EDIT, new WorldObject.PlayerInteraction(
 				new WorldObject.ObjectContext(objects, organ.level(), objects.find(node.id()).orElseThrow().revision()), owner, node.center()));
@@ -1506,18 +1520,18 @@ public final class TopologyGameTests
 
 	public static SpleenInventory induce(GameTestHelper test, FakePlayer owner, BlockPos pos)
 	{
-		var level = test.getLevel();
+		ServerLevel level = test.getLevel();
 		level.setBlock(pos.below(), Blocks.STONE.defaultBlockState(), 2);
-		var surface = new Attachments.Surface(pos.below(), Direction.UP, new Vec3(0.5, 1, 0.5));
-		var node = VesselConstruction.planNode(level, UUID.randomUUID(), owner.getUUID(), VesselProfiles.DEFAULT,
+		Attachments.Surface surface = new Attachments.Surface(pos.below(), Direction.UP, new Vec3(0.5, 1, 0.5));
+		TrophicNodeObject node = VesselConstruction.planNode(level, UUID.randomUUID(), owner.getUUID(), VesselProfiles.DEFAULT,
 				surface, ignored -> true).orElseThrow();
-		var objects = WorldObjectManager.get(level);
-		var initial = objects.add(node).orElseThrow();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		WorldObjectSnapshot initial = objects.add(node).orElseThrow();
 		owner.getInventory().setItem(0, new ItemStack(Items.CHEST, 2));
 		test.assertTrue(node.accepts(WorldObject.Action.USE, owner.getMainHandItem(), level.registryAccess()), "Missing induction rule");
 		node.interact(WorldObject.Action.USE, new WorldObject.PlayerInteraction(
 				new WorldObject.ObjectContext(objects, level, initial.revision()), owner, node.center()));
-		var result = (TrophicNodeObject)objects.find(node.id()).orElseThrow().object();
+		TrophicNodeObject result = (TrophicNodeObject)objects.find(node.id()).orElseThrow().object();
 		test.assertTrue(result.induction().isPresent() && owner.getMainHandItem().getCount() == 1 &&
 				result.port(0, 0).equals(node.port(0, 0)), "Induction changed port or failed to consume chest");
 		return new SpleenInventory(level, result);
@@ -1525,8 +1539,8 @@ public final class TopologyGameTests
 
 	public static void removeOrgan(SpleenInventory organ)
 	{
-		var objects = WorldObjectManager.get(organ.level());
-		var id = organ.node().id();
+		WorldObjectManager objects = WorldObjectManager.get(organ.level());
+		UUID id = organ.node().id();
 		objects.remove(id, objects.find(id).orElseThrow().revision());
 	}
 }

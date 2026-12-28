@@ -26,61 +26,61 @@ import java.util.Map;
 
 public abstract class BioBaseRecipeBuilder<T extends BioBaseRecipeBuilder<T, R, I>, R extends BioBaseRecipe<I>, I extends BioBaseInput> implements RecipeBuilder
 {
-    protected final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
+	protected final Map<String, Criterion<?>> criteria = new LinkedHashMap<>();
 
-    protected String group;
-    protected final BioBaseRecipe.ResourcesInfo info;
+	protected String group;
+	protected final BioBaseRecipe.ResourcesInfo info;
 
-    protected BioBaseRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        this.info = info;
-    }
+	protected BioBaseRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		this.info = info;
+	}
 
-    protected abstract R getRecipe();
+	protected abstract R getRecipe();
 
-    @SuppressWarnings("unchecked")
-    private T getSelf()
-    {
-        return (T)this;
-    }
+	@SuppressWarnings("unchecked")
+	private T getSelf()
+	{
+		return (T)this;
+	}
 
-    @Override
-    public T unlockedBy(String name, Criterion<?> criterion)
-    {
-        this.criteria.put(name, criterion);
-        return getSelf();
-    }
+	@Override
+	public T unlockedBy(String name, Criterion<?> criterion)
+	{
+		this.criteria.put(name, criterion);
+		return getSelf();
+	}
 
-    @Override
-    public T group(@Nullable String groupName)
-    {
-        this.group = groupName;
-        return getSelf();
-    }
-    
-    @Override
-    public void save(RecipeOutput output, ResourceLocation loc)
-    {
-        Advancement.Builder advancement = output.advancement().
-                        addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(loc)).
-                        rewards(AdvancementRewards.Builder.recipe(loc)).
-                requirements(AdvancementRequirements.Strategy.OR);
-        this.criteria.forEach(advancement::addCriterion);
-        R recipe = getRecipe();
-        output.accept(loc, recipe, advancement.build(loc.withPrefix("recipes/")));
-    }
+	@Override
+	public T group(@Nullable String groupName)
+	{
+		this.group = groupName;
+		return getSelf();
+	}
 
-    @Override
-    public void save(RecipeOutput recipeOutput, String id)
-    {
-        ResourceLocation resourcelocation = RecipeBuilder.getDefaultRecipeId(this.getResult());
-        ResourceLocation resourcelocation1 = ResourceLocation.parse(id);
-        if (resourcelocation1.equals(resourcelocation))
-            throw new IllegalStateException("Recipe " + id + " should remove its 'save' argument as it is equal to default one");
-        else
-        {
-            R recipe = getRecipe();
-            this.save(recipeOutput, resourcelocation1.withPrefix(recipe.getGroup() + "/"));
-        }
-    }
+	@Override
+	public void save(RecipeOutput output, ResourceLocation loc)
+	{
+		Advancement.Builder advancement = output.advancement().
+						addCriterion("has_the_recipe", RecipeUnlockedTrigger.unlocked(loc)).
+						rewards(AdvancementRewards.Builder.recipe(loc)).
+				requirements(AdvancementRequirements.Strategy.OR);
+		this.criteria.forEach(advancement::addCriterion);
+		R recipe = getRecipe();
+		output.accept(loc, recipe, advancement.build(loc.withPrefix("recipes/")));
+	}
+
+	@Override
+	public void save(RecipeOutput recipeOutput, String id)
+	{
+		ResourceLocation resourcelocation = RecipeBuilder.getDefaultRecipeId(this.getResult());
+		ResourceLocation resourcelocation1 = ResourceLocation.parse(id);
+		if (resourcelocation1.equals(resourcelocation))
+			throw new IllegalStateException("Recipe " + id + " should remove its 'save' argument as it is equal to default one");
+		else
+		{
+			R recipe = getRecipe();
+			this.save(recipeOutput, resourcelocation1.withPrefix(recipe.getGroup() + "/"));
+		}
+	}
 }

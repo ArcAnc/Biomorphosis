@@ -21,14 +21,14 @@ import net.minecraft.resources.ResourceLocation;
 public class BioCrusherRenderer extends PBlockRenderer<BioCrusher>
 {
 	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("crusher"));
-    private static final ResourceLocation TEXTURE = Database.rl("block/crusher/0");
-    
-    public BioCrusherRenderer(final BlockEntityRendererProvider.Context ctx)
-    {
-        super(MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-    
+	private static final ResourceLocation TEXTURE = Database.rl("block/crusher/0");
+
+	public BioCrusherRenderer(final BlockEntityRendererProvider.Context ctx)
+	{
+		super(MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

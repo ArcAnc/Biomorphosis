@@ -11,11 +11,11 @@ package com.arcanc.biomorphosis.content.item;
 
 public final class ItemInterfaces
 {
-    public interface IMustAddToCreativeTab
-    {
-        default boolean addSelfToCreativeTab()
-        {
-            return true;
-        }
-    }
+	public interface IMustAddToCreativeTab
+	{
+		default boolean addSelfToCreativeTab()
+		{
+			return true;
+		}
+	}
 }

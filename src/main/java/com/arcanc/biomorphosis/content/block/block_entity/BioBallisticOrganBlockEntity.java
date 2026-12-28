@@ -28,6 +28,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities;
@@ -89,7 +90,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 
 	public static void registerCapabilities(RegisterCapabilitiesEvent event)
 	{
-		var type = Registration.BETypeReg.BE_BALLISTIC_ORGAN.get();
+		BlockEntityType<BioBallisticOrganBlockEntity> type = Registration.BETypeReg.BE_BALLISTIC_ORGAN.get();
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, BioBallisticOrganBlockEntity :: getItemHandler);
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, type, BioBallisticOrganBlockEntity :: getFluidHandler);
 	}
@@ -182,7 +183,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 	public AnimationSample animation(float partialTick)
 	{
 		float age = animationAge(partialTick);
-		var idle = isLauncher() ? LAUNCHER_REST : RECEIVER_REST;
+		BioBallisticOrganBlockEntity.AnimationSample idle = isLauncher() ? LAUNCHER_REST : RECEIVER_REST;
 		return switch (this.activity)
 		{
 			case CHARGE -> new AnimationSample(CHARGE, age);
@@ -272,7 +273,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 		{
 			if (!tag.contains(key, Tag.TAG_COMPOUND))
 				return null;
-			var angles = tag.getCompound(key);
+			CompoundTag angles = tag.getCompound(key);
 			float yaw = angles.getFloat("yaw");
 			float pitch = angles.getFloat("pitch");
 			return Float.isFinite(yaw) && Float.isFinite(pitch) ? new Aim(yaw, pitch) : null;
@@ -280,7 +281,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 
 		private CompoundTag save()
 		{
-			var angles = new CompoundTag();
+			CompoundTag angles = new CompoundTag();
 			angles.putFloat("yaw", this.yaw);
 			angles.putFloat("pitch", this.pitch);
 			return angles;
@@ -320,7 +321,9 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 		{
 			if (!isItemValid(slot, stack) || !this.network.live(this.pos, this.launcher))
 				return stack;
-			int inserted = this.network.insert(this.pos, new StackResources.Item(stack), simulate, false);
+			int count = Math.min(stack.getCount(), Math.min(stack.getMaxStackSize(), getSlotLimit(slot)));
+			StackResources.Item portion = new StackResources.Item(stack.copyWithCount(count));
+			int inserted = this.network.insert(this.pos, portion, simulate, false);
 			return stack.copyWithCount(stack.getCount() - inserted);
 		}
 
@@ -380,7 +383,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 		{
 			if (!isFluidValid(0, stack) || !this.network.live(this.pos, this.launcher))
 				return 0;
-			var fluid = stack.copyWithAmount(Math.min(stack.getAmount(), BallisticNetwork.FLUID_LIMIT));
+			FluidStack fluid = stack.copyWithAmount(Math.min(stack.getAmount(), BallisticNetwork.FLUID_LIMIT));
 			return this.network.insert(this.pos, new StackResources.Fluid(fluid), action.simulate(), false);
 		}
 

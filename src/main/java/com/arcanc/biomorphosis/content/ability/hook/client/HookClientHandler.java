@@ -67,7 +67,7 @@ public final class HookClientHandler
 					setDepthTestState(RenderType.LEQUAL_DEPTH_TEST).
 					setWriteMaskState(RenderType.COLOR_WRITE).
 					createCompositeState(false));
-	
+
 	private static final float GET_OVER_HERE_SOUND_CHANCE = 0.05f;
 
 	private HookClientHandler()
@@ -301,9 +301,7 @@ public final class HookClientHandler
 				addRibbon(consumer, pose, cameraPosition, hand, tip, 0.045D, 1.0F, 0.48F, 0.05F, 1.0F);
 			}
 			else
-			{
 				addSpiralTether(consumer, pose, cameraPosition, hand);
-			}
 			addHookHead(consumer, pose, cameraPosition, tip);
 		}
 

@@ -30,70 +30,68 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 
 public class BioCatcherBlock extends BioNorphDependentBlock<BioCatcher>
 {
-    public static final MapCodec<BioCatcherBlock> CODEC = simpleCodec(BioCatcherBlock :: new);
-    public static final VoxelShape SHAPE = Shapes.or(
-            Shapes.box(0.125, 0, 0.125, 0.875, 0.0625, 0.875),
-            Shapes.box(0.125, 0, 0, 0.875, 0.0625, 0.125),
-            Shapes.box(0.1875, 0.0625, 0.8125, 0.8125, 0.1875, 0.9375),
-            Shapes.box(0.3125, 0.0625, 0.9375, 0.375, 0.25, 1),
-            Shapes.box(0.125, 0, 0.875, 0.875, 0.0625, 1),
-            Shapes.box(0.875, 0, 0.125, 1, 0.0625, 0.875),
-            Shapes.box(0, 0, 0.125, 0.125, 0.0625, 0.875),
-            Shapes.box(0.1875, 0.0625, 0.0625, 0.8125, 0.1875, 0.1875),
-            Shapes.box(0.8125, 0.0625, 0.1875, 0.9375, 0.1875, 0.8125),
-            Shapes.box(0.0625, 0.0625, 0.1875, 0.1875, 0.1875, 0.8125),
-            Shapes.box(0.625, 0.0625, 0.9375, 0.6875, 0.25, 1),
-            Shapes.box(0.9375, 0.0625, 0.625, 1, 0.25, 0.6875),
-            Shapes.box(0.9375, 0.0625, 0.3125, 1, 0.25, 0.375),
-            Shapes.box(0.3125, 0.0625, 0, 0.375, 0.25, 0.0625),
-            Shapes.box(0.625, 0.0625, 0, 0.6875, 0.25, 0.0625),
-            Shapes.box(0, 0.0625, 0.625, 0.0625, 0.25, 0.6875),
-            Shapes.box(0, 0.0625, 0.3125, 0.0625, 0.25, 0.375));
+	public static final MapCodec<BioCatcherBlock> CODEC = simpleCodec(BioCatcherBlock :: new);
+	public static final VoxelShape SHAPE = Shapes.or(
+			Shapes.box(0.125, 0, 0.125, 0.875, 0.0625, 0.875),
+			Shapes.box(0.125, 0, 0, 0.875, 0.0625, 0.125),
+			Shapes.box(0.1875, 0.0625, 0.8125, 0.8125, 0.1875, 0.9375),
+			Shapes.box(0.3125, 0.0625, 0.9375, 0.375, 0.25, 1),
+			Shapes.box(0.125, 0, 0.875, 0.875, 0.0625, 1),
+			Shapes.box(0.875, 0, 0.125, 1, 0.0625, 0.875),
+			Shapes.box(0, 0, 0.125, 0.125, 0.0625, 0.875),
+			Shapes.box(0.1875, 0.0625, 0.0625, 0.8125, 0.1875, 0.1875),
+			Shapes.box(0.8125, 0.0625, 0.1875, 0.9375, 0.1875, 0.8125),
+			Shapes.box(0.0625, 0.0625, 0.1875, 0.1875, 0.1875, 0.8125),
+			Shapes.box(0.625, 0.0625, 0.9375, 0.6875, 0.25, 1),
+			Shapes.box(0.9375, 0.0625, 0.625, 1, 0.25, 0.6875),
+			Shapes.box(0.9375, 0.0625, 0.3125, 1, 0.25, 0.375),
+			Shapes.box(0.3125, 0.0625, 0, 0.375, 0.25, 0.0625),
+			Shapes.box(0.625, 0.0625, 0, 0.6875, 0.25, 0.0625),
+			Shapes.box(0, 0.0625, 0.625, 0.0625, 0.25, 0.6875),
+			Shapes.box(0, 0.0625, 0.3125, 0.0625, 0.25, 0.375));
 
-    public BioCatcherBlock(Properties props)
-    {
-        super(Registration.BETypeReg.BE_CATCHER, props);
-    }
+	public BioCatcherBlock(Properties props)
+	{
+		super(Registration.BETypeReg.BE_CATCHER, props);
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        if (FluidHelper.isFluidHandler(stack))
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-                return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
-                        ItemInteractionResult.CONSUME :
-                        ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		if (FluidHelper.isFluidHandler(stack))
+			if (level.isClientSide())
+				return ItemInteractionResult.SUCCESS;
+			else
+				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
+						ItemInteractionResult.CONSUME :
+						ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                           BlockGetter level,
-                                           BlockPos pos,
-                                           CollisionContext context)
-    {
-        return SHAPE;
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state,
+										   BlockGetter level,
+										   BlockPos pos,
+										   CollisionContext context)
+	{
+		return SHAPE;
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected MapCodec<BioCatcherBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<BioCatcherBlock> codec()
+	{
+		return CODEC;
+	}
 }

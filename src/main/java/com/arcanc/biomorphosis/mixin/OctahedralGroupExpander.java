@@ -21,23 +21,23 @@ import org.spongepowered.asm.mixin.Shadow;
 @Mixin (OctahedralGroup.class)
 public class OctahedralGroupExpander implements VoxelShapeHelper.OctahedralGroupExpanderHelper
 {
-	
+
 	@Shadow
 	@Final
 	private SymmetricGroup3 permutation;
-	
+
 	@Shadow
 	@Final
 	private boolean invertX;
-	
+
 	@Shadow
 	@Final
 	private boolean invertY;
-	
+
 	@Shadow
 	@Final
 	private boolean invertZ;
-	
+
 	@Override
 	public Vector3i biomorphosis$rotate(Vector3i vector)
 	{

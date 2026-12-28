@@ -40,7 +40,7 @@ public record GeneDefinition(ResourceLocation id, ResourceLocation image, Map<Ge
 						SerializableColor.CODEC.fieldOf("secondary_color").forGetter(RarityData :: secondaryColor)
 				).apply(instance, RarityData ::new));
 	}
-	
+
 	public record GeneEffectEntry(IGeneEffectType<?> type, AttributeParams params)
 	{
 		public static final Codec<GeneEffectEntry> CODEC = RecordCodecBuilder.create(instance ->

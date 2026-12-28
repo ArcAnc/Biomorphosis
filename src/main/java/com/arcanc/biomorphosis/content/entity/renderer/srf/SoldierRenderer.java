@@ -20,19 +20,19 @@ import net.minecraft.resources.ResourceLocation;
 public class SoldierRenderer extends LivingEntityRenderer<Soldier, SoldierModel>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("textures/entity/srf/soldier.png");
-	
+
 	public SoldierRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, new SoldierModel(context.bakeLayer(SoldierModel.LAYER_LOCATION)), 0.5f);
 	}
-	
-	
+
+
 	@Override
 	protected boolean shouldShowName(Soldier entity)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public ResourceLocation getTextureLocation(Soldier entity)
 	{

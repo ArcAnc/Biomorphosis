@@ -21,20 +21,28 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionBehavior
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionReaction;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorMode;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
+import com.arcanc.biomorphosis.content.transport.receptor.ReceptorSettings;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.SpleenInventory;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,6 +86,7 @@ public final class PeristalticNetwork
 	private final Set<BlockPos> credited = new HashSet<>();
 	private long powerTick = Long.MIN_VALUE;
 	private long lastTick = Long.MIN_VALUE;
+	private final Map<UUID, Long> waitingSince = new HashMap<>();
 	private int claimBudget;
 
 	private final Map<UUID, SpleenInventory> organs = new LinkedHashMap<>();
@@ -87,8 +96,8 @@ public final class PeristalticNetwork
 		this.level = level;
 		this.topology = new VesselTopology(level);
 		this.data = PeristalticData.get(level);
-		var objects = WorldObjectManager.get(level);
-		for (var snapshot : objects.ofType(VesselTypes.TROPHIC_NODE.get()))
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		for (WorldObjectSnapshot snapshot : objects.ofType(VesselTypes.TROPHIC_NODE.get()))
 			track((TrophicNodeObject)snapshot.object());
 		objects.observe(change ->
 		{
@@ -154,7 +163,7 @@ public final class PeristalticNetwork
 
 	public Optional<Runnable> prepareSplice(VesselObject original, VesselObject first, VesselObject second, double firstEnd, double secondStart)
 	{
-		var splice = new VesselSplice(original, first, second, firstEnd, secondStart);
+		VesselSplice splice = new VesselSplice(original, first, second, firstEnd, secondStart);
 		return prepareMovement(original, first, second, splice :: remap);
 	}
 
@@ -166,24 +175,24 @@ public final class PeristalticNetwork
 		List<Runnable> updates = new ArrayList<>();
 		for (UUID id : this.routesByVessel.getOrDefault(original.id(), Set.of()))
 		{
-			var shipment = this.data.shipments.get(id);
-			var cargo = shipment.cargo();
-			var state = (PeristalticMedium.State)cargo.movement().orElseThrow();
-			var movement = transform.apply(state);
+			PeristalticData.Shipment shipment = this.data.shipments.get(id);
+			TransportCargo cargo = shipment.cargo();
+			PeristalticMedium.State state = (PeristalticMedium.State)cargo.movement().orElseThrow();
+			Optional<PeristalticMedium.State> movement = transform.apply(state);
 			if (movement.isEmpty())
 			{
 				updates.add(() -> strand(shipment));
 				continue;
 			}
-			var moved = movement.get();
-			var position = cargo.position();
+			PeristalticMedium.State moved = movement.get();
+			TransportLocation position = cargo.position();
 			if (state.leg().vessel().equals(original.id()) && state.leg().topologyVersion() == original.topologyVersion())
 			{
-				var path = moved.leg().vessel().equals(first.id()) ? first.path() : second.path();
+				VesselPath path = moved.leg().vessel().equals(first.id()) ? first.path() : second.path();
 				double physical = VesselPathRemap.physical(moved.distance(), path.length(), moved.leg().forward());
 				position = new TransportLocation(this.level.dimension(), path.position(physical));
 			}
-			var updated = copy(cargo, cargo.resource(), position, cargo.returning(), Optional.of(moved));
+			TransportCargo updated = copy(cargo, cargo.resource(), position, cargo.returning(), Optional.of(moved));
 			updates.add(() -> replace(shipment, updated));
 		}
 		return Optional.of(() -> updates.forEach(Runnable :: run));
@@ -202,7 +211,7 @@ public final class PeristalticNetwork
 
 	public Optional<TransportCargo> cargo(UUID id)
 	{
-		var shipment = this.data.shipments.get(id);
+		PeristalticData.Shipment shipment = this.data.shipments.get(id);
 		return shipment == null ? Optional.empty() : Optional.of(shipment.cargo());
 	}
 
@@ -218,7 +227,7 @@ public final class PeristalticNetwork
 
 	public boolean storeInSpleen(UUID node, int slot, TransportCargo cargo)
 	{
-		var shipment = this.data.shipments.get(cargo.id());
+		PeristalticData.Shipment shipment = this.data.shipments.get(cargo.id());
 		if (shipment == null || shipment.cargo() != cargo || !this.data.spleens.store(node, slot, cargo))
 			return false;
 		remove(shipment);
@@ -227,7 +236,7 @@ public final class PeristalticNetwork
 
 	public void releaseSpleen(UUID node)
 	{
-		for (var cargo : this.data.spleens.release(node))
+		for (TransportCargo cargo : this.data.spleens.release(node))
 			this.data.shipments.put(cargo.id(), new PeristalticData.Shipment(Optional.empty(), cargo, 0));
 	}
 
@@ -236,8 +245,8 @@ public final class PeristalticNetwork
 		PeristalticData.Shipment shipment = this.data.shipments.get(id);
 		if (!this.data.writable() || shipment == null || shipment.cargo().movement().isPresent() || !endpoint.available(this.level))
 			return false;
-		var resource = shipment.cargo().resource();
-		var remainder = endpoint.insert(this.level, resource, EXECUTE);
+		TransportResource resource = shipment.cargo().resource();
+		Optional<TransportResource> remainder = endpoint.insert(this.level, resource, EXECUTE);
 		if (remainder.isPresent() && remainder.get().amount() == resource.amount())
 			return false;
 		if (remainder.isEmpty())
@@ -274,7 +283,7 @@ public final class PeristalticNetwork
 			this.stimuli.pollFirstEntry();
 		this.topology.update();
 		if (time % 20 == 0)
-			for (var organ : this.organs.values())
+			for (SpleenInventory organ : this.organs.values())
 				organ.collect(time % 40 == 0);
 		this.claimBudget = 32;
 		int returned = tickQueue(this.returning, SHIPMENT_BUDGET);
@@ -290,15 +299,15 @@ public final class PeristalticNetwork
 		List<PeristalticData.Shipment> batch = new ArrayList<>(count);
 		for (int i = 0; i < count; i++)
 		{
-			var shipment = this.data.shipments.get(queue.removeFirst());
+			PeristalticData.Shipment shipment = this.data.shipments.get(queue.removeFirst());
 			if (shipment != null)
 				batch.add(shipment);
 		}
 		batch.sort(Comparator.comparingInt((PeristalticData.Shipment shipment) -> shipment.cargo().priority()).reversed());
-		for (var shipment : batch)
+		for (PeristalticData.Shipment shipment : batch)
 		{
 			move(shipment);
-			var after = this.data.shipments.get(shipment.cargo().id());
+			PeristalticData.Shipment after = this.data.shipments.get(shipment.cargo().id());
 			if (after != null && after.cargo().movement().isPresent())
 				(after.cargo().returning() ? this.returning : this.moving).addLast(after.cargo().id());
 		}
@@ -316,24 +325,24 @@ public final class PeristalticNetwork
 			return ReceptorStatus.SOURCE;
 		if (destination.filter(target -> source.sameFace(target) || !canConnect(target)).isPresent())
 			return ReceptorStatus.DESTINATION;
-		var simulated = source.extract(this.level, predicate, limit, SIMULATE);
+		Optional<TransportResource> simulated = source.extract(this.level, predicate, limit, SIMULATE);
 		if (simulated.isEmpty())
 			return ReceptorStatus.NO_MATCH;
-		var offered = simulated.get();
+		TransportResource offered = simulated.get();
 		int quantity = destination.filter(target -> target.resourceTypes().contains(offered.type())).
 				map(target -> capacity(target, offered)).orElse(offered.amount());
 		if (quantity <= 0)
 			return ReceptorStatus.FULL;
-		var portion = offered.withAmount(quantity);
-		var legs = destination.isPresent() ? route(source, destination.get(), portion) : initialLeg(source);
+		TransportResource portion = offered.withAmount(quantity);
+		Optional<List<PeristalticMedium.Leg>> legs = destination.isPresent() ? route(source, destination.get(), portion) : initialLeg(source);
 		if (legs.isEmpty())
 			return this.receptors.routeFailure(source, destination.orElse(null), portion);
 		if (!predicate.test(portion))
 			return ReceptorStatus.NO_MATCH;
 		if (prepare(legs.get(), portion).isEmpty())
 		{
-			var first = this.topology.edge(legs.get().getFirst().vessel());
-			var budget = first == null ? null : power(first);
+			VesselTopology.Edge first = this.topology.edge(legs.get().getFirst().vessel());
+			PeristalticNetwork.Power budget = first == null ? null : power(first);
 			if (budget == null)
 				return ReceptorStatus.SEARCHING;
 			if (!budget.canAdmit(admissionDemand(first, portion)))
@@ -341,16 +350,16 @@ public final class PeristalticNetwork
 			return ReceptorStatus.BLOCKED;
 		}
 
-		var owner = this.receptors.receptor(id).map(ReceptorObject :: owner);
-		var actual = source.extract(this.level, predicate, quantity, EXECUTE);
+		Optional<UUID> owner = this.receptors.receptor(id).map(ReceptorObject :: owner);
+		Optional<TransportResource> actual = source.extract(this.level, predicate, quantity, EXECUTE);
 		if (actual.isEmpty())
 			return ReceptorStatus.EMPTY;
 
-		var origin = new TransportCargo.Origin(source.connection(), Optional.of(source), owner);
-		var recipient = destination.map(target -> (TransportEndpoint)target);
-		var created = TransportCargo.create(actual.get(), origin, recipient, priority);
+		TransportCargo.Origin origin = new TransportCargo.Origin(source.connection(), Optional.of(source), owner);
+		Optional<TransportEndpoint> recipient = destination.map(target -> (TransportEndpoint)target);
+		TransportCargo created = TransportCargo.create(actual.get(), origin, recipient, priority);
 		long expires = destination.isEmpty() ? this.level.getGameTime() + FREE_LIFETIME : 0;
-		var shipment = new PeristalticData.Shipment(Optional.of(id), created, expires);
+		PeristalticData.Shipment shipment = new PeristalticData.Shipment(Optional.of(id), created, expires);
 		this.data.shipments.put(created.id(), shipment);
 		index(shipment);
 		this.data.setDirty();
@@ -358,7 +367,7 @@ public final class PeristalticNetwork
 		// Take custody of the EXECUTE result before rechecking the actual resource.
 		try
 		{
-			var admission = predicate.test(created.resource()) ? prepare(legs.get(), created.resource()) : Optional.<Admission>empty();
+			Optional<PeristalticNetwork.Admission> admission = predicate.test(created.resource()) ? prepare(legs.get(), created.resource()) : Optional.<Admission>empty();
 			if (admission.isPresent())
 			{
 				Admission admitted = admission.get();
@@ -384,12 +393,12 @@ public final class PeristalticNetwork
 
 	Optional<List<Leg>> route(BlockTransportEndpoint source, BlockTransportEndpoint destination, TransportResource resource)
 	{
-		var from = this.topology.terminal(source);
-		var to = this.topology.terminal(destination);
+		Optional<VesselTopology.End> from = this.topology.terminal(source);
+		Optional<VesselTopology.End> to = this.topology.terminal(destination);
 		if (from.isEmpty() || to.isEmpty())
 			return Optional.empty();
-		var edge = this.topology.edge(from.get().vessel());
-		var component = edge == null ? null : this.topology.component(edge);
+		VesselTopology.Edge edge = this.topology.edge(from.get().vessel());
+		VesselTopology.Component component = edge == null ? null : this.topology.component(edge);
 		return component == null ? Optional.empty() : this.topology.route(from.get(), to.get(), this.receptors.blocked(component, resource)).
 				filter(legs -> !legs.isEmpty());
 	}
@@ -401,23 +410,23 @@ public final class PeristalticNetwork
 
 	private Optional<Admission> prepare(List<Leg> legs, TransportResource resource)
 	{
-		var first = this.topology.edge(legs.getFirst().vessel());
+		VesselTopology.Edge first = this.topology.edge(legs.getFirst().vessel());
 		if (first == null)
 			return Optional.empty();
-		var power = power(first);
+		PeristalticNetwork.Power power = power(first);
 		double demand = admissionDemand(first, resource);
 		if (power == null || !power.canAdmit(demand))
 			return Optional.empty();
-		var component = this.topology.component(first);
-		var blocked = component == null ? Set.<VesselTopology.Directed>of() : this.receptors.blocked(component, resource);
-		for (var leg : legs)
+		VesselTopology.Component component = this.topology.component(first);
+		Set<VesselTopology.Directed> blocked = component == null ? Set.<VesselTopology.Directed>of() : this.receptors.blocked(component, resource);
+		for (PeristalticMedium.Leg leg : legs)
 		{
-			var edge = this.topology.edge(leg.vessel());
+			VesselTopology.Edge edge = this.topology.edge(leg.vessel());
 			if (edge == null || edge.vessel().topologyVersion() != leg.topologyVersion() ||
 					blocked.contains(new VesselTopology.Directed(leg)))
 				return Optional.empty();
 		}
-		var state = new PeristalticMedium.State(legs, 0, 0);
+		PeristalticMedium.State state = new PeristalticMedium.State(legs, 0, 0);
 		return Optional.of(new Admission(state, new TransportLocation(this.level.dimension(), first.point(state.leg(), 0)), power, demand));
 	}
 
@@ -433,8 +442,8 @@ public final class PeristalticNetwork
 		TransportCargo cargo = shipment.cargo();
 		if (!(cargo.movement().orElse(null) instanceof PeristalticMedium.State state))
 			return;
-		var leg = state.leg();
-		var edge = this.topology.edge(leg.vessel());
+		PeristalticMedium.Leg leg = state.leg();
+		VesselTopology.Edge edge = this.topology.edge(leg.vessel());
 		if (!this.topology.exists(leg) || edge == null && this.topology.isLoaded(leg.vessel()))
 		{
 			strand(shipment);
@@ -455,9 +464,9 @@ public final class PeristalticNetwork
 			strand(shipment);
 			return;
 		}
-		var onVessel = new TransportLocation(this.level.dimension(), edge.point(state.leg(), state.distance()));
+		TransportLocation onVessel = new TransportLocation(this.level.dimension(), edge.point(state.leg(), state.distance()));
 		boolean aligned = onVessel.position().distanceToSqr(cargo.position().position()) <= EPSILON * EPSILON;
-		var power = power(edge);
+		PeristalticNetwork.Power power = power(edge);
 		if (power == null)
 			return;
 		if (aligned)
@@ -482,27 +491,27 @@ public final class PeristalticNetwork
 			return;
 		}
 		if (!cargo.returning() && cargo.recipient().isEmpty() && (this.level.getGameTime() + cargo.id().hashCode()) % 5 == 0 &&
-				claim(shipment, state, edge, visited(state)))
+				claim(shipment, state, edge, visited(state), false))
 			return;
-		var step = TransportRegistries.PERISTALTIC.get().advance(this.level, cargo, state);
+		TransportMedium.Step<PeristalticMedium.State> step = TransportRegistries.PERISTALTIC.get().advance(this.level, cargo, state);
 		if (step.state() == state)
 			return;
 		if (!cargo.returning())
 		{
-			var rejected = this.receptors.rejection(leg, edge.vessel(), length, state.distance(), step.state().distance(), cargo.resource());
+			OptionalDouble rejected = this.receptors.rejection(leg, edge.vessel(), length, state.distance(), step.state().distance(), cargo.resource());
 			if (rejected.isPresent())
 			{
 				double distance = rejected.getAsDouble();
 				power.remaining += movementCost(edge, cargo.resource()) * (step.state().distance() - distance);
-				var at = new TransportLocation(this.level.dimension(), edge.point(leg, distance));
-				var stopped = state.at(state.cursor(), distance);
+				TransportLocation at = new TransportLocation(this.level.dimension(), edge.point(leg, distance));
+				PeristalticMedium.State stopped = state.at(state.cursor(), distance);
 				replace(shipment, copy(cargo, cargo.resource(), at, true, Optional.of(stopped)));
 				observeFlow(edge, state, distance, at.position(), cargo.resource());
 				pause(shipment);
 				return;
 			}
 		}
-		var updated = cargo.advanced(step);
+		TransportCargo updated = cargo.advanced(step);
 		this.reactions.observe(cargo, edge, state, step.state().distance() - state.distance());
 		replace(shipment, updated);
 		observeFlow(edge, state, step.state().distance(), updated.position().position(), cargo.resource());
@@ -512,13 +521,13 @@ public final class PeristalticNetwork
 	{
 		if (this.level.players().isEmpty() || Math.abs(next - state.distance()) <= EPSILON)
 			return;
-		var leg = state.leg();
+		PeristalticMedium.Leg leg = state.leg();
 		double length = edge.vessel().path().length();
 		float from = (float)(leg.forward() ? state.distance() : length - state.distance());
 		float to = (float)(leg.forward() ? next : length - next);
 		double volume = resource.volume(TransportDefinitions.get(this.level));
 		float strength = (float)(0.55 + 0.45 * Math.min(1, Math.sqrt(volume / 12)));
-		var type = TransportRegistries.RESOURCES.getKey(resource.type());
+		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
 		if (type != null)
 			this.flowSamples.add(new FlowSample(position, leg.vessel(), edge.vessel().geometryVersion(), new S2CVesselFlow.Appearance(type, resource.variant()),
 					new S2CVesselFlow.Motion(from, to, strength, (float)volume)));
@@ -528,12 +537,12 @@ public final class PeristalticNetwork
 	{
 		if (this.flowSamples.isEmpty())
 			return;
-		for (var player : this.level.players())
+		for (ServerPlayer player : this.level.players())
 		{
-			var palette = new ArrayList<S2CVesselFlow.Appearance>();
-			var paletteIndices = new HashMap<S2CVesselFlow.Appearance, Byte>();
-			var pulses = new ArrayList<S2CVesselFlow.Pulse>();
-			for (var sample : this.flowSamples)
+			ArrayList<S2CVesselFlow.Appearance> palette = new ArrayList<S2CVesselFlow.Appearance>();
+			HashMap<S2CVesselFlow.Appearance, Byte> paletteIndices = new HashMap<S2CVesselFlow.Appearance, Byte>();
+			ArrayList<S2CVesselFlow.Pulse> pulses = new ArrayList<S2CVesselFlow.Pulse>();
+			for (PeristalticNetwork.FlowSample sample : this.flowSamples)
 			{
 				if (player.distanceToSqr(sample.position()) <= FLOW_VIEW_DISTANCE * FLOW_VIEW_DISTANCE)
 				{
@@ -560,11 +569,11 @@ public final class PeristalticNetwork
 
 	private void resolveProductReceiver(PeristalticData.Shipment shipment, PeristalticMedium.State state, VesselTopology.Edge edge)
 	{
-		var cargo = shipment.cargo();
-		var selection = this.reactions.productDestination(cargo, edge, Map.of());
+		TransportCargo cargo = shipment.cargo();
+		PeristalticReactions.ProductDestination selection = this.reactions.productDestination(cargo, edge, Map.of());
 		if (selection.pending())
 			return;
-		var target = selection.target().orElse(null);
+		ReceptorPlanner.TargetChoice target = selection.target().orElse(null);
 		if (target == null)
 		{
 			replace(shipment.resolvedReceiver(), cargo);
@@ -572,35 +581,35 @@ public final class PeristalticNetwork
 		}
 		if (target.legs().size() >= VesselTopology.MAX_ROUTE_EDGES)
 			return;
-		var leg = state.leg();
+		PeristalticMedium.Leg leg = state.leg();
 		boolean forward = selection.forward();
 		double distance = forward == leg.forward() ? state.distance() : edge.vessel().path().length() - state.distance();
-		var route = new ArrayList<Leg>();
+		ArrayList<PeristalticMedium.Leg> route = new ArrayList<Leg>();
 		route.add(new Leg(leg.vessel(), leg.topologyVersion(), forward));
 		route.addAll(target.legs());
-		var movement = new PeristalticMedium.State(route, 0, distance, distance);
-		var routed = cargo.revise(cargo.resource(), Optional.of(target.endpoint()), cargo.position(), false, Optional.of(movement));
+		PeristalticMedium.State movement = new PeristalticMedium.State(route, 0, distance, distance);
+		TransportCargo routed = cargo.revise(cargo.resource(), Optional.of(target.endpoint()), cargo.position(), false, Optional.of(movement));
 		replace(shipment, routed);
 		this.receptors.served(target.receptor().id());
 	}
 
 	TransportMedium.Step<PeristalticMedium.State> advance(TransportCargo cargo, PeristalticMedium.State state)
 	{
-		var edge = this.topology.edge(state.leg().vessel());
-		var power = edge == null ? null : power(edge);
+		VesselTopology.Edge edge = this.topology.edge(state.leg().vessel());
+		PeristalticNetwork.Power power = edge == null ? null : power(edge);
 		if (power == null || power.remaining <= EPSILON || edge.vessel().topologyVersion() != state.leg().topologyVersion())
 			return new TransportMedium.Step<>(state, List.of(cargo.position().position()), false);
 
-		var path = edge.vessel().path();
-		var tissue = edge.vessel().tissue();
+		VesselPath path = edge.vessel().path();
+		VesselProfiles.Vessel tissue = edge.vessel().tissue();
 		double cost = movementCost(edge, cargo.resource());
-		var stimulus = this.stimuli.get(edge.vessel().id());
+		PeristalticNetwork.Stimulus stimulus = this.stimuli.get(edge.vessel().id());
 		double factor = stimulus != null && stimulus.until() > this.level.getGameTime() ? stimulus.factor() : 1;
 		double grant = Math.min(tissue.speed() * factor, power.remaining / cost);
 		double stop = cargo.returning() ? state.legStart(state.cursor(), path.length()) : state.legEnd(state.cursor(), path.length());
 		double to = cargo.returning() ? Math.max(stop, state.distance() - grant) : Math.min(stop, state.distance() + grant);
 		boolean forward = state.leg().forward();
-		var sweep = path.sweep(forward ? state.distance() : path.length() - state.distance(),
+		VesselPath.Sweep sweep = path.sweep(forward ? state.distance() : path.length() - state.distance(),
 				forward ? to : path.length() - to, 64);
 		double distance = sweep.points().size() < 64 ? to : forward ? sweep.distance() : path.length() - sweep.distance();
 		if (distance == state.distance())
@@ -608,9 +617,9 @@ public final class PeristalticNetwork
 		power.spend(cost * Math.abs(distance - state.distance()));
 
 		// The cached cargo position is authoritative at the start of the sweep.
-		var points = new ArrayList<>(sweep.points());
+		ArrayList<Vec3> points = new ArrayList<>(sweep.points());
 		points.set(0, cargo.position().position());
-		var next = state.at(state.cursor(), distance);
+		PeristalticMedium.State next = state.at(state.cursor(), distance);
 		return new TransportMedium.Step<>(next, points, distance == stop);
 	}
 
@@ -631,13 +640,13 @@ public final class PeristalticNetwork
 				deliver(shipment, state);
 			return;
 		}
-		var leg = state.legs().get(cursor);
-		var next = this.topology.edge(leg.vessel());
+		PeristalticMedium.Leg leg = state.legs().get(cursor);
+		VesselTopology.Edge next = this.topology.edge(leg.vessel());
 		if (!this.topology.exists(leg) || next == null && this.topology.isLoaded(leg.vessel()))
 		{
 			if (cargo.returning())
 				strand(shipment);
-			else
+			else if (!reroute(shipment, state, edge))
 				beginReturn(shipment);
 			return;
 		}
@@ -648,13 +657,13 @@ public final class PeristalticNetwork
 		{
 			if (cargo.returning())
 				strand(shipment);
-			else
+			else if (!reroute(shipment, state, edge))
 				beginReturn(shipment);
 			return;
 		}
 		double length = next.vessel().path().length();
 		double distance = cargo.returning() ? state.legEnd(cursor, length) : state.legStart(cursor, length);
-		var position = new TransportLocation(this.level.dimension(), next.point(leg, distance));
+		TransportLocation position = new TransportLocation(this.level.dimension(), next.point(leg, distance));
 		if (!approach(shipment, position, next.vessel().tissue(), power))
 			return;
 		replace(shipment, copy(cargo, cargo.resource(), position, cargo.returning(),
@@ -674,36 +683,68 @@ public final class PeristalticNetwork
 	}
 
 	private boolean claim(PeristalticData.Shipment shipment, PeristalticMedium.State state, VesselTopology.Edge edge,
-						  Set<VesselTopology.Directed> visited)
+						  Set<VesselTopology.Directed> visited, boolean atEnd)
 	{
 		if (this.claimBudget <= 0)
-			return false;
+			return atEnd && waiting(shipment);
 		this.claimBudget--;
-		var choice = this.receptors.claim(shipment.cargo(), edge, state.leg(), visited).target().orElse(null);
+		ReceptorPlanner.ReceiverSearch search = this.receptors.claim(shipment.cargo(), edge, state.leg(), visited);
+		if (search.pending())
+			return atEnd && waiting(shipment);
+		this.waitingSince.remove(shipment.cargo().id());
+		ReceptorPlanner.TargetChoice choice = search.target().orElse(null);
 		if (choice == null || !extend(shipment, state, choice.legs(), Optional.of(choice.endpoint())))
 			return false;
 		this.receptors.served(choice.receptor().id());
 		return true;
 	}
 
+	private boolean waiting(PeristalticData.Shipment shipment)
+	{
+		long now = this.level.getGameTime();
+		if (now - this.waitingSince.computeIfAbsent(shipment.cargo().id(), ignored -> now) >= 400)
+			beginReturn(shipment);
+		return true;
+	}
+
+	private boolean reroute(PeristalticData.Shipment shipment, PeristalticMedium.State state, VesselTopology.Edge edge)
+	{
+		TransportCargo cargo = shipment.cargo();
+		if (!(cargo.recipient().orElse(null) instanceof BlockTransportEndpoint endpoint))
+			return false;
+		VesselTopology.End terminal = this.topology.terminal(endpoint).orElse(null);
+		VesselTopology.Component component = this.topology.component(edge);
+		if (component == null || terminal == null)
+			return waiting(shipment);
+		VesselTopology.Vertex from = edge.at(state.leg().forward());
+		Set<VesselTopology.Directed> blocked = visited(state);
+		blocked.addAll(this.receptors.blocked(component, cargo.resource()));
+		Set<VesselTopology.Directed> exclusions = Set.copyOf(blocked);
+		Optional<List<PeristalticMedium.Leg>> path = this.topology.route(from, terminal, exclusions);
+		if (path.isEmpty() && this.topology.routePending(from, terminal, exclusions))
+			return waiting(shipment);
+		this.waitingSince.remove(cargo.id());
+		return path.isPresent() && extend(shipment, state, path.get(), cargo.recipient());
+	}
+
 	private void extendFree(PeristalticData.Shipment shipment, PeristalticMedium.State state, VesselTopology.Edge edge)
 	{
-		var visited = visited(state);
-		if (claim(shipment, state, edge, visited))
+		Set<VesselTopology.Directed> visited = visited(state);
+		if (claim(shipment, state, edge, visited, true))
 			return;
-		var component = this.topology.component(edge);
+		VesselTopology.Component component = this.topology.component(edge);
 		if (component == null)
 			return;
-		var leg = state.leg();
-		var blocked = this.receptors.blocked(component, shipment.cargo().resource());
-		var outgoing = this.topology.outgoing(edge.at(leg.forward()), leg.vessel());
+		PeristalticMedium.Leg leg = state.leg();
+		Set<VesselTopology.Directed> blocked = this.receptors.blocked(component, shipment.cargo().resource());
+		List<PeristalticMedium.Leg> outgoing = this.topology.outgoing(edge.at(leg.forward()), leg.vessel());
 		Vec3 direction = heading(edge, leg, true);
 		List<Leg> ties = new ArrayList<>();
 		double best = Double.NEGATIVE_INFINITY;
 		for (Leg candidate : outgoing)
 		{
-			var key = new VesselTopology.Directed(candidate);
-			var next = this.topology.edge(candidate.vessel());
+			VesselTopology.Directed key = new VesselTopology.Directed(candidate);
+			VesselTopology.Edge next = this.topology.edge(candidate.vessel());
 			if (visited.size() / 2 >= FREE_HOPS || visited.contains(key) || blocked.contains(key) || next == null)
 				continue;
 			double score = direction.dot(heading(next, candidate, false));
@@ -730,13 +771,13 @@ public final class PeristalticNetwork
 	private boolean extend(PeristalticData.Shipment shipment, PeristalticMedium.State state, List<Leg> suffix,
 						   Optional<TransportEndpoint> recipient)
 	{
-		var cargo = shipment.cargo();
-		var route = new ArrayList<>(state.legs().subList(0, state.cursor() + 1));
+		TransportCargo cargo = shipment.cargo();
+		ArrayList<PeristalticMedium.Leg> route = new ArrayList<>(state.legs().subList(0, state.cursor() + 1));
 		if (route.size() + suffix.size() > VesselTopology.MAX_ROUTE_EDGES)
 			return false;
 		route.addAll(suffix);
-		var turns = state.turns().stream().filter(turn -> turn.leg() < state.cursor()).toList();
-		var movement = new PeristalticMedium.State(route, state.cursor(), state.distance(), state.entryDistance(), turns);
+		List<PeristalticMedium.Turn> turns = state.turns().stream().filter(turn -> turn.leg() < state.cursor()).toList();
+		PeristalticMedium.State movement = new PeristalticMedium.State(route, state.cursor(), state.distance(), state.entryDistance(), turns);
 		replace(shipment, cargo.revise(cargo.resource(), recipient, cargo.position(), false, Optional.of(movement)));
 		return true;
 	}
@@ -748,20 +789,20 @@ public final class PeristalticNetwork
 		if (!this.level.getServer().isSameThread() || !this.data.writable() ||
 				this.data.resources() >= PeristalticData.MAX_SHIPMENTS || !origin.position().dimension().equals(this.level.dimension()))
 			return Optional.empty();
-		var edge = this.topology.edge(vessel);
+		VesselTopology.Edge edge = this.topology.edge(vessel);
 		if (edge == null || !(distance >= 0 && distance <= edge.vessel().path().length()))
 			return Optional.empty();
-		var leg = new Leg(vessel, edge.vessel().topologyVersion(), forward);
-		var power = power(edge);
+		PeristalticMedium.Leg leg = new Leg(vessel, edge.vessel().topologyVersion(), forward);
+		PeristalticNetwork.Power power = power(edge);
 		double demand = admissionDemand(edge, resource);
 		if (power == null || !power.canAdmit(demand))
 			return Optional.empty();
 		double along = forward ? distance : edge.vessel().path().length() - distance;
-		var state = new PeristalticMedium.State(List.of(leg), 0, along, along);
-		var at = new TransportLocation(this.level.dimension(), edge.point(leg, along));
-		var created = TransportCargo.create(resource, origin, Optional.empty(), priority);
-		var cargo = copy(created, resource, at, false, Optional.of(state));
-		var shipment = new PeristalticData.Shipment(Optional.empty(), cargo, this.level.getGameTime() + FREE_LIFETIME);
+		PeristalticMedium.State state = new PeristalticMedium.State(List.of(leg), 0, along, along);
+		TransportLocation at = new TransportLocation(this.level.dimension(), edge.point(leg, along));
+		TransportCargo created = TransportCargo.create(resource, origin, Optional.empty(), priority);
+		TransportCargo cargo = copy(created, resource, at, false, Optional.of(state));
+		PeristalticData.Shipment shipment = new PeristalticData.Shipment(Optional.empty(), cargo, this.level.getGameTime() + FREE_LIFETIME);
 		this.data.shipments.put(cargo.id(), shipment);
 		index(shipment);
 		this.data.setDirty();
@@ -772,37 +813,43 @@ public final class PeristalticNetwork
 	private boolean approach(PeristalticData.Shipment shipment, TransportLocation target, VesselProfiles.Vessel tissue, Power power)
 	{
 		TransportCargo cargo = shipment.cargo();
-		var start = cargo.position().position();
+		Vec3 start = cargo.position().position();
 		double distance = start.distanceTo(target.position());
 		double cost = tissue.movementCost() * cargo.resource().volume(TransportDefinitions.get(this.level));
 		double travelled = Math.min(distance, Math.min(tissue.speed(), power.remaining / cost));
 		power.spend(cost * travelled);
 		if (travelled >= distance)
 			return true;
-		var position = new TransportLocation(this.level.dimension(), start.lerp(target.position(), travelled / distance));
+		TransportLocation position = new TransportLocation(this.level.dimension(), start.lerp(target.position(), travelled / distance));
 		replace(shipment, copy(cargo, cargo.resource(), position, cargo.returning(), cargo.movement()));
 		return false;
 	}
 
 	private void deliver(PeristalticData.Shipment shipment, PeristalticMedium.State state)
 	{
-		var cargo = shipment.cargo();
-		var target = cargo.returning() ? cargo.origin().endpoint() : cargo.recipient();
-		var end = new VesselTopology.End(state.leg().vessel(), state.leg().forward() != cargo.returning());
+		TransportCargo cargo = shipment.cargo();
+		Optional<TransportEndpoint> target = cargo.returning() ? cargo.origin().endpoint() : cargo.recipient();
+		VesselTopology.End end = new VesselTopology.End(state.leg().vessel(), state.leg().forward() != cargo.returning());
 		Optional<TransportResource> remainder = Optional.of(cargo.resource());
 		if (target.orElse(null) instanceof BlockTransportEndpoint endpoint &&
 				this.topology.terminal(endpoint).filter(end :: equals).isPresent())
 			remainder = cargo.returning() ? endpoint.returnResource(this.level, cargo.resource(), EXECUTE) :
 					endpoint.insert(this.level, cargo.resource(), EXECUTE);
 		if (remainder.isEmpty())
+		{
+			if (!cargo.returning())
+				shipment.receptor().ifPresent(this.receptors :: delivered);
 			remove(shipment);
+		}
 		else
 		{
-			var remaining = copy(cargo, remainder.get(), cargo.position(), true,
+			TransportCargo remaining = copy(cargo, remainder.get(), cargo.position(), true,
 					cargo.returning() ? Optional.empty() : cargo.movement());
 			replace(shipment, remaining);
-			if (cargo.returning() || !incompatibleRecipient(cargo))
+			if (cargo.returning())
 				pause(shipment);
+			else if (!incompatibleRecipient(cargo))
+				shipment.receptor().ifPresent(this.receptors :: retry);
 		}
 	}
 
@@ -820,19 +867,20 @@ public final class PeristalticNetwork
 
 	void beginReturn(PeristalticData.Shipment shipment)
 	{
+		this.waitingSince.remove(shipment.cargo().id());
 		returnCargo(shipment);
-		pause(shipment);
+		shipment.receptor().ifPresent(this.receptors :: retry);
 	}
 
 	private void returnCargo(PeristalticData.Shipment shipment)
 	{
-		var cargo = shipment.cargo();
+		TransportCargo cargo = shipment.cargo();
 		replace(shipment, copy(cargo, cargo.resource(), cargo.position(), true, cargo.movement()));
 	}
 
 	private void strand(PeristalticData.Shipment shipment)
 	{
-		var cargo = shipment.cargo();
+		TransportCargo cargo = shipment.cargo();
 		replace(shipment, copy(cargo, cargo.resource(), cargo.position(), true, Optional.empty()));
 		pause(shipment);
 	}
@@ -851,7 +899,7 @@ public final class PeristalticNetwork
 			this.credited.clear();
 			this.powerTick = tick;
 		}
-		var component = this.topology.component(edge);
+		VesselTopology.Component component = this.topology.component(edge);
 		if (component == null)
 			return null;
 		return this.power.computeIfAbsent(component, key ->
@@ -863,7 +911,7 @@ public final class PeristalticNetwork
 
 	private boolean suppliesPower(BlockPos pos)
 	{
-		var chunk = this.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+		LevelChunk chunk = this.level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 		return chunk != null && chunk.getBlockEntity(pos) instanceof BioFluidTransmitter organ && organ.suppliesPower(this.level);
 	}
 
@@ -874,8 +922,8 @@ public final class PeristalticNetwork
 
 	public Optional<PowerStatus> powerAt(BlockTransportEndpoint endpoint)
 	{
-		var terminal = this.topology.terminal(endpoint).orElse(null);
-		var edge = terminal == null ? null : this.topology.edge(terminal.vessel());
+		VesselTopology.End terminal = this.topology.terminal(endpoint).orElse(null);
+		VesselTopology.Edge edge = terminal == null ? null : this.topology.edge(terminal.vessel());
 		return edge == null ? Optional.empty() : powerStatus(this.topology.component(edge));
 	}
 
@@ -884,7 +932,7 @@ public final class PeristalticNetwork
 		if (component == null)
 			return Optional.empty();
 		// Jade requests can arrive before the next simulation step. Never reset or claim the tick budget here.
-		var budget = this.powerTick == this.lastTick ? this.power.get(component) : null;
+		PeristalticNetwork.Power budget = this.powerTick == this.lastTick ? this.power.get(component) : null;
 		if (budget != null)
 			return Optional.of(new PowerStatus(budget.generated, budget.maintenance, budget.remaining));
 		double generated = component.generation(VesselProfiles.peristalsis(this.level).transmitterPower(), this :: suppliesPower);
@@ -895,8 +943,8 @@ public final class PeristalticNetwork
 	{
 		if (cargo.returning() || limit <= 0 || !(cargo.movement().orElse(null) instanceof PeristalticMedium.State before))
 			return List.of();
-		var leg = before.leg();
-		var edge = this.topology.edge(leg.vessel());
+		PeristalticMedium.Leg leg = before.leg();
+		VesselTopology.Edge edge = this.topology.edge(leg.vessel());
 		if (edge == null || !leg.equals(step.state().leg()))
 			return List.of();
 		return this.reactions.probe(cargo, edge, before, step.state().distance() - before.distance(), limit);
@@ -905,8 +953,8 @@ public final class PeristalticNetwork
 	/** Only current legs count, including returns and stopped cargo. Reservations also cover future legs. */
 	public S2CVesselContents contents(VesselObject vessel, Vec3 hit)
 	{
-		var conditions = PeristalticContacts.conditions(this.level, vessel, hit);
-		var stimulus = this.stimuli.get(vessel.id());
+		EnumSet<S2CVesselContents.Condition> conditions = PeristalticContacts.conditions(this.level, vessel, hit);
+		PeristalticNetwork.Stimulus stimulus = this.stimuli.get(vessel.id());
 		if (stimulus != null && stimulus.until() > this.level.getGameTime() && stimulus.factor() != 1)
 			conditions.add(stimulus.factor() > 1 ? S2CVesselContents.Condition.STIMULATED : S2CVesselContents.Condition.SLOWED);
 		return contents(vessel.id(), List.copyOf(conditions));
@@ -919,18 +967,18 @@ public final class PeristalticNetwork
 
 	private S2CVesselContents contents(UUID vessel, List<S2CVesselContents.Condition> conditions)
 	{
-		var variants = new ArrayList<TransportResource>();
+		ArrayList<TransportResource> variants = new ArrayList<TransportResource>();
 		long[] amounts = new long[S2CVesselContents.MAX_ENTRIES];
-		var progress = new S2CVesselContents.Progress[amounts.length];
-		var catalog = InteractionCatalog.get(this.level);
+		S2CVesselContents.Progress[] progress = new S2CVesselContents.Progress[amounts.length];
+		InteractionCatalog catalog = InteractionCatalog.get(this.level);
 		long now = this.level.getGameTime();
 		int omitted = 0;
-		for (var id : inLumen(vessel))
+		for (UUID id : inLumen(vessel))
 		{
-			var shipment = this.data.shipments.get(id);
+			PeristalticData.Shipment shipment = this.data.shipments.get(id);
 			if (shipment == null)
 				continue;
-			var resource = shipment.cargo().resource();
+			TransportResource resource = shipment.cargo().resource();
 			int index = 0;
 			while (index < variants.size() && (variants.get(index).type() != resource.type() ||
 					!variants.get(index).sameVariant(resource)))
@@ -947,17 +995,17 @@ public final class PeristalticNetwork
 				continue;
 			if (shipment.heat().stored() > 0)
 				updateProgress(progress, index, HEATING, shipment.heat().remaining(now), PeristalticData.Heat.REQUIRED);
-			for (var sample : shipment.cargo().exposures())
+			for (TransportCargo.Exposure sample : shipment.cargo().exposures())
 			{
-				var reaction = catalog.get(sample.reaction()).orElse(null);
+				InteractionReaction reaction = catalog.get(sample.reaction()).orElse(null);
 				if (reaction != null && reaction.trigger() instanceof InteractionBehaviors.Accumulated trigger)
 					updateProgress(progress, index, sample.reaction(), sample.remaining(now, trigger.decay()), trigger.ticks());
 			}
 		}
-		var entries = new ArrayList<S2CVesselContents.Entry>(variants.size());
+		ArrayList<S2CVesselContents.Entry> entries = new ArrayList<S2CVesselContents.Entry>(variants.size());
 		for (int i = 0; i < variants.size(); i++)
 		{
-			var resource = variants.get(i);
+			TransportResource resource = variants.get(i);
 			entries.add(new S2CVesselContents.Entry(resource.displayName(), amounts[i],
 					resource.type() == TransportRegistries.FLUID.get(), Optional.ofNullable(progress[i])));
 		}
@@ -984,7 +1032,7 @@ public final class PeristalticNetwork
 
 	ReceptorPlanner.ReceiverSearch reactionReceiver(TransportCargo cargo, VesselTopology.Edge edge, Leg leg)
 	{
-		var component = this.topology.component(edge);
+		VesselTopology.Component component = this.topology.component(edge);
 		if (component == null || this.receptors.blocked(component, cargo.resource()).contains(new VesselTopology.Directed(leg)))
 			return ReceptorPlanner.ReceiverSearch.NONE;
 		return this.receptors.claim(cargo, edge, leg, Set.of(new VesselTopology.Directed(leg.vessel(), true),
@@ -993,11 +1041,11 @@ public final class PeristalticNetwork
 
 	Optional<List<Leg>> reactionRoute(VesselTopology.Edge edge, Leg leg, BlockTransportEndpoint destination, TransportResource resource)
 	{
-		var component = this.topology.component(edge);
-		var terminal = this.topology.terminal(destination).orElse(null);
+		VesselTopology.Component component = this.topology.component(edge);
+		VesselTopology.End terminal = this.topology.terminal(destination).orElse(null);
 		if (component == null || terminal == null)
 			return Optional.empty();
-		var blocked = new HashSet<>(this.receptors.blocked(component, resource));
+		HashSet<VesselTopology.Directed> blocked = new HashSet<>(this.receptors.blocked(component, resource));
 		if (blocked.contains(new VesselTopology.Directed(leg)))
 			return Optional.empty();
 		blocked.add(new VesselTopology.Directed(leg.vessel(), true));
@@ -1007,7 +1055,7 @@ public final class PeristalticNetwork
 
 	void recordExposure(UUID id, TransportCargo.Exposure exposure)
 	{
-		var shipment = this.data.shipments.get(id);
+		PeristalticData.Shipment shipment = this.data.shipments.get(id);
 		if (shipment == null || !this.data.writable())
 			return;
 		this.data.shipments.put(id, shipment.withCargo(shipment.cargo().withExposure(exposure)));
@@ -1016,13 +1064,13 @@ public final class PeristalticNetwork
 
 	public boolean heat(InteractionExecutionPlan plan, InteractionParticipant.Cargo actor, double power, BooleanSupplier process)
 	{
-		var id = actor.cargo().id();
-		var shipment = this.data.shipments.get(id);
+		UUID id = actor.cargo().id();
+		PeristalticData.Shipment shipment = this.data.shipments.get(id);
 		if (shipment == null || power <= 0 || !Double.isFinite(power) || shipment.cargo().returning() ||
 				!(shipment.cargo().movement().orElse(null) instanceof PeristalticMedium.State state) ||
 				!state.leg().vessel().equals(plan.contact().space()))
 			return false;
-		var heat = shipment.heat().expose(this.level.getGameTime(), power);
+		PeristalticData.Heat heat = shipment.heat().expose(this.level.getGameTime(), power);
 		if (heat == shipment.heat())
 			return false;
 		if (heat.stored() >= PeristalticData.Heat.REQUIRED)
@@ -1044,7 +1092,7 @@ public final class PeristalticNetwork
 		if (changes.isEmpty() && products.isEmpty())
 			return this.data.writable() && plan.applyAction();
 		int size = this.data.resources() + products.size();
-		for (var entry : changes.entrySet())
+		for (Map.Entry<UUID, Optional<PeristalticData.Shipment>> entry : changes.entrySet())
 		{
 			if (!this.data.shipments.containsKey(entry.getKey()))
 				return false;
@@ -1056,34 +1104,34 @@ public final class PeristalticNetwork
 
 		// Check the whole product batch before a pickup can remove anything from the world.
 		double demand = 0;
-		for (var product : products)
+		for (PeristalticData.Shipment product : products)
 		{
-			var cargo = product.cargo();
+			TransportCargo cargo = product.cargo();
 			if (this.data.shipments.containsKey(cargo.id()))
 				return false;
 			if (cargo.movement().isPresent())
 				demand += admissionDemand(edge, cargo.resource());
 		}
-		var power = demand > 0 ? power(edge) : null;
+		PeristalticNetwork.Power power = demand > 0 ? power(edge) : null;
 		if (demand > 0 && (power == null || !power.canAdmit(demand)))
 			return false;
 		if (!plan.applyAction())
 			return false;
 		if (power != null)
 			power.admitted += demand;
-		for (var entry : changes.entrySet())
+		for (Map.Entry<UUID, Optional<PeristalticData.Shipment>> entry : changes.entrySet())
 		{
-			var before = this.data.shipments.get(entry.getKey());
+			PeristalticData.Shipment before = this.data.shipments.get(entry.getKey());
 			if (entry.getValue().isEmpty())
 				remove(before);
 			else
 			{
-				var after = entry.getValue().get();
+				PeristalticData.Shipment after = entry.getValue().get();
 				replace(before, after.cargo());
 				this.data.shipments.put(entry.getKey(), after);
 			}
 		}
-		for (var product : products)
+		for (PeristalticData.Shipment product : products)
 		{
 			this.data.shipments.put(product.cargo().id(), product);
 			index(product);
@@ -1094,9 +1142,9 @@ public final class PeristalticNetwork
 
 	boolean releaseReaction(PeristalticData.Shipment held)
 	{
-		var cargo = held.cargo();
+		TransportCargo cargo = held.cargo();
 		int released = cargo.resource().release(this.level, cargo.position());
-		var remainder = cargo.resource().reducedBy(released);
+		Optional<TransportResource> remainder = cargo.resource().reducedBy(released);
 		if (remainder.isEmpty())
 			remove(held);
 		else if (released > 0)
@@ -1112,7 +1160,7 @@ public final class PeristalticNetwork
 
 	private void index(PeristalticData.Shipment shipment)
 	{
-		var cargo = shipment.cargo();
+		TransportCargo cargo = shipment.cargo();
 		shipment.receptor().ifPresent(id -> this.byReceptor.computeIfAbsent(id, key -> new LinkedHashSet<>()).add(cargo.id()));
 		if (cargo.movement().orElse(null) instanceof PeristalticMedium.State state)
 		{
@@ -1125,7 +1173,7 @@ public final class PeristalticNetwork
 
 	private void indexRoute(PeristalticMedium.State state, UUID id, boolean add)
 	{
-		for (var leg : state.legs())
+		for (PeristalticMedium.Leg leg : state.legs())
 			if (add)
 				this.routesByVessel.computeIfAbsent(leg.vessel(), unused -> new HashSet<>()).add(id);
 			else
@@ -1138,7 +1186,7 @@ public final class PeristalticNetwork
 
 	private void removeIndex(PeristalticMedium.State state, UUID id)
 	{
-		var ids = this.byVessel.get(state.leg().vessel());
+		Set<UUID> ids = this.byVessel.get(state.leg().vessel());
 		ids.remove(id);
 		if (ids.isEmpty())
 			this.byVessel.remove(state.leg().vessel());
@@ -1146,8 +1194,8 @@ public final class PeristalticNetwork
 
 	private void replace(PeristalticData.Shipment old, TransportCargo cargo)
 	{
-		var previousState = old.cargo().movement().orElse(null);
-		var nextState = cargo.movement().orElse(null);
+		TransportMedium.State previousState = old.cargo().movement().orElse(null);
+		TransportMedium.State nextState = cargo.movement().orElse(null);
 		if (!(previousState instanceof PeristalticMedium.State before && nextState instanceof PeristalticMedium.State after &&
 				before.legs().equals(after.legs())))
 		{
@@ -1161,8 +1209,8 @@ public final class PeristalticNetwork
 			removeIndex(state, cargo.id());
 		if (nextState instanceof PeristalticMedium.State state)
 			this.byVessel.computeIfAbsent(state.leg().vessel(), unused -> new LinkedHashSet<>()).add(cargo.id());
-		var before = inboundRecipient(old.cargo());
-		var after = inboundRecipient(cargo);
+		Optional<TransportEndpoint> before = inboundRecipient(old.cargo());
+		Optional<TransportEndpoint> after = inboundRecipient(cargo);
 		if (!before.equals(after))
 		{
 			removeInbound(old.cargo());
@@ -1174,7 +1222,8 @@ public final class PeristalticNetwork
 
 	private void remove(PeristalticData.Shipment shipment)
 	{
-		var cargo = shipment.cargo();
+		this.waitingSince.remove(shipment.cargo().id());
+		TransportCargo cargo = shipment.cargo();
 		removeInbound(cargo);
 		if (cargo.movement().orElse(null) instanceof PeristalticMedium.State state)
 		{
@@ -1211,7 +1260,7 @@ public final class PeristalticNetwork
 		{
 			if (count >= limit)
 				break;
-			var resource = this.data.shipments.get(id).cargo().resource();
+			TransportResource resource = this.data.shipments.get(id).cargo().resource();
 			if (predicate.test(resource))
 				count += Math.min(limit - count, resource.amount());
 		}
@@ -1225,27 +1274,42 @@ public final class PeristalticNetwork
 
 	int capacity(BlockTransportEndpoint endpoint, TransportResource resource, int requested)
 	{
-		int pending = inbound(endpoint, new ResourcePredicates.Sample(resource), Integer.MAX_VALUE - requested);
-		int available = endpoint.capacity(this.level, resource, pending + requested) - pending;
-		return Math.clamp(available, 0, requested);
+		if (requested <= 0)
+			return 0;
+		ArrayList<TransportResource> reservations = new ArrayList<TransportResource>();
+		for (Direction side : Direction.values())
+		{
+			BlockTransportEndpoint face = new BlockTransportEndpoint(endpoint.block(), side, endpoint.adapter());
+			for (UUID id : this.inbound.getOrDefault(face, Set.of()))
+			{
+				TransportResource reserved = this.data.shipments.get(id).cargo().resource();
+				if (reserved.type() != resource.type())
+					continue;
+				// Other faces may expose the same slots in a different order.
+				if (side != endpoint.side())
+					return 0;
+				reservations.add(reserved);
+			}
+		}
+		return endpoint.capacity(this.level, resource, requested, reservations);
 	}
 
 	/** Reads only the inspected receptor and its indexed deliveries. Never starts a route search. */
 	public S2CReceptorStatus inspect(ReceptorObject object, long revision)
 	{
-		var mode = object.configuration().mode();
-		var settings = object.configuration().settings();
-		var status = this.receptors.status(object);
-		var shipments = this.byReceptor.getOrDefault(object.id(), Set.of());
+		ReceptorMode mode = object.configuration().mode();
+		ReceptorSettings settings = object.configuration().settings();
+		ReceptorStatus status = this.receptors.status(object);
+		Set<UUID> shipments = this.byReceptor.getOrDefault(object.id(), Set.of());
 		int active = shipments.size();
 		int limit = mode == ReceptorTypes.SERVO.get() ? ReceptorPlanner.SERVO_SHIPMENT_LIMIT : DEFAULT_SHIPMENT_LIMIT;
-		var vessel = object.anchor().object();
+		UUID vessel = object.anchor().object();
 		if (!this.data.writable() || !WorldObjectManager.get(this.level).writable())
 			status = ReceptorStatus.READ_ONLY;
 		else if (status != ReceptorStatus.PAUSED && status != ReceptorStatus.UNCONFIGURED &&
 				status != ReceptorStatus.INVALID_FILTER && status != ReceptorStatus.FILTER)
 		{
-			var component = this.topology.indexedComponent(vessel);
+			VesselTopology.Component component = this.topology.indexedComponent(vessel);
 			if (!this.topology.isLoaded(vessel))
 				status = ReceptorStatus.UNLOADED;
 			else if (component == null || !component.ready())
@@ -1257,20 +1321,20 @@ public final class PeristalticNetwork
 		}
 		int stored = -1;
 		int incoming = 0;
-		var endpoint = settings.recipient().orElse(null);
+		BlockTransportEndpoint endpoint = settings.recipient().orElse(null);
 		if (mode == ReceptorTypes.RETRIEVER.get() && endpoint != null && settings.defined(this.level) && endpoint.available(this.level))
 		{
-			var predicate = this.receptors.predicate(object);
+			ResourcePredicate predicate = this.receptors.predicate(object);
 			stored = endpoint.stock(this.level, predicate, Integer.MAX_VALUE, true);
 			incoming = inbound(endpoint, predicate, Integer.MAX_VALUE);
 		}
 		List<Face> sources = mode == ReceptorTypes.RETRIEVER.get() ? settings.sources().stream().map(Face :: of).toList() :
 				settings.source().stream().map(Face :: of).toList();
-		var destination = settings.recipient().map(Face :: of);
+		Optional<S2CReceptorStatus.Face> destination = settings.recipient().map(Face :: of);
 		List<Leg> route = List.of();
 		for (UUID id : shipments)
 		{
-			var cargo = this.data.shipments.get(id).cargo();
+			TransportCargo cargo = this.data.shipments.get(id).cargo();
 			if (cargo.returning() || !(cargo.movement().orElse(null) instanceof PeristalticMedium.State state))
 				continue;
 			route = state.legs();
@@ -1285,28 +1349,28 @@ public final class PeristalticNetwork
 
 	public ReceptorNetwork receptorNetwork(UUID receptor, UUID vessel)
 	{
-		var edge = this.topology.edge(vessel);
-		var component = edge == null ? null : this.topology.component(edge);
+		VesselTopology.Edge edge = this.topology.edge(vessel);
+		VesselTopology.Component component = edge == null ? null : this.topology.component(edge);
 		boolean paused = this.data.pausedReceptors.contains(receptor);
 		if (component == null)
 			return new ReceptorNetwork(Optional.empty(), false, paused, List.of());
 		List<BlockTransportEndpoint> endpoints = new ArrayList<>();
-		for (var end : component.terminals)
+		for (VesselTopology.End end : component.terminals)
 		{
 			if (endpoints.size() >= 64)
 				break;
 			this.receptors.endpoint(end, TransportRegistries.BLOCK_ITEM.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
 			this.receptors.endpoint(end, TransportRegistries.BLOCK_FLUID.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
 		}
-		var power = power(edge);
+		PeristalticNetwork.Power power = power(edge);
 		return new ReceptorNetwork(Optional.ofNullable(component.representative), power != null && power.generated > power.maintenance,
 				paused, endpoints.stream().limit(64).toList());
 	}
 
 	public boolean inReceptorNetwork(UUID vessel, BlockTransportEndpoint endpoint)
 	{
-		var edge = this.topology.edge(vessel);
-		var component = edge == null ? null : this.topology.component(edge);
+		VesselTopology.Edge edge = this.topology.edge(vessel);
+		VesselTopology.Component component = edge == null ? null : this.topology.component(edge);
 		return component != null && this.receptors.belongs(endpoint, component);
 	}
 

@@ -27,25 +27,25 @@ public class BioBiomeTagsProvider extends BiomeTagsProvider
 	{
 		super(output, provider, Database.MOD_ID, existingFileHelper);
 	}
-	
+
 	@Override
 	protected void addTags(HolderLookup.Provider provider)
 	{
 		this.tag(BioBiomesTags.HAS_SWARM_VILLAGE).
 				add(BioBiomes.WASTES);
-		
+
 		this.tag(BioBiomesTags.HAS_SRF_HEADQUARTERS).
 				addTag(BiomeTags.IS_FOREST).
 				addTag(BiomeTags.IS_JUNGLE).
 				addTag(BiomeTags.IS_SAVANNA).
 				addTag(BiomeTags.HAS_VILLAGE_PLAINS);
-		
+
 		this.tag(BioBiomesTags.HAS_SRF_TOWER).
 				addTag(BiomeTags.IS_FOREST).
 				addTag(BiomeTags.IS_JUNGLE).
 				addTag(BiomeTags.IS_SAVANNA).
 				addTag(BiomeTags.HAS_VILLAGE_PLAINS);
-		
+
 		this.tag(BioBiomesTags.HAS_SPAWNER).
 				addTag(BiomeTags.IS_OVERWORLD);
 	}

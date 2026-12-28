@@ -22,19 +22,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public class HealthEffectType implements IGeneEffectType<HealthEffectType>
 {
 	public static final MapCodec<HealthEffectType> CODEC = MapCodec.unit(HealthEffectType::new);
-	
+
 	@Override
 	public MapCodec<HealthEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.HEALTH.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
@@ -47,7 +47,7 @@ public class HealthEffectType implements IGeneEffectType<HealthEffectType>
 		instance.removeModifier(this.getId());
 		instance.addTransientModifier(new AttributeModifier(this.getId(), healthAmount, AttributeModifier.Operation.ADD_VALUE));
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
@@ -59,10 +59,10 @@ public class HealthEffectType implements IGeneEffectType<HealthEffectType>
 			return;
 		instance.removeModifier(this.getId());
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

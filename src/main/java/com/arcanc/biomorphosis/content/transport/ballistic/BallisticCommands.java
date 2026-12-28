@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
+import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -21,8 +22,10 @@ import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
+import java.util.List;
 import java.util.UUID;
 
 public final class BallisticCommands
@@ -38,10 +41,10 @@ public final class BallisticCommands
 				then(Commands.literal("profile").then(Commands.argument("launcher", BlockPosArgument.blockPos()).
 						then(Commands.argument("id", ResourceLocationArgument.id()).executes(context ->
 						{
-							var network = BallisticNetwork.get(context.getSource().getLevel());
-							var pos = BlockPosArgument.getLoadedBlockPos(context, "launcher");
-							var organ = network.organ(pos);
-							var id = ResourceLocationArgument.getId(context, "id");
+							BallisticNetwork network = BallisticNetwork.get(context.getSource().getLevel());
+							BlockPos pos = BlockPosArgument.getLoadedBlockPos(context, "launcher");
+							BallisticData.Organ organ = network.organ(pos);
+							ResourceLocation id = ResourceLocationArgument.getId(context, "id");
 							if (!organ.velocity().map(velocity -> network.aim(pos, velocity, id)).
 									orElseGet(() -> organ.receiver().filter(receiver -> network.configure(pos, receiver, id, organ.high())).isPresent()))
 							{
@@ -62,8 +65,8 @@ public final class BallisticCommands
 
 	private static int held(CommandSourceStack source)
 	{
-		var cargoes = BallisticNetwork.get(source.getLevel()).held();
-		for (var cargo : cargoes)
+		List<TransportCargo> cargoes = BallisticNetwork.get(source.getLevel()).held();
+		for (TransportCargo cargo : cargoes)
 			source.sendSuccess(() -> BioBallisticOrganBlock.message("held", cargo.id().toString(), cargo.resource().amount(),
 					cargo.resource().variant().toString(), BlockPos.containing(cargo.position().position()).toShortString()), false);
 		return cargoes.size();
@@ -71,13 +74,13 @@ public final class BallisticCommands
 
 	private static int recover(CommandSourceStack source, UUID id, BlockPos pos, String side)
 	{
-		var network = BallisticNetwork.get(source.getLevel());
-		var cargo = network.data.cargoes.get(id);
-		var face = Direction.byName(side);
+		BallisticNetwork network = BallisticNetwork.get(source.getLevel());
+		TransportCargo cargo = network.data.cargoes.get(id);
+		Direction face = Direction.byName(side);
 		if (cargo != null && face != null)
 		{
-			var block = GlobalPos.of(source.getLevel().dimension(), pos);
-			var endpoint = cargo.resource().type() == TransportRegistries.FLUID.get() ? BlockTransportEndpoint.fluids(block, face) :
+			GlobalPos block = GlobalPos.of(source.getLevel().dimension(), pos);
+			BlockTransportEndpoint endpoint = cargo.resource().type() == TransportRegistries.FLUID.get() ? BlockTransportEndpoint.fluids(block, face) :
 					BlockTransportEndpoint.items(block, face);
 			if (network.recover(id, endpoint))
 			{

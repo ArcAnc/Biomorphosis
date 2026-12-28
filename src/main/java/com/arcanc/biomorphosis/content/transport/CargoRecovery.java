@@ -24,7 +24,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /** Spleen slots are saved together with their source ledger, so claiming a cargo is a single save operation. */
 public final class CargoRecovery
@@ -41,26 +41,35 @@ public final class CargoRecovery
 		this.writable = writable;
 	}
 
+	private long indexedAt = Long.MIN_VALUE;
+	private final Map<UUID, List<TransportCargo>> byOwner = new HashMap<>();
+
+	/** Share one snapshot across all spleens. The ledger rechecks identity before each transfer. */
+	public List<TransportCargo> candidates(long time, UUID owner, Supplier<List<TransportCargo>> held)
+	{
+		if (this.indexedAt != time)
+		{
+			this.byOwner.clear();
+			for (TransportCargo cargo : held.get())
+				cargo.origin().owner().ifPresent(id -> this.byOwner.computeIfAbsent(id, ignored -> new ArrayList<>()).add(cargo));
+			this.indexedAt = time;
+		}
+		return this.byOwner.getOrDefault(owner, List.of());
+	}
+
 	public int size()
 	{
 		return this.size;
 	}
 
-	public void load(List<Entry> entries, Set<UUID> existing, Consumer<TransportCargo> recoverLegacy)
+	public void load(List<Entry> entries, Set<UUID> existing)
 	{
-		var ids = new HashSet<>(existing);
-		for (var entry : entries)
+		HashSet<UUID> ids = new HashSet<>(existing);
+		for (CargoRecovery.Entry entry : entries)
 		{
-			var cargo = entry.cargo();
-			if (cargo.movement().isPresent() || cargo.origin().owner().isEmpty() || !ids.add(cargo.id()))
-				throw new IllegalArgumentException("Invalid stored cargo " + cargo.id());
-			// Old block inventories have no node identity. Return them to their original recovery queue.
-			if (entry.node().isEmpty())
-			{
-				recoverLegacy.accept(cargo);
-				continue;
-			}
-			if (this.contents.computeIfAbsent(entry.node().get(), ignored -> new HashMap<>()).putIfAbsent(entry.slot(), cargo) != null)
+			TransportCargo cargo = entry.cargo();
+			if (cargo.movement().isPresent() || cargo.origin().owner().isEmpty() || !ids.add(cargo.id()) ||
+					this.contents.computeIfAbsent(entry.node(), ignored -> new HashMap<>()).putIfAbsent(entry.slot(), cargo) != null)
 				throw new IllegalArgumentException("Invalid stored cargo " + cargo.id());
 			this.size++;
 		}
@@ -68,14 +77,14 @@ public final class CargoRecovery
 
 	public List<Entry> save()
 	{
-		var entries = new ArrayList<Entry>(this.size);
-		this.contents.forEach((node, slots) -> slots.forEach((slot, cargo) -> entries.add(new Entry(Optional.of(node), slot, cargo))));
+		ArrayList<CargoRecovery.Entry> entries = new ArrayList<Entry>(this.size);
+		this.contents.forEach((node, slots) -> slots.forEach((slot, cargo) -> entries.add(new Entry(node, slot, cargo))));
 		return entries;
 	}
 
 	public @Nullable TransportCargo get(UUID node, int slot)
 	{
-		var slots = this.contents.get(node);
+		Map<Integer, TransportCargo> slots = this.contents.get(node);
 		return slots == null ? null : slots.get(slot);
 	}
 
@@ -92,13 +101,13 @@ public final class CargoRecovery
 
 	public Optional<TransportResource> extract(UUID node, int slot, UUID owner, int amount, boolean simulate)
 	{
-		var cargo = get(node, slot);
+		TransportCargo cargo = get(node, slot);
 		if (cargo == null || !this.writable.getAsBoolean() || amount <= 0 || cargo.origin().owner().filter(owner :: equals).isEmpty())
 			return Optional.empty();
-		var split = cargo.resource().split(Math.min(amount, cargo.resource().amount()));
+		TransportResource.Split split = cargo.resource().split(Math.min(amount, cargo.resource().amount()));
 		if (!simulate)
 		{
-			var slots = this.contents.get(node);
+			Map<Integer, TransportCargo> slots = this.contents.get(node);
 			if (split.remainder().isPresent())
 				slots.put(slot, cargo.revise(split.remainder().get(), cargo.recipient(), cargo.position(), true, Optional.empty()));
 			else
@@ -117,7 +126,7 @@ public final class CargoRecovery
 	{
 		if (!this.writable.getAsBoolean())
 			return List.of();
-		var slots = this.contents.remove(node);
+		Map<Integer, TransportCargo> slots = this.contents.remove(node);
 		if (slots == null)
 			return List.of();
 		this.size -= slots.size();
@@ -125,10 +134,10 @@ public final class CargoRecovery
 		return List.copyOf(slots.values());
 	}
 
-	public record Entry(Optional<UUID> node, int slot, TransportCargo cargo)
+	public record Entry(UUID node, int slot, TransportCargo cargo)
 	{
 		public static final Codec<Entry> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-				UUIDUtil.CODEC.optionalFieldOf("node").forGetter(Entry :: node),
+				UUIDUtil.CODEC.fieldOf("node").forGetter(Entry :: node),
 				Codec.intRange(0, SLOTS - 1).fieldOf("slot").forGetter(Entry :: slot),
 				TransportCargo.CODEC.fieldOf("cargo").forGetter(Entry :: cargo)).
 				apply(instance, Entry :: new));

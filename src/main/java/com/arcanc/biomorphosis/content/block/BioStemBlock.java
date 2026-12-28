@@ -47,14 +47,15 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 							ResourceKey.codec(Registries.BLOCK).fieldOf("fruit").forGetter(BioStemBlock :: fruit),
 							ResourceKey.codec(Registries.ITEM).fieldOf("seed").forGetter(BioStemBlock :: seed),
 							propertiesCodec()
-					)
-					.apply(instance, BioStemBlock :: new)
+					).
+					apply(instance, BioStemBlock :: new)
 	);
-	
+
 	public static final int MAX_AGE = 7;
 	public static final IntegerProperty AGE = BlockStateProperties.AGE_7;
-	
-	protected static final VoxelShape[] SHAPE_BY_AGE = new VoxelShape[]{
+
+	protected static final VoxelShape[] SHAPE_BY_AGE = new VoxelShape[]
+	{
 			Block.box(7.0, 14.0, 7.0, 9.0, 16.0, 9.0),
 			Block.box(7.0, 12.0, 7.0, 9.0, 16.0, 9.0),
 			Block.box(7.0, 10.0, 7.0, 9.0, 16.0, 9.0),
@@ -64,17 +65,17 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			Block.box(7.0, 2.0, 7.0, 9.0, 16.0, 9.0),
 			Block.box(7.0, 0.0, 7.0, 9.0, 16.0, 9.0)
 	};
-	
+
 	private final ResourceKey<Block> fruit;
 	private final ResourceKey<Item> seed;
-	
+
 	public BioStemBlock(ResourceKey<Block> fruit, ResourceKey<Item> seed, Properties props)
 	{
 		super(props);
 		this.fruit = fruit;
 		this.seed = seed;
 	}
-	
+
 	@Override
 	protected BlockState getInitDefaultState()
 	{
@@ -83,25 +84,25 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			state = state.setValue(AGE, 0);
 		return state;
 	}
-	
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
 	{
 		return SHAPE_BY_AGE[state.getValue(AGE)];
 	}
-	
+
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos)
 	{
 		BlockState aboveState = level.getBlockState(pos.above());
 		return this.mayPlaceOn(aboveState) || aboveState.is(state.getBlock());
 	}
-	
+
 	protected boolean mayPlaceOn(BlockState state)
 	{
 		return state.getBlock() instanceof BioFarmland;
 	}
-	
+
 	@Override
 	protected BlockState updateShape(BlockState state, Direction facing, BlockState facingState, LevelAccessor level, BlockPos currentPos, BlockPos facingPos)
 	{
@@ -109,13 +110,13 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 				? Blocks.AIR.defaultBlockState()
 				: super.updateShape(state, facing, facingState, level, currentPos, facingPos);
 	}
-	
+
 	@Override
 	protected boolean propagatesSkylightDown(BlockState state, BlockGetter reader, BlockPos pos)
 	{
 		return state.getFluidState().isEmpty();
 	}
-	
+
 	@Override
 	protected boolean isPathfindable(BlockState state, PathComputationType pathComputationType)
 	{
@@ -123,7 +124,7 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 				!this.hasCollision ||
 				super.isPathfindable(state, pathComputationType);
 	}
-	
+
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
 	{
@@ -140,7 +141,7 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			CommonHooks.fireCropGrowPost(level, pos, state);
 		}
 	}
-	
+
 	protected void growHangingStem(ServerLevel level, BlockPos pos, BlockState state)
 	{
 		BlockPos tipPos = this.getTip(level, pos);
@@ -155,25 +156,24 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			level.registryAccess().registryOrThrow(Registries.BLOCK).getOptional(this.fruit()).
 					ifPresent(block -> level.setBlockAndUpdate(tipPos, block.defaultBlockState()));
 	}
-	
+
 	protected BlockPos getTip(BlockGetter level, BlockPos pos)
 	{
 		BlockPos.MutableBlockPos mutablePos = pos.mutable();
-		
+
 		while (level.getBlockState(mutablePos.below()).is(this))
 			mutablePos.move(Direction.DOWN);
-		
+
 		return mutablePos.immutable();
 	}
-	
+
 	protected float getGrowthSpeed(BlockState blockState, BlockGetter level, BlockPos pos)
 	{
 		Block block = blockState.getBlock();
 		float growthSpeed = 1.0F;
 		BlockPos blockpos = pos.above();
-		
+
 		for (int x = -1; x <= 1; x++)
-		{
 			for (int z = -1; z <= 1; z++)
 			{
 				float modifier = 0.0F;
@@ -185,14 +185,13 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 					if (blockstate.isFertile(level, blockpos.offset(x, 0, z)))
 						modifier = 3.0F;
 				}
-				
+
 				if (x != 0 || z != 0)
 					modifier /= 4.0F;
-				
+
 				growthSpeed += modifier;
 			}
-		}
-		
+
 		BlockPos north = pos.north();
 		BlockPos south = pos.south();
 		BlockPos west = pos.west();
@@ -210,28 +209,28 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			if (flag2)
 				growthSpeed /= 2.0F;
 		}
-		
+
 		return growthSpeed;
 	}
-	
+
 	@Override
 	public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player)
 	{
 		return new ItemStack(level.registryAccess().registryOrThrow(Registries.ITEM).getOptional(this.seed()).orElse(this.asItem()));
 	}
-	
+
 	@Override
 	public boolean isValidBonemealTarget(LevelReader level, BlockPos pos, BlockState state)
 	{
 		return state.getValue(AGE) != MAX_AGE || level.getBlockState(this.getTip(level, pos).below()).isAir();
 	}
-	
+
 	@Override
 	public boolean isBonemealSuccess(Level level, RandomSource random, BlockPos pos, BlockState state)
 	{
 		return true;
 	}
-	
+
 	@Override
 	public void performBonemeal(ServerLevel level, RandomSource random, BlockPos pos, BlockState state)
 	{
@@ -240,24 +239,24 @@ public class BioStemBlock extends BioBaseBlock implements BonemealableBlock
 			this.growHangingStem(level, pos, state);
 			return;
 		}
-		
+
 		int age = Math.min(MAX_AGE, state.getValue(AGE) + Mth.nextInt(level.random, 2, 5));
 		BlockState blockstate = state.setValue(AGE, age);
 		level.setBlock(pos, blockstate, 2);
 		if (age == MAX_AGE)
 			blockstate.randomTick(level, pos, level.random);
 	}
-	
+
 	public ResourceKey<Block> fruit()
 	{
 		return this.fruit;
 	}
-	
+
 	public ResourceKey<Item> seed()
 	{
 		return this.seed;
 	}
-	
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
 	{

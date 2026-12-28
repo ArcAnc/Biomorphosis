@@ -37,10 +37,10 @@ public class GuiGraphicsMixin
 			result.setReturnValue(true);
 	}
 
-    @Inject(method = "renderTooltipInternal", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILSOFT)
-    public void onTooltipRender(Font font, List<ClientTooltipComponent> tooltip, int mouseX, int mouseY, ClientTooltipPositioner tooltipPositioner, CallbackInfo ci, RenderTooltipEvent.Pre preEvent, int width, int height, int postWidth, int postHeight, Vector2ic postPos)
-    {
-        if (!tooltip.isEmpty())
-            NeoForge.EVENT_BUS.post(new CustomEvents.TooltipDisplayEvent(postPos.x(), postPos.y(), postWidth, postHeight, (GuiGraphics) (Object) this, preEvent.getItemStack()));
-    }
+	@Inject(method = "renderTooltipInternal", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V", shift = At.Shift.AFTER), locals = LocalCapture.CAPTURE_FAILSOFT)
+	public void onTooltipRender(Font font, List<ClientTooltipComponent> tooltip, int mouseX, int mouseY, ClientTooltipPositioner tooltipPositioner, CallbackInfo ci, RenderTooltipEvent.Pre preEvent, int width, int height, int postWidth, int postHeight, Vector2ic postPos)
+	{
+		if (!tooltip.isEmpty())
+			NeoForge.EVENT_BUS.post(new CustomEvents.TooltipDisplayEvent(postPos.x(), postPos.y(), postWidth, postHeight, (GuiGraphics) (Object) this, preEvent.getItemStack()));
+	}
 }

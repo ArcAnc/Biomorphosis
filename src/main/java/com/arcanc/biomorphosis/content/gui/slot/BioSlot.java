@@ -24,115 +24,115 @@ import org.joml.Vector4f;
 
 public class BioSlot extends SlotItemHandler
 {
-    public static final ResourceLocation FRAME = Database.rl("slot/frame");
-    public static final ResourceLocation MASK = Database.rl("slot/mask");
+	public static final ResourceLocation FRAME = Database.rl("slot/frame");
+	public static final ResourceLocation MASK = Database.rl("slot/mask");
 
-    public static final Vector4f NORMAL_SLOT_COLOR = new Vector4f(139f, 139f, 139f, 255f);
+	public static final Vector4f NORMAL_SLOT_COLOR = new Vector4f(139f, 139f, 139f, 255f);
 
-    private final AbstractContainerMenu menu;
-    private boolean enabled = true;
+	private final AbstractContainerMenu menu;
+	private boolean enabled = true;
 
-    public BioSlot(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
-    {
-        super(itemHandler, index, xPosition, yPosition);
-        this.menu = menu;
-    }
+	public BioSlot(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
+	{
+		super(itemHandler, index, xPosition, yPosition);
+		this.menu = menu;
+	}
 
-    public Vector4f getSlotColor()
-    {
-        if (this.getItemHandler() instanceof ItemStackSidedStorage storage)
-            return storage.getModeForIndex(this.index).map(BasicSidedStorage.FaceMode :: getColor).orElse(NORMAL_SLOT_COLOR);
-        return NORMAL_SLOT_COLOR;
-    }
+	public Vector4f getSlotColor()
+	{
+		if (this.getItemHandler() instanceof ItemStackSidedStorage storage)
+			return storage.getModeForIndex(this.index).map(BasicSidedStorage.FaceMode :: getColor).orElse(NORMAL_SLOT_COLOR);
+		return NORMAL_SLOT_COLOR;
+	}
 
-    public void setActive(boolean enabled)
-    {
-        this.enabled = enabled;
-    }
+	public void setActive(boolean enabled)
+	{
+		this.enabled = enabled;
+	}
 
-    @Override
-    public boolean isActive()
-    {
-        return this.enabled;
-    }
+	@Override
+	public boolean isActive()
+	{
+		return this.enabled;
+	}
 
-    @Override
-    public boolean mayPlace(ItemStack stack)
-    {
-        return super.mayPlace(stack);
-    }
+	@Override
+	public boolean mayPlace(ItemStack stack)
+	{
+		return super.mayPlace(stack);
+	}
 
-    @Override
-    public Slot setBackground(ResourceLocation atlas, ResourceLocation sprite)
-    {
-        return super.setBackground(atlas, sprite);
-    }
+	@Override
+	public Slot setBackground(ResourceLocation atlas, ResourceLocation sprite)
+	{
+		return super.setBackground(atlas, sprite);
+	}
 
-    @Override
-    public void set(ItemStack stack)
-    {
-        IItemHandler handler = getItemHandler();
-        if (!(handler instanceof ItemStackSidedStorage storage))
-        {
-            super.set(stack);
-            return;
-        }
-        storage.getHolderAt(null, this.index).ifPresent(holder -> holder.setStack(stack));
-    }
+	@Override
+	public void set(ItemStack stack)
+	{
+		IItemHandler handler = getItemHandler();
+		if (!(handler instanceof ItemStackSidedStorage storage))
+		{
+			super.set(stack);
+			return;
+		}
+		storage.getHolderAt(null, this.index).ifPresent(holder -> holder.setStack(stack));
+	}
 
-    @Override
-    public void initialize(ItemStack stack)
-    {
-        IItemHandler handler = getItemHandler();
-        if (!(handler instanceof ItemStackSidedStorage storage))
-        {
-            super.initialize(stack);
-            return;
-        }
-        storage.getHolderAt(null, this.index).ifPresent(holder -> holder.setStack(stack));
-    }
+	@Override
+	public void initialize(ItemStack stack)
+	{
+		IItemHandler handler = getItemHandler();
+		if (!(handler instanceof ItemStackSidedStorage storage))
+		{
+			super.initialize(stack);
+			return;
+		}
+		storage.getHolderAt(null, this.index).ifPresent(holder -> holder.setStack(stack));
+	}
 
-    public static class Output extends BioSlot
-    {
-        public Output(AbstractContainerMenu menu, IItemHandler itemHandler, int slot, int xPosition, int yPosition)
-        {
-            super(menu, itemHandler, slot, xPosition, yPosition);
-        }
+	public static class Output extends BioSlot
+	{
+		public Output(AbstractContainerMenu menu, IItemHandler itemHandler, int slot, int xPosition, int yPosition)
+		{
+			super(menu, itemHandler, slot, xPosition, yPosition);
+		}
 
-        @Override
-        public boolean mayPlace(ItemStack stack)
-        {
-            return false;
-        }
-    }
+		@Override
+		public boolean mayPlace(ItemStack stack)
+		{
+			return false;
+		}
+	}
 
-    public static class FluidContainer extends BioSlot
-    {
-        public FluidContainer(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
-        {
-            super(menu, itemHandler, index, xPosition, yPosition);
-        }
+	public static class FluidContainer extends BioSlot
+	{
+		public FluidContainer(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
+		{
+			super(menu, itemHandler, index, xPosition, yPosition);
+		}
 
-        @Override
-        public boolean mayPlace(ItemStack stack)
-        {
-            return FluidHelper.getFluidHandler(stack).
-                    map(handler -> handler.getTanks() <= 0).
-                    orElse(false);
-        }
-    }
+		@Override
+		public boolean mayPlace(ItemStack stack)
+		{
+			return FluidHelper.getFluidHandler(stack).
+					map(handler -> handler.getTanks() <= 0).
+					orElse(false);
+		}
+	}
 
-    public static class Ghost extends BioSlot
-    {
-        public Ghost(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
-        {
-            super(menu, itemHandler, index, xPosition, yPosition);
-        }
+	public static class Ghost extends BioSlot
+	{
+		public Ghost(AbstractContainerMenu menu, IItemHandler itemHandler, int index, int xPosition, int yPosition)
+		{
+			super(menu, itemHandler, index, xPosition, yPosition);
+		}
 
-        @Override
-        public boolean mayPickup(Player player)
-        {
-             return false;
-        }
-    }
+		@Override
+		public boolean mayPickup(Player player)
+		{
+			 return false;
+		}
+	}
 }

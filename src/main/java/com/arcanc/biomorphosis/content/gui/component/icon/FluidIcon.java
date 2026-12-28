@@ -19,27 +19,27 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class FluidIcon implements Icon
 {
-    private final FluidStack stack;
+	private final FluidStack stack;
 
-    public FluidIcon(FluidStack stack)
-    {
-        this.stack = stack;
-    }
+	public FluidIcon(FluidStack stack)
+	{
+		this.stack = stack;
+	}
 
-    @Override
-    public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
-    {
-        IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(this.stack.getFluid());
+	@Override
+	public void render(GuiGraphics graphics, int xPos, int yPos, int width, int height)
+	{
+		IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(this.stack.getFluid());
 
-        ResourceLocation stillTex = renderProps.getStillTexture();
-        TextureAtlasSprite still = RenderHelper.getTexture(stillTex);
-        
-        int color = renderProps.getTintColor();
-        float red = MathHelper.ColorHelper.redFloat(color);
-        float green = MathHelper.ColorHelper.greenFloat(color);
-        float blue = MathHelper.ColorHelper.blueFloat(color);
-        float alpha = MathHelper.ColorHelper.alphaFloat(color);
-        
-        graphics.blit(xPos, yPos, 0, width, height, still, red, green, blue, alpha);
-    }
+		ResourceLocation stillTex = renderProps.getStillTexture();
+		TextureAtlasSprite still = RenderHelper.getTexture(stillTex);
+
+		int color = renderProps.getTintColor();
+		float red = MathHelper.ColorHelper.redFloat(color);
+		float green = MathHelper.ColorHelper.greenFloat(color);
+		float blue = MathHelper.ColorHelper.blueFloat(color);
+		float alpha = MathHelper.ColorHelper.alphaFloat(color);
+
+		graphics.blit(xPos, yPos, 0, width, height, still, red, green, blue, alpha);
+	}
 }

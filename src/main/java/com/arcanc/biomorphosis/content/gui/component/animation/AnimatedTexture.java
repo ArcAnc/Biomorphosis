@@ -19,60 +19,60 @@ import org.joml.Vector2i;
 
 public class AnimatedTexture
 {
-    private final AnimationData data;
-    private final ResourceLocation texture;
-    private final int textureWidth;
-    private final int textureHeight;
-    private final int patternWidth;
-    private final int patternHeight;
-    private final int frameTime;
+	private final AnimationData data;
+	private final ResourceLocation texture;
+	private final int textureWidth;
+	private final int textureHeight;
+	private final int patternWidth;
+	private final int patternHeight;
+	private final int frameTime;
 
-    public AnimatedTexture (Vector2i textureSize, Vector2i patternSize, int frameTime, ResourceLocation texture)
-    {
-        this.data = AnimationData.construct(textureSize.y(), patternSize.y(), frameTime);
-        this.texture = texture;
-        this.textureWidth = textureSize.x();
-        this.textureHeight = textureSize.y();
-        this.patternWidth = textureSize.x();
-        this.patternHeight = patternSize.y();
-        this.frameTime = frameTime;
-    }
+	public AnimatedTexture (Vector2i textureSize, Vector2i patternSize, int frameTime, ResourceLocation texture)
+	{
+		this.data = AnimationData.construct(textureSize.y(), patternSize.y(), frameTime);
+		this.texture = texture;
+		this.textureWidth = textureSize.x();
+		this.textureHeight = textureSize.y();
+		this.patternWidth = textureSize.x();
+		this.patternHeight = patternSize.y();
+		this.frameTime = frameTime;
+	}
 
-    public void render (GuiGraphics guiGraphics, Rect2i area)
-    {
-        Minecraft mc = RenderHelper.mc();
+	public void render (GuiGraphics guiGraphics, Rect2i area)
+	{
+		Minecraft mc = RenderHelper.mc();
 
-        int currentFrame = this.data.getFrameByTime(mc.level.getGameTime()).getFirst();
-        int nextFrame = (currentFrame + 1) % this.data.totalLength();
-        int offset = currentFrame * this.patternHeight;
+		int currentFrame = this.data.getFrameByTime(mc.level.getGameTime()).getFirst();
+		int nextFrame = (currentFrame + 1) % this.data.totalLength();
+		int offset = currentFrame * this.patternHeight;
 
-        float progress = (mc.level.getGameTime() % this.frameTime) / (float)this.frameTime;
+		float progress = (mc.level.getGameTime() % this.frameTime) / (float)this.frameTime;
 
-        int baseColor = MathHelper.ColorHelper.colorFromFloat(1f, 1f, 1f, 1f);
-        int intColor = MathHelper.ColorHelper.colorFromFloat(progress, 1f, 1f, 1f);
+		int baseColor = MathHelper.ColorHelper.colorFromFloat(1f, 1f, 1f, 1f);
+		int intColor = MathHelper.ColorHelper.colorFromFloat(progress, 1f, 1f, 1f);
 
-        RenderHelper.blit(
-                guiGraphics,
-                this.texture,
-                area.getX(), area.getY(),
-                0, offset,
-                area.getWidth(), area.getHeight(),
-                0,
-                this.patternWidth, this.patternHeight,
-                this.textureWidth, this.textureHeight,
-                baseColor);
+		RenderHelper.blit(
+				guiGraphics,
+				this.texture,
+				area.getX(), area.getY(),
+				0, offset,
+				area.getWidth(), area.getHeight(),
+				0,
+				this.patternWidth, this.patternHeight,
+				this.textureWidth, this.textureHeight,
+				baseColor);
 
-        offset = nextFrame * 16;
+		offset = nextFrame * 16;
 
-        RenderHelper.blit(
-                guiGraphics,
-                this.texture,
-                area.getX(), area.getY(),
-                0, offset,
-                area.getWidth(), area.getHeight(),
-                0,
-                this.patternWidth, this.patternHeight,
-                this.textureWidth, this.textureHeight,
-                intColor);
-    }
+		RenderHelper.blit(
+				guiGraphics,
+				this.texture,
+				area.getX(), area.getY(),
+				0, offset,
+				area.getWidth(), area.getHeight(),
+				0,
+				this.patternWidth, this.patternHeight,
+				this.textureWidth, this.textureHeight,
+				intColor);
+	}
 }

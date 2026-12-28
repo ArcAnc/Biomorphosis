@@ -28,6 +28,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.item.ItemStack;
@@ -39,7 +40,7 @@ import java.util.Set;
 import java.util.UUID;
 
 public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Surface attachment, ResourceLocation profile,
-                                VesselProfiles.Node tissue, float integrity, int geometryVersion, Optional<NodeInduction.State> induction)
+								VesselProfiles.Node tissue, float integrity, int geometryVersion, Optional<NodeInduction.State> induction)
 		implements WorldObject.Interactable, WorldObject.Damageable, WorldObject.Attachable, WorldObject.SupportDependent, SpatialAttachment.PortHost
 {
 	private static final double PORT_GAP = 0.008;
@@ -76,13 +77,13 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	@Override
 	public ObjectGeometry geometry()
 	{
-		var core = new Geometries.Sphere(this.center, this.tissue.radius());
+		Geometries.Sphere core = new Geometries.Sphere(this.center, this.tissue.radius());
 		return this.induction.isEmpty() ? core : new Geometries.Compound(List.of(core, organ()));
 	}
 
 	public Geometries.Sphere organ()
 	{
-		var normal = Vec3.atLowerCornerOf(this.attachment.face().getNormal());
+		Vec3 normal = Vec3.atLowerCornerOf(this.attachment.face().getNormal());
 		return new Geometries.Sphere(this.center.add(normal.scale(this.tissue.radius() * 1.9)), this.tissue.radius() * 1.15);
 	}
 
@@ -180,14 +181,14 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	@Override
 	public void interact(Action action, PlayerInteraction interaction)
 	{
-		var player = interaction.player();
-		var stack = player.getMainHandItem();
-		var context = interaction.context();
+		ServerPlayer player = interaction.player();
+		ItemStack stack = player.getMainHandItem();
+		WorldObject.ObjectContext context = interaction.context();
 		if (action == Action.USE && !VesselTool.isWrench(stack))
 		{
 			if (this.induction.isPresent())
 			{
-				var inventory = new SpleenInventory(context.level(), this);
+				SpleenInventory inventory = new SpleenInventory(context.level(), this);
 				player.openMenu(new SimpleMenuProvider((id, slots, owner) -> new SpleenMenu(id, slots, inventory),
 						Component.translatable(Database.GUI.Construction.SPLEEN_TITLE)));
 			}
@@ -195,7 +196,7 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 					isSupported(context.level(), this.attachment.block()) &&
 					VesselConstruction.fitsOrgan(context.level(), this, pos -> context.level().mayInteract(player, pos)))
 			{
-				var state = new NodeInduction.State(player.isCreative() ? Optional.empty() : Optional.of(stack.copyWithCount(1)));
+				NodeInduction.State state = new NodeInduction.State(player.isCreative() ? Optional.empty() : Optional.of(stack.copyWithCount(1)));
 				if (specialize(context, Optional.of(state)))
 					stack.consume(1, player);
 			}
@@ -224,7 +225,7 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 
 	private boolean specialize(ObjectContext context, Optional<NodeInduction.State> state)
 	{
-		var node = new TrophicNodeObject(this.id, this.owner, this.center, this.attachment,
+		TrophicNodeObject node = new TrophicNodeObject(this.id, this.owner, this.center, this.attachment,
 				this.profile, this.tissue, this.integrity, this.geometryVersion, state);
 		return context.objects().replace(node, context.revision()).isPresent();
 	}

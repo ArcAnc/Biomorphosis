@@ -18,125 +18,125 @@ import java.util.stream.Stream;
 
 public class ZoneHelper
 {
-    public static Stream<BlockPos> getPoses(BlockPos centerPos, ZoneHelper.RadiusOptions radiusOptions)
-    {
-        return radiusOptions.getZoneType().getCreator().createZone(centerPos, new Vec3i(radiusOptions.getX(), radiusOptions.getY(), radiusOptions.getZ()));
-    }
+	public static Stream<BlockPos> getPoses(BlockPos centerPos, ZoneHelper.RadiusOptions radiusOptions)
+	{
+		return radiusOptions.getZoneType().getCreator().createZone(centerPos, new Vec3i(radiusOptions.getX(), radiusOptions.getY(), radiusOptions.getZ()));
+	}
 
-    private static Stream<BlockPos> createCircularZone(BlockPos centerPos, Vec3i radius)
-    {
-        List<BlockPos> result = new ArrayList<>();
+	private static Stream<BlockPos> createCircularZone(BlockPos centerPos, Vec3i radius)
+	{
+		List<BlockPos> result = new ArrayList<>();
 
-        final int rX = radius.getX();
-        final int rY = radius.getY();
-        final int rZ = radius.getZ();
+		final int rX = radius.getX();
+		final int rY = radius.getY();
+		final int rZ = radius.getZ();
 
-        final double invMaxR2X = 1.0 / (rX * rX);
-        final double invMaxR2Y = 1.0 / (rY * rY);
-        final double invMaxR2Z = 1.0 / (rZ * rZ);
+		final double invMaxR2X = 1.0 / (rX * rX);
+		final double invMaxR2Y = 1.0 / (rY * rY);
+		final double invMaxR2Z = 1.0 / (rZ * rZ);
 
-        for (int x = -rX; x <= rX; x++)
-            for (int y = -rY; y <= rY; y++)
-                for (int z = -rZ; z <= rZ; z++)
-                {
-                    double value = (x * x) * invMaxR2X + (y * y) * invMaxR2Y + (z * z) * invMaxR2Z;
-                    if (value <= 1)
-                        result.add(centerPos.offset(x, y, z));
-                }
-        return result.stream();
-    }
+		for (int x = -rX; x <= rX; x++)
+			for (int y = -rY; y <= rY; y++)
+				for (int z = -rZ; z <= rZ; z++)
+				{
+					double value = (x * x) * invMaxR2X + (y * y) * invMaxR2Y + (z * z) * invMaxR2Z;
+					if (value <= 1)
+						result.add(centerPos.offset(x, y, z));
+				}
+		return result.stream();
+	}
 
-    private static Stream<BlockPos> createSquareZone(BlockPos centerPos, Vec3i radius)
-    {
-        List<BlockPos> result = new ArrayList<>();
+	private static Stream<BlockPos> createSquareZone(BlockPos centerPos, Vec3i radius)
+	{
+		List<BlockPos> result = new ArrayList<>();
 
-        int minX = centerPos.getX() - radius.getX();
-        int minY = centerPos.getY() - radius.getY();
-        int minZ = centerPos.getZ() - radius.getZ();
+		int minX = centerPos.getX() - radius.getX();
+		int minY = centerPos.getY() - radius.getY();
+		int minZ = centerPos.getZ() - radius.getZ();
 
-        int maxX = centerPos.getX() + radius.getX();
-        int maxY = centerPos.getY() + radius.getY();
-        int maxZ = centerPos.getZ() + radius.getZ();
+		int maxX = centerPos.getX() + radius.getX();
+		int maxY = centerPos.getY() + radius.getY();
+		int maxZ = centerPos.getZ() + radius.getZ();
 
-        for (int x = minX; x <= maxX; x++)
-            for (int y = minY; y <= maxY; y++)
-                for (int z = minZ; z <= maxZ; z++)
-                    result.add(new BlockPos(x, y, z));
-        return result.stream();
-    }
+		for (int x = minX; x <= maxX; x++)
+			for (int y = minY; y <= maxY; y++)
+				for (int z = minZ; z <= maxZ; z++)
+					result.add(new BlockPos(x, y, z));
+		return result.stream();
+	}
 
-    public static class RadiusOptions
-    {
-        private final ZoneType zoneType;
-        private final int x;
-        private final int y;
-        private final int z;
+	public static class RadiusOptions
+	{
+		private final ZoneType zoneType;
+		private final int x;
+		private final int y;
+		private final int z;
 
-        private RadiusOptions(ZoneType zoneType, int x, int y, int z)
-        {
-            this.zoneType = zoneType;
-            this.x = x;
-            this.y = y;
-            this.z = z;
-        }
+		private RadiusOptions(ZoneType zoneType, int x, int y, int z)
+		{
+			this.zoneType = zoneType;
+			this.x = x;
+			this.y = y;
+			this.z = z;
+		}
 
-        public static ZoneHelper.RadiusOptions of(ZoneType type, int radius)
-        {
-            return new RadiusOptions(type, radius, radius, radius);
-        }
+		public static ZoneHelper.RadiusOptions of(ZoneType type, int radius)
+		{
+			return new RadiusOptions(type, radius, radius, radius);
+		}
 
-        public static ZoneHelper.RadiusOptions of(ZoneType type, int horizontalRadius, int y)
-        {
-            return new RadiusOptions(type, horizontalRadius, y, horizontalRadius);
-        }
+		public static ZoneHelper.RadiusOptions of(ZoneType type, int horizontalRadius, int y)
+		{
+			return new RadiusOptions(type, horizontalRadius, y, horizontalRadius);
+		}
 
-        public static ZoneHelper.RadiusOptions of(ZoneType type, int x, int y, int z)
-        {
-            return new RadiusOptions(type, x, y, z);
-        }
+		public static ZoneHelper.RadiusOptions of(ZoneType type, int x, int y, int z)
+		{
+			return new RadiusOptions(type, x, y, z);
+		}
 
-        public int getX()
-        {
-            return x;
-        }
+		public int getX()
+		{
+			return x;
+		}
 
-        public int getY()
-        {
-            return y;
-        }
+		public int getY()
+		{
+			return y;
+		}
 
-        public int getZ()
-        {
-            return z;
-        }
+		public int getZ()
+		{
+			return z;
+		}
 
-        public ZoneType getZoneType()
-        {
-            return zoneType;
-        }
-    }
+		public ZoneType getZoneType()
+		{
+			return zoneType;
+		}
+	}
 
-    @FunctionalInterface
-    public interface ZoneCreator
-    {
-        Stream<BlockPos> createZone(BlockPos center, Vec3i radius);
-    }
+	@FunctionalInterface
+	public interface ZoneCreator
+	{
+		Stream<BlockPos> createZone(BlockPos center, Vec3i radius);
+	}
 
-    public enum ZoneType
-    {
-        CIRCLE(ZoneHelper :: createCircularZone),
-        SQUARE(ZoneHelper :: createSquareZone);
+	public enum ZoneType
+	{
+		CIRCLE(ZoneHelper :: createCircularZone),
+		SQUARE(ZoneHelper :: createSquareZone);
 
-        private final ZoneCreator creator;
+		private final ZoneCreator creator;
 
-        ZoneType(ZoneCreator creator)
-        {
-            this.creator = creator;
-        }
+		ZoneType(ZoneCreator creator)
+		{
+			this.creator = creator;
+		}
 
-        public ZoneCreator getCreator()
-        {
-            return creator;
-        }
-    }
+		public ZoneCreator getCreator()
+		{
+			return creator;
+		}
+	}
 }

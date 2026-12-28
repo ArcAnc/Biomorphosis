@@ -14,8 +14,8 @@ import com.arcanc.biomorphosis.content.registration.Registration;
 
 public class MultiblockChamberBlock extends StaticMultiblockPartBlock<MultiblockChamber>
 {
-    public MultiblockChamberBlock(Properties props)
-    {
-        super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER, props);
-    }
+	public MultiblockChamberBlock(Properties props)
+	{
+		super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER, props);
+	}
 }

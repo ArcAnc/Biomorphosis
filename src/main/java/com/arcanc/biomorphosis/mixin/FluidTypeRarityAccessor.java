@@ -17,6 +17,6 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(FluidType.Properties.class)
 public interface FluidTypeRarityAccessor
 {
-    @Accessor(remap = false)
-    Rarity getRarity();
+	@Accessor(remap = false)
+	Rarity getRarity();
 }

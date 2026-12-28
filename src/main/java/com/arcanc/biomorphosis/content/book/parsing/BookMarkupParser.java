@@ -39,12 +39,10 @@ public final class BookMarkupParser implements IBookContentParser
 	{
 		List<IBookContent> result = new ArrayList<>();
 		for (IBookContent part : content)
-		{
 			if (part instanceof BookTextContent text && text.markup())
 				parseText(text.text(), result);
 			else
 				result.add(part);
-		}
 		return List.copyOf(result);
 	}
 

@@ -67,7 +67,7 @@ public class OverworldBiomes
 
 		BiomeGenerationSettings.Builder biomeBuilder = new BiomeGenerationSettings.Builder(placedFeatureGetter, carverGetter);
 		BiomeDefaultFeatures.addFossilDecoration(biomeBuilder);
-		
+
 		BiomeDefaultFeatures.addDefaultCarversAndLakes(biomeBuilder);
 		BiomeDefaultFeatures.addDefaultCrystalFormations(biomeBuilder);
 		BiomeDefaultFeatures.addDefaultMonsterRoom(biomeBuilder);
@@ -89,7 +89,8 @@ public class OverworldBiomes
 			MobSpawnSettings.Builder mobSpawnSettings,
 			BiomeGenerationSettings.Builder generationSettings,
 			@Nullable Music backgroundMusic
-	) {
+	)
+	{
 		return biome(hasPercipitation, temperature, downfall, 4159204, 329011, null, null, mobSpawnSettings, generationSettings, backgroundMusic);
 	}
 
@@ -104,7 +105,8 @@ public class OverworldBiomes
 			MobSpawnSettings.Builder mobSpawnSettings,
 			BiomeGenerationSettings.Builder generationSettings,
 			@Nullable Music backgroundMusic
-	) {
+	)
+	{
 		BiomeSpecialEffects.Builder biomespecialeffects$builder = new BiomeSpecialEffects.Builder().
 						waterColor(waterColor).
 						waterFogColor(waterFogColor).

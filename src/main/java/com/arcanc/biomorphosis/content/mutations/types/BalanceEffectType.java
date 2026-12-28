@@ -19,34 +19,34 @@ import net.minecraft.world.entity.LivingEntity;
 public class BalanceEffectType implements IGeneEffectType<BalanceEffectType>
 {
 	public static final MapCodec<BalanceEffectType> CODEC = MapCodec.unit(BalanceEffectType::new);
-	
+
 	@Override
 	public MapCodec<BalanceEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.BALANCE.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

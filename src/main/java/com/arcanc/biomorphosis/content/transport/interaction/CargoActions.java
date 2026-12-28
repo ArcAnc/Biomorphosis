@@ -27,8 +27,10 @@ import net.minecraft.world.item.BoneMealItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.gameevent.GameEvent;
@@ -45,9 +47,9 @@ final class CargoActions
 	static boolean plan(WorldAction action, InteractionExecutionPlan plan, InteractionParticipant.Cargo cargo,
 						@Nullable InteractionParticipant actor, ItemStack stack)
 	{
-		var level = plan.level();
-		var at = plan.contact().location().position();
-		var pos = BlockPos.containing(at);
+		ServerLevel level = plan.level();
+		Vec3 at = plan.contact().location().position();
+		BlockPos pos = BlockPos.containing(at);
 		return switch (action.kind())
 		{
 			case STIMULATE -> plan.act(() -> PeristalticNetwork.get(level).stimulate(plan.contact().space(), action.power()));
@@ -90,12 +92,12 @@ final class CargoActions
 	{
 		if (stack.isEmpty())
 			return false;
-		var input = new SingleRecipeInput(stack.copyWithCount(1));
-		var level = plan.level();
-		var recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level).orElse(null);
+		SingleRecipeInput input = new SingleRecipeInput(stack.copyWithCount(1));
+		ServerLevel level = plan.level();
+		RecipeHolder<SmeltingRecipe> recipe = level.getRecipeManager().getRecipeFor(RecipeType.SMELTING, input, level).orElse(null);
 		if (recipe == null)
 			return false;
-		var output = recipe.value().assemble(input, level.registryAccess());
+		ItemStack output = recipe.value().assemble(input, level.registryAccess());
 		int count = output.getCount() * stack.getCount();
 		return !output.isEmpty() && count <= output.getMaxStackSize() &&
 				plan.replaceResource(action.participant(), new StackResources.Item(output.copyWithCount(count)));
@@ -103,12 +105,12 @@ final class CargoActions
 
 	private static boolean repair(WorldAction action, InteractionExecutionPlan plan, InteractionParticipant.ObjectView view)
 	{
-		var objects = WorldObjectManager.get(plan.level());
+		WorldObjectManager objects = WorldObjectManager.get(plan.level());
 		if (!view.present(plan.level()) || !(objects.find(view.id()).orElseThrow().object() instanceof VesselObject vessel) ||
 				vessel.integrity() >= vessel.tissue().integrity())
 			return false;
 		float integrity = Math.min(vessel.tissue().integrity(), vessel.integrity() + action.power());
-		var healed = new VesselObject(vessel.id(), vessel.owner(), vessel.profile(), vessel.tissue(), vessel.path(), vessel.anchors(),
+		VesselObject healed = new VesselObject(vessel.id(), vessel.owner(), vessel.profile(), vessel.tissue(), vessel.path(), vessel.anchors(),
 				vessel.contacts(), integrity, vessel.topologyVersion(), vessel.geometryVersion(), vessel.dye(), vessel.wall());
 		return action.consume(plan) && plan.act(() -> objects.replace(healed, view.revision()).isPresent());
 	}
@@ -117,13 +119,13 @@ final class CargoActions
 	{
 		if (!(cargo.cargo().movement().orElse(null) instanceof BallisticMedium.Flight flight))
 			return false;
-		var at = cargo.cargo().position().position();
-		var velocity = flight.velocity();
+		Vec3 at = cargo.cargo().position().position();
+		Vec3 velocity = flight.velocity();
 		if (action.kind() == WorldAction.Kind.BOUNCE)
 			return plan.deflect(action.participant(), at, velocity.scale(action.power()));
-		var level = plan.level();
-		var end = at.add(velocity.normalize().scale(action.radius()));
-		var pos = BlockPos.containing(end);
+		ServerLevel level = plan.level();
+		Vec3 end = at.add(velocity.normalize().scale(action.radius()));
+		BlockPos pos = BlockPos.containing(end);
 		if (!level.isInWorldBounds(pos) || !level.getWorldBorder().isWithinBounds(pos) ||
 				!level.isAreaLoaded(pos, 1) || !level.noCollision(AABB.ofSize(end, 0.28, 0.28, 0.28)))
 			return false;
@@ -132,10 +134,10 @@ final class CargoActions
 
 	private static boolean burst(WorldAction action, ServerLevel level, Vec3 at, ItemStack stack)
 	{
-		var potion = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+		PotionContents potion = stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
 		if (potion.hasEffects() || action.effect().isPresent())
 		{
-			var cloud = new AreaEffectCloud(level, at.x, at.y, at.z);
+			AreaEffectCloud cloud = new AreaEffectCloud(level, at.x, at.y, at.z);
 			cloud.setRadius(action.radius());
 			cloud.setDuration(100);
 			cloud.setPotionContents(potion);
@@ -143,18 +145,18 @@ final class CargoActions
 			return level.addFreshEntity(cloud);
 		}
 		int radius = action.radius();
-		var center = BlockPos.containing(at);
+		BlockPos center = BlockPos.containing(at);
 		if (!level.isAreaLoaded(center, radius + 1))
 			return false;
 		int limit = stack.isEmpty() && action.state().isPresent() ? action.amount() / 1000 : action.amount();
 		if (limit == 0)
 			return false;
 		int placed = 0;
-		for (var cursor : BlockPos.betweenClosed(center.offset(-radius, -1, -radius), center.offset(radius, 1, radius)))
+		for (BlockPos cursor : BlockPos.betweenClosed(center.offset(-radius, -1, -radius), center.offset(radius, 1, radius)))
 		{
 			if (center.distSqr(cursor) > radius * radius)
 				continue;
-			var pos = cursor.immutable();
+			BlockPos pos = cursor.immutable();
 			if (WorldAction.automated(level, pos, stack, player ->
 			{
 				if (stack.is(Items.BONE_MEAL))

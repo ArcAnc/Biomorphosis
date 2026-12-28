@@ -33,7 +33,7 @@ public record S2CGenomeSync (UUID entityId, GenomeInstance genome) implements IP
 			GenomeInstance.STREAM_CODEC,
 			S2CGenomeSync :: genome,
 			S2CGenomeSync :: new);
-	
+
 	@Override
 	public void process(IPayloadContext context)
 	{
@@ -50,7 +50,7 @@ public record S2CGenomeSync (UUID entityId, GenomeInstance genome) implements IP
 				holder.biomorphosis$rebuildEffects();
 		});
 	}
-	
+
 	@Override
 	public Type<S2CGenomeSync> type()
 	{

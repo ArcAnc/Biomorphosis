@@ -13,6 +13,7 @@ import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
+import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
@@ -68,7 +69,7 @@ public final class WorldObjectRaycast
 	}
 
 	private static Optional<Hit> pick(WorldObjectIndex index, Vec3 start, Vec3 end, double limit, boolean occluded,
-	                          Predicate<WorldObjectSnapshot> available, boolean preferReceptor)
+							  Predicate<WorldObjectSnapshot> available, boolean preferReceptor)
 	{
 		Vec3 visibleEnd = start.lerp(end, limit);
 		@Nullable Hit best = null;
@@ -79,7 +80,7 @@ public final class WorldObjectRaycast
 		{
 			if (!(snapshot.object() instanceof WorldObject.Raytraceable raytraceable) || !available.test(snapshot))
 				continue;
-			var geometry = preferReceptor && raytraceable instanceof ReceptorObject target ?
+			ObjectGeometry geometry = preferReceptor && raytraceable instanceof ReceptorObject target ?
 					target.selectionGeometry(start) : raytraceable.geometry();
 			double fraction = geometry.clip(start, end);
 			if (!(fraction >= 0 && fraction <= limit) || occluded && fraction >= limit - MathHelper.STANDARD_EPSILON)
@@ -88,7 +89,7 @@ public final class WorldObjectRaycast
 			boolean receptor = preferReceptor && snapshot.object() instanceof ReceptorObject && closer(mounted, snapshot, fraction);
 			if (!nearest && !receptor)
 				continue;
-			var candidate = new Hit(snapshot, start.lerp(end, fraction), fraction);
+			WorldObjectRaycast.Hit candidate = new Hit(snapshot, start.lerp(end, fraction), fraction);
 			if (nearest)
 				best = candidate;
 			if (receptor)

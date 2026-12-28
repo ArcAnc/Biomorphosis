@@ -24,7 +24,7 @@ public class WastesSurfaceRuleData
 	private static final int MAX_WASTES_SURFACE_DEPTH = 10;
 	private static final SurfaceRules.RuleSource NORPHED_SURFACE = new TagRandomStateRuleSource(BioBlockTags.NORPHED_BLOCKS);
 	private static final SurfaceRules.RuleSource STONE = makeStateRule(Registration.BlockReg.NORPHED_STONE.get());
-	
+
 	public static SurfaceRules.RuleSource makeRules()
 	{
 		return SurfaceRules.sequence(
@@ -39,7 +39,7 @@ public class WastesSurfaceRuleData
 				)
 		);
 	}
-	
+
 	private static SurfaceRules.RuleSource makeStateRule(Block block)
 	{
 		return SurfaceRules.state(block.defaultBlockState());

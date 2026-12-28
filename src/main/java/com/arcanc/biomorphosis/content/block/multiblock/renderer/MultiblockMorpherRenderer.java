@@ -36,56 +36,54 @@ import java.util.function.Function;
 public class MultiblockMorpherRenderer extends PBlockRenderer<MultiblockMorpher>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("block/morpher/0");
-	
+
 	public static final PModelData MORPHED = PModelData.block(Database.rl("morpher"));
 	private static final PModelData MORPHING = MORPHED;
 	private static final PModelData DISASSEMBLED = MORPHED;
-	
+
 	public MultiblockMorpherRenderer(BlockEntityRendererProvider.Context ctx)
 	{
 		super(MORPHED, PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	@Override
 	public @Nullable PBakedModel getModel(MultiblockMorpher animatable)
 	{
 		return this.getModelData(animatable).getModel();
 	}
-	
+
 	@Override
 	public PModelData getModelData(MultiblockMorpher animatable)
 	{
 		MultiblockState state = animatable.getBlockState().getValue(MultiblockPartBlock.STATE);
 		return state == MultiblockState.FORMED ? MORPHED : state == MultiblockState.MORPHING ? MORPHING : DISASSEMBLED;
 	}
-	
+
 	@Override
 	public void preSubmit(PoseStack poseStack, MultiblockMorpher animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
 	{
 		BlockState state = animatable.getBlockState();
-		
+
 		if ((state.getValue(MultiblockPartBlock.STATE) == MultiblockState.MORPHING &&
 				animatable.isPreparationPhase()) ||
 				state.getValue(MultiblockPartBlock.STATE) != MultiblockState.MORPHING)
-		{
 			return;
-		}
 		else
 		{
 			IMultiblockDefinition definition = animatable.getDefinition().get();
 			PartsMap map = definition.getStructure(animatable.getLevel(), animatable.getBlockPos());
-			
+
 			float progressPartial = animatable.getMorphProgress() + (animatable.getAccumulatedTicks() + partialTick) / animatable.getMorphDelay();
-			
+
 			float value = progressPartial / map.getParts().size();
 			BlockPos maxSize = map.getSize();
 			int maxScale = Math.max(maxSize.getX(), Math.max(maxSize.getY(), maxSize.getZ()));
-			
+
 			value = Mth.clamp(Mth.lerp(value, 0.2f, maxScale), 1, maxScale);
 			poseStack.scale(value, value, value);
 		}
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MORPHED).

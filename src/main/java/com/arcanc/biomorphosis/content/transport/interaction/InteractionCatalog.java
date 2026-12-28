@@ -13,8 +13,10 @@ import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DatapackDefinitions;
+import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -55,7 +57,7 @@ public final class InteractionCatalog
 		Map<ResourceLocation, ResourceLocation> membership = new HashMap<>();
 		groups.forEach((group, ids) ->
 		{
-			for (var id : ids)
+			for (ResourceLocation id : ids)
 				if (definitions.containsKey(id) && membership.putIfAbsent(id, group) != null)
 					throw new IllegalArgumentException("Duplicate wall group assignment for " + id);
 		});
@@ -64,13 +66,13 @@ public final class InteractionCatalog
 		Map<InteractionParticipant.Type, List<Entry>> indexed = new HashMap<>();
 		definitions.forEach((id, definition) ->
 		{
-			var entry = new Entry(id, definition, membership.get(id), definition.participants().stream().
+			InteractionCatalog.Entry entry = new Entry(id, definition, membership.get(id), definition.participants().stream().
 					anyMatch(role -> role.type() != InteractionTypes.CARGO.get() && role.type() != InteractionTypes.WORLD_OBJECT.get()));
-			var variant = exactVariant(definition);
+			Optional<ResourceLocation> variant = exactVariant(definition);
 			if (variant.isPresent())
 				this.byVariant.computeIfAbsent(variant.get(), ignored -> new ArrayList<>()).add(entry);
 			// Keep discovery of all participant types, but scan each fallback definition just once.
-			for (var role : definition.participants())
+			for (InteractionReaction.Role role : definition.participants())
 			{
 				indexed.computeIfAbsent(role.type(), ignored -> new ArrayList<>());
 				if (entry.group() != null)
@@ -87,7 +89,7 @@ public final class InteractionCatalog
 	// One exact role is a necessary condition. Binding still checks all roles and components.
 	private static Optional<ResourceLocation> exactVariant(InteractionReaction reaction)
 	{
-		for (var role : reaction.participants())
+		for (InteractionReaction.Role role : reaction.participants())
 			if (role.predicate().orElse(null) instanceof InteractionPredicate.Resource resource)
 			{
 				if (resource.predicate() instanceof ResourcePredicates.ItemMatch item)
@@ -128,12 +130,12 @@ public final class InteractionCatalog
 	List<Entry> candidates(InteractionContact contact, int limit, VesselWall wall)
 	{
 		Map<InteractionParticipant.Type, Integer> counts = new HashMap<>();
-		for (var participant : contact.participants())
+		for (InteractionParticipant participant : contact.participants())
 			counts.merge(participant.key().type(), 1, Integer :: sum);
 		LinkedHashSet<Entry> candidates = new LinkedHashSet<>();
-		for (var type : counts.keySet())
+		for (InteractionParticipant.Type type : counts.keySet())
 			collect(this.byType.getOrDefault(type, List.of()), contact, counts, candidates, limit, wall);
-		for (var actor : contact.participants())
+		for (InteractionParticipant actor : contact.participants())
 			if (actor instanceof InteractionParticipant.Cargo cargo)
 				collect(this.byVariant.getOrDefault(cargo.cargo().resource().variant(), List.of()), contact, counts, candidates, limit, wall);
 		return candidates.stream().sorted(ORDER).limit(limit).toList();
@@ -145,7 +147,7 @@ public final class InteractionCatalog
 		int added = 0;
 		for (int i = 0; i < Math.min(entries.size(), limit * 8) && added < limit; i++)
 		{
-			var entry = entries.get(i);
+			InteractionCatalog.Entry entry = entries.get(i);
 			if (entry.permitted(wall) && !candidates.contains(entry) && contact.exchange().permits(entry.id()) && entry.fits(counts, contact))
 			{
 				candidates.add(entry);
@@ -156,7 +158,7 @@ public final class InteractionCatalog
 
 	public static void addReloadListener(AddReloadListenerEvent event)
 	{
-		var ops = event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE);
+		RegistryOps<JsonElement> ops = event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE);
 		event.addListener(new SimplePreparableReloadListener<InteractionCatalog>()
 		{
 			@Override
@@ -190,7 +192,7 @@ public final class InteractionCatalog
 			if (wall.mode() == VesselWall.Mode.OPEN || this.group != null)
 				return true;
 			// An ungrouped tissue reaction may only act on the enclosing vessel.
-			for (var actor : roles.values())
+			for (InteractionParticipant actor : roles.values())
 				if (actor instanceof InteractionParticipant.ObjectView view && !view.id().equals(space))
 					return false;
 			return true;
@@ -198,10 +200,10 @@ public final class InteractionCatalog
 
 		boolean fits(Map<InteractionParticipant.Type, Integer> available, InteractionContact contact)
 		{
-			var roles = this.reaction.participants();
+			List<InteractionReaction.Role> roles = this.reaction.participants();
 			for (int i = 0; i < roles.size(); i++)
 			{
-				var role = roles.get(i);
+				InteractionReaction.Role role = roles.get(i);
 				int count = available.getOrDefault(role.type(), 0);
 				for (int previous = 0; previous < i; previous++)
 					if (roles.get(previous).type() == role.type())
@@ -211,7 +213,7 @@ public final class InteractionCatalog
 				if (role.predicate().orElse(null) instanceof InteractionPredicate.Resource)
 				{
 					boolean found = false;
-					for (var actor : contact.participants())
+					for (InteractionParticipant actor : contact.participants())
 						if (role.matches(actor))
 						{
 							found = true;

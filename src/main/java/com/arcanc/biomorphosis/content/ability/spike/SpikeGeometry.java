@@ -20,7 +20,7 @@ public final class SpikeGeometry
 	private SpikeGeometry()
 	{
 	}
-	
+
 	public static Vec3 volleyOrigin(LivingEntity entity, Vec3 direction)
 	{
 		return entity.getEyePosition().add(0.0D, -0.48D, 0.0D).add(direction.scale(0.50D));

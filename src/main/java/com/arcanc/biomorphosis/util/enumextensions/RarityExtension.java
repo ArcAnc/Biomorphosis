@@ -20,27 +20,27 @@ import java.util.function.UnaryOperator;
 
 public class RarityExtension
 {
-    public static final EnumProxy<Rarity> BIO_COMMON = new EnumProxy<>(Rarity.class,
-            -1,
-            Database.rlStr("common"),
-            (UnaryOperator<Style>) style -> style.withColor(
-                    TextColor.fromRgb(
-                                    new Color(70, 185, 34, 255).getRGB())).
-                    withItalic(false));
+	public static final EnumProxy<Rarity> BIO_COMMON = new EnumProxy<>(Rarity.class,
+			-1,
+			Database.rlStr("common"),
+			(UnaryOperator<Style>) style -> style.withColor(
+					TextColor.fromRgb(
+									new Color(70, 185, 34, 255).getRGB())).
+					withItalic(false));
 
-    public static final EnumProxy<Rarity> BIO_RARE = new EnumProxy<>(Rarity.class,
-            -1,
-            Database.rlStr("rare"),
-            (UnaryOperator<Style>) style -> style.withColor(
-                    TextColor.fromRgb(
-                            new Color(155, 34, 180).getRGB())).
-                    withItalic(true));
+	public static final EnumProxy<Rarity> BIO_RARE = new EnumProxy<>(Rarity.class,
+			-1,
+			Database.rlStr("rare"),
+			(UnaryOperator<Style>) style -> style.withColor(
+					TextColor.fromRgb(
+							new Color(155, 34, 180).getRGB())).
+					withItalic(true));
 
-    public static final EnumProxy<Rarity> BIO_ULTRA_RARE = new EnumProxy<>(Rarity.class,
-            -1,
-            Database.rlStr("ultra_rare"),
-            (UnaryOperator<Style>) style -> style.withColor(
-                    TextColor.fromRgb(
-                            new Color(227, 163, 37).getRGB())).
-                    withItalic(true));
+	public static final EnumProxy<Rarity> BIO_ULTRA_RARE = new EnumProxy<>(Rarity.class,
+			-1,
+			Database.rlStr("ultra_rare"),
+			(UnaryOperator<Style>) style -> style.withColor(
+					TextColor.fromRgb(
+							new Color(227, 163, 37).getRGB())).
+					withItalic(true));
 }

@@ -10,7 +10,9 @@
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
+import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportRegistries;
+import com.arcanc.biomorphosis.content.transport.TransportResourceType;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
@@ -29,6 +31,8 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public final class PeristalticEvents
@@ -44,7 +48,7 @@ public final class PeristalticEvents
 		NeoForge.EVENT_BUS.addListener(PeristalticEvents :: chunkLoad);
 		NeoForge.EVENT_BUS.addListener(PeristalticEvents :: chunkUnload);
 	}
-	
+
 	private static void tick(LevelTickEvent.Post event)
 	{
 		if (event.getLevel() instanceof ServerLevel level)
@@ -91,9 +95,9 @@ public final class PeristalticEvents
 
 	private static int inspectHeld(CommandSourceStack source)
 	{
-		var cargoes = PeristalticNetwork.get(source.getLevel()).heldCargo();
+		List<TransportCargo> cargoes = PeristalticNetwork.get(source.getLevel()).heldCargo();
 		source.sendSuccess(() -> Component.translatable(Database.GUI.Peristalsis.COUNT, cargoes.size()), false);
-		for (var cargo : cargoes)
+		for (TransportCargo cargo : cargoes)
 			source.sendSuccess(() -> Component.translatable(Database.GUI.Peristalsis.HELD, cargo.id().toString(), cargo.resource().amount(),
 					cargo.resource().variant().toString(), BlockPos.containing(cargo.position().position()).toShortString()), false);
 		return cargoes.size();
@@ -102,12 +106,12 @@ public final class PeristalticEvents
 	private static int recover(CommandSourceStack source, UUID id, BlockPos pos, String side)
 	{
 		Direction face = Direction.byName(side);
-		var network = PeristalticNetwork.get(source.getLevel());
-		var cargo = network.cargo(id);
+		PeristalticNetwork network = PeristalticNetwork.get(source.getLevel());
+		Optional<TransportCargo> cargo = network.cargo(id);
 		if (face == null || cargo.isEmpty())
 			return result(source, id, false);
 		GlobalPos block = GlobalPos.of(source.getLevel().dimension(), pos);
-		var type = cargo.get().resource().type();
+		TransportResourceType<?> type = cargo.get().resource().type();
 		if (type == TransportRegistries.ITEM.get())
 			return result(source, id, network.recover(id, BlockTransportEndpoint.items(block, face)));
 		if (type == TransportRegistries.FLUID.get())

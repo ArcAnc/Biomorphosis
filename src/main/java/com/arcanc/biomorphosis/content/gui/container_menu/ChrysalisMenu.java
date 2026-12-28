@@ -39,17 +39,17 @@ import org.jetbrains.annotations.Nullable;
 public class ChrysalisMenu extends BioContainerMenu
 {
 	private final BlockPos pos;
-	
+
 	public static ChrysalisMenu makeServer(MenuType<?> type, int id, Inventory playerInv, MultiblockChrysalis chrysalis)
 	{
 		return new ChrysalisMenu(blockCtx(type, id, chrysalis), playerInv, chrysalis.getBlockPos());
 	}
-	
+
 	public static ChrysalisMenu makeClient(MenuType<?> type, int id, Inventory playerInv, BlockPos chrysalis)
 	{
 		return new ChrysalisMenu(clientCtx(type, id, ContextType.BLOCK), playerInv, chrysalis);
 	}
-	
+
 	private ChrysalisMenu(MenuContext ctx, Inventory playerInv, BlockPos chrysalisPos)
 	{
 		super(ctx);
@@ -72,12 +72,12 @@ public class ChrysalisMenu extends BioContainerMenu
 	}
 
 	private void addArmorSlot(Inventory inventory,
-	                                                  Player player,
-	                                                  EquipmentSlot slot,
-	                                                  int slotIndex,
-	                                                  int x,
-	                                                  int y,
-	                                                  ResourceLocation emptyIcon)
+													  Player player,
+													  EquipmentSlot slot,
+													  int slotIndex,
+													  int x,
+													  int y,
+													  ResourceLocation emptyIcon)
 	{
 		OrganicArmorSlotReplacement armorSlot = new OrganicArmorSlotReplacement(inventory, player, slot, slotIndex, x, y, emptyIcon);
 		this.addSlot(armorSlot);
@@ -93,14 +93,14 @@ public class ChrysalisMenu extends BioContainerMenu
 				organicSlot.setActive(active);
 		}
 	}
-	
+
 	private void opened(Player player)
 	{
 		if (player.level() instanceof ServerLevel serverLevel)
 			BlockHelper.castTileEntity(serverLevel, this.pos, MultiblockChrysalis.class).
 					ifPresent(chrysalis -> chrysalis.onInteractionStarted(player));
 	}
-	
+
 	@Override
 	public void removed(Player player)
 	{
@@ -109,7 +109,7 @@ public class ChrysalisMenu extends BioContainerMenu
 			BlockHelper.castTileEntity(serverLevel, this.pos, MultiblockChrysalis.class).
 					ifPresent(chrysalis -> chrysalis.onInteractionEnd(player));
 	}
-	
+
 	@Override
 	protected void handleMessage(ServerPlayer player, CompoundTag tag)
 	{
@@ -186,7 +186,7 @@ public class ChrysalisMenu extends BioContainerMenu
 			case UNEQUIP -> OrganicArmorHelper.uninstall(player, slot);
 		}
 	}
-	
+
 	@Override
 	public @Nullable BlockPos getBlockPos()
 	{

@@ -13,8 +13,8 @@ package com.arcanc.biomorphosis.content.block.block_entity.tick;
 /*This code was taken from Immersive Engineering. Thanks BluSunrize, it's perfect*/
 public interface TickableBase
 {
-    default boolean canTickAny()
-    {
-        return true;
-    }
+	default boolean canTickAny()
+	{
+		return true;
+	}
 }

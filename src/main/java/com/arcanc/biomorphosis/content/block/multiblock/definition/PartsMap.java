@@ -28,89 +28,89 @@ import java.util.Map;
 
 public class PartsMap
 {
-    public static final Codec<PartsMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            Codec.unboundedMap(BioCodecs.BLOCK_POS_JSON_CODEC, MultiblockPart.CODEC).
-                fieldOf("parts").
-                forGetter(PartsMap :: getParts),
-            BlockState.CODEC.
-                fieldOf("placedBlock").
-                forGetter(PartsMap :: getPlacedBlock)).
-            apply(instance, PartsMap :: new));
-    private final Map<BlockPos, MultiblockPart> partsMap;
-    private final BlockState placedBlock;
-    private final BlockPos size;
-    private final List<IngredientWithSize> structure;
-    
-    public PartsMap(Map<BlockPos, MultiblockPart> map, BlockState placedBlock)
-    {
-        Preconditions.checkNotNull(map);
-        this.partsMap = map;
-        this.placedBlock = placedBlock;
-        this.size = calculateSize();
-        this.structure = calculateStructure();
-    }
+	public static final Codec<PartsMap> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			Codec.unboundedMap(BioCodecs.BLOCK_POS_JSON_CODEC, MultiblockPart.CODEC).
+				fieldOf("parts").
+				forGetter(PartsMap :: getParts),
+			BlockState.CODEC.
+				fieldOf("placedBlock").
+				forGetter(PartsMap :: getPlacedBlock)).
+			apply(instance, PartsMap :: new));
+	private final Map<BlockPos, MultiblockPart> partsMap;
+	private final BlockState placedBlock;
+	private final BlockPos size;
+	private final List<IngredientWithSize> structure;
 
-    public Map<BlockPos, MultiblockPart> getParts()
-    {
-        return this.partsMap;
-    }
-    
-    public BlockState getPlacedBlock()
-    {
-        return placedBlock;
-    }
-    
-    public List<IngredientWithSize> getStructure()
-    {
-        return this.structure;
-    }
+	public PartsMap(Map<BlockPos, MultiblockPart> map, BlockState placedBlock)
+	{
+		Preconditions.checkNotNull(map);
+		this.partsMap = map;
+		this.placedBlock = placedBlock;
+		this.size = calculateSize();
+		this.structure = calculateStructure();
+	}
 
-    public BlockPos getSize()
-    {
-        return this.size;
-    }
+	public Map<BlockPos, MultiblockPart> getParts()
+	{
+		return this.partsMap;
+	}
 
-    private @Unmodifiable List<IngredientWithSize> calculateStructure()
-    {
-        Map<Ingredient, Integer> parts = new HashMap<>();
-        this.partsMap.forEach((pos, part) ->
-                part.ingredients().forEach(ingredientWithSize ->
-		                parts.compute(ingredientWithSize.ingredient(), (key, amount) ->
-                        {
-	                            if (amount == null)
-		                            return ingredientWithSize.amount();
-	                            return amount + ingredientWithSize.amount();
-                        })));
-        return parts.entrySet().stream().
-		        map(entry ->
-		                new IngredientWithSize(entry.getKey(), entry.getValue())).toList();
-    }
+	public BlockState getPlacedBlock()
+	{
+		return placedBlock;
+	}
 
-    private BlockPos calculateSize()
-    {
-        if (this.partsMap.isEmpty())
-            return BlockPos.ZERO;
-        int[] sizes =
-                {
-                        Integer.MIN_VALUE, //maxX
-                        Integer.MIN_VALUE, //maxY
-                        Integer.MIN_VALUE, //maxZ
-                        Integer.MAX_VALUE, //minX
-                        Integer.MAX_VALUE, //minY
-                        Integer.MAX_VALUE  //minZ
-                };
-        this.partsMap.keySet().forEach(pos ->
-                Arrays.stream(Direction.Axis.values()).forEach(axis ->
-                        checkPos(pos.get(axis), axis.ordinal(), sizes)));
-        return new BlockPos(sizes[0] - sizes[3] + 1, sizes[1] - sizes[4] + 1, sizes[2] - sizes[5] + 1);
-    }
+	public List<IngredientWithSize> getStructure()
+	{
+		return this.structure;
+	}
 
-    private void checkPos(int pos, int index, int []sizes)
-    {
-        int secondaryIndex = index + 3;
-        sizes[index] = Math.max(sizes[index], pos);
-        sizes[secondaryIndex] = Math.min(sizes[secondaryIndex], pos);
-    }
+	public BlockPos getSize()
+	{
+		return this.size;
+	}
+
+	private @Unmodifiable List<IngredientWithSize> calculateStructure()
+	{
+		Map<Ingredient, Integer> parts = new HashMap<>();
+		this.partsMap.forEach((pos, part) ->
+				part.ingredients().forEach(ingredientWithSize ->
+						parts.compute(ingredientWithSize.ingredient(), (key, amount) ->
+						{
+								if (amount == null)
+									return ingredientWithSize.amount();
+								return amount + ingredientWithSize.amount();
+						})));
+		return parts.entrySet().stream().
+				map(entry ->
+						new IngredientWithSize(entry.getKey(), entry.getValue())).toList();
+	}
+
+	private BlockPos calculateSize()
+	{
+		if (this.partsMap.isEmpty())
+			return BlockPos.ZERO;
+		int[] sizes =
+				{
+						Integer.MIN_VALUE, //maxX
+						Integer.MIN_VALUE, //maxY
+						Integer.MIN_VALUE, //maxZ
+						Integer.MAX_VALUE, //minX
+						Integer.MAX_VALUE, //minY
+						Integer.MAX_VALUE  //minZ
+				};
+		this.partsMap.keySet().forEach(pos ->
+				Arrays.stream(Direction.Axis.values()).forEach(axis ->
+						checkPos(pos.get(axis), axis.ordinal(), sizes)));
+		return new BlockPos(sizes[0] - sizes[3] + 1, sizes[1] - sizes[4] + 1, sizes[2] - sizes[5] + 1);
+	}
+
+	private void checkPos(int pos, int index, int []sizes)
+	{
+		int secondaryIndex = index + 3;
+		sizes[index] = Math.max(sizes[index], pos);
+		sizes[secondaryIndex] = Math.min(sizes[secondaryIndex], pos);
+	}
 
 	public record MultiblockPart(VoxelShape shape, List<IngredientWithSize> ingredients)
 	{
@@ -118,7 +118,7 @@ public class PartsMap
 						BioCodecs.VOXEL_SHAPE_CODEC.fieldOf("shape").forGetter(MultiblockPart :: shape),
 						IngredientWithSize.CODEC.codec().listOf().fieldOf("ingredients").forGetter(MultiblockPart :: ingredients)).
 				apply(instance, MultiblockPart :: new));
-		
+
 		public MultiblockPart(VoxelShape shape, IngredientWithSize ingredient)
 		{
 			this(shape, List.of(ingredient));

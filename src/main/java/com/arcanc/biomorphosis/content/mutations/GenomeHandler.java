@@ -55,7 +55,7 @@ public class GenomeHandler
 		NeoForge.EVENT_BUS.addListener(GenomeHandler :: onPlayerRespawn);
 
 		NeoForge.EVENT_BUS.addListener(GenomeHandler :: onServerTick);
-		
+
 		NeoForge.EVENT_BUS.addListener(GenomeHandler :: onDamagePre);
 		NeoForge.EVENT_BUS.addListener(GenomeHandler :: onHurtEvent);
 		NeoForge.EVENT_BUS.addListener(GenomeHandler :: onDieEvent);
@@ -125,7 +125,7 @@ public class GenomeHandler
 	//FIXME: по идеи будет автосинк. Вероятно это будет лишним
 	private static void onStartTracking(final PlayerEvent.StartTracking event)
 	{
-		if(!(event.getTarget() instanceof LivingEntity livingEntity))
+		if (!(event.getTarget() instanceof LivingEntity livingEntity))
 			return;
 		if (!(event.getEntity() instanceof ServerPlayer serverPlayer))
 			return;
@@ -156,7 +156,7 @@ public class GenomeHandler
 	{
 		OrganicArmorEffectHandler.handleIncomingDamage(event);
 	}
-	
+
 	private static void onServerTick(final ServerTickEvent.Post event)
 	{
 		OrganicArmorEffectHandler.tick(event.getServer());

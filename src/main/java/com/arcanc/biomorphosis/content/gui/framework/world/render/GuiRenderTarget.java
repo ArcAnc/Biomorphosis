@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.gui.framework.world.render;
 import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
 import com.arcanc.biomorphosis.content.gui.framework.render.GuiRenderContext;
 import com.arcanc.biomorphosis.content.gui.framework.render.GuiRenderState;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -260,7 +261,7 @@ public final class GuiRenderTarget implements AutoCloseable
 		this.state.forgetTexture(target.getDepthTextureId());
 		if (this.drawFramebuffer == target.frameBufferId || this.readFramebuffer == target.frameBufferId)
 		{
-			var main = Minecraft.getInstance().
+			RenderTarget main = Minecraft.getInstance().
 					getMainRenderTarget();
 			if (this.drawFramebuffer == target.frameBufferId)
 				this.drawFramebuffer = main.frameBufferId;

@@ -24,25 +24,25 @@ import java.util.Map;
 
 public class StaticMultiblockBuilder
 {
-    private final ResourceLocation location;
-    private final Map<BlockPos, PartsMap.MultiblockPart> partsMap = new HashMap<>();
-    private BlockState placedBlock;
+	private final ResourceLocation location;
+	private final Map<BlockPos, PartsMap.MultiblockPart> partsMap = new HashMap<>();
+	private BlockState placedBlock;
 
-    public StaticMultiblockBuilder(ResourceLocation location)
-    {
-        Preconditions.checkNotNull(location);
-        this.location = location;
-    }
+	public StaticMultiblockBuilder(ResourceLocation location)
+	{
+		Preconditions.checkNotNull(location);
+		this.location = location;
+	}
 
-    public StaticMultiblockBuilder addPart(BlockPos pos, VoxelShape shape, IngredientWithSize... ingredients)
-    {
-        Preconditions.checkNotNull(pos);
+	public StaticMultiblockBuilder addPart(BlockPos pos, VoxelShape shape, IngredientWithSize... ingredients)
+	{
+		Preconditions.checkNotNull(pos);
 		Preconditions.checkNotNull(shape);
-        Preconditions.checkNotNull(ingredients);
-        this.addPart(pos, new PartsMap.MultiblockPart(shape, List.of(ingredients)));
-        return this;
-    }
-	
+		Preconditions.checkNotNull(ingredients);
+		this.addPart(pos, new PartsMap.MultiblockPart(shape, List.of(ingredients)));
+		return this;
+	}
+
 	public StaticMultiblockBuilder addPart(BlockPos pos, PartsMap.MultiblockPart part)
 	{
 		Preconditions.checkNotNull(pos);
@@ -50,25 +50,25 @@ public class StaticMultiblockBuilder
 		this.partsMap.putIfAbsent(pos, part);
 		return this;
 	}
-	
-    public StaticMultiblockBuilder addParts(Map<BlockPos, PartsMap.MultiblockPart> partsMap)
-    {
-        Preconditions.checkNotNull(partsMap);
-        if (partsMap.isEmpty())
-            return this;
-        partsMap.forEach(this :: addPart);
-        return this;
-    }
-    
-    public StaticMultiblockBuilder setPlacedBlock(BlockState state)
-    {
-        Preconditions.checkNotNull(state);
-        this.placedBlock = state;
-        return this;
-    }
 
-    public StaticMultiblockDefinition end()
-    {
-        return new StaticMultiblockDefinition(this.location, new PartsMap(this.partsMap, this.placedBlock));
-    }
+	public StaticMultiblockBuilder addParts(Map<BlockPos, PartsMap.MultiblockPart> partsMap)
+	{
+		Preconditions.checkNotNull(partsMap);
+		if (partsMap.isEmpty())
+			return this;
+		partsMap.forEach(this :: addPart);
+		return this;
+	}
+
+	public StaticMultiblockBuilder setPlacedBlock(BlockState state)
+	{
+		Preconditions.checkNotNull(state);
+		this.placedBlock = state;
+		return this;
+	}
+
+	public StaticMultiblockDefinition end()
+	{
+		return new StaticMultiblockDefinition(this.location, new PartsMap(this.partsMap, this.placedBlock));
+	}
 }

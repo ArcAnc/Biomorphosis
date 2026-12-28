@@ -13,15 +13,21 @@ import com.arcanc.biomorphosis.content.network.packets.S2CVesselFlow.Appearance;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper.ColorHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.mojang.blaze3d.platform.NativeImage;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.FastColor;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -64,30 +70,30 @@ final class VesselResourceColors
 
 	private static int color(Appearance appearance)
 	{
-		var game = RenderHelper.mc();
+		Minecraft game = RenderHelper.mc();
 		if (appearance.type().equals(Database.Transport.ITEM))
 		{
-			var stack = new ItemStack(BuiltInRegistries.ITEM.get(appearance.variant()));
+			ItemStack stack = new ItemStack(BuiltInRegistries.ITEM.get(appearance.variant()));
 			if (stack.isEmpty())
 				return WHITE;
 
-			var model = game.getItemRenderer().getItemModelShaper().getItemModel(stack);
+			BakedModel model = game.getItemRenderer().getItemModelShaper().getItemModel(stack);
 			int tint = ColorHelper.opaque(game.getItemColors().getColor(stack, 0));
 			return ColorHelper.multiply(average(model.getParticleIcon()), tint);
 		}
 		if (appearance.type().equals(Database.Transport.FLUID))
 		{
-			var fluid = BuiltInRegistries.FLUID.get(appearance.variant());
+			Fluid fluid = BuiltInRegistries.FLUID.get(appearance.variant());
 			if (fluid == Fluids.EMPTY)
 				return WHITE;
 
-			var stack = new FluidStack(fluid, 1000);
-			var extensions = IClientFluidTypeExtensions.of(fluid);
+			FluidStack stack = new FluidStack(fluid, 1000);
+			IClientFluidTypeExtensions extensions = IClientFluidTypeExtensions.of(fluid);
 			int tint = ColorHelper.opaque(extensions.getTintColor(stack));
 			if (tint != WHITE)
 				return tint;
 
-			var texture = extensions.getStillTexture(stack);
+			ResourceLocation texture = extensions.getStillTexture(stack);
 			if (texture != null)
 				return average(game.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture));
 		}
@@ -96,11 +102,11 @@ final class VesselResourceColors
 
 	private static int average(TextureAtlasSprite sprite)
 	{
-		var contents = sprite.contents();
+		SpriteContents contents = sprite.contents();
 		if (contents.name().equals(MissingTextureAtlasSprite.getLocation()))
 			return WHITE;
 
-		var image = contents.getOriginalImage();
+		NativeImage image = contents.getOriginalImage();
 		int width = contents.width();
 		int height = contents.height();
 		int columns = image.getWidth() / width;

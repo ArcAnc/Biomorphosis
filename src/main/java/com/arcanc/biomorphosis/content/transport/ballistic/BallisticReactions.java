@@ -10,34 +10,23 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
-import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
-import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
-import com.arcanc.biomorphosis.content.transport.TransportLocation;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
-import com.arcanc.biomorphosis.content.transport.TransportResource;
+import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
-import com.arcanc.biomorphosis.content.transport.interaction.TransportTree;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
+import com.arcanc.biomorphosis.content.transport.interaction.*;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan.ExternalStep;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 final class BallisticReactions implements InteractionEngine.ExposureHost
 {
@@ -54,18 +43,20 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		this.engine.process(this.network.level, samples, this);
 	}
 
-	void observe(BallisticNetwork.Movement move, TransportCargo cargo, double until, List<InteractionContact> samples)
+	void observe(BallisticNetwork.Movement move, TransportCargo cargo, Optional<Double> collision, List<InteractionContact> samples)
 	{
-		var touches = move.motion().touches().stream().filter(touch -> touch.time() <= until).
+		double until = collision.orElse(1d);
+		ArrayList<BallisticSweep.Touch> contacts = new ArrayList<>(move.motion().touches());
+		BallisticImpactResolver.select(move, collision).filter(impact -> impact.target().present(this.network.level)).
+				ifPresent(impact -> contacts.add(new BallisticSweep.Touch(impact.time(), impact.target())));
+		List<BallisticSweep.Touch> touches = contacts.stream().filter(touch -> touch.time() <= until).
 				sorted(Comparator.comparingDouble(BallisticSweep.Touch :: time)).toList();
 		for (int index = 0; index < touches.size();)
 		{
 			double time = touches.get(index).time();
-			var actors = new ArrayList<InteractionParticipant>();
+			ArrayList<InteractionParticipant> actors = new ArrayList<InteractionParticipant>();
 			do
-			{
 				actors.add(touches.get(index++).participant());
-			}
 			while (index < touches.size() && touches.get(index).time() - time < 0.12);
 			samples.add(contact(cargo, move.at(time), List.of(), actors));
 		}
@@ -75,43 +66,43 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 
 	InteractionContact contact(TransportCargo cargo, Vec3 at, List<TransportCargo> neighbors, List<InteractionParticipant> environment)
 	{
-		var participants = new LinkedHashMap<InteractionParticipant.Key, InteractionParticipant>();
+		LinkedHashMap<InteractionParticipant.Key, InteractionParticipant> participants = new LinkedHashMap<InteractionParticipant.Key, InteractionParticipant>();
 		actors(cargo, participants);
 		if (neighbors.isEmpty() && participants.get(new InteractionParticipant.Key(InteractionTypes.CARGO.get(), cargo.id()))
 				instanceof InteractionParticipant.Cargo item &&
 				InteractionCatalog.get(this.network.level).containsParticipantType(InteractionTypes.TRUNK.get()))
 		{
-			var trunk = TransportTree.nearby(this.network.level, at, item);
+			TransportTree trunk = TransportTree.nearby(this.network.level, at, item);
 			if (trunk != null)
 				participants.put(trunk.key(), trunk);
 		}
-		for (var neighbor : neighbors)
+		for (TransportCargo neighbor : neighbors)
 			actors(neighbor, participants);
-		for (var actor : environment)
+		for (InteractionParticipant actor : environment)
 			if (participants.size() < InteractionContact.MAX_PARTICIPANTS)
 				participants.putIfAbsent(actor.key(), actor);
-		var level = this.network.level;
-		var pos = BlockPos.containing(at);
-		var weather = new InteractionContact.Environment(level.getGameTime(), level.isRainingAt(pos),
+		ServerLevel level = this.network.level;
+		BlockPos pos = BlockPos.containing(at);
+		InteractionContact.Environment weather = new InteractionContact.Environment(level.getGameTime(), level.isRainingAt(pos),
 				level.isThundering(), level.getMaxLocalRawBrightness(pos), level.isDay() && level.canSeeSky(pos));
-		var axis = ((Flight)cargo.movement().orElseThrow()).velocity().normalize();
+		Vec3 axis = ((Flight)cargo.movement().orElseThrow()).velocity().normalize();
 		return new InteractionContact(cargo.id(), this.network.location(at), TransportRegistries.BALLISTIC.get(),
 				axis, weather, List.copyOf(participants.values()), VesselProfiles.Exchange.STANDARD);
 	}
 
 	private void actors(TransportCargo cargo, Map<InteractionParticipant.Key, InteractionParticipant> participants)
 	{
-		var flight = (Flight)cargo.movement().orElseThrow();
+		BallisticMedium.Flight flight = (Flight)cargo.movement().orElseThrow();
 		if (flight.shell().isPresent())
 		{
-			var shell = new InteractionParticipant.ShellView(cargo.id(), flight.shell().get(), flight.integrity(),
+			InteractionParticipant.ShellView shell = new InteractionParticipant.ShellView(cargo.id(), flight.shell().get(), flight.integrity(),
 					flight.profile().properties(), flight.velocity());
 			participants.put(shell.key(), shell);
 		}
 		if (flight.exposed())
 		{
 			double volume = cargo.resource().volume(TransportDefinitions.get(this.network.level));
-			var actor = new InteractionParticipant.Cargo(cargo, flight.velocity(), volume);
+			InteractionParticipant.Cargo actor = new InteractionParticipant.Cargo(cargo, flight.velocity(), volume);
 			participants.put(actor.key(), actor);
 		}
 	}
@@ -141,50 +132,105 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 				filter(cargo -> cargo.movement().orElse(null) instanceof Flight && cargo.position().isAvailable(this.network.level));
 	}
 
+	boolean impact(BallisticImpactResolver.Impact impact, TransportCargo cargo)
+	{
+		ServerLevel level = this.network.level;
+		ServerPlayer owner = cargo.origin().owner().map(level.getServer().getPlayerList() :: getPlayer).orElse(null);
+		return owner != null && impact(impact, cargo, owner);
+	}
+
+	boolean impact(BallisticImpactResolver.Impact impact, TransportCargo cargo, ServerPlayer owner)
+	{
+		ServerLevel level = this.network.level;
+		BlockPos pos = BlockPos.containing(impact.point());
+		if (!cargo.origin().owner().filter(owner.getUUID() :: equals).isPresent() || owner.isSpectator() ||
+				owner.level() != level || !impact.target().present(level) || !level.mayInteract(owner, pos) ||
+				current(cargo.id()).orElse(null) != cargo)
+			return false;
+		if (impact.target() instanceof InteractionParticipant.BlockView block && (!level.mayInteract(owner, block.pos()) ||
+				owner.blockActionRestricted(level, block.pos(), owner.gameMode.getGameModeForPlayer())))
+			return false;
+		if (impact.target() instanceof InteractionParticipant.EntityView view)
+		{
+			Entity target = level.getEntity(view.id());
+			if (target == null || !level.mayInteract(owner, target.blockPosition()))
+				return false;
+			if (cargo.resource() instanceof com.arcanc.biomorphosis.content.transport.StackResources.Item item)
+			{
+				ItemStack stack = item.stack();
+				if (stack.is(net.minecraft.tags.ItemTags.SWORDS) && owner.isAlliedTo(target))
+					return false;
+				if (stack.is(net.minecraft.world.item.Items.POTION))
+				{
+					PotionContents potion = stack.get(net.minecraft.core.component.DataComponents.POTION_CONTENTS);
+					if (!(target instanceof net.minecraft.world.entity.LivingEntity living) || living.getHealth() >= living.getMaxHealth() ||
+							living.isInvertedHealAndHarm() || potion == null || !potion.hasEffects())
+						return false;
+					for (MobEffectInstance effect : potion.getAllEffects())
+						if (!effect.getEffect().equals(net.minecraft.world.effect.MobEffects.HEAL))
+							return false;
+				}
+			}
+		}
+		InteractionContact base = contact(cargo, impact.point(), List.of(), List.of(impact.target()));
+		InteractionParticipant.Cargo actor = new InteractionParticipant.Cargo(cargo, impact.incoming(), cargo.resource().volume(TransportDefinitions.get(level)));
+		InteractionContact contact = new InteractionContact(base.space(), base.location(), base.medium(), impact.normal(), base.environment(),
+				List.of(actor, impact.target()), base.exchange());
+		Optional<InteractionExecutionPlan> draft = InteractionEngine.impact(level, contact, impact.normalSpeed());
+		return draft.isPresent() && impact.target().present(level) && current(cargo.id()).orElse(null) == cargo &&
+				commit(draft.get(), Optional.of(cargo));
+	}
+
 	@Override
 	public boolean commit(InteractionExecutionPlan plan)
 	{
-		var location = plan.contact().location();
+		return commit(plan, Optional.empty());
+	}
+
+	private boolean commit(InteractionExecutionPlan plan, Optional<TransportCargo> impactCargo)
+	{
+		TransportLocation location = plan.contact().location();
 		if (!location.isAvailable(this.network.level))
 			return false;
 		Map<UUID, Optional<TransportCargo>> changes = new LinkedHashMap<>();
-		for (var change : plan.changes().values())
+		for (InteractionExecutionPlan.Change change : plan.changes().values())
 		{
-			var actor = change.participant();
-			if (!(actor instanceof InteractionParticipant.Cargo) || !valid(actor))
+			InteractionParticipant actor = change.participant();
+			if (!(actor instanceof InteractionParticipant.Cargo view) ||
+					impactCargo.filter(source -> source == view.cargo()).isEmpty() && !valid(actor))
 				return false;
 			UUID id = actor.key().id();
-			var cargo = current(id).orElseThrow();
-			var remaining = change.remaining();
+			TransportCargo cargo = current(id).orElseThrow();
+			Optional<TransportResource> remaining = change.remaining();
 			if (remaining.isEmpty())
 				changes.put(id, Optional.empty());
 			else
 			{
-				var edited = revise(cargo, remaining.get(), change.route());
+				Optional<TransportCargo> edited = revise(cargo, remaining.get(), change.route());
 				if (edited.isEmpty())
 					return false;
 				changes.put(id, edited);
 			}
 		}
-		var redirect = plan.deflection();
+		InteractionExecutionPlan.Deflection redirect = plan.deflection();
 		if (redirect != null)
 		{
-			var id = redirect.cargo().id();
-			var cargo = changes.getOrDefault(id, Optional.empty()).orElse(null);
+			UUID id = redirect.cargo().id();
+			TransportCargo cargo = changes.getOrDefault(id, Optional.empty()).orElse(null);
 			if (cargo == null || !(cargo.movement().orElse(null) instanceof Flight flight))
 				return false;
-			var next = new Flight(BallisticMedium.limit(redirect.velocity()), flight.shell(), flight.profile(), flight.integrity(), flight.age());
+			BallisticMedium.Flight next = new Flight(BallisticMedium.limit(redirect.velocity()), flight.shell(), flight.profile(), flight.integrity(), flight.age());
 			changes.put(id, Optional.of(cargo.revise(cargo.resource(), cargo.recipient(),
 					this.network.location(redirect.position()), cargo.returning(), Optional.of(next))));
 		}
-		var external = new ArrayList<ExternalStep>();
-		for (var impact : plan.impacts())
+		ArrayList<InteractionExecutionPlan.ExternalStep> external = new ArrayList<ExternalStep>();
+		for (InteractionExecutionPlan.Impact impact : plan.impacts())
 			if (!impact(impact, changes, external))
 				return false;
-		var products = new ArrayList<TransportCargo>();
-		for (var request : plan.products())
+		ArrayList<TransportCargo> products = new ArrayList<TransportCargo>();
+		for (InteractionExecutionPlan.Product request : plan.products())
 		{
-			var product = product(plan, request, location);
+			Optional<TransportCargo> product = product(plan, request, location);
 			if (product.isEmpty())
 				return false;
 			products.add(product.get());
@@ -192,12 +238,13 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		long deleted = changes.values().stream().filter(Optional :: isEmpty).count();
 		long spawned = products.stream().filter(cargo -> cargo.movement().isPresent()).count();
 		if (this.network.data.resources() + products.size() - deleted > BallisticData.MAX_RESOURCES ||
-				this.network.flights() + spawned - deleted > BallisticNetwork.MAX_FLIGHTS)
+				this.network.flights() + spawned - deleted > BallisticNetwork.MAX_FLIGHTS ||
+				!this.network.admitsProducts(products, changes))
 			return false;
 		external.addAll(plan.externalSteps());
 		if (!external.stream().allMatch(step -> step.validate().test(this.network.level)) || !plan.applyAction())
 			return false;
-		var ledger = this.network.data.cargoes;
+		Map<UUID, TransportCargo> ledger = this.network.data.cargoes;
 		changes.forEach((id, cargo) ->
 		{
 			if (cargo.isPresent())
@@ -205,7 +252,7 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 			else
 				ledger.remove(id);
 		});
-		for (var product : products)
+		for (TransportCargo product : products)
 			ledger.put(product.id(), product);
 		this.network.data.setDirty();
 		finish(plan, products, external);
@@ -218,19 +265,19 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 			return false;
 		if (impact.participant() instanceof InteractionParticipant.ShellView shell)
 		{
-			var original = current(shell.id()).orElseThrow();
+			TransportCargo original = current(shell.id()).orElseThrow();
 			changes.compute(shell.id(), (id, edited) -> (edited == null ? Optional.of(original) : edited).map(cargo ->
 			{
-				var flight = (Flight)cargo.movement().orElseThrow();
+				BallisticMedium.Flight flight = (Flight)cargo.movement().orElseThrow();
 				double integrity = impact.rupture() ? 0 : Math.max(0, flight.integrity() - impact.damage());
-				var state = new Flight(flight.velocity(), flight.shell(), flight.profile(), integrity, flight.age());
+				BallisticMedium.Flight state = new Flight(flight.velocity(), flight.shell(), flight.profile(), integrity, flight.age());
 				return BallisticNetwork.rewrite(cargo, cargo.resource(), cargo.recipient(), Optional.of(state));
 			}));
 			return true;
 		}
 		if (impact.participant() instanceof InteractionParticipant.ObjectView object && object.damageable())
 		{
-			var objects = WorldObjectManager.get(this.network.level);
+			WorldObjectManager objects = WorldObjectManager.get(this.network.level);
 			external.add(new ExternalStep(() -> valid(object), () -> impact.rupture() ?
 					objects.remove(object.id(), object.revision()) :
 					objects.damage(object.id(), object.revision(), this.network.level.damageSources().generic(), impact.damage())));
@@ -242,27 +289,27 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 	private Optional<TransportCargo> revise(TransportCargo cargo, TransportResource resource,
 											 Optional<InteractionExecutionPlan.Route> redirect)
 	{
-		var flight = (Flight)cargo.movement().orElseThrow();
+		BallisticMedium.Flight flight = (Flight)cargo.movement().orElseThrow();
 		if (flight.integrity() > 0 && resource.volume(TransportDefinitions.get(this.network.level)) > flight.profile().capacity())
 			return Optional.empty();
 		if (redirect.isEmpty())
 			return Optional.of(BallisticNetwork.rewrite(cargo, resource, cargo.recipient(), cargo.movement()));
-		var route = redirect.get();
-		var recipient = route.recipient().or(cargo :: recipient);
+		InteractionExecutionPlan.Route route = redirect.get();
+		Optional<TransportEndpoint> recipient = route.recipient().or(cargo :: recipient);
 		return velocity(cargo.position(), route, flight.velocity()).map(speed -> BallisticNetwork.rewrite(cargo, resource, recipient,
 				Optional.of(new Flight(speed, flight.shell(), flight.profile(), flight.integrity(), flight.age()))));
 	}
 
 	private Optional<TransportCargo> product(InteractionExecutionPlan plan, InteractionExecutionPlan.Product request, TransportLocation location)
 	{
-		var source = plan.productOrigin(request);
-		var cargo = TransportCargo.create(request.resource(), source, request.route().recipient(), 0);
-		var at = new TransportCargo(cargo.id(), cargo.resource(), cargo.origin(), cargo.recipient(), location, 0,
+		TransportCargo.Origin source = plan.productOrigin(request);
+		TransportCargo cargo = TransportCargo.create(request.resource(), source, request.route().recipient(), 0);
+		TransportCargo at = new TransportCargo(cargo.id(), cargo.resource(), cargo.origin(), cargo.recipient(), location, 0,
 				false, List.of(), Optional.empty());
 		if (request.release())
 			return request.resource().canReleaseAt(this.network.level, location) ? Optional.of(at) : Optional.empty();
-		var profile = ShellProfile.get(this.network.level, ShellProfile.STANDARD);
-		var direction = plan.routing().direction(plan.contact(), plan.roles().values(), this.network.level.random);
+		Optional<ShellProfile> profile = ShellProfile.get(this.network.level, ShellProfile.STANDARD);
+		Vec3 direction = plan.routing().direction(plan.contact(), plan.roles().values(), this.network.level.random);
 		return profile.flatMap(shell -> velocity(location, request.route(), direction.normalize().scale(0.35)).
 				map(speed -> at.withMovement(new Flight(speed, Optional.empty(), shell, 0, 0))));
 	}
@@ -287,11 +334,11 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		for (int index = 0; index < products.size(); index++)
 			if (plan.products().get(index).release())
 			{
-				var cargo = products.get(index);
+				TransportCargo cargo = products.get(index);
 				try
 				{
 					int amount = cargo.resource().release(this.network.level, cargo.position());
-					var remaining = cargo.resource().reducedBy(amount);
+					Optional<TransportResource> remaining = cargo.resource().reducedBy(amount);
 					if (remaining.isEmpty())
 						this.network.data.cargoes.remove(cargo.id());
 					else
@@ -303,7 +350,7 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 					Database.LOGGER.error("Could not release ballistic cargo {}", cargo.id(), error);
 				}
 			}
-		for (var step : external)
+		for (InteractionExecutionPlan.ExternalStep step : external)
 		{
 			try
 			{
@@ -317,7 +364,7 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 			}
 			return;
 		}
-		for (var presentation : plan.presentations())
+		for (Presentation presentation : plan.presentations())
 			presentation.send(this.network.level, plan.contact().location().position());
 	}
 }

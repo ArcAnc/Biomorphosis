@@ -23,23 +23,23 @@ import net.minecraft.world.inventory.MenuType;
 public class TurretMenu extends BioContainerMenu
 {
 	private final BlockPos pos;
-	
+
 	public static TurretMenu makeServer(MenuType<?> type, int id, Inventory playerInv, MultiblockTurret turret)
 	{
 		return new TurretMenu(blockCtx(type, id, turret), playerInv, turret.getBlockPos());
 	}
-	
+
 	public static TurretMenu makeClient(MenuType<?> type, int id, Inventory playerInv, BlockPos turretPos)
 	{
 		return new TurretMenu(clientCtx(type, id, ContextType.BLOCK), playerInv, turretPos);
 	}
-	
+
 	private TurretMenu(MenuContext ctx, Inventory playerInventory, BlockPos turretPos)
 	{
 		super(ctx);
-		
+
 		this.pos = turretPos;
-		
+
 		/*Level level = playerInventory.player.level();
 		ItemHelper.getItemHandler(level, turretPos).ifPresent(handler ->
 		{
@@ -48,10 +48,10 @@ public class TurretMenu extends BioContainerMenu
 				this.addSlot(new BioSlot(this, handler, q + 1, 29 + (q % 6) * 19, 38 + (q / 6) * 19));
 			this.ownSlotCount = 13;
 		});*/
-		
+
 		this.addStandardInventorySlots(playerInventory, 8, 95);
 	}
-	
+
 	@Override
 	protected void handleMessage(ServerPlayer player, CompoundTag tag)
 	{
@@ -74,7 +74,7 @@ public class TurretMenu extends BioContainerMenu
 						turret.setEnabled(tag.getBoolean("power"));
 				});
 	}
-	
+
 	@Override
 	public BlockPos getBlockPos()
 	{

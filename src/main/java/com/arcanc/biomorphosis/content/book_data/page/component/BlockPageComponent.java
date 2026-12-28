@@ -20,26 +20,26 @@ import net.minecraft.world.item.ItemStack;
 
 public class BlockPageComponent extends AbstractPageComponent
 {
-    private final ItemStack block;
+	private final ItemStack block;
 
-    public BlockPageComponent(ResourceLocation location)
-    {
-        super(0, 0, 18, 18, Component.empty());
+	public BlockPageComponent(ResourceLocation location)
+	{
+		super(0, 0, 18, 18, Component.empty());
 
-        this.block = new ItemStack(BuiltInRegistries.BLOCK.get(location));
-    }
+		this.block = new ItemStack(BuiltInRegistries.BLOCK.get(location));
+	}
 
-    @Override
-    protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
-    {
-        guiGraphics.renderItem(block, this.getX() + 1, this.getY() + 1);
-        if (isHovered())
-            GuiTooltips.show(guiGraphics, RenderHelper.mc().font, block, mouseX, mouseY);
-    }
+	@Override
+	protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	{
+		guiGraphics.renderItem(block, this.getX() + 1, this.getY() + 1);
+		if (isHovered())
+			GuiTooltips.show(guiGraphics, RenderHelper.mc().font, block, mouseX, mouseY);
+	}
 
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
-    {
+	@Override
+	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
+	{
 
-    }
+	}
 }

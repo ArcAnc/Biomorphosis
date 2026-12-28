@@ -14,6 +14,7 @@ import com.arcanc.biomorphosis.content.ability.IMobAbilityType;
 import com.arcanc.biomorphosis.content.ability.MobAbilityCastContext;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class WaveAbilityType implements IMobAbilityType<WaveAbility>
 {
@@ -46,7 +47,7 @@ public final class WaveAbilityType implements IMobAbilityType<WaveAbility>
 	@Override
 	public boolean cast(MobAbilityCastContext context, WaveAbility ability)
 	{
-		var caster = context.caster();
+		LivingEntity caster = context.caster();
 		WaveHandler.spawn(caster, context.target().getBoundingBox().getCenter().subtract(caster.getBoundingBox().getCenter()), ability);
 		if (caster.level() instanceof ServerLevel level)
 			ability.getCastSound().ifPresent(sound -> level.playSound(null, caster, sound, SoundSource.HOSTILE, 1.0F, 1.0F));

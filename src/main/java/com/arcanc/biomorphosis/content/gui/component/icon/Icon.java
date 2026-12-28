@@ -27,15 +27,15 @@ import java.util.regex.Pattern;
 
 public interface Icon
 {
-    void render(GuiGraphics graphics, int xPos, int yPos, int width, int height);
+	void render(GuiGraphics graphics, int xPos, int yPos, int width, int height);
 
 	default ItemStack tooltipStack()
 	{
 		return ItemStack.EMPTY;
 	}
 
-    class IconParser
-    {
+	class IconParser
+	{
 		public static ParsedTitle parseTitle(Component title, Optional<Component> iconSource)
 		{
 			String localizedTitle = title.getString();
@@ -57,48 +57,48 @@ public interface Icon
 		{
 		}
 
-        public static List<Object> parse(String text)
-        {
-            List<Object> result = new ArrayList<>();
-            int start = 0;
-            Pattern pattern = Pattern.compile("</(item|block|image);(.*?)/>");
-            Matcher matcher = pattern.matcher(text);
+		public static List<Object> parse(String text)
+		{
+			List<Object> result = new ArrayList<>();
+			int start = 0;
+			Pattern pattern = Pattern.compile("</(item|block|image);(.*?)/>");
+			Matcher matcher = pattern.matcher(text);
 
-            while (matcher.find())
-            {
-                if (matcher.start() > start)
-                    result.add(text.substring(start, matcher.start()));
+			while (matcher.find())
+			{
+				if (matcher.start() > start)
+					result.add(text.substring(start, matcher.start()));
 
-                String type = matcher.group(1);
-                String data = matcher.group(2);
-                switch (type)
-                {
-                    case "item":
-                        Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(data)).orElseThrow();
-                        result.add(new ItemIcon(item));
-                        break;
-                    case "block":
-                        Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(data)).orElseThrow();
-                        result.add(new BlockIcon(block));
-                        break;
-                    case "image":
-                        String[] parts = data.split(";");
-                        if (parts.length != 3)
-                            throw new IllegalArgumentException("Invalid image format: " + data);
-                        int width = Optional.ofNullable(parts[0]).map(Ints :: tryParse).orElse(16);
-                        int height = Optional.ofNullable(parts[1]).map(Ints :: tryParse).orElse(16);
-                        ResourceLocation image = ResourceLocation.parse(parts[2]);
-                        result.add(new ImageIcon(image, width, height));
-                        break;
-                    default:
-                        throw new IllegalArgumentException("Invalid icon type: " + type);
-                }
-                start = matcher.end();
-            }
-            if (start < text.length())
-                result.add(text.substring(start));
+				String type = matcher.group(1);
+				String data = matcher.group(2);
+				switch (type)
+				{
+					case "item":
+						Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(data)).orElseThrow();
+						result.add(new ItemIcon(item));
+						break;
+					case "block":
+						Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(data)).orElseThrow();
+						result.add(new BlockIcon(block));
+						break;
+					case "image":
+						String[] parts = data.split(";");
+						if (parts.length != 3)
+							throw new IllegalArgumentException("Invalid image format: " + data);
+						int width = Optional.ofNullable(parts[0]).map(Ints :: tryParse).orElse(16);
+						int height = Optional.ofNullable(parts[1]).map(Ints :: tryParse).orElse(16);
+						ResourceLocation image = ResourceLocation.parse(parts[2]);
+						result.add(new ImageIcon(image, width, height));
+						break;
+					default:
+						throw new IllegalArgumentException("Invalid icon type: " + type);
+				}
+				start = matcher.end();
+			}
+			if (start < text.length())
+				result.add(text.substring(start));
 
-            return result;
-        }
-    }
+			return result;
+		}
+	}
 }

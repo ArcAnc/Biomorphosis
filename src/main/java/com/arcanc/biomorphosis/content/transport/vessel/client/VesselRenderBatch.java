@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.transport.vessel.client;
 
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.util.helper.MathHelper.ColorHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -19,6 +20,7 @@ import org.lwjgl.opengl.*;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
+import java.nio.FloatBuffer;
 import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
@@ -52,19 +54,19 @@ final class VesselRenderBatch implements AutoCloseable
 	{
 		int size = visible.size();
 		float time = (RenderHelper.mc().level.getGameTime() % 64 + partialTick) / 64f;
-		var frame = staging(size);
-		var indirect = commands(size);
-		var records = frame.asFloatBuffer();
+		ByteBuffer frame = staging(size);
+		IntBuffer indirect = commands(size);
+		FloatBuffer records = frame.asFloatBuffer();
 		int highlight = VesselRenderers.HIGHLIGHT_COLOR;
 		records.put(ColorHelper.red(highlight) / 255f).put(ColorHelper.green(highlight) / 255f).
 				put(ColorHelper.blue(highlight) / 255f).put(VesselRenderers.OPACITY);
-		var pulses = frame.asFloatBuffer().position(FLOATS_PER_APPEARANCE + size * FLOATS_PER_VESSEL);
+		FloatBuffer pulses = frame.asFloatBuffer().position(FLOATS_PER_APPEARANCE + size * FLOATS_PER_VESSEL);
 		for (int slot = 0; slot < size; slot++)
 		{
-			var draw = visible.get(slot);
-			var vessel = draw.vessel();
-			var mesh = mesh(vessel);
-			var start = mesh.origin();
+			VesselRenderBatch.Draw draw = visible.get(slot);
+			VesselObject vessel = draw.vessel();
+			VesselMesh mesh = mesh(vessel);
+			Vec3 start = mesh.origin();
 			int firstPulse = (pulses.position() - FLOATS_PER_APPEARANCE) / FLOATS_PER_ROW;
 			int pulseCount = VesselFlowClient.writePulses(vessel, partialTick, pulses);
 
@@ -72,7 +74,7 @@ final class VesselRenderBatch implements AutoCloseable
 					put((float)vessel.path().length());
 			records.put(ColorHelper.red(draw.color()) / 255f).put(ColorHelper.green(draw.color()) / 255f).
 					put(ColorHelper.blue(draw.color()) / 255f).put(draw.targeted() ? VesselRenderers.HIGHLIGHT_STRENGTH : 0);
-			var animation = vessel.tissue().animation();
+			VesselProfiles.Animation animation = vessel.tissue().animation();
 			float phase = (float)((time + (vessel.id().hashCode() & 65535) / 65536f) * Math.TAU);
 			records.put((float)vessel.path().radius()).put(firstPulse).put(pulseCount).put(phase);
 			records.put(animation.resting()).put(animation.expansion()).put(animation.contraction()).put(animation.relaxation());
@@ -89,10 +91,10 @@ final class VesselRenderBatch implements AutoCloseable
 
 	private VesselMesh mesh(VesselObject vessel)
 	{
-		var mesh = this.meshes.get(vessel.id());
+		VesselMesh mesh = this.meshes.get(vessel.id());
 		if (mesh == null || mesh.version() != vessel.geometryVersion())
 		{
-			var updated = VesselMesh.upload(vessel, this.vertices, this.indices);
+			VesselMesh updated = VesselMesh.upload(vessel, this.vertices, this.indices);
 			discard(vessel.id());
 			this.meshes.put(vessel.id(), updated);
 			return updated;
@@ -164,7 +166,7 @@ final class VesselRenderBatch implements AutoCloseable
 	private void uploadInstanceSlots(int size)
 	{
 		int capacity = Math.max(size, Math.max(256, this.instanceCapacity + this.instanceCapacity / 2));
-		var slots = MemoryUtil.memAllocInt(capacity);
+		IntBuffer slots = MemoryUtil.memAllocInt(capacity);
 		try
 		{
 			for (int index = 0; index < capacity; index++)
@@ -190,7 +192,7 @@ final class VesselRenderBatch implements AutoCloseable
 		int bytes = FLOATS_PER_APPEARANCE * Float.BYTES +
 				size * ((FLOATS_PER_VESSEL + FLOATS_PER_PULSE * VesselFlowClient.MAX_VESSEL_PULSES) * Float.BYTES +
 				INTS_PER_COMMAND * Integer.BYTES);
-		var result = this.staging;
+		ByteBuffer result = this.staging;
 		if (result == null || result.capacity() < bytes)
 		{
 			int capacity = result == null ? 4096 : result.capacity() + result.capacity() / 2;
@@ -203,7 +205,7 @@ final class VesselRenderBatch implements AutoCloseable
 	private IntBuffer commands(int size)
 	{
 		int count = size * INTS_PER_COMMAND;
-		var result = this.commands;
+		IntBuffer result = this.commands;
 		if (result == null || result.capacity() < count)
 		{
 			int capacity = result == null ? 256 : result.capacity() + result.capacity() / 2;
@@ -215,7 +217,7 @@ final class VesselRenderBatch implements AutoCloseable
 
 	void discard(UUID id)
 	{
-		var mesh = this.meshes.remove(id);
+		VesselMesh mesh = this.meshes.remove(id);
 		if (mesh != null)
 		{
 			this.vertices.release(mesh.vertices());

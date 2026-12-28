@@ -33,30 +33,30 @@ import org.jetbrains.annotations.Nullable;
 public class MultiblockChrysalisRenderer extends PBlockRenderer<MultiblockChrysalis>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("block/chrysalis/0");
-	
+
 	public static final PModelData MORPHED = PModelData.block(Database.rl("chrysalis"));
 	private static final PModelData MORPHING = MORPHED;
 	private static final PModelData DISASSEMBLED = MORPHED;
-	
+
 	public MultiblockChrysalisRenderer(BlockEntityRendererProvider.Context ctx)
 	{
 		super(MORPHED,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	@Override
 	public @Nullable PBakedModel getModel(MultiblockChrysalis animatable)
 	{
 		return this.getModelData(animatable).getModel();
 	}
-	
+
 	@Override
 	public PModelData getModelData(MultiblockChrysalis animatable)
 	{
 		MultiblockState state = animatable.getBlockState().getValue(MultiblockPartBlock.STATE);
 		return state == MultiblockState.FORMED ? MORPHED : state == MultiblockState.MORPHING ? MORPHING : DISASSEMBLED;
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveBoneRender(MultiblockChrysalis animatable, PBakedBone bone, PMeshRenderContext inherited, float partialTick)
 	{
@@ -77,13 +77,13 @@ public class MultiblockChrysalisRenderer extends PBlockRenderer<MultiblockChrysa
 		BlockPos size = blockEntity.getDefinition().map(IMultiblockDefinition :: size).orElse(BlockPos.ZERO);
 		return blockEntity.isMaster() ? new AABB(Vec3.atCenterOf(blockEntity.getBlockPos().subtract(size)), Vec3.atCenterOf(blockEntity.getBlockPos().offset(size))) : super.getRenderBoundingBox(blockEntity);
 	}
-	
+
 	@Override
 	public boolean shouldRender(MultiblockChrysalis blockEntity, Vec3 cameraPos)
 	{
 		return blockEntity.isMaster() && blockEntity.getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED && super.shouldRender(blockEntity, cameraPos);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MORPHED).

@@ -22,47 +22,47 @@ import java.util.List;
 
 public class CrusherRecipeBuilder extends BioBaseRecipeBuilder<CrusherRecipeBuilder, CrusherRecipe, CrusherRecipeInput>
 {
-    private IngredientWithSize input;
-    private ItemStack result;
-    private final List<StackWithChance> secondaryResults = new ArrayList<>();
+	private IngredientWithSize input;
+	private ItemStack result;
+	private final List<StackWithChance> secondaryResults = new ArrayList<>();
 
-    public static CrusherRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        return new CrusherRecipeBuilder(info);
-    }
+	public static CrusherRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		return new CrusherRecipeBuilder(info);
+	}
 
-    private CrusherRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        super(info);
-    }
+	private CrusherRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		super(info);
+	}
 
-    @Override
-    protected CrusherRecipe getRecipe()
-    {
-        return new CrusherRecipe(this.group, this.input, this.info, this.result, this.secondaryResults);
-    }
+	@Override
+	protected CrusherRecipe getRecipe()
+	{
+		return new CrusherRecipe(this.group, this.input, this.info, this.result, this.secondaryResults);
+	}
 
-    public CrusherRecipeBuilder setInput(IngredientWithSize input)
-    {
-        this.input = input;
-        return this;
-    }
+	public CrusherRecipeBuilder setInput(IngredientWithSize input)
+	{
+		this.input = input;
+		return this;
+	}
 
-    public CrusherRecipeBuilder setResult(ItemStack result)
-    {
-        this.result = result;
-        return this;
-    }
+	public CrusherRecipeBuilder setResult(ItemStack result)
+	{
+		this.result = result;
+		return this;
+	}
 
-    public CrusherRecipeBuilder addSecondaryOutput(StackWithChance stack)
-    {
-        this.secondaryResults.add(stack);
-        return this;
-    }
+	public CrusherRecipeBuilder addSecondaryOutput(StackWithChance stack)
+	{
+		this.secondaryResults.add(stack);
+		return this;
+	}
 
-    @Override
-    public Item getResult()
-    {
-        return this.result.getItem();
-    }
+	@Override
+	public Item getResult()
+	{
+		return this.result.getItem();
+	}
 }

@@ -22,19 +22,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public class SpeedEffectType implements IGeneEffectType<SpeedEffectType>
 {
 	public static final MapCodec<SpeedEffectType> CODEC = MapCodec.unit(SpeedEffectType::new);
-	
+
 	@Override
 	public MapCodec<SpeedEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.SPEED.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
@@ -42,7 +42,7 @@ public class SpeedEffectType implements IGeneEffectType<SpeedEffectType>
 		int modifier = params.getInt("modifier", 0);
 		if (modifier == 0)
 			return;
-		
+
 		double dMod = modifier / 100d;
 		AttributeInstance instance = entity.getAttribute(Attributes.MOVEMENT_SPEED);
 		if (instance == null)
@@ -50,7 +50,7 @@ public class SpeedEffectType implements IGeneEffectType<SpeedEffectType>
 		instance.removeModifier(this.getId());
 		instance.addTransientModifier(new AttributeModifier(this.getId(), dMod, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
@@ -62,10 +62,10 @@ public class SpeedEffectType implements IGeneEffectType<SpeedEffectType>
 			return;
 		instance.removeModifier(this.getId());
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

@@ -28,8 +28,8 @@ public class WingsEntityTurnMixin
 		if (!((Object) this instanceof Player player) || !WingsEffectType.isFlying(player) ||
 				(WingsEffectType.isHovering(player) && player.getSwimAmount(1.0F) <= 0.0F))
 			return;
-		
-		
+
+
 		float theta = Mth.wrapDegrees(player.getYRot() - player.yBodyRot);
 		if (theta < -50.0F || theta > 50.0F)
 		{

@@ -19,7 +19,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -52,7 +54,7 @@ public record C2SBallisticAim(ResourceLocation dimension, BlockPos launcher, Vec
 
 	public boolean apply(ServerPlayer player)
 	{
-		var level = player.serverLevel();
+		ServerLevel level = player.serverLevel();
 		if (!this.dimension.equals(level.dimension().location()) || !player.isAlive() || player.isSpectator() ||
 				!BallisticMedium.validVelocity(this.velocity) || !player.canInteractWithBlock(this.launcher, 0) ||
 				!level.hasChunkAt(this.launcher) || !level.mayInteract(player, this.launcher))
@@ -60,7 +62,7 @@ public record C2SBallisticAim(ResourceLocation dimension, BlockPos launcher, Vec
 		if (!(player.pick(player.blockInteractionRange(), 1, false) instanceof BlockHitResult hit) ||
 				hit.getType() != HitResult.Type.BLOCK || !this.launcher.equals(hit.getBlockPos()))
 			return false;
-		for (var stack : player.getHandSlots())
+		for (ItemStack stack : player.getHandSlots())
 			if (VesselTool.isWrench(stack) && VesselTool.mode(stack) == VesselTool.Mode.NORMAL &&
 					player.mayUseItemAt(this.launcher, hit.getDirection(), stack))
 				return BallisticNetwork.get(level).aim(this.launcher, this.velocity);

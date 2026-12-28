@@ -22,31 +22,31 @@ import java.util.UUID;
 public class GenomeMenu extends BioContainerMenu
 {
 	private final LivingEntity entity;
-	
+
 	public static GenomeMenu makeServer(MenuType<?> menuType, int id, Inventory playerInv, LivingEntity entity)
 	{
 		return new GenomeMenu(entityCtx(menuType, id, entity), playerInv, entity);
 	}
-	
+
 	public static GenomeMenu makeClient(MenuType<?> menuType, int id, Inventory playerInv, LivingEntity entity)
 	{
 		return new GenomeMenu(clientCtx(menuType, id, ContextType.ENTITY), playerInv, entity);
 	}
-	
+
 	private GenomeMenu(MenuContext ctx, Inventory playerInv, LivingEntity entity)
 	{
 		super(ctx);
-		
+
 		this.entity = entity;
-		
+
 		this.addStandardInventorySlots(playerInv, 13, 95);
 	}
-	
+
 	@Override
 	protected void handleMessage(ServerPlayer player, CompoundTag tag)
 	{
 	}
-	
+
 	@Override
 	public @Nullable UUID getUuid()
 	{

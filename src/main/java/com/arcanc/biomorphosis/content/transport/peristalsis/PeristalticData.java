@@ -59,8 +59,7 @@ final class PeristalticData extends SavedData
 				if (data.shipments.putIfAbsent(shipment.cargo.id(), shipment) != null)
 					throw new IllegalArgumentException("Duplicate cargo " + shipment.cargo.id());
 			data.pausedReceptors.addAll(contents.paused);
-			data.spleens.load(contents.spleens(), data.shipments.keySet(),
-					cargo -> data.shipments.put(cargo.id(), new Shipment(Optional.empty(), cargo, 0)));
+			data.spleens.load(contents.spleens(), data.shipments.keySet());
 			if (data.resources() > MAX_SHIPMENTS)
 				throw new IllegalArgumentException("Too many peristaltic resources");
 			return data;

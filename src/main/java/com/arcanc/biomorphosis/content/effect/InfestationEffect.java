@@ -29,7 +29,7 @@ public class InfestationEffect extends MobEffect
 {
 	private static final float DAMAGE_AMOUNT = 2.0f;
 	private static final int DAMAGE_PERIOD = 10; // IN TICKS
-	
+
 	public InfestationEffect()
 	{
 		super(MobEffectCategory.HARMFUL, 0x405e1a);

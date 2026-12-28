@@ -61,120 +61,120 @@ public class NorphSourceBlock extends BioBaseEntityBlock<NorphSource>
 			box(1, 8, 12.5, 3, 10, 14.5),
 			box(2.5, 8, 13.5, 4.5, 10, 15.5)));
 
-    public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
 
-    public static final MapCodec<NorphSourceBlock> CODEC = simpleCodec(NorphSourceBlock :: new);
+	public static final MapCodec<NorphSourceBlock> CODEC = simpleCodec(NorphSourceBlock :: new);
 
 	public NorphSourceBlock(Properties props)
 	{
 		super(Registration.BETypeReg.BE_NORPH_SOURCE, props);
 	}
 
-    @Override
-    public void setPlacedBy(Level level,
-                            BlockPos pos,
-                            BlockState state,
-                            @Nullable LivingEntity placer,
-                            ItemStack stack)
-    {
-        super.setPlacedBy(level, pos, state, placer, stack);
-        if (!(level instanceof ServerLevel serverLevel))
-            return;
-        if (placer == null)
-            return;
-        for (Direction dir : Direction.values())
-        {
-            if (dir.getAxis().isVertical())
-                continue;
+	@Override
+	public void setPlacedBy(Level level,
+							BlockPos pos,
+							BlockState state,
+							@Nullable LivingEntity placer,
+							ItemStack stack)
+	{
+		super.setPlacedBy(level, pos, state, placer, stack);
+		if (!(level instanceof ServerLevel serverLevel))
+			return;
+		if (placer == null)
+			return;
+		for (Direction dir : Direction.values())
+		{
+			if (dir.getAxis().isVertical())
+				continue;
 
-            BlockPos relative = pos.relative(dir);
-            BlockState placedFace = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
-            boolean canSurvive = placedFace.canSurvive(level, relative);
-            if (serverLevel.getBlockState(relative).canBeReplaced() && canSurvive)
-            {
-                serverLevel.setBlock(relative, placedFace, Block.UPDATE_ALL);
-                serverLevel.blockUpdated(pos, Blocks.AIR);
-                state.updateNeighbourShapes(level, pos, NorphBlock.UPDATE_ALL);
-            }
-        }
-    }
+			BlockPos relative = pos.relative(dir);
+			BlockState placedFace = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+			boolean canSurvive = placedFace.canSurvive(level, relative);
+			if (serverLevel.getBlockState(relative).canBeReplaced() && canSurvive)
+			{
+				serverLevel.setBlock(relative, placedFace, Block.UPDATE_ALL);
+				serverLevel.blockUpdated(pos, Blocks.AIR);
+				state.updateNeighbourShapes(level, pos, NorphBlock.UPDATE_ALL);
+			}
+		}
+	}
 
-    @Override
-    protected void randomTick(BlockState state,
-                              ServerLevel level,
-                              BlockPos pos,
-                              RandomSource random)
-    {
-        boolean flag = false;
-        for(Direction dir : Direction.values())
-            if (dir.getAxis().isHorizontal() &&
-                level.getBlockState(pos.relative(dir)).
-                        is(BioBlockTags.NORPH))
-                flag = true;
-        if (!flag)
-            ZoneHelper.getPoses(pos, ZoneHelper.RadiusOptions.of(ZoneHelper.ZoneType.SQUARE, 2, 2, 2)).findAny().
-                ifPresent(checkPos ->
-                {
-                    BlockState checkState = level.getBlockState(checkPos);
-                    BlockState toTestState = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
-                    if (!checkState.is(BioBlockTags.NORPH_SOURCE) &&
-                        !checkState.is(BioBlockTags.NORPH_AVOID) &&
-                        !checkState.is(BioBlockTags.NORPH) &&
-                        toTestState.canSurvive(level, checkPos))
-                    {
-                        level.setBlockAndUpdate(checkPos, toTestState);
-                        level.blockUpdated(pos, Blocks.AIR);
-                        state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
-                    }
-                });
-    }
+	@Override
+	protected void randomTick(BlockState state,
+							  ServerLevel level,
+							  BlockPos pos,
+							  RandomSource random)
+	{
+		boolean flag = false;
+		for (Direction dir : Direction.values())
+			if (dir.getAxis().isHorizontal() &&
+				level.getBlockState(pos.relative(dir)).
+						is(BioBlockTags.NORPH))
+				flag = true;
+		if (!flag)
+			ZoneHelper.getPoses(pos, ZoneHelper.RadiusOptions.of(ZoneHelper.ZoneType.SQUARE, 2, 2, 2)).findAny().
+				ifPresent(checkPos ->
+				{
+					BlockState checkState = level.getBlockState(checkPos);
+					BlockState toTestState = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+					if (!checkState.is(BioBlockTags.NORPH_SOURCE) &&
+						!checkState.is(BioBlockTags.NORPH_AVOID) &&
+						!checkState.is(BioBlockTags.NORPH) &&
+						toTestState.canSurvive(level, checkPos))
+					{
+						level.setBlockAndUpdate(checkPos, toTestState);
+						level.blockUpdated(pos, Blocks.AIR);
+						state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+					}
+				});
+	}
 
-    @Override
-    protected BlockState getInitDefaultState()
-    {
-        return super.getInitDefaultState().setValue(HORIZONTAL_FACING, Direction.NORTH);
-    }
+	@Override
+	protected BlockState getInitDefaultState()
+	{
+		return super.getInitDefaultState().setValue(HORIZONTAL_FACING, Direction.NORTH);
+	}
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite());
+	}
 
-    @Override
-    public BlockState rotate(BlockState state, Rotation rot)
-    {
-        return state.setValue(HORIZONTAL_FACING, rot.rotate(state.getValue(HORIZONTAL_FACING)));
-    }
+	@Override
+	public BlockState rotate(BlockState state, Rotation rot)
+	{
+		return state.setValue(HORIZONTAL_FACING, rot.rotate(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @SuppressWarnings("deprecation")
-    @Override
-    public BlockState mirror(BlockState state, Mirror mirror)
-    {
-        return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
-    }
+	@SuppressWarnings("deprecation")
+	@Override
+	public BlockState mirror(BlockState state, Mirror mirror)
+	{
+		return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
-    {
-        return BY_DIRECTION.get(state.getValue(HORIZONTAL_FACING));
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
+	{
+		return BY_DIRECTION.get(state.getValue(HORIZONTAL_FACING));
+	}
 
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        builder.add(HORIZONTAL_FACING);
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		builder.add(HORIZONTAL_FACING);
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected MapCodec<NorphSourceBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<NorphSourceBlock> codec()
+	{
+		return CODEC;
+	}
 }

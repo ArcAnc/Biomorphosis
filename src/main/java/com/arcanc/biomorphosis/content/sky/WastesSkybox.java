@@ -45,7 +45,7 @@ final class WastesSkybox
 	private static final CubemapDefinition STARS = CubemapDefinition.fromDirectory(Database.rl("environment/skybox/wastes/stars"));
 	private static final CubemapDefinition NEBULA = CubemapDefinition.fromDirectory(Database.rl("environment/skybox/wastes/nebula"));
 	private static final RenderStateShard.ShaderStateShard POSITION_COLOR_SHADER = new RenderStateShard.ShaderStateShard(GameRenderer :: getPositionColorShader);
-	
+
 	private static final RenderType CLOUDS_RENDER_TYPE = RenderType.create(
 			Database.rlStr("wastes_clouds"),
 			DefaultVertexFormat.POSITION_COLOR,
@@ -68,7 +68,7 @@ final class WastesSkybox
 		{
 			renderClouds(context);
 		}
-		
+
 		@Override
 		public boolean isForeground()
 		{
@@ -76,11 +76,11 @@ final class WastesSkybox
 		}
 	};
 	private static final List<WastesCloud> CLOUDS = createClouds();
-	
+
 	private WastesSkybox()
 	{
 	}
-	
+
 	static void register()
 	{
 		BiomeSkyboxes.registerCubemap(NEBULA);
@@ -95,13 +95,13 @@ final class WastesSkybox
 				effect(CLOUDS_EFFECT).
 				build());
 	}
-	
+
 	private static void renderStars(BiomeSkyboxRenderContext context)
 	{
 		float nightAlpha = Mth.clamp(context.level().getStarBrightness(context.partialTick()) * 1.35F, 0.0F, 1.0F);
 		if (nightAlpha <= 0.001F)
 			return;
-		
+
 		float alpha = context.alpha() * nightAlpha;
 		float rotation = BiomeSkyboxes.sphereTravelAngle(context.level(), context.partialTick());
 		CubemapSkyboxRenderer.render(NEBULA, alpha, rotation, 0.0F, 0.879F, 0.823F, context.poseStack());
@@ -109,7 +109,7 @@ final class WastesSkybox
 		CubemapSkyboxRenderer.render(STARS, alpha, rotation, 1.0F, 1.0F, 1.0F, context.poseStack());
 		RenderSystem.defaultBlendFunc();
 	}
-	
+
 	private static void renderClouds(BiomeSkyboxRenderContext context)
 	{
 		float sunHeight = Mth.cos(context.level().getSunAngle(context.partialTick()));
@@ -117,16 +117,16 @@ final class WastesSkybox
 		float alpha = context.alpha() * daylight * daylight * (3.0F - 2.0F * daylight);
 		if (alpha <= 0.001F || CLOUDS.isEmpty())
 			return;
-		
+
 		Matrix4f matrix = context.poseStack().last().pose();
 		float gameDays = (context.level().getGameTime() + context.partialTick()) / 24000.0F;
-		
+
 		BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 		for (WastesCloud cloud : CLOUDS)
 			addCloud(buffer, matrix, cloud, gameDays, alpha);
 		CLOUDS_RENDER_TYPE.draw(buffer.buildOrThrow());
 	}
-	
+
 	private static List<WastesCloud> createClouds()
 	{
 		Random random = new Random(System.nanoTime());
@@ -139,7 +139,7 @@ final class WastesSkybox
 			List<CloudLobe> lobes = new ArrayList<>();
 			for (int lobeIndex = 0; lobeIndex < lobeCount; lobeIndex++)
 				lobes.add(createCloudLobe(random, width, height));
-			
+
 			clouds.add(new WastesCloud(
 					randomFloat(random, 0.0F, Mth.TWO_PI),
 					randomFloat(random, CLOUD_MIN_PITCH, CLOUD_MAX_PITCH),
@@ -154,13 +154,13 @@ final class WastesSkybox
 		}
 		return List.copyOf(clouds);
 	}
-	
+
 	private static CloudLobe createCloudLobe(Random random, float cloudWidth, float cloudHeight)
 	{
 		float[] edgeScale = new float[CLOUD_SEGMENTS];
 		for (int index = 0; index < edgeScale.length; index++)
 			edgeScale[index] = randomFloat(random, 0.72F, 1.18F);
-		
+
 		return new CloudLobe(
 				randomFloat(random, -cloudWidth * 0.48F, cloudWidth * 0.48F),
 				randomFloat(random, -cloudHeight * 0.42F, cloudHeight * 0.42F),
@@ -170,23 +170,23 @@ final class WastesSkybox
 				randomFloat(random, 0.6F, 1.0F),
 				edgeScale);
 	}
-	
+
 	private static void addCloud(BufferBuilder buffer,
-	                             Matrix4f matrix,
-	                             WastesCloud cloud,
-	                             float gameDays,
-	                             float alpha)
+								 Matrix4f matrix,
+								 WastesCloud cloud,
+								 float gameDays,
+								 float alpha)
 	{
 		CloudBasis basis = cloudBasis(cloud.yaw() + gameDays * cloud.yawSpeed(), cloudPitch(cloud, gameDays));
 		float centerX = basis.dirX() * CLOUD_DISTANCE + basis.rightX() * cloud.rightOffset() + basis.upX() * cloud.upOffset();
 		float centerY = basis.dirY() * CLOUD_DISTANCE + CLOUD_Y_OFFSET + basis.rightY() * cloud.rightOffset() + basis.upY() * cloud.upOffset();
 		float centerZ = basis.dirZ() * CLOUD_DISTANCE + basis.rightZ() * cloud.rightOffset() + basis.upZ() * cloud.upOffset();
 		int cloudAlpha = BiomeSkyboxes.alphaToInt(alpha * cloud.alpha());
-		
+
 		for (CloudLobe lobe : cloud.lobes())
 			addCloudLobe(buffer, matrix, basis, centerX, centerY, centerZ, lobe, cloudAlpha);
 	}
-	
+
 	private static float cloudPitch(WastesCloud cloud, float gameDays)
 	{
 		return Mth.clamp(
@@ -194,7 +194,7 @@ final class WastesSkybox
 				CLOUD_MIN_PITCH,
 				CLOUD_MAX_PITCH);
 	}
-	
+
 	private static CloudBasis cloudBasis(float yaw, float pitch)
 	{
 		float horizontal = Mth.cos(pitch);
@@ -207,23 +207,23 @@ final class WastesSkybox
 		float upX = -Mth.sin(yaw) * Mth.sin(pitch);
 		float upY = Mth.cos(pitch);
 		float upZ = -Mth.cos(yaw) * Mth.sin(pitch);
-		
+
 		return new CloudBasis(dirX, dirY, dirZ, rightX, rightY, rightZ, upX, upY, upZ);
 	}
-	
+
 	private static void addCloudLobe(BufferBuilder buffer,
-	                                 Matrix4f matrix,
-	                                 CloudBasis basis,
-	                                 float centerX,
-	                                 float centerY,
-	                                 float centerZ,
-	                                 CloudLobe lobe,
-	                                 int cloudAlpha)
+									 Matrix4f matrix,
+									 CloudBasis basis,
+									 float centerX,
+									 float centerY,
+									 float centerZ,
+									 CloudLobe lobe,
+									 int cloudAlpha)
 	{
 		float rotationSin = Mth.sin(lobe.rotation());
 		float rotationCos = Mth.cos(lobe.rotation());
 		int centerAlpha = Mth.clamp((int)(cloudAlpha * lobe.alpha()), 0, 255);
-		
+
 		for (int segment = 0; segment < CLOUD_SEGMENTS; segment++)
 		{
 			addCloudVertex(buffer, matrix, basis, centerX, centerY, centerZ, lobe.right(), lobe.up(), centerAlpha);
@@ -231,17 +231,17 @@ final class WastesSkybox
 			addCloudEdgeVertex(buffer, matrix, basis, centerX, centerY, centerZ, lobe, segment + 1, rotationSin, rotationCos);
 		}
 	}
-	
+
 	private static void addCloudEdgeVertex(BufferBuilder buffer,
-	                                       Matrix4f matrix,
-	                                       CloudBasis basis,
-	                                       float centerX,
-	                                       float centerY,
-	                                       float centerZ,
-	                                       CloudLobe lobe,
-	                                       int segment,
-	                                       float rotationSin,
-	                                       float rotationCos)
+										   Matrix4f matrix,
+										   CloudBasis basis,
+										   float centerX,
+										   float centerY,
+										   float centerZ,
+										   CloudLobe lobe,
+										   int segment,
+										   float rotationSin,
+										   float rotationCos)
 	{
 		float angle = Mth.TWO_PI * segment / CLOUD_SEGMENTS;
 		float scale = lobe.edgeScale()[segment % CLOUD_SEGMENTS];
@@ -251,16 +251,16 @@ final class WastesSkybox
 		float rotatedUp = localRight * rotationSin + localUp * rotationCos;
 		addCloudVertex(buffer, matrix, basis, centerX, centerY, centerZ, lobe.right() + rotatedRight, lobe.up() + rotatedUp, 0);
 	}
-	
+
 	private static void addCloudVertex(BufferBuilder buffer,
-	                                   Matrix4f matrix,
-	                                   CloudBasis basis,
-	                                   float centerX,
-	                                   float centerY,
-	                                   float centerZ,
-	                                   float right,
-	                                   float up,
-	                                   int alpha)
+									   Matrix4f matrix,
+									   CloudBasis basis,
+									   float centerX,
+									   float centerY,
+									   float centerZ,
+									   float right,
+									   float up,
+									   int alpha)
 	{
 		buffer.addVertex(matrix,
 						centerX + basis.rightX() * right + basis.upX() * up,
@@ -268,49 +268,49 @@ final class WastesSkybox
 						centerZ + basis.rightZ() * right + basis.upZ() * up).
 				setColor(178, 199, 171, alpha);
 	}
-	
+
 	private static float randomFloat(Random random, float min, float max)
 	{
 		return min + random.nextFloat() * (max - min);
 	}
-	
+
 	private static float randomSign(Random random)
 	{
 		return random.nextBoolean() ? 1.0F : -1.0F;
 	}
-	
+
 	private record WastesCloud(float yaw,
-	                           float pitch,
-	                           float yawSpeed,
-	                           float pitchAmplitude,
-	                           float pitchSpeed,
-	                           float pitchPhase,
-	                           float rightOffset,
-	                           float upOffset,
-	                           float alpha,
-	                           List<CloudLobe> lobes)
+							   float pitch,
+							   float yawSpeed,
+							   float pitchAmplitude,
+							   float pitchSpeed,
+							   float pitchPhase,
+							   float rightOffset,
+							   float upOffset,
+							   float alpha,
+							   List<CloudLobe> lobes)
 	{
 	}
-	
+
 	private record CloudLobe(float right,
-	                         float up,
-	                         float radiusRight,
-	                         float radiusUp,
-	                         float rotation,
-	                         float alpha,
-	                         float[] edgeScale)
+							 float up,
+							 float radiusRight,
+							 float radiusUp,
+							 float rotation,
+							 float alpha,
+							 float[] edgeScale)
 	{
 	}
-	
+
 	private record CloudBasis(float dirX,
-	                          float dirY,
-	                          float dirZ,
-	                          float rightX,
-	                          float rightY,
-	                          float rightZ,
-	                          float upX,
-	                          float upY,
-	                          float upZ)
+							  float dirY,
+							  float dirZ,
+							  float rightX,
+							  float rightY,
+							  float rightZ,
+							  float upX,
+							  float upY,
+							  float upZ)
 	{
 	}
 }

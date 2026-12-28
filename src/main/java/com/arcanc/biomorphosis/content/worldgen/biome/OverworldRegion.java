@@ -25,12 +25,12 @@ import java.util.function.Consumer;
 public class OverworldRegion extends Region
 {
 	public static final ResourceLocation ID = Database.rl("overworld");
-	
+
 	public OverworldRegion(int weight)
 	{
 		super(ID, RegionType.OVERWORLD, weight);
 	}
-	
+
 	@Override
 	public void addBiomes(Registry<Biome> registry,
 						  Consumer<Pair<Climate.ParameterPoint, ResourceKey<Biome>>> mapper)

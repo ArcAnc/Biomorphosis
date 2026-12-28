@@ -23,13 +23,13 @@ public class BioChestRenderer extends PBlockRenderer<BioChest>
 {
 	private static final PModelData MODEL_DATA = PModelData.block(Database.rl("swarm_chest"));
 	private static final ResourceLocation TEXTURE = Database.rl("block/swarm_chest/0");
-	
+
 	public BioChestRenderer(final BlockEntityRendererProvider.Context ctx)
 	{
 		super(MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

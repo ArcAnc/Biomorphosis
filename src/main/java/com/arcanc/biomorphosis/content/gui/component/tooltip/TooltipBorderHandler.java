@@ -42,36 +42,36 @@ public class TooltipBorderHandler
 	private static final int EDGE_SOURCE_HEIGHT = CORNER_SIZE / 2;
 	private static final int EDGE_JOIN = 3;
 
-    private static TooltipData overrideTooltipData;
+	private static TooltipData overrideTooltipData;
 
-    public static void registerHandler()
-    {
-        NeoForge.EVENT_BUS.addListener(TooltipBorderHandler :: tooltipDisplayEvent);
-        NeoForge.EVENT_BUS.addListener(TooltipBorderHandler :: tooltipBackgroundEvent);
-    }
+	public static void registerHandler()
+	{
+		NeoForge.EVENT_BUS.addListener(TooltipBorderHandler :: tooltipDisplayEvent);
+		NeoForge.EVENT_BUS.addListener(TooltipBorderHandler :: tooltipBackgroundEvent);
+	}
 
-    public static void pushTooltipStyle(TooltipData data)
-    {
-        overrideTooltipData = data;
-    }
+	public static void pushTooltipStyle(TooltipData data)
+	{
+		overrideTooltipData = data;
+	}
 
-    public static void popTooltipStyle()
-    {
-        overrideTooltipData = null;
-    }
+	public static void popTooltipStyle()
+	{
+		overrideTooltipData = null;
+	}
 
-    private static void tooltipDisplayEvent(final CustomEvents.TooltipDisplayEvent event)
-    {
-        LocalPlayer player = Minecraft.getInstance().player;
+	private static void tooltipDisplayEvent(final CustomEvents.TooltipDisplayEvent event)
+	{
+		LocalPlayer player = Minecraft.getInstance().player;
 
-        if (player == null)
-            return;
+		if (player == null)
+			return;
 
-        TooltipData data = getTooltipData(player, event.getStack());
-        if (data == null)
-            return;
-        if (!data.isTextured())
-            return;
+		TooltipData data = getTooltipData(player, event.getStack());
+		if (data == null)
+			return;
+		if (!data.isTextured())
+			return;
 
 		ResourceLocation texture = data.decorations().withSuffix("_decorations.png").withPrefix("textures/gui/tooltip/");
 		RenderHelper.mc().getTextureManager().getTexture(texture).bind();
@@ -190,29 +190,29 @@ public class TooltipBorderHandler
 		}
 	}
 
-    private static void tooltipBackgroundEvent(final RenderTooltipEvent.Color event)
-    {
-        TooltipData data = getTooltipData(RenderHelper.clientPlayer(), event.getItemStack());
-        if (data == null)
-            return;
-        
-        event.setBackground(MathHelper.ColorHelper.color(240, 50, 29, 27));
-        event.setBorderStart(MathHelper.ColorHelper.color(80, 255, 0, 5));
-        event.setBorderEnd(MathHelper.ColorHelper.color(80, 127, 0, 2));
-        //if (data.isTextured())
-            //event.setTexture(data.background());
-    }
+	private static void tooltipBackgroundEvent(final RenderTooltipEvent.Color event)
+	{
+		TooltipData data = getTooltipData(RenderHelper.clientPlayer(), event.getItemStack());
+		if (data == null)
+			return;
 
-    private static TooltipData getTooltipData(LocalPlayer player, ItemStack stack)
-    {
-        if (overrideTooltipData != null)
-            return overrideTooltipData;
-        if (!(stack.getItem() instanceof ICustomTooltip tooltip))
-            return null;
+		event.setBackground(MathHelper.ColorHelper.color(240, 50, 29, 27));
+		event.setBorderStart(MathHelper.ColorHelper.color(80, 255, 0, 5));
+		event.setBorderEnd(MathHelper.ColorHelper.color(80, 127, 0, 2));
+		//if (data.isTextured())
+			//event.setTexture(data.background());
+	}
 
-        StyleData style = tooltip.getStyle();
-        if (!style.isCustom())
-            return null;
-        return style.tooltip().apply(player, stack);
-    }
+	private static TooltipData getTooltipData(LocalPlayer player, ItemStack stack)
+	{
+		if (overrideTooltipData != null)
+			return overrideTooltipData;
+		if (!(stack.getItem() instanceof ICustomTooltip tooltip))
+			return null;
+
+		StyleData style = tooltip.getStyle();
+		if (!style.isCustom())
+			return null;
+		return style.tooltip().apply(player, stack);
+	}
 }

@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.ItemAbilities;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,6 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /** A nearby trunk is distinct from physical block contact. Proximity must never activate ordinary tool use. */
@@ -63,20 +65,20 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 		if (!(cargo.cargo().resource() instanceof StackResources.Item item) || !item.canPerformAction(ItemAbilities.AXE_DIG) ||
 				cargo.velocity().lengthSqr() < 1e-10)
 			return null;
-		var bounds = new AABB(at, at).inflate(REACH);
+		AABB bounds = new AABB(at, at).inflate(REACH);
 		double nearest = REACH * REACH;
 		TransportTree result = null;
-		for (var cursor : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
+		for (BlockPos cursor : BlockPos.betweenClosed(BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ),
 				BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)))
 		{
-			var state = LoadedBlockShapes.state(level, cursor).orElse(null);
+			BlockState state = LoadedBlockShapes.state(level, cursor).orElse(null);
 			if (state == null || !state.is(BlockTags.LOGS) || state.hasBlockEntity() ||
 					state.getOptionalValue(BlockStateProperties.AXIS).orElse(Direction.Axis.Y) != Direction.Axis.Y)
 				continue;
 			double distance = new AABB(cursor).distanceToSqr(at);
 			if (distance > nearest)
 				continue;
-			var ray = new ClipContext(at, Vec3.atCenterOf(cursor), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
+			ClipContext ray = new ClipContext(at, Vec3.atCenterOf(cursor), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty());
 			if (LoadedBlockShapes.clip(level, ray).filter(hit -> hit.getBlockPos().equals(cursor)).isEmpty())
 				continue;
 			nearest = distance;
@@ -92,7 +94,8 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 	}
 
 	/** Follow just the rooted column. Never flood-fill across touching crowns or into beams. */
-	@Nullable Cut plan(ServerLevel level, ItemStack axe)
+	@Nullable
+	Cut plan(ServerLevel level, ItemStack axe)
 	{
 		if (!present(level) || !axe.canPerformAction(ItemAbilities.AXE_DIG) || !level.isAreaLoaded(this.pos, 1))
 			return null;
@@ -105,17 +108,17 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 		}
 		if (!level.getBlockState(base.below()).is(BlockTags.DIRT))
 			return null;
-		var logs = new ArrayList<BlockView>();
-		for (var cursor = base; trunk(level.getBlockState(cursor)); cursor = cursor.above())
+		ArrayList<InteractionParticipant.BlockView> logs = new ArrayList<BlockView>();
+		for (BlockPos cursor = base; trunk(level.getBlockState(cursor)); cursor = cursor.above())
 		{
-			var log = level.getBlockState(cursor);
+			BlockState log = level.getBlockState(cursor);
 			if (logs.size() >= MAX_LOGS || log.getDestroySpeed(level, cursor) < 0 || !level.getWorldBorder().isWithinBounds(cursor))
 				return null;
 			logs.add(new BlockView(cursor, log));
 		}
 		if (logs.size() < 3 || !crown(level, logs.getLast().pos()))
 			return null;
-		var tool = axe.copy();
+		ItemStack tool = axe.copy();
 		int count = 0;
 		while (count < logs.size() && !axe.isEmpty())
 		{
@@ -130,9 +133,9 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 	private static boolean crown(ServerLevel level, BlockPos top)
 	{
 		int leaves = 0;
-		for (var direction : Direction.values())
+		for (Direction direction : Direction.values())
 		{
-			var leaf = level.getBlockState(top.relative(direction));
+			BlockState leaf = level.getBlockState(top.relative(direction));
 			if (leaf.is(BlockTags.LEAVES) && !leaf.getOptionalValue(BlockStateProperties.PERSISTENT).orElse(true) && ++leaves >= 2)
 				return true;
 		}
@@ -146,25 +149,25 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 
 	private static void clearCrown(ServerLevel level, List<BlockView> logs)
 	{
-		var player = FakePlayerFactory.get(level, CUTTER);
-		var distance = new LinkedHashMap<BlockPos, Integer>();
-		var queue = new ArrayDeque<BlockPos>();
-		var other = new HashMap<BlockPos, Integer>();
-		for (var log : logs)
+		FakePlayer player = FakePlayerFactory.get(level, CUTTER);
+		LinkedHashMap<BlockPos, Integer> distance = new LinkedHashMap<BlockPos, Integer>();
+		ArrayDeque<BlockPos> queue = new ArrayDeque<BlockPos>();
+		HashMap<BlockPos, Integer> other = new HashMap<BlockPos, Integer>();
+		for (InteractionParticipant.BlockView log : logs)
 		{
 			queue.add(log.pos());
 			distance.put(log.pos(), 0);
 		}
 		while (!queue.isEmpty())
 		{
-			var pos = queue.removeFirst();
+			BlockPos pos = queue.removeFirst();
 			int depth = distance.get(pos);
-			for (var face : Direction.values())
+			for (Direction face : Direction.values())
 			{
-				var next = pos.relative(face);
+				BlockPos next = pos.relative(face);
 				if (distance.containsKey(next))
 					continue;
-				var state = LoadedBlockShapes.state(level, next).orElse(null);
+				BlockState state = LoadedBlockShapes.state(level, next).orElse(null);
 				if (state == null || state.is(BlockTags.LOGS))
 				{
 					if (depth > 0)
@@ -187,25 +190,25 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 		queue.addAll(other.keySet());
 		while (!queue.isEmpty())
 		{
-			var pos = queue.removeFirst();
+			BlockPos pos = queue.removeFirst();
 			int depth = other.get(pos);
 			if (depth >= LEAF_REACH)
 				continue;
-			for (var face : Direction.values())
+			for (Direction face : Direction.values())
 			{
-				var next = pos.relative(face);
+				BlockPos next = pos.relative(face);
 				if (distance.getOrDefault(next, 0) > 0 && other.putIfAbsent(next, depth + 1) == null)
 					queue.addLast(next);
 			}
 		}
 
-		for (var entry : distance.entrySet())
+		for (Map.Entry<BlockPos, Integer> entry : distance.entrySet())
 		{
-			var pos = entry.getKey();
+			BlockPos pos = entry.getKey();
 			int depth = entry.getValue();
 			if (depth == 0 || depth > LEAF_REACH || depth >= other.getOrDefault(pos, LEAF_REACH + 1))
 				continue;
-			var leaf = LoadedBlockShapes.state(level, pos).orElse(null);
+			BlockState leaf = LoadedBlockShapes.state(level, pos).orElse(null);
 			if (leaf == null || !leaf.is(BlockTags.LEAVES) || leaf.hasBlockEntity() ||
 					leaf.getOptionalValue(BlockStateProperties.PERSISTENT).orElse(true) || leaf.getDestroySpeed(level, pos) < 0 ||
 					!level.isAreaLoaded(pos, 1) || !level.getWorldBorder().isWithinBounds(pos) || !level.mayInteract(player, pos) ||
@@ -226,34 +229,34 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 
 		boolean apply(ServerLevel level)
 		{
-			var player = FakePlayerFactory.get(level, CUTTER);
-			var held = player.getMainHandItem();
+			FakePlayer player = FakePlayerFactory.get(level, CUTTER);
+			ItemStack held = player.getMainHandItem();
 			player.setItemInHand(InteractionHand.MAIN_HAND, this.tool);
 			try
 			{
-				for (var log : this.logs)
+				for (InteractionParticipant.BlockView log : this.logs)
 					if (!log.present(level) || !level.mayInteract(player, log.pos()) ||
 							!log.state().canHarvestBlock(level, log.pos(), player) ||
 							CommonHooks.fireBlockBreak(level, GameType.SURVIVAL, player, log.pos(), log.state()).isCanceled())
 						return false;
-				for (var log : this.logs)
+				for (InteractionParticipant.BlockView log : this.logs)
 					if (!log.present(level))
 						return false;
 				// Do not emit loot until the entire prepared cut has succeeded.
 				for (int i = 0; i < this.logs.size(); i++)
 				{
-					var log = this.logs.get(i);
+					InteractionParticipant.BlockView log = this.logs.get(i);
 					if (log.present(level) && level.removeBlock(log.pos(), false))
 						continue;
 					for (int removed = i - 1; removed >= 0; removed--)
 					{
-						var previous = this.logs.get(removed);
+						InteractionParticipant.BlockView previous = this.logs.get(removed);
 						if (level.getBlockState(previous.pos()) == previous.state().getFluidState().createLegacyBlock())
 							level.setBlockAndUpdate(previous.pos(), previous.state());
 					}
 					return false;
 				}
-				for (var log : this.logs)
+				for (InteractionParticipant.BlockView log : this.logs)
 				{
 					level.gameEvent(GameEvent.BLOCK_DESTROY, log.pos(), GameEvent.Context.of(player, log.state()));
 					Block.dropResources(log.state(), level, log.pos(), null, player, this.tool);

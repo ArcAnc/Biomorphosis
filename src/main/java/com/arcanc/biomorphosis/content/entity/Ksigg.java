@@ -39,129 +39,124 @@ import org.jetbrains.annotations.Nullable;
 /*Like a cow, but FOR THE SWARM!*/
 public class Ksigg extends Animal implements PAnimatable<Ksigg>
 {
-    /*FIXME: заменить молоко на другую жижу*/
-    private static final EntityDimensions BABY_DIMENSIONS = Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().getDimensions().scale(0.65f).withEyeHeight(0.6f);
+	/*FIXME: заменить молоко на другую жижу*/
+	private static final EntityDimensions BABY_DIMENSIONS = Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().getDimensions().scale(0.65f).withEyeHeight(0.6f);
 
-    private final PAnimationManager<Ksigg> manager = PLibHelper.createManager(this);
-    
-    private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
-    private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
-    private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-    
-    private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
-    
-    public Ksigg(EntityType<? extends Animal> type, Level level)
-    {
-        super(type, level);
-    }
+	private final PAnimationManager<Ksigg> manager = PLibHelper.createManager(this);
 
-    @Override
-    protected void registerGoals()
-    {
-        this.goalSelector.addGoal(0, new FloatGoal(this));
-        this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        
-        this.goalSelector.addGoal(2, new BreedGoal(this, 1.0));
-        this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, stack ->  stack.is(BioItemTags.KSIGG_FOOD), false));
-        this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
-        this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
-        this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
-        this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-    }
+	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
+	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
+	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
 
-    @Override
-    public InteractionResult mobInteract(Player player, InteractionHand hand)
-    {
-        ItemStack itemstack = player.getItemInHand(hand);
-        if (itemstack.is(Items.BUCKET) && !this.isBaby())
-        {
-            player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
-            ItemStack itemstack1 = ItemUtils.createFilledResult(itemstack, player, Items.MILK_BUCKET.getDefaultInstance());
-            player.setItemInHand(hand, itemstack1);
-            return InteractionResult.SUCCESS;
-        }
-        else
-        {
-            return super.mobInteract(player, hand);
-        }
-    }
+	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
 
-    @Override
-    public boolean isFood(ItemStack stack)
-    {
-        return stack.is(BioItemTags.KSIGG_FOOD);
-    }
+	public Ksigg(EntityType<? extends Animal> type, Level level)
+	{
+		super(type, level);
+	}
 
-    @Override
-    protected float getSoundVolume()
-    {
-        return 0.35f;
-    }
+	@Override
+	protected void registerGoals()
+	{
+		this.goalSelector.addGoal(0, new FloatGoal(this));
+		this.targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
 
-    @Nullable
-    @Override
-    protected SoundEvent getAmbientSound()
-    {
-        return Registration.EntityReg.MOB_KSIGG.getSounds().getIdleSound().get();
-    }
+		this.goalSelector.addGoal(2, new BreedGoal(this, 1.0));
+		this.goalSelector.addGoal(3, new TemptGoal(this, 1.25, stack ->  stack.is(BioItemTags.KSIGG_FOOD), false));
+		this.goalSelector.addGoal(4, new FollowParentGoal(this, 1.25));
+		this.goalSelector.addGoal(5, new WaterAvoidingRandomStrollGoal(this, 1.0));
+		this.goalSelector.addGoal(6, new LookAtPlayerGoal(this, Player.class, 6.0F));
+		this.goalSelector.addGoal(7, new RandomLookAroundGoal(this));
+	}
 
-    @Nullable
-    @Override
-    protected SoundEvent getHurtSound(DamageSource damageSource)
-    {
-        return Registration.EntityReg.MOB_KSIGG.getSounds().getHurtSound().get();
-    }
+	@Override
+	public InteractionResult mobInteract(Player player, InteractionHand hand)
+	{
+		ItemStack itemstack = player.getItemInHand(hand);
+		if (itemstack.is(Items.BUCKET) && !this.isBaby())
+		{
+			player.playSound(SoundEvents.COW_MILK, 1.0F, 1.0F);
+			ItemStack itemstack1 = ItemUtils.createFilledResult(itemstack, player, Items.MILK_BUCKET.getDefaultInstance());
+			player.setItemInHand(hand, itemstack1);
+			return InteractionResult.SUCCESS;
+		}
+		else
+			return super.mobInteract(player, hand);
+	}
 
-    @Nullable
-    @Override
-    protected SoundEvent getDeathSound()
-    {
-        return Registration.EntityReg.MOB_KSIGG.getSounds().getDeathSound().get();
-    }
+	@Override
+	public boolean isFood(ItemStack stack)
+	{
+		return stack.is(BioItemTags.KSIGG_FOOD);
+	}
 
-    @Nullable
-    @Override
-    public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
-    {
-        return Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().create(level);
-    }
-    
-    @Override
-    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Ksigg> registrar)
-    {
-        registrar.add("animController", () -> state ->
-        {
-            Ksigg animatable = state.animatable();
-            if (animatable.swinging)
-                state.controller().play(ATTACK);
-            else
-            {
-                if (animatable.walkAnimation.isMoving())
-                    state.controller().play(WALK);
-                else
-                    state.controller().play(IDLE);
-            }
-            return state.controller().getState();
-        }).
-        add("death", () -> state ->
-        {
-            if (state.animatable().isDeadOrDying())
-                state.controller().play(DEATH);
-            else
-                state.controller().stop();
-            return  state.controller().getState();
-        });
-    }
-    
-    @Override
-    protected EntityDimensions getDefaultDimensions(Pose pose)
-    {
-        return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
-    }
-    
-    @Override
-    public PAnimationManager<Ksigg> getAnimationManager(AnimManagerKey key)
-    {
-        return this.manager;
-    }
+	@Override
+	protected float getSoundVolume()
+	{
+		return 0.35f;
+	}
+
+	@Nullable
+	@Override
+	protected SoundEvent getAmbientSound()
+	{
+		return Registration.EntityReg.MOB_KSIGG.getSounds().getIdleSound().get();
+	}
+
+	@Nullable
+	@Override
+	protected SoundEvent getHurtSound(DamageSource damageSource)
+	{
+		return Registration.EntityReg.MOB_KSIGG.getSounds().getHurtSound().get();
+	}
+
+	@Nullable
+	@Override
+	protected SoundEvent getDeathSound()
+	{
+		return Registration.EntityReg.MOB_KSIGG.getSounds().getDeathSound().get();
+	}
+
+	@Nullable
+	@Override
+	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
+	{
+		return Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().create(level);
+	}
+
+	@Override
+	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Ksigg> registrar)
+	{
+		registrar.add("animController", () -> state ->
+		{
+			Ksigg animatable = state.animatable();
+			if (animatable.swinging)
+				state.controller().play(ATTACK);
+			else if (animatable.walkAnimation.isMoving())
+				state.controller().play(WALK);
+			else
+				state.controller().play(IDLE);
+			return state.controller().getState();
+		}).
+		add("death", () -> state ->
+		{
+			if (state.animatable().isDeadOrDying())
+				state.controller().play(DEATH);
+			else
+				state.controller().stop();
+			return  state.controller().getState();
+		});
+	}
+
+	@Override
+	protected EntityDimensions getDefaultDimensions(Pose pose)
+	{
+		return this.isBaby() ? BABY_DIMENSIONS : super.getDefaultDimensions(pose);
+	}
+
+	@Override
+	public PAnimationManager<Ksigg> getAnimationManager(AnimManagerKey key)
+	{
+		return this.manager;
+	}
 }

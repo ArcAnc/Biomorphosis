@@ -29,13 +29,13 @@ public class InventoryMenuMixin
 			at = @At(value = "NEW", target = "(Lnet/minecraft/world/Container;Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/entity/EquipmentSlot;IIILnet/minecraft/resources/ResourceLocation;)Lnet/minecraft/world/inventory/ArmorSlot;"),
 			require = 1)
 	private ArmorSlot replaceArmorSlot(Container container,
-	                                   LivingEntity owner,
-	                                   EquipmentSlot slot,
-	                                   int slotIndex,
-	                                   int x,
-	                                   int y,
-	                                   ResourceLocation emptyIcon,
-	                                   Operation<ArmorSlot> original)
+									   LivingEntity owner,
+									   EquipmentSlot slot,
+									   int slotIndex,
+									   int x,
+									   int y,
+									   ResourceLocation emptyIcon,
+									   Operation<ArmorSlot> original)
 	{
 		return new OrganicArmorSlotReplacement(container, owner, slot, slotIndex, x, y, emptyIcon);
 	}

@@ -15,30 +15,30 @@ import net.minecraft.util.StringRepresentable;
 
 public enum MultiblockType implements StringRepresentable
 {
-    STATIC("static"),
-    DYNAMIC("dynamic");
+	STATIC("static"),
+	DYNAMIC("dynamic");
 
-    public static final Codec<MultiblockType> CODEC = StringRepresentable.fromEnum(MultiblockType :: values);
+	public static final Codec<MultiblockType> CODEC = StringRepresentable.fromEnum(MultiblockType :: values);
 
-    private final String id;
+	private final String id;
 
-    MultiblockType(String id)
-    {
-        this.id = id;
-    }
+	MultiblockType(String id)
+	{
+		this.id = id;
+	}
 
-    @Override
-    public String getSerializedName()
-    {
-        return this.id;
-    }
+	@Override
+	public String getSerializedName()
+	{
+		return this.id;
+	}
 
-    public MapCodec<? extends IMultiblockDefinition> codecForType()
-    {
-        return switch (this)
-        {
-            case DYNAMIC -> DynamicMultiblockDefinition.CODEC;
-            case STATIC -> StaticMultiblockDefinition.CODEC;
-        };
-    }
+	public MapCodec<? extends IMultiblockDefinition> codecForType()
+	{
+		return switch (this)
+		{
+			case DYNAMIC -> DynamicMultiblockDefinition.CODEC;
+			case STATIC -> StaticMultiblockDefinition.CODEC;
+		};
+	}
 }

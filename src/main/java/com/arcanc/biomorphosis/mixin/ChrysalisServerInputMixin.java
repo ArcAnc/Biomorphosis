@@ -58,7 +58,8 @@ public abstract class ChrysalisServerInputMixin
 		ci.cancel();
 	}
 
-	@Inject(method = {
+	@Inject(method =
+	{
 			"handlePlayerInput", "handleMoveVehicle", "handlePlayerCommand", "handlePaddleBoat",
 			"handlePlayerAbilities", "handleTeleportToEntityPacket", "handleInteract", "handleAnimate",
 			"handleSetCarriedItem", "handlePickItem", "handleContainerClick", "handleContainerButtonClick",

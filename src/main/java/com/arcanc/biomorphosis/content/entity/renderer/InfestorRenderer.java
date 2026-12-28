@@ -29,13 +29,13 @@ public class InfestorRenderer extends PEntityRenderer<Infestor>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("infestor"));
 	private static final ResourceLocation TEXTURE = Database.rl("entity/infestor/0");
-	
+
 	public InfestorRenderer(EntityRendererProvider.Context ctx)
 	{
 		super(ctx, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	@Override
 	public void trueSubmit(PoseStack poseStack, Infestor animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
 	{
@@ -44,7 +44,7 @@ public class InfestorRenderer extends PEntityRenderer<Infestor>
 		super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
 		poseStack.popPose();
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

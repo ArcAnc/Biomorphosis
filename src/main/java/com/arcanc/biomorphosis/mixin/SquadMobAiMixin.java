@@ -22,6 +22,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.behavior.Swim;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
@@ -189,7 +190,7 @@ public abstract class SquadMobAiMixin
 		if (mob.getTarget() == target)
 			return;
 
-		var brain = mob.getBrain();
+		Brain<?> brain = mob.getBrain();
 		if (mob instanceof Infestor && brain.getMemory(Registration.AIReg.INFESTOR_RETURN_POS.get()).isEmpty())
 			brain.setMemory(Registration.AIReg.INFESTOR_RETURN_POS.get(), mob.blockPosition());
 		if (brain.checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED))

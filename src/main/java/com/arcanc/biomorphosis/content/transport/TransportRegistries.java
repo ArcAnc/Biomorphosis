@@ -103,13 +103,13 @@ public final class TransportRegistries
 	{
 		StreamCodec<RegistryFriendlyByteBuf, TransportResourceType<?>> type = ResourceLocation.STREAM_CODEC.<TransportResourceType<?>>map(id ->
 		{
-			var registered = RESOURCES.get(id);
+			TransportResourceType<?> registered = RESOURCES.get(id);
 			if (registered == null)
 				throw new DecoderException("Unknown transport resource type " + id);
 			return registered;
 		}, resourceType ->
 		{
-			var id = RESOURCES.getKey(resourceType);
+			ResourceLocation id = RESOURCES.getKey(resourceType);
 			if (id == null)
 				throw new EncoderException("Unregistered transport resource type " + resourceType);
 			return id;

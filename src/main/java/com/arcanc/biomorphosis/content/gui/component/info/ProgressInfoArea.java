@@ -26,86 +26,83 @@ import java.util.function.Supplier;
 
 public class ProgressInfoArea extends InfoArea
 {
-    protected final ProgressInfo info;
-    protected final ResourceLocation progressTexture;
+	protected final ProgressInfo info;
+	protected final ResourceLocation progressTexture;
 
-    public ProgressInfoArea(Rect2i area, ProgressInfo info)
-    {
-        this(area, info, PROGRESS);
-    }
+	public ProgressInfoArea(Rect2i area, ProgressInfo info)
+	{
+		this(area, info, PROGRESS);
+	}
 
-    public ProgressInfoArea(Rect2i area, ProgressInfo info, ResourceLocation texture)
-    {
-        super(area);
-        this.info = info;
-        this.progressTexture = texture;
-    }
+	public ProgressInfoArea(Rect2i area, ProgressInfo info, ResourceLocation texture)
+	{
+		super(area);
+		this.info = info;
+		this.progressTexture = texture;
+	}
 
-    @Override
-    protected void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip)
-    {
-        int current = this.info.current().get();
-        int max = this.info.max().get();
+	@Override
+	protected void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip)
+	{
+		int current = this.info.current().get();
+		int max = this.info.max().get();
 
-        Minecraft mc = RenderHelper.mc();
+		Minecraft mc = RenderHelper.mc();
 
-        float percent = (float)current/max;
+		float percent = (float)current/max;
 
-        if (!Screen.hasShiftDown())
-        {
-            if (current <= 0)
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.PERCENT, 0, 100).withStyle(ChatFormatting.GRAY));
-            else
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.PERCENT, BigDecimal.valueOf(percent * 100).setScale(2, RoundingMode.HALF_UP), 100).withStyle(ChatFormatting.GRAY));
-        }
-        else
-        {
-            if (current <= 0)
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.DIRECT, 0, "???").withStyle(ChatFormatting.GRAY));
-            else
-                tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.DIRECT, current, max).withStyle(ChatFormatting.GRAY));
-        }
+		if (!Screen.hasShiftDown())
+			if (current <= 0)
+				tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.PERCENT, 0, 100).withStyle(ChatFormatting.GRAY));
+			else
+				tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.PERCENT, BigDecimal.valueOf(percent * 100).setScale(2, RoundingMode.HALF_UP), 100).withStyle(ChatFormatting.GRAY));
+		else if (current <= 0)
+			tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.DIRECT, 0, "???").withStyle(ChatFormatting.GRAY));
+		else
+			tooltip.add(Component.translatable(Database.GUI.InfoArea.ProgressBar.Tooltip.DIRECT, current, max).withStyle(ChatFormatting.GRAY));
 
-        if (mc.options.advancedItemTooltips)
-            if (!Screen.hasShiftDown())
-            {
-                tooltip.add(Component.empty());
-                tooltip.add(Component.translatable(Database.GUI.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
-            }
-    }
+		if (mc.options.advancedItemTooltips)
+			if (!Screen.hasShiftDown())
+			{
+				tooltip.add(Component.empty());
+				tooltip.add(Component.translatable(Database.GUI.HOLD_SHIFT).withStyle(ChatFormatting.DARK_GRAY));
+			}
+	}
 
-    @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
-    {
-        int current = this.info.current().get();
-        int max = this.info.max().get();
+	@Override
+	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
+	{
+		int current = this.info.current().get();
+		int max = this.info.max().get();
 
-        guiGraphics.blit(this.progressTexture,
-                this.area.getX(), this.area.getY(),
-                this.area.getWidth(), this.area.getHeight(),
-                0, 0,
-                22, 15,
-                32, 32);
+		guiGraphics.blit(this.progressTexture,
+				this.area.getX(), this.area.getY(),
+				this.area.getWidth(), this.area.getHeight(),
+				0, 0,
+				22, 15,
+				32, 32);
 
-        if (current <= 0)
-            return;
+		if (current <= 0)
+			return;
 
-        float percent = (float)current / max;
+		float percent = (float)current / max;
 
-        float width = this.area.getWidth() * percent;
-        float textureWidth = 22 * percent;
+		float width = this.area.getWidth() * percent;
+		float textureWidth = 22 * percent;
 
-        RenderHelper.blit(
-                guiGraphics,
-                this.progressTexture,
-                this.area.getX(),
-                this.area.getY(),
-                0, 16,
-                width, this.area.getHeight(),
-                0,
-                textureWidth, 15,
-                32, 32);
-    }
+		RenderHelper.blit(
+				guiGraphics,
+				this.progressTexture,
+				this.area.getX(),
+				this.area.getY(),
+				0, 16,
+				width, this.area.getHeight(),
+				0,
+				textureWidth, 15,
+				32, 32);
+	}
 
-    public record ProgressInfo(Supplier<Integer> current, Supplier<Integer> max){}
+	public record ProgressInfo(Supplier<Integer> current, Supplier<Integer> max)
+	{
+	}
 }

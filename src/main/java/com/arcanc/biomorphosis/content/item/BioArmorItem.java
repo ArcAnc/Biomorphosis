@@ -23,7 +23,7 @@ public class BioArmorItem extends ArmorItem implements ItemInterfaces.IMustAddTo
 	{
 		super(material, type, properties);
 	}
-	
+
 	@Override
 	protected String getOrCreateDescriptionId()
 	{

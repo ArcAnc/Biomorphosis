@@ -21,66 +21,68 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
 public final class HotbarInactiveOverlay
 {
-    private static RenderTarget target;
-    private static boolean capturing;
-    private static float activity;
+	private static RenderTarget target;
+	private static boolean capturing;
+	private static float activity;
 
-    private HotbarInactiveOverlay() {}
+	private HotbarInactiveOverlay()
+	{
+	}
 
-    public static void registerGuiLayers(RegisterGuiLayersEvent event)
-    {
-        event.registerBelow(VanillaGuiLayers.HOTBAR, Database.rl("hotbar_capture"), HotbarInactiveOverlay::begin);
-        event.registerAbove(VanillaGuiLayers.HOTBAR, Database.rl("hotbar_inactive"), HotbarInactiveOverlay::end);
-    }
+	public static void registerGuiLayers(RegisterGuiLayersEvent event)
+	{
+		event.registerBelow(VanillaGuiLayers.HOTBAR, Database.rl("hotbar_capture"), HotbarInactiveOverlay::begin);
+		event.registerAbove(VanillaGuiLayers.HOTBAR, Database.rl("hotbar_inactive"), HotbarInactiveOverlay::end);
+	}
 
-    private static void begin(GuiGraphics graphics, DeltaTracker delta)
-    {
-        Minecraft minecraft = RenderHelper.mc();
-        activity = AbilityHudOverlay.activity();
-        if (minecraft.options.hideGui || minecraft.player == null || minecraft.player.isSpectator() ||
-                activity <= 0 || !AbilityHudShader.isReady())
-            return;
+	private static void begin(GuiGraphics graphics, DeltaTracker delta)
+	{
+		Minecraft minecraft = RenderHelper.mc();
+		activity = AbilityHudOverlay.activity();
+		if (minecraft.options.hideGui || minecraft.player == null || minecraft.player.isSpectator() ||
+				activity <= 0 || !AbilityHudShader.isReady())
+			return;
 
-        graphics.flush();
-        RenderTarget main = minecraft.getMainRenderTarget();
-        if (target == null)
-        {
-            target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
-            target.setClearColor(0, 0, 0, 0);
-        }
-        else if (target.width != main.width || target.height != main.height)
-            target.resize(main.width, main.height, Minecraft.ON_OSX);
+		graphics.flush();
+		RenderTarget main = minecraft.getMainRenderTarget();
+		if (target == null)
+		{
+			target = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+			target.setClearColor(0, 0, 0, 0);
+		}
+		else if (target.width != main.width || target.height != main.height)
+			target.resize(main.width, main.height, Minecraft.ON_OSX);
 
-        target.clear(Minecraft.ON_OSX);
-        target.bindWrite(true);
-        capturing = true;
-    }
+		target.clear(Minecraft.ON_OSX);
+		target.bindWrite(true);
+		capturing = true;
+	}
 
-    private static void end(GuiGraphics graphics, DeltaTracker delta)
-    {
-        if (!capturing)
-            return;
-        try
-        {
-            graphics.flush();
-        }
-        finally
-        {
-            RenderHelper.mc().getMainRenderTarget().bindWrite(true);
-            capturing = false;
-        }
-        AbilityHudShader.hotbar(graphics, target.getColorTextureId(), activity);
-    }
+	private static void end(GuiGraphics graphics, DeltaTracker delta)
+	{
+		if (!capturing)
+			return;
+		try
+		{
+			graphics.flush();
+		}
+		finally
+		{
+			RenderHelper.mc().getMainRenderTarget().bindWrite(true);
+			capturing = false;
+		}
+		AbilityHudShader.hotbar(graphics, target.getColorTextureId(), activity);
+	}
 
-    public static void release()
-    {
-        if (target != null)
-        {
-            if (capturing)
-                RenderHelper.mc().getMainRenderTarget().bindWrite(true);
-            capturing = false;
-            target.destroyBuffers();
-            target = null;
-        }
-    }
+	public static void release()
+	{
+		if (target != null)
+		{
+			if (capturing)
+				RenderHelper.mc().getMainRenderTarget().bindWrite(true);
+			capturing = false;
+			target.destroyBuffers();
+			target = null;
+		}
+	}
 }

@@ -36,110 +36,110 @@ import net.neoforged.neoforge.common.Tags;
 
 public class LureCampfireBlock extends BioBaseEntityBlock<LureCampfireBE>
 {
-    public static final BooleanProperty LIT = BlockHelper.BlockProperties.LIT;
-    public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
+	public static final BooleanProperty LIT = BlockHelper.BlockProperties.LIT;
+	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
 
-    public static final MapCodec<LureCampfireBlock> CODEC = simpleCodec(LureCampfireBlock :: new);
+	public static final MapCodec<LureCampfireBlock> CODEC = simpleCodec(LureCampfireBlock :: new);
 
-    public LureCampfireBlock(Properties blockProps)
-    {
-        super(Registration.BETypeReg.BE_LURE_CAMPFIRE, blockProps);
-    }
+	public LureCampfireBlock(Properties blockProps)
+	{
+		super(Registration.BETypeReg.BE_LURE_CAMPFIRE, blockProps);
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        return BlockHelper.castTileEntity(level, pos, LureCampfireBE.class).
-                map(lureCampfireBE ->
-                {
-                    if (!(level instanceof ServerLevel serverLevel))
-                        return ItemInteractionResult.SUCCESS;
-                    if (stack.is(Registration.BlockReg.FLESH.asItem()))
-                    {
-                        LureCampfireBE.UsingResult result = lureCampfireBE.addMeat(stack, player);
-                        if (result.added())
-                        {
-                            player.setItemInHand(hand, result.stack());
-                            return ItemInteractionResult.CONSUME;
-                        }
-                    }
-                    else if (stack.is(Tags.Items.TOOLS_IGNITER))
-                    {
-                        boolean isLit = state.getValue(LIT);
-                        if (!isLit)
-                        {
-                            stack.hurtAndBreak(1, serverLevel, player, item -> {});
-                            serverLevel.setBlockAndUpdate(pos, state.setValue(LIT, true));
-                            return ItemInteractionResult.CONSUME;
-                        }
-                    }
-                    return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-                }).
-                orElse(super.useItemOn(stack, state, level, pos, player, hand, hitResult));
-    }
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		return BlockHelper.castTileEntity(level, pos, LureCampfireBE.class).
+				map(lureCampfireBE ->
+				{
+					if (!(level instanceof ServerLevel serverLevel))
+						return ItemInteractionResult.SUCCESS;
+					if (stack.is(Registration.BlockReg.FLESH.asItem()))
+					{
+						LureCampfireBE.UsingResult result = lureCampfireBE.addMeat(stack, player);
+						if (result.added())
+						{
+							player.setItemInHand(hand, result.stack());
+							return ItemInteractionResult.CONSUME;
+						}
+					}
+					else if (stack.is(Tags.Items.TOOLS_IGNITER))
+					{
+						boolean isLit = state.getValue(LIT);
+						if (!isLit)
+						{
+							stack.hurtAndBreak(1, serverLevel, player, item -> {});
+							serverLevel.setBlockAndUpdate(pos, state.setValue(LIT, true));
+							return ItemInteractionResult.CONSUME;
+						}
+					}
+					return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+				}).
+				orElse(super.useItemOn(stack, state, level, pos, player, hand, hitResult));
+	}
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)
-    {
-        return BlockHelper.castTileEntity(level, pos, LureCampfireBE.class).
-            map(lureCampfireBE ->
-            {
-                if (state.getValue(LIT))
-                {
-                    level.setBlockAndUpdate(pos, state.setValue(LIT, false));
-                    return InteractionResult.sidedSuccess(level.isClientSide());
-                }
-                return InteractionResult.PASS;
-            }).
-                orElse(InteractionResult.PASS);
-    }
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult)
+	{
+		return BlockHelper.castTileEntity(level, pos, LureCampfireBE.class).
+			map(lureCampfireBE ->
+			{
+				if (state.getValue(LIT))
+				{
+					level.setBlockAndUpdate(pos, state.setValue(LIT, false));
+					return InteractionResult.sidedSuccess(level.isClientSide());
+				}
+				return InteractionResult.PASS;
+			}).
+				orElse(InteractionResult.PASS);
+	}
 
-    @Override
-    protected BlockState getInitDefaultState()
-    {
-        return super.getInitDefaultState().setValue(LIT, false).setValue(HORIZONTAL_FACING, Direction.NORTH);
-    }
+	@Override
+	protected BlockState getInitDefaultState()
+	{
+		return super.getInitDefaultState().setValue(LIT, false).setValue(HORIZONTAL_FACING, Direction.NORTH);
+	}
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite()).setValue(LIT, false);
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, context.getHorizontalDirection().getOpposite()).setValue(LIT, false);
+	}
 
-    @Override
-    public BlockState rotate(BlockState state, Rotation rot)
-    {
-        return state.setValue(HORIZONTAL_FACING, rot.rotate(state.getValue(HORIZONTAL_FACING)));
-    }
+	@Override
+	public BlockState rotate(BlockState state, Rotation rot)
+	{
+		return state.setValue(HORIZONTAL_FACING, rot.rotate(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @SuppressWarnings("deprecation")
-    @Override
-    public BlockState mirror(BlockState state, Mirror mirror)
-    {
-        return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
-    }
+	@SuppressWarnings("deprecation")
+	@Override
+	public BlockState mirror(BlockState state, Mirror mirror)
+	{
+		return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
+	}
 
-    @Override
-    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
-    {
-        builder.add(LIT, HORIZONTAL_FACING);
-    }
+	@Override
+	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
+	{
+		builder.add(LIT, HORIZONTAL_FACING);
+	}
 
-    @Override
-    protected RenderShape getRenderShape(BlockState state)
-    {
-        return RenderShape.INVISIBLE;
-    }
+	@Override
+	protected RenderShape getRenderShape(BlockState state)
+	{
+		return RenderShape.INVISIBLE;
+	}
 
-    @Override
-    protected MapCodec<LureCampfireBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<LureCampfireBlock> codec()
+	{
+		return CODEC;
+	}
 }

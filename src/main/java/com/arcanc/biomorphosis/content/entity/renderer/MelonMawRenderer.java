@@ -23,13 +23,13 @@ public class MelonMawRenderer extends PEntityRenderer<MelonMaw>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("melonmaw"));
 	private static final ResourceLocation TEXTURE = Database.rl("entity/melonmaw/0");
-	
+
 	public MelonMawRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

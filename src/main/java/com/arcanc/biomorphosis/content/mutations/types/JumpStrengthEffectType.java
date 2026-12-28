@@ -22,19 +22,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public class JumpStrengthEffectType implements IGeneEffectType<JumpStrengthEffectType>
 {
 	public static final MapCodec<JumpStrengthEffectType> CODEC = MapCodec.unit(JumpStrengthEffectType :: new);
-	
+
 	@Override
 	public MapCodec<JumpStrengthEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.JUMP_STRENGTH.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
@@ -48,7 +48,7 @@ public class JumpStrengthEffectType implements IGeneEffectType<JumpStrengthEffec
 		instance.removeModifier(this.getId());
 		instance.addTransientModifier(new AttributeModifier(this.getId(), dMod, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
@@ -60,10 +60,10 @@ public class JumpStrengthEffectType implements IGeneEffectType<JumpStrengthEffec
 			return;
 		instance.removeModifier(this.getId());
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

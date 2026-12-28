@@ -29,10 +29,10 @@ public interface EquipableMixin
 {
 	@Inject(method = "swapWithEquipmentSlot", at = @At("HEAD"), cancellable = true)
 	private void blockOrganicArmorSlot(Item item,
-	                                   Level level,
-	                                   Player player,
-	                                   InteractionHand hand,
-	                                   CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir)
+									   Level level,
+									   Player player,
+									   InteractionHand hand,
+									   CallbackInfoReturnable<InteractionResultHolder<ItemStack>> cir)
 	{
 		ItemStack stack = player.getItemInHand(hand);
 		EquipmentSlot slot = player.getEquipmentSlotForItem(stack);

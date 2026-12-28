@@ -46,12 +46,12 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 	private Player tradingPlayer;
 	@Nullable
 	protected MerchantOffers offers;
-	
+
 	public Blacksmith(EntityType<? extends PathfinderMob> type, Level level)
 	{
 		super(type, level);
 	}
-	
+
 	@Override
 	protected void registerGoals()
 	{
@@ -75,26 +75,24 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 				)
 		);
 	}
-	
+
 	@Override
 	public void setTradingPlayer(@Nullable Player tradingPlayer)
 	{
 		this.tradingPlayer = tradingPlayer;
 	}
-	
+
 	@Override
 	public @Nullable Player getTradingPlayer()
 	{
 		return this.tradingPlayer;
 	}
-	
+
 	@Override
 	public MerchantOffers getOffers()
 	{
 		if (this.level().isClientSide)
-		{
 			throw new IllegalStateException("Cannot load Villager offers on the client");
-		}
 		else
 		{
 			if (this.offers == null)
@@ -102,11 +100,11 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 				this.offers = new MerchantOffers();
 				this.updateTrades();
 			}
-			
+
 			return this.offers;
 		}
 	}
-	
+
 	private void updateTrades()
 	{
 		VillagerTrades.ItemListing[] listing = Trades.getOffers(PalladinOrders.BASE_ORDER, Trades.PalladinTraderType.BLACKSMITH);
@@ -115,11 +113,12 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 		MerchantOffers merchantOffers = this.getOffers();
 		this.addOffersFromItemListings(merchantOffers, listing, 6);
 	}
-	
+
 	@Override
 	public void overrideOffers(MerchantOffers offers)
-	{ }
-	
+	{
+	}
+
 	@Override
 	public void notifyTrade(MerchantOffer offer)
 	{
@@ -127,40 +126,41 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 		this.ambientSoundTime = -this.getAmbientSoundInterval();
 		this.rewardTradeXp(offer);
 	}
-	
+
 	@Override
 	public void notifyTradeUpdated(ItemStack stack)
-	{ }
-	
+	{
+	}
+
 	@Override
 	public int getVillagerXp()
 	{
 		return 0;
 	}
-	
+
 	@Override
 	public void overrideXp(int xp)
 	{
 	}
-	
+
 	@Override
 	public boolean showProgressBar()
 	{
 		return false;
 	}
-	
+
 	@Override
 	public SoundEvent getNotifyTradeSound()
 	{
 		return SoundEvents.VILLAGER_YES;
 	}
-	
+
 	@Override
 	public boolean isClientSide()
 	{
 		return this.level().isClientSide();
 	}
-	
+
 	@Override
 	protected InteractionResult mobInteract(Player player, InteractionHand hand)
 	{
@@ -179,7 +179,7 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 		}
 		return super.mobInteract(player, hand);
 	}
-	
+
 	@Override
 	public void addAdditionalSaveData(CompoundTag compound)
 	{
@@ -191,7 +191,7 @@ public class Blacksmith extends AbstractPalladin implements Merchant
 			return;
 		compound.put("offers", MerchantOffers.CODEC.encodeStart(this.registryAccess().createSerializationContext(NbtOps.INSTANCE), merchantOffers).getOrThrow());
 	}
-	
+
 	@Override
 	public void readAdditionalSaveData(CompoundTag compound)
 	{

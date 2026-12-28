@@ -96,14 +96,14 @@ final class CubemapSkyboxRenderer
 	}
 
 	private static void addFace(BufferBuilder buffer,
-	                            Matrix4f cameraRotation,
-	                            float cos,
-	                            float sin,
-	                            float x0, float y0, float z0,
-	                            float x1, float y1, float z1,
-	                            float x2, float y2, float z2,
-	                            float x3, float y3, float z3,
-	                            int red, int green, int blue, int alpha)
+								Matrix4f cameraRotation,
+								float cos,
+								float sin,
+								float x0, float y0, float z0,
+								float x1, float y1, float z1,
+								float x2, float y2, float z2,
+								float x3, float y3, float z3,
+								int red, int green, int blue, int alpha)
 	{
 		addVertex(buffer, cameraRotation, cos, sin, x0, y0, z0, red, green, blue, alpha);
 		addVertex(buffer, cameraRotation, cos, sin, x1, y1, z1, red, green, blue, alpha);

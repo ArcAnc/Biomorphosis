@@ -16,13 +16,13 @@ import net.neoforged.neoforge.common.data.ExistingFileHelper;
 
 public final class AnimatedTerrainModelBuilder<T extends ModelBuilder<T>> extends CustomLoaderBuilder<T>
 {
-    private AnimatedTerrainModelBuilder(T parent, ExistingFileHelper files)
-    {
-        super(Database.rl("animated_terrain"), parent, files, true);
-    }
+	private AnimatedTerrainModelBuilder(T parent, ExistingFileHelper files)
+	{
+		super(Database.rl("animated_terrain"), parent, files, true);
+	}
 
-    public static <T extends ModelBuilder<T>> AnimatedTerrainModelBuilder<T> begin(T parent, ExistingFileHelper files)
-    {
-        return new AnimatedTerrainModelBuilder<>(parent, files);
-    }
+	public static <T extends ModelBuilder<T>> AnimatedTerrainModelBuilder<T> begin(T parent, ExistingFileHelper files)
+	{
+		return new AnimatedTerrainModelBuilder<>(parent, files);
+	}
 }

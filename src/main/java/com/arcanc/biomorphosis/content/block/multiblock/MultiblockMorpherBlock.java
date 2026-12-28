@@ -59,7 +59,7 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 			level.removeBlockEntity(pos);
 		}
 	}
-	
+
 	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack,
 											  BlockState state,
@@ -73,23 +73,23 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 			return extractInput(level, pos, player);
 		if (stack.isEmpty())
 			return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-		
+
 		return BlockHelper.castTileEntity(level, pos, MultiblockMorpher.class).
 				map(morpher ->
 				{
 					ItemStack returned = morpher.insertInput(stack, true);
 					if (ItemStack.matches(stack, returned))
 						return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-					
+
 					if (level.isClientSide())
 						return ItemInteractionResult.SUCCESS;
-					
+
 					player.setItemInHand(hand, morpher.insertInput(stack, false));
 					return ItemInteractionResult.CONSUME;
 				}).
 				orElseGet(() -> super.useItemOn(stack, state, level, pos, player, hand, hitResult));
 	}
-	
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state,
 											   Level level,
@@ -103,7 +103,7 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 				case SUCCESS, CONSUME -> InteractionResult.sidedSuccess(level.isClientSide());
 				default -> super.useWithoutItem(state, level, pos, player, hitResult);
 			};
-		
+
 		return BlockHelper.castTileEntity(level, pos, MultiblockMorpher.class).
 				map(morpher ->
 				{
@@ -113,9 +113,9 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 				}).
 				filter(result -> result != InteractionResult.PASS).
 				orElseGet(() -> super.useWithoutItem(state, level, pos, player, hitResult));
-		
+
 	}
-	
+
 	private ItemInteractionResult extractInput(Level level, BlockPos pos, Player player)
 	{
 		return BlockHelper.castTileEntity(level, pos, MultiblockMorpher.class).
@@ -125,7 +125,7 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 						return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 					if (level.isClientSide())
 						return ItemInteractionResult.SUCCESS;
-					
+
 					ItemStack extracted = morpher.extractInput();
 					if (!player.addItem(extracted))
 						player.drop(extracted, false);
@@ -143,5 +143,5 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 	{
 		return state.getValue(STATE) == MultiblockState.FORMED ? super.getShape(state, level, pos, context) : BASIC_SHAPE;
 	}
-	
+
 }

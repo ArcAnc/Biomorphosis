@@ -13,24 +13,26 @@ import net.minecraft.core.BlockPos;
 
 public final class BlockAnimationSeed
 {
-    private BlockAnimationSeed() {}
+	private BlockAnimationSeed()
+	{
+	}
 
-    public static int from(BlockPos pos)
-    {
-        return from(pos.getX(), pos.getY(), pos.getZ());
-    }
+	public static int from(BlockPos pos)
+	{
+		return from(pos.getX(), pos.getY(), pos.getZ());
+	}
 
-    public static int from(int x, int y, int z)
-    {
-        int hash = mix(x ^ 0x9e3779b9);
-        hash = mix(hash ^ Integer.rotateLeft(mix(y ^ 0x85ebca6b), 11));
-        return mix(hash ^ Integer.rotateLeft(mix(z ^ 0xc2b2ae35), 22));
-    }
+	public static int from(int x, int y, int z)
+	{
+		int hash = mix(x ^ 0x9e3779b9);
+		hash = mix(hash ^ Integer.rotateLeft(mix(y ^ 0x85ebca6b), 11));
+		return mix(hash ^ Integer.rotateLeft(mix(z ^ 0xc2b2ae35), 22));
+	}
 
-    private static int mix(int value)
-    {
-        value = (value ^ (value >>> 16)) * 0x7feb352d;
-        value = (value ^ (value >>> 15)) * 0x846ca68b;
-        return value ^ (value >>> 16);
-    }
+	private static int mix(int value)
+	{
+		value = (value ^ (value >>> 16)) * 0x7feb352d;
+		value = (value ^ (value >>> 15)) * 0x846ca68b;
+		return value ^ (value >>> 16);
+	}
 }

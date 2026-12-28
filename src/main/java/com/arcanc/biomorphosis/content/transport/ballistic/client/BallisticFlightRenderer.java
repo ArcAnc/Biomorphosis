@@ -15,9 +15,11 @@ import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -28,6 +30,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -71,7 +74,7 @@ public final class BallisticFlightRenderer
 
 	public static void tick(ClientTickEvent.Pre event)
 	{
-		var game = RenderHelper.mc();
+		Minecraft game = RenderHelper.mc();
 		changeLevel(game.level);
 		if (game.isPaused())
 			return;
@@ -87,17 +90,17 @@ public final class BallisticFlightRenderer
 				level == null || level != RenderHelper.mc().level)
 			return;
 
-		var camera = event.getCamera().getPosition();
-		var poses = event.getPoseStack();
-		var buffers = RenderHelper.mc().renderBuffers().bufferSource();
-		var shell = RenderType.entitySolid(TEXTURE);
-		var vertices = buffers.getBuffer(shell);
+		Vec3 camera = event.getCamera().getPosition();
+		PoseStack poses = event.getPoseStack();
+		MultiBufferSource.BufferSource buffers = RenderHelper.mc().renderBuffers().bufferSource();
+		RenderType shell = RenderType.entitySolid(TEXTURE);
+		VertexConsumer vertices = buffers.getBuffer(shell);
 		float partial = holding ? 1 : event.getPartialTick().getGameTimeDeltaPartialTick(false);
-		for (var segment : current)
+		for (S2CBallisticFlight.Segment segment : current)
 		{
-			var delta = segment.delta();
-			var center = segment.start().add(delta.x * partial, delta.y * partial, delta.z * partial);
-			var pos = BlockPos.containing(center);
+			Vector3f delta = segment.delta();
+			Vec3 center = segment.start().add(delta.x * partial, delta.y * partial, delta.z * partial);
+			BlockPos pos = BlockPos.containing(center);
 			if (!level.hasChunkAt(pos) || !event.getFrustum().isVisible(AABB.ofSize(center, 0.6, 0.6, 0.6)))
 				continue;
 
@@ -107,7 +110,7 @@ public final class BallisticFlightRenderer
 			float yaw = (float)Math.atan2(delta.x, delta.z);
 			float pitch = (float)Math.atan2(-delta.y, Math.hypot(delta.x, delta.z));
 			poses.mulPose(new Quaternionf().rotationYXZ(yaw, pitch, (segment.age() + partial) * 0.24f));
-			for (var face : MESH)
+			for (BallisticFlightRenderer.Face face : MESH)
 				face.draw(vertices, poses.last(), light);
 			poses.popPose();
 		}
@@ -142,7 +145,7 @@ public final class BallisticFlightRenderer
 
 	private static List<Face> bake()
 	{
-		var rings = List.of(
+		List<BallisticFlightRenderer.Ring> rings = List.of(
 				new Ring(-0.23, 0, 0, Tissue.MEMBRANE),
 				new Ring(-0.19, 0.045, 0.082, Tissue.BONE),
 				new Ring(-0.11, 0.082, 0.056, Tissue.MUSCLE),
@@ -153,18 +156,18 @@ public final class BallisticFlightRenderer
 				new Ring(0.12, 0.114, 0.012, Tissue.BONE),
 				new Ring(0.195, 0.062, 0, Tissue.BONE),
 				new Ring(0.245, 0, 0, Tissue.BONE));
-		var faces = new ArrayList<Face>();
+		ArrayList<BallisticFlightRenderer.Face> faces = new ArrayList<Face>();
 		for (int i = 1; i < rings.size(); i++)
 		{
-			var back = rings.get(i - 1);
-			var front = rings.get(i);
+			BallisticFlightRenderer.Ring back = rings.get(i - 1);
+			BallisticFlightRenderer.Ring front = rings.get(i);
 			for (int side = 0; side < SIDES; side++)
 			{
-				var a = back.point(side);
-				var b = back.point(side + 1);
-				var c = front.point(side + 1);
-				var d = front.point(side);
-				var normal = c.subtract(a).cross(d.subtract(b)).normalize();
+				Vec3 a = back.point(side);
+				Vec3 b = back.point(side + 1);
+				Vec3 c = front.point(side + 1);
+				Vec3 d = front.point(side);
+				Vec3 normal = c.subtract(a).cross(d.subtract(b)).normalize();
 				faces.add(new Face(a, b, c, d, normal, back.tissue()));
 			}
 		}

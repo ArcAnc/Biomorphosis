@@ -22,19 +22,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 public class DamageEffectType implements IGeneEffectType<DamageEffectType>
 {
 	public static final MapCodec<DamageEffectType> CODEC = MapCodec.unit(DamageEffectType::new);
-	
+
 	@Override
 	public MapCodec<DamageEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.DAMAGE.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
@@ -47,7 +47,7 @@ public class DamageEffectType implements IGeneEffectType<DamageEffectType>
 		instance.removeModifier(this.getId());
 		instance.addTransientModifier(new AttributeModifier(this.getId(), damageAmount, AttributeModifier.Operation.ADD_VALUE));
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
@@ -59,10 +59,10 @@ public class DamageEffectType implements IGeneEffectType<DamageEffectType>
 			return;
 		instance.removeModifier(this.getId());
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

@@ -29,27 +29,27 @@ public class FleshLootModifier extends LootModifier
 {
 	public static final MapCodec<FleshLootModifier> CODEC = RecordCodecBuilder.mapCodec(instance ->
 			LootModifier.codecStart(instance).apply(instance, FleshLootModifier :: new));
-	
+
 	public FleshLootModifier(LootItemCondition[] conditions)
 	{
 		super(conditions);
 	}
-	
+
 	@Override
 	protected ObjectArrayList<ItemStack> doApply(ObjectArrayList<ItemStack> generatedLoot, LootContext context)
 	{
 		if (!context.hasParam(LootContextParams.THIS_ENTITY) || !context.hasParam(LootContextParams.LAST_DAMAGE_PLAYER))
 			return generatedLoot;
-		
+
 		Entity killed = context.getParam(LootContextParams.THIS_ENTITY);
-		
+
 		RandomSource random = context.getRandom();
 		ItemStack flesh = new ItemStack(Registration.ItemReg.FLESH_PIECE.get(), random.nextInt(3));
 		if (killed instanceof LivingEntity && !(killed.getType() instanceof BioEntityType<?>))
 			generatedLoot.add(flesh);
 		return generatedLoot;
 	}
-	
+
 	@Override
 	public MapCodec<? extends IGlobalLootModifier> codec()
 	{

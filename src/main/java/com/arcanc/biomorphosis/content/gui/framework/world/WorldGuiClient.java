@@ -27,7 +27,7 @@ public final class WorldGuiClient
 	private WorldGuiClient()
 	{
 	}
-	
+
 	public static void register(final IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: render);
@@ -35,7 +35,7 @@ public final class WorldGuiClient
 		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: logout);
 		NeoForge.EVENT_BUS.addListener(WorldGuiClient :: chunkUnloaded);
 	}
-	
+
 	private static void render(RenderLevelStageEvent event)
 	{
 		Minecraft mc = RenderHelper.mc();
@@ -77,7 +77,7 @@ public final class WorldGuiClient
 		GuiDocument.resourcesChanged();
 		WorldGuiManager.get().invalidateContent();
 	}
-	
+
 	public static final class Reload
 	{
 		private Reload()

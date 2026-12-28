@@ -17,10 +17,10 @@ import net.minecraft.world.level.material.Fluid;
 
 public class BioBucketItem extends BucketItem implements ItemInterfaces.IMustAddToCreativeTab, ICustomTooltip
 {
-    public BioBucketItem(Fluid content, Properties properties)
-    {
-        super(content, properties);
-    }
+	public BioBucketItem(Fluid content, Properties properties)
+	{
+		super(content, properties);
+	}
 
 	@Override
 	protected String getOrCreateDescriptionId()
@@ -30,9 +30,9 @@ public class BioBucketItem extends BucketItem implements ItemInterfaces.IMustAdd
 		return this.descriptionId;
 	}
 
-    @Override
-    public StyleData getStyle()
-    {
-        return BioBaseItem.STYLE;
-    }
+	@Override
+	public StyleData getStyle()
+	{
+		return BioBaseItem.STYLE;
+	}
 }

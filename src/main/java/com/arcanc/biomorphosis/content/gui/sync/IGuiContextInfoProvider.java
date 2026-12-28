@@ -13,5 +13,5 @@ import net.minecraft.nbt.CompoundTag;
 
 public interface IGuiContextInfoProvider
 {
-    void writeContextInfo(CompoundTag tag);
+	void writeContextInfo(CompoundTag tag);
 }

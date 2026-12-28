@@ -16,8 +16,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.renderer.Rect2i;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
+import org.joml.Vector2d;
 import org.joml.Vector3f;
 
 public final class GuiEntityPreview
@@ -42,12 +44,12 @@ public final class GuiEntityPreview
 		}
 
 		float centerX = bounds.getWidth() / 2.0f, centerY = bounds.getHeight() / 2.0f;
-		var pointer = context.pointerInCurrentPose(graphics);
+		Vector2d pointer = context.pointerInCurrentPose(graphics);
 		float yaw = pointer == null ? 0 : (float) Math.atan((bounds.getX() + centerX - pointer.x) / 40);
 		float pitch = pointer == null ? 0 : (float) Math.atan((bounds.getY() + centerY - pointer.y) / 40);
 		Quaternionf camera = new Quaternionf().rotateX((float) Math.toRadians(pitch * 20));
 		Quaternionf orientation = new Quaternionf().rotateZ((float) Math.PI).mul(camera).rotateY(angle);
-		var dispatcher = RenderHelper.mc().getEntityRenderDispatcher();
+		EntityRenderDispatcher dispatcher = RenderHelper.mc().getEntityRenderDispatcher();
 		Quaternionf previousCamera = new Quaternionf(dispatcher.cameraOrientation());
 		boolean previousShadow = ((EntityRenderDispatcherAccessor) dispatcher).biomorphosis$shouldRenderShadow();
 		Vector3f[] lights = RenderSystemLightingAccessor.biomorphosis$getShaderLightDirections();
@@ -66,7 +68,7 @@ public final class GuiEntityPreview
 			entity.yHeadRot = entity.getYRot();
 			entity.yHeadRotO = entity.yHeadRot;
 			float size = entity.getScale();
-			var center = new Vector3f(0, entity.getBbHeight() / 2 + offset * size, 0);
+			Vector3f center = new Vector3f(0, entity.getBbHeight() / 2 + offset * size, 0);
 			InventoryScreen.renderEntityInInventory(graphics, centerX, centerY, scale / size, center, orientation, camera, entity);
 		}
 		finally

@@ -20,18 +20,18 @@ import net.minecraft.resources.ResourceLocation;
 public class BlacksmithRenderer extends LivingEntityRenderer<Blacksmith, BlacksmithModel>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("textures/entity/srf/blacksmith.png");
-	
+
 	public BlacksmithRenderer(EntityRendererProvider.Context context)
 	{
 		super(context, new BlacksmithModel(context.bakeLayer(BlacksmithModel.LAYER_LOCATION)), 0.5f);
 	}
-	
+
 	@Override
 	protected boolean shouldShowName(Blacksmith entity)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public ResourceLocation getTextureLocation(Blacksmith entity)
 	{

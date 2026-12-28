@@ -45,7 +45,7 @@ public class GenomeScreen extends Screen
 {
 	private final LivingEntity entity;
 	private final Player player;
-	
+
 	private GeneChooser chooser;
 	private OwnedGeneList ownedGeneList;
 	private OwnedRarityList ownedRarityList;
@@ -57,7 +57,7 @@ public class GenomeScreen extends Screen
 		this.entity = entity;
 		this.player = player;
 	}
-	
+
 	@Override
 	protected void init()
 	{
@@ -68,20 +68,20 @@ public class GenomeScreen extends Screen
 		this.ownedGeneList = new OwnedGeneList(this.minecraft, 275, 20, 75, 150, 40, this.ownedRarityList);
 		this.ownedGeneList.setSelected(this.ownedGeneList.getFirstElement());
 		addRenderableWidget(this.ownedGeneList);
-		
+
 		addRenderableWidget(Button.builder(Component.literal("Add"), button ->
 				{
 					OwnedGeneList.OwnedGeneEntry entry = this.ownedGeneList.getSelected();
 					if (entry == null)
 						return;
-					
+
 					ResourceLocation id = entry.getValue();
 					OwnedRarityList.OwnedRarityEntry rarityEntry = this.ownedRarityList.getSelected();
 					if (rarityEntry == null)
 						return;
 
 					GeneInstance gene = new GeneInstance(id, rarityEntry.getValue());
-					
+
 					if (this.chooser.canAddGene(gene))
 						this.chooser.addGene(gene);
 				}).
@@ -95,19 +95,19 @@ public class GenomeScreen extends Screen
 				pos(90, 200).
 				size(30, 30).
 				build());
-		
+
 		GenomeInstance genome = this.entity.getData(Registration.DataAttachmentsReg.GENOME.get());
 		if (genome.geneInstances().isEmpty())
 			return;
 		NetworkEngine.sendToServer(new C2SAddUnlockedGenes(this.player.getUUID(), genome));
 	}
-	
+
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
 	{
 		//FIXME: юзать метод, который в меню прописан. Избавиться от этого бесполезного куска кода
 		super.render(guiGraphics, mouseX, mouseY, partialTicks);
-		
+
 		this.stabilityInfoArea.render(guiGraphics, mouseX, mouseY, partialTicks);
 		this.errorInfoArea.render(guiGraphics, mouseX, mouseY, partialTicks);
 		List<Component> tooltipList = new ArrayList<>();
@@ -116,12 +116,12 @@ public class GenomeScreen extends Screen
 		if (!tooltipList.isEmpty())
 			guiGraphics.renderTooltip(this.minecraft.font, tooltipList,Optional.empty(), mouseX, mouseY);
 	}
-	
+
 	@Override
 	protected void renderMenuBackground(GuiGraphics guiGraphics, int x, int y, int width, int height)
 	{
 		super.renderMenuBackground(guiGraphics, x, y, width, height);
-		
+
 		RenderHelper.blit(guiGraphics,
 				BioContainerScreen.BACKGROUND,
 				x, y,

@@ -174,7 +174,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 
 		State remap(UUID vessel, int version, VesselPathRemap map)
 		{
-			var turns = this.turns.stream().map(turn ->
+			List<PeristalticMedium.Turn> turns = this.turns.stream().map(turn ->
 					new Turn(turn.leg(), remap(turn.leg(), turn.distance(), vessel, version, map))).toList();
 			return new State(this.legs, this.cursor, remap(this.cursor, this.distance, vessel, version, map),
 					remap(0, this.entryDistance, vessel, version, map), turns);
@@ -182,7 +182,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 
 		private double remap(int index, double distance, UUID vessel, int version, VesselPathRemap map)
 		{
-			var leg = this.legs.get(index);
+			PeristalticMedium.Leg leg = this.legs.get(index);
 			return leg.vessel().equals(vessel) && leg.topologyVersion() == version ? map.distance(distance, leg.forward()) : distance;
 		}
 

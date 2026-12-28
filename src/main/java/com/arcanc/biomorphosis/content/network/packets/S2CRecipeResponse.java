@@ -19,25 +19,25 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record S2CRecipeResponse(ResourceLocation recipeLocation, Recipe<?> recipe) implements IPacket
 {
-    public static final Type<S2CRecipeResponse> TYPE = new Type<>(Database.Network.S2C_RECIPE_RESPONSE);
-    public static final StreamCodec<RegistryFriendlyByteBuf, S2CRecipeResponse> STREAM_CODEC = StreamCodec.composite(
-            ResourceLocation.STREAM_CODEC,
-            S2CRecipeResponse :: recipeLocation,
-            Recipe.STREAM_CODEC,
-            S2CRecipeResponse :: recipe,
-            S2CRecipeResponse :: new
-    );
+	public static final Type<S2CRecipeResponse> TYPE = new Type<>(Database.Network.S2C_RECIPE_RESPONSE);
+	public static final StreamCodec<RegistryFriendlyByteBuf, S2CRecipeResponse> STREAM_CODEC = StreamCodec.composite(
+			ResourceLocation.STREAM_CODEC,
+			S2CRecipeResponse :: recipeLocation,
+			Recipe.STREAM_CODEC,
+			S2CRecipeResponse :: recipe,
+			S2CRecipeResponse :: new
+	);
 
-    @Override
-    public void process(IPayloadContext context)
-    {
+	@Override
+	public void process(IPayloadContext context)
+	{
 		context.enqueueWork(() ->
 				AbstractRecipeComponent.RecipeCache.storeRecipe(context.connection(), recipeLocation(), recipe()));
-    }
+	}
 
-    @Override
-    public Type<S2CRecipeResponse> type()
-    {
-        return TYPE;
-    }
+	@Override
+	public Type<S2CRecipeResponse> type()
+	{
+		return TYPE;
+	}
 }

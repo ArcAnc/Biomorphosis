@@ -49,12 +49,12 @@ import java.util.List;
 public final class WaveClientHandler
 {
 	private static final List<ClientWave> WAVES = new ArrayList<>();
-	
+
 	private static final String CAST_CONTROLLER = "wave_controller";
 	private static final PModelData CAST_MODEL = PModelData.direct(
 			Database.rl("player/abilities/wave"));
 	private static final PRawAnimation CAST_ANIMATION = PRawAnimation.begin().thenPlay("cast").build();
-	
+
 	private WaveClientHandler()
 	{
 	}
@@ -92,7 +92,7 @@ public final class WaveClientHandler
 			WAVES.clear();
 			return;
 		}
-		
+
 		Iterator<ClientWave> iterator = WAVES.iterator();
 		while (iterator.hasNext())
 		{
@@ -123,7 +123,7 @@ public final class WaveClientHandler
 		renderType.draw(buffer.buildOrThrow());
 		poseStack.popPose();
 	}
-	
+
 	public static void registerAnimation(PPlayerAnimationRegistrar registrar)
 	{
 		registrar.register(AbilityCastAnimations.WAVE,
@@ -140,10 +140,10 @@ public final class WaveClientHandler
 						{
 							if (!AbilityCastClientHandler.isCasting(state.animatable().player(), AbilityCastAnimations.WAVE))
 								return ControllerState.STOP;
-					
+
 							if (state.controller().isStopped())
 								state.controller().play(CAST_ANIMATION);
-					
+
 							return ControllerState.PLAY;
 						})).
 						build());

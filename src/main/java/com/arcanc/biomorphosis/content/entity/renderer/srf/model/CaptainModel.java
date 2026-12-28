@@ -66,11 +66,11 @@ public class CaptainModel extends HumanoidModel<Captain>
 		PartDefinition cube_r4 = headBone.addOrReplaceChild("cube_r4", CubeListBuilder.create().
 				texOffs(0, 41).
 				addBox(0.0F, -5.0F, -5.0F, 0.0F, 5.0F, 10.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(0.0F, -8.6F, 3.25F, -1.309F, 0.0F, 0.0F));
-		
+
 		PartDefinition hatBone = rootBone.addOrReplaceChild("hat", CubeListBuilder.create().
 				texOffs(32, 0).
 				addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, CubeDeformation.NONE.extend(0.5F)), PartPose.ZERO);
-		
+
 		PartDefinition bodyBone = rootBone.addOrReplaceChild("body", CubeListBuilder.create().
 						texOffs(0, 25).
 						addBox(-5.0F, 0.0F, -2.0F, 10.0F, 12.0F, 4.0F, new CubeDeformation(0.0F)).
@@ -115,7 +115,7 @@ public class CaptainModel extends HumanoidModel<Captain>
 
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
-	
+
 	@Override
 	public void setupAnim(Captain entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch)
 	{

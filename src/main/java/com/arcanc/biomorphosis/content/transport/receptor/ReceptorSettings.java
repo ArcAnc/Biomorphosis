@@ -120,6 +120,12 @@ public record ReceptorSettings(Optional<BlockTransportEndpoint> source, Optional
 		return this.predicate.map(id -> TransportDefinitions.get(level).predicate(id).isPresent()).orElse(true);
 	}
 
+	public ReceptorSettings withDirection(Direction direction)
+	{
+		return new ReceptorSettings(this.source, this.recipient, this.predicate, this.samples, this.rules, this.amount,
+				this.interval, this.priority, this.stock, direction, this.deny, this.sources, this.extraction);
+	}
+
 	public ReceptorSettings withSamples(List<Optional<TransportResource>> samples)
 	{
 		return withFilter(this.predicate, samples, this.rules);

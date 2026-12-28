@@ -26,13 +26,13 @@ public abstract class LevelRendererMixin
 {
 	@Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
 	private void hideCloudsInCustomSkyboxBiome(PoseStack poseStack,
-	                                           Matrix4f frustumMatrix,
-	                                           Matrix4f projectionMatrix,
-	                                           float partialTick,
-	                                           double camX,
-	                                           double camY,
-	                                           double camZ,
-	                                           CallbackInfo ci)
+											   Matrix4f frustumMatrix,
+											   Matrix4f projectionMatrix,
+											   float partialTick,
+											   double camX,
+											   double camY,
+											   double camZ,
+											   CallbackInfo ci)
 	{
 		if (BiomeSkyboxes.shouldHideClouds())
 			ci.cancel();

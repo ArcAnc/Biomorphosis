@@ -31,12 +31,12 @@ import java.util.Map;
 public class BioGenomeProvider extends BioRegistryData
 {
 	private final Map<ResourceLocation, GeneDefinition> geneDataMap = new HashMap<>();
-	
+
 	public BioGenomeProvider()
 	{
 		super();
 	}
-	
+
 	@Override
 	protected void addContent()
 	{
@@ -84,7 +84,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("amount", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(-30))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.DAMAGE.id()).
 				setImage(Database.GUI.Genome.DAMAGE.image()).
@@ -129,7 +129,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("amount", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(14))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.HEALTH.id()).
 				setImage(Database.GUI.Genome.HEALTH.image()).
@@ -179,7 +179,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("amount", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(10))))).
 				end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.SPEED.id()).
 				setImage(Database.GUI.Genome.SPEED.image()).
@@ -224,7 +224,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("modifier", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(50))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.PROTECTION.id()).
 				setImage(Database.GUI.Genome.PROTECTION.image()).
@@ -274,7 +274,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("amount", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(10))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.SWIM_SPEED.id()).
 				setImage(Database.GUI.Genome.SWIM_SPEED.image()).
@@ -319,7 +319,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("modifier", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(50))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.JUMP_STRENGTH.id()).
 				setImage(Database.GUI.Genome.JUMP_STRENGTH.image()).
@@ -364,7 +364,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("modifier", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(100))))).
 						end().
 				end());
-		
+
 		addDefinition(GeneDefinitionBuilder.
 				builder(Database.GUI.Genome.WINGS.id()).
 				setImage(Database.GUI.Genome.WINGS.image()).
@@ -444,7 +444,7 @@ public class BioGenomeProvider extends BioRegistryData
 										set("modifier", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(40))))).
 						end().
 				end());
-		
+
 	}
 
 	private static AttributeParams flightParams(int speed)
@@ -452,12 +452,12 @@ public class BioGenomeProvider extends BioRegistryData
 		return new AttributeParams(new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createMap(new HashMap<>())).
 				set("speed", new Dynamic<>(JsonOps.INSTANCE, JsonOps.INSTANCE.createInt(speed))));
 	}
-	
+
 	private void addDefinition(GeneDefinition data)
 	{
 		this.geneDataMap.putIfAbsent(data.id(), data);
 	}
-	
+
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
@@ -465,7 +465,7 @@ public class BioGenomeProvider extends BioRegistryData
 				this.geneDataMap.forEach((location, geneDefinition) ->
 						context.register(getDefinitionKey(location), geneDefinition)));
 	}
-	
+
 	private ResourceKey<GeneDefinition> getDefinitionKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);

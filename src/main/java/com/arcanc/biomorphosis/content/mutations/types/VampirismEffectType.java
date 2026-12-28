@@ -19,40 +19,40 @@ import net.minecraft.world.entity.LivingEntity;
 public class VampirismEffectType implements IGeneEffectType<VampirismEffectType>
 {
 	public static final MapCodec<VampirismEffectType> CODEC = MapCodec.unit(VampirismEffectType :: new);
-	
+
 	@Override
 	public MapCodec<VampirismEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.VAMPIRISM.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
 	}
-	
+
 	public void handle(LivingEntity damager, float newDamage, AttributeParams params)
 	{
 		int healthPerDamage = params.getInt("modifier", 0);
 		if (healthPerDamage == 0)
 			return;
-		
+
 		damager.heal(newDamage * (healthPerDamage / 100f));
 	}
 }

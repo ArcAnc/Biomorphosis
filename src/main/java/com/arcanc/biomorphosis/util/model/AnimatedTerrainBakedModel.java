@@ -25,28 +25,28 @@ import java.util.List;
 
 public final class AnimatedTerrainBakedModel extends BakedModelWrapper<BakedModel>
 {
-    private static final ChunkRenderTypeSet LAYERS = ChunkRenderTypeSet.of(AnimatedTerrainRenderType.animatedTerrain());
+	private static final ChunkRenderTypeSet LAYERS = ChunkRenderTypeSet.of(AnimatedTerrainRenderType.animatedTerrain());
 
-    public AnimatedTerrainBakedModel(BakedModel parent)
-    {
-        super(parent);
-    }
+	public AnimatedTerrainBakedModel(BakedModel parent)
+	{
+		super(parent);
+	}
 
-    @Override
-    public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data)
-    {
-        return LAYERS;
-    }
+	@Override
+	public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource random, ModelData data)
+	{
+		return LAYERS;
+	}
 
-    @Override
-    public List<BakedQuad> getQuads(@Nullable BlockState state,
-                                    @Nullable Direction side,
-                                    RandomSource random,
-                                    ModelData data,
-                                    @Nullable RenderType renderType)
-    {
-        if (renderType != null && renderType != AnimatedTerrainRenderType.animatedTerrain())
-            return List.of();
-        return this.originalModel.getQuads(state, side, random, data, null);
-    }
+	@Override
+	public List<BakedQuad> getQuads(@Nullable BlockState state,
+									@Nullable Direction side,
+									RandomSource random,
+									ModelData data,
+									@Nullable RenderType renderType)
+	{
+		if (renderType != null && renderType != AnimatedTerrainRenderType.animatedTerrain())
+			return List.of();
+		return this.originalModel.getQuads(state, side, random, data, null);
+	}
 }

@@ -50,7 +50,7 @@ public final class ReceptorFilterItem extends BioBaseItem
 	@Override
 	public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand)
 	{
-		var stack = player.getItemInHand(hand);
+		ItemStack stack = player.getItemInHand(hand);
 		if (player instanceof ServerPlayer server && !player.isSpectator())
 		{
 			int slot = hand == InteractionHand.MAIN_HAND ? player.getInventory().selected : Inventory.SLOT_OFFHAND;

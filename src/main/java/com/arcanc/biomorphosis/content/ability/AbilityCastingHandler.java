@@ -50,9 +50,7 @@ public final class AbilityCastingHandler
 
 			long gameTime = player.level().getGameTime();
 			if (gameTime >= state.completesAt())
-			{
 				AbilityHelper.completeCast(player, state, ability);
-			}
 		}
 	}
 }

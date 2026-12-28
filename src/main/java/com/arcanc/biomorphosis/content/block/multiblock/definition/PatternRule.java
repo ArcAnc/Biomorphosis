@@ -14,8 +14,8 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 public record PatternRule(PatternPrecondition condition, GrowthPattern.Requirement requirement)
 {
-    public static final Codec<PatternRule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-            PatternPrecondition.CODEC.fieldOf("condition").forGetter(PatternRule :: condition),
-            GrowthPattern.Requirement.CODEC.fieldOf("requirement").forGetter(PatternRule :: requirement)).
-            apply(instance, PatternRule :: new));
+	public static final Codec<PatternRule> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+			PatternPrecondition.CODEC.fieldOf("condition").forGetter(PatternRule :: condition),
+			GrowthPattern.Requirement.CODEC.fieldOf("requirement").forGetter(PatternRule :: requirement)).
+			apply(instance, PatternRule :: new));
 }

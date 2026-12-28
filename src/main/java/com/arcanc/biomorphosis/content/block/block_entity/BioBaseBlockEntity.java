@@ -28,123 +28,123 @@ import org.jetbrains.annotations.Nullable;
 
 public abstract class BioBaseBlockEntity extends BlockEntity
 {
-    public BioBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
-    {
-        super(type, pos, blockState);
-    }
+	public BioBaseBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
+	{
+		super(type, pos, blockState);
+	}
 
-    @Override
-    public void onLoad()
-    {
-        super.onLoad();
-        firstTick();
-    }
+	@Override
+	public void onLoad()
+	{
+		super.onLoad();
+		firstTick();
+	}
 
-    protected abstract void firstTick();
+	protected abstract void firstTick();
 
-    @Override
-    protected void loadAdditional(CompoundTag pTag, HolderLookup.Provider registries)
-    {
-        super.loadAdditional(pTag, registries);
+	@Override
+	protected void loadAdditional(CompoundTag pTag, HolderLookup.Provider registries)
+	{
+		super.loadAdditional(pTag, registries);
 
-        this.readCustomTag(pTag, registries, false);
-    }
+		this.readCustomTag(pTag, registries, false);
+	}
 
-    public abstract void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket);
+	public abstract void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket);
 
-    @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
-    {
-        super.saveAdditional(tag, registries);
-        this.writeCustomTag(tag, registries,false);
-    }
+	@Override
+	protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
+	{
+		super.saveAdditional(tag, registries);
+		this.writeCustomTag(tag, registries,false);
+	}
 
-    public abstract void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket);
+	public abstract void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket);
 
-    @Override
-    public ClientboundBlockEntityDataPacket getUpdatePacket()
-    {
-        return ClientboundBlockEntityDataPacket.create(this, (blockEntity, registryAccess) ->
-        {
-            CompoundTag tag = new CompoundTag();
-            this.writeCustomTag(tag, registryAccess,true);
-            return tag;
-        });
-    }
+	@Override
+	public ClientboundBlockEntityDataPacket getUpdatePacket()
+	{
+		return ClientboundBlockEntityDataPacket.create(this, (blockEntity, registryAccess) ->
+		{
+			CompoundTag tag = new CompoundTag();
+			this.writeCustomTag(tag, registryAccess,true);
+			return tag;
+		});
+	}
 
-    @Override
-    public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries)
-    {
-        CompoundTag nonNullTag = pkt.getTag();
-        this.readCustomTag(nonNullTag, registries, true);
-    }
+	@Override
+	public void onDataPacket(Connection net, ClientboundBlockEntityDataPacket pkt, HolderLookup.Provider registries)
+	{
+		CompoundTag nonNullTag = pkt.getTag();
+		this.readCustomTag(nonNullTag, registries, true);
+	}
 
-    @Override
-    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
-    {
-        this.readCustomTag(tag, registries, true);
-    }
+	@Override
+	public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
+	{
+		this.readCustomTag(tag, registries, true);
+	}
 
-    @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
-    {
-        CompoundTag tag = super.getUpdateTag(registries);
-        writeCustomTag(tag, registries, true);
-        return tag;
-    }
+	@Override
+	public CompoundTag getUpdateTag(HolderLookup.Provider registries)
+	{
+		CompoundTag tag = super.getUpdateTag(registries);
+		writeCustomTag(tag, registries, true);
+		return tag;
+	}
 
-    public void handlePacketFromClient(CompoundTag tag)
-    {
+	public void handlePacketFromClient(CompoundTag tag)
+	{
 
-    }
+	}
 
-    public void handlePacketFromServer(CompoundTag tag)
-    {
+	public void handlePacketFromServer(CompoundTag tag)
+	{
 
-    }
+	}
 
-    public void markContainingBlockForUpdate(@Nullable BlockState newState)
-    {
-        if(this.level!=null)
-            markBlockForUpdate(getBlockPos(), newState);
-    }
+	public void markContainingBlockForUpdate(@Nullable BlockState newState)
+	{
+		if (this.level!=null)
+			markBlockForUpdate(getBlockPos(), newState);
+	}
 
-    public void markBlockForUpdate(BlockPos pos, @Nullable BlockState newState)
-    {
-        BlockState state = level.getBlockState(pos);
-        if(newState == null)
-            newState = state;
-        level.sendBlockUpdated(pos, state, newState, 3);
-        level.updateNeighborsAt(pos, newState.getBlock());
-    }
+	public void markBlockForUpdate(BlockPos pos, @Nullable BlockState newState)
+	{
+		BlockState state = level.getBlockState(pos);
+		if (newState == null)
+			newState = state;
+		level.sendBlockUpdated(pos, state, newState, 3);
+		level.updateNeighborsAt(pos, newState.getBlock());
+	}
 
-    /**
-     * Most calls to {@link BlockEntity#setChanged} should be replaced by this. The vanilla mD also updates comparator
-     * states and re-caches the block state, while in most cases we just want to say "this needs to be saved to disk"
-     */
-    @SuppressWarnings("deprecation")
-    protected void markDirty()
-    {
-        if (this.level != null && this.level.hasChunkAt(getBlockPos()))
-        {
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-            this.level.getChunkAt(getBlockPos()).setUnsaved(true);
-        }
-    }
+	/**
+	 * Most calls to {@link BlockEntity#setChanged} should be replaced by this. The vanilla mD also updates comparator
+	 * states and re-caches the block state, while in most cases we just want to say "this needs to be saved to disk"
+	 */
+	@SuppressWarnings("deprecation")
+	protected void markDirty()
+	{
+		if (this.level != null && this.level.hasChunkAt(getBlockPos()))
+		{
+			level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+			this.level.getChunkAt(getBlockPos()).setUnsaved(true);
+		}
+	}
 
-    /**
-     *  Based on the super version, but works around a Forge patch to World#markChunkDirty causing duplicate comparator
-     * updates and only performs comparator updates if this TE actually has comparator behavior
-     */
-    @Override
-    public void setChanged()
-    {
-        if(this.level != null)
-        {
-            markDirty();
-            BlockState state = getBlockState();
-            if(state.hasAnalogOutputSignal())
-                this.level.updateNeighbourForOutputSignal(this.worldPosition, state.getBlock());
-        }
-    }
+	/**
+	 *  Based on the super version, but works around a Forge patch to World#markChunkDirty causing duplicate comparator
+	 * updates and only performs comparator updates if this TE actually has comparator behavior
+	 */
+	@Override
+	public void setChanged()
+	{
+		if (this.level != null)
+		{
+			markDirty();
+			BlockState state = getBlockState();
+			if (state.hasAnalogOutputSignal())
+				this.level.updateNeighbourForOutputSignal(this.worldPosition, state.getBlock());
+		}
+	}
 }

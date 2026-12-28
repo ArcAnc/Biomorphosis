@@ -21,33 +21,33 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record C2SGuiData(int containerId, CompoundTag tag) implements IPacket
 {
-    public static final Type<C2SGuiData> TYPE = new Type<>(Database.Network.C2S_GUI_DATA);
-    public static final StreamCodec<FriendlyByteBuf, C2SGuiData> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.INT,
-            C2SGuiData :: containerId,
-            ByteBufCodecs.COMPOUND_TAG,
-            C2SGuiData :: tag,
-            C2SGuiData :: new);
+	public static final Type<C2SGuiData> TYPE = new Type<>(Database.Network.C2S_GUI_DATA);
+	public static final StreamCodec<FriendlyByteBuf, C2SGuiData> STREAM_CODEC = StreamCodec.composite(
+			ByteBufCodecs.INT,
+			C2SGuiData :: containerId,
+			ByteBufCodecs.COMPOUND_TAG,
+			C2SGuiData :: tag,
+			C2SGuiData :: new);
 
-    @Override
-    public void process(IPayloadContext context)
-    {
-        Player player = context.player();
-        if (!(player instanceof ServerPlayer serverPlayer))
-            return;
-        context.enqueueWork(() ->
-        {
-            serverPlayer.resetLastActionTime();
-            if (serverPlayer.hasContainerOpen() &&
-                    serverPlayer.containerMenu.containerId == containerId() &&
-                    serverPlayer.containerMenu instanceof IScreenMessageReceiver receiver)
-                receiver.receiveMessage(serverPlayer, tag());
-        });
-    }
+	@Override
+	public void process(IPayloadContext context)
+	{
+		Player player = context.player();
+		if (!(player instanceof ServerPlayer serverPlayer))
+			return;
+		context.enqueueWork(() ->
+		{
+			serverPlayer.resetLastActionTime();
+			if (serverPlayer.hasContainerOpen() &&
+					serverPlayer.containerMenu.containerId == containerId() &&
+					serverPlayer.containerMenu instanceof IScreenMessageReceiver receiver)
+				receiver.receiveMessage(serverPlayer, tag());
+		});
+	}
 
-    @Override
-    public Type<C2SGuiData> type()
-    {
-        return TYPE;
-    }
+	@Override
+	public Type<C2SGuiData> type()
+	{
+		return TYPE;
+	}
 }

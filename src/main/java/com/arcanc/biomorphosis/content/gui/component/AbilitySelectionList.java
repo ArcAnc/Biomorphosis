@@ -28,7 +28,7 @@ public class AbilitySelectionList extends AbstractSelectionList<AbilitySelection
 	private final Consumer<ResourceLocation> selectionHandler;
 
 	public AbilitySelectionList(Minecraft minecraft, int x, int y, int width, int height, int itemHeight,
-	                            List<ResourceLocation> abilities, Consumer<ResourceLocation> selectionHandler)
+								List<ResourceLocation> abilities, Consumer<ResourceLocation> selectionHandler)
 	{
 		super(minecraft, width, height, y, itemHeight);
 		this.setX(x);
@@ -76,7 +76,7 @@ public class AbilitySelectionList extends AbstractSelectionList<AbilitySelection
 
 		@Override
 		public void render(GuiGraphics graphics, int index, int top, int left, int width, int height,
-		                   int mouseX, int mouseY, boolean hovering, float partialTick)
+						   int mouseX, int mouseY, boolean hovering, float partialTick)
 		{
 			Font font = minecraft.font;
 			AbilityHelper.getAbility(this.abilityId).flatMap(IAbility :: getIcon).ifPresent(icon ->

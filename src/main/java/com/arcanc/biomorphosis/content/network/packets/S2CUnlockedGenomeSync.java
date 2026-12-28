@@ -40,7 +40,7 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 					apply(GeneInstance.STREAM_CODEC),
 			S2CUnlockedGenomeSync::newGenes,
 			S2CUnlockedGenomeSync :: new);
-	
+
 	@Override
 	public void process(IPayloadContext context)
 	{
@@ -49,13 +49,13 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 			ClientLevel level = RenderHelper.mc().level;
 			if (level == null)
 				return;
-			
+
 			Player player = context.player();
 			if (!(player instanceof LocalPlayer localPlayer))
 				return;
 			localPlayer.setData(Registration.DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome());
-			
-			
+
+
 			if (!this.newGenes.isEmpty())
 				this.newGenes.forEach(geneInstance ->
 					{
@@ -63,15 +63,15 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 								lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY).
 								getOrThrow(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, geneInstance.id())).
 								value();
-						if(definition == null)
+						if (definition == null)
 							return;
-						
+
 						GeneDefinition.RarityData data = definition.rarityData().get(geneInstance.rarity());
 						if (data == null)
 							return;
-						
+
 						ResourceLocation image = definition.image();
-						
+
 						OverlayRenderHandler.AdvancementOverlays.addAdvancement(new OverlayRenderHandler.AdvancementOverlays.AdvancementRenderable()
 						{
 							@Override
@@ -79,14 +79,14 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 							{
 								return image;
 							}
-							
+
 							@Override
 							public Component getName()
 							{
 								return Component.translatable(Database.GUI.Genome.Translations.GENE_NAME.apply(geneInstance.id())).
 										withColor(geneInstance.rarity().getColor());
 							}
-							
+
 							@Override
 							public Component getAdditionalInfo()
 							{
@@ -96,7 +96,7 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 					});
 		});
 	}
-	
+
 	@Override
 	public Type<S2CUnlockedGenomeSync> type()
 	{

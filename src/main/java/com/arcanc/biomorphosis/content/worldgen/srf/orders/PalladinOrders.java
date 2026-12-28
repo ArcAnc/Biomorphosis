@@ -20,9 +20,9 @@ import java.util.Set;
 public class PalladinOrders
 {
 	public static final Set<ResourceKey<PalladinOrder>> FULL_ORDERS = new HashSet<>();
-	
+
 	public static final ResourceKey<PalladinOrder> BASE_ORDER = create("base");
-	
+
 	private static ResourceKey<PalladinOrder> create(String name)
 	{
 		ResourceKey<PalladinOrder> order = ResourceKey.create(Registration.PalladinOrderReg.ORDER_KEY, Database.rl(name));

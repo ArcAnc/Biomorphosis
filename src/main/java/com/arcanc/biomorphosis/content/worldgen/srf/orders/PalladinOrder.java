@@ -20,5 +20,5 @@ public record PalladinOrder(SerializableColor color)
 			group(
 					SerializableColor.CODEC.fieldOf("color").forGetter(PalladinOrder :: color)
 	).apply(instance, PalladinOrder :: new));
-	
+
 }

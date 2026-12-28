@@ -34,30 +34,30 @@ import org.jetbrains.annotations.Nullable;
 public class MultiblockTurretRenderer extends PBlockRenderer<MultiblockTurret>
 {
 	private static final ResourceLocation TEXTURE = Database.rl("block/turret/0");
-	
+
 	public static final PModelData MORPHED = PModelData.block(Database.rl("turret"));
 	private static final PModelData MORPHING = MORPHED;
 	private static final PModelData DISASSEMBLED = MORPHED;
-	
+
 	public MultiblockTurretRenderer(BlockEntityRendererProvider.Context ctx)
 	{
 		super(MORPHED,
 				PRenderTypes.RenderTypeProvider :: trianglesSolid);
 	}
-	
+
 	@Override
 	public @Nullable PBakedModel getModel(MultiblockTurret animatable)
 	{
 		return this.getModelData(animatable).getModel();
 	}
-	
+
 	@Override
 	public PModelData getModelData(MultiblockTurret animatable)
 	{
 		MultiblockState state = animatable.getBlockState().getValue(MultiblockPartBlock.STATE);
 		return state == MultiblockState.FORMED ? MORPHED : state == MultiblockState.MORPHING ? MORPHING : DISASSEMBLED;
 	}
-	
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(MultiblockTurret animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -73,20 +73,20 @@ public class MultiblockTurretRenderer extends PBlockRenderer<MultiblockTurret>
 				inherited.emissive(),
 				PAlphaMode.TRANSLUCENT);
 	}
-	
+
 	@Override
 	public AABB getRenderBoundingBox(MultiblockTurret blockEntity)
 	{
 		BlockPos size = blockEntity.getDefinition().map(IMultiblockDefinition :: size).orElse(BlockPos.ZERO);
 		return blockEntity.isMaster() ? new AABB(Vec3.atCenterOf(blockEntity.getBlockPos().subtract(size)), Vec3.atCenterOf(blockEntity.getBlockPos().offset(size))) : super.getRenderBoundingBox(blockEntity);
 	}
-	
+
 	@Override
 	public boolean shouldRender(MultiblockTurret blockEntity, Vec3 cameraPos)
 	{
 		return blockEntity.isMaster() && blockEntity.getBlockState().getValue(MultiblockPartBlock.STATE) == MultiblockState.FORMED && super.shouldRender(blockEntity, cameraPos);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MORPHED).

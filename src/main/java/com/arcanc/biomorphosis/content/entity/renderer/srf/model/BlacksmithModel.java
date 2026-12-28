@@ -21,7 +21,7 @@ import net.minecraft.client.renderer.RenderType;
 public class BlacksmithModel extends HumanoidModel<Blacksmith>
 {
 	public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(Database.rl("blacksmith"), "main");
-	
+
 	public BlacksmithModel(ModelPart root)
 	{
 		super(root, RenderType :: entityCutout);
@@ -59,12 +59,12 @@ public class BlacksmithModel extends HumanoidModel<Blacksmith>
 		PartDefinition cube_r4 = headBone.addOrReplaceChild("cube_r4", CubeListBuilder.create().
 				texOffs(36, 16).
 				addBox(-1.5F, -6.5F, -1.5F, 3.0F, 6.0F, 3.0F, new CubeDeformation(0.0F)), PartPose.offsetAndRotation(-7.5F, -1.5F, 0.5F, 0.0F, -1.5708F, 0.0F));
-		
+
 		PartDefinition hatBone = rootBone.addOrReplaceChild("hat", CubeListBuilder.create().
 				texOffs(32, 0).
 				addBox(-4.0F, -8.0F, -4.0F, 8.0F, 8.0F, 8.0F, CubeDeformation.NONE.extend(0.5F)), PartPose.ZERO);
-		
-		
+
+
 		PartDefinition bodyBone = rootBone.addOrReplaceChild("body", CubeListBuilder.create().
 						texOffs(46, 38).
 						addBox(-2.0F, -2.0F, -2.0F, 4.0F, 2.0F, 4.0F, new CubeDeformation(0.0F)).
@@ -113,7 +113,7 @@ public class BlacksmithModel extends HumanoidModel<Blacksmith>
 
 		return LayerDefinition.create(meshdefinition, 128, 128);
 	}
-	
+
 	@Override
 	public void setupAnim(Blacksmith entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch)
 	{

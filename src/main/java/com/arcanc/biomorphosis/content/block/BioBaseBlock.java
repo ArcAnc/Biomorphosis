@@ -31,12 +31,12 @@ import org.jetbrains.annotations.Nullable;
 
 public class BioBaseBlock extends Block implements SimpleWaterloggedBlock, BlockInterfaces.IWrencheable
 {
-    public BioBaseBlock(Properties props)
-    {
-        super(props);
+	public BioBaseBlock(Properties props)
+	{
+		super(props);
 
-        this.registerDefaultState(getInitDefaultState());
-    }
+		this.registerDefaultState(getInitDefaultState());
+	}
 
 	@Override
 	public String getDescriptionId()
@@ -46,84 +46,76 @@ public class BioBaseBlock extends Block implements SimpleWaterloggedBlock, Block
 		return this.descriptionId;
 	}
 
-    protected BlockState getInitDefaultState ()
-    {
-        BlockState state = this.stateDefinition.any();
-        if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
-        {
-            state = state.setValue(BlockHelper.BlockProperties.WATERLOGGED, Boolean.FALSE);
-        }
-        return state;
-    }
+	protected BlockState getInitDefaultState ()
+	{
+		BlockState state = this.stateDefinition.any();
+		if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
+			state = state.setValue(BlockHelper.BlockProperties.WATERLOGGED, Boolean.FALSE);
+		return state;
+	}
 
-    /**
-     * WATERLOGGING
-     */
+	/**
+	 * WATERLOGGING
+	 */
 
-    @Override
-    public BlockState getStateForPlacement(BlockPlaceContext context)
-    {
-        BlockState state = this.defaultBlockState();
-        if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
-            return state.setValue(BlockHelper.BlockProperties.WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
-        return state;
-    }
-    
-    
-    @Override
-    protected BlockState updateShape(BlockState state,
-                                              Direction direction,
-                                              BlockState neighborState,
-                                              LevelAccessor level,
-                                              BlockPos pos,
-                                              BlockPos neighborPos)
-    {
-        if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && state.getValue(BlockHelper.BlockProperties.WATERLOGGED))
-        {
-            level.getFluidTicks().schedule(new ScheduledTick<>(Fluids.WATER, pos, Fluids.WATER.getTickDelay(level), 0));
-        }
-        return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
-    }
-    
-    @Override
-    public FluidState getFluidState(BlockState state)
-    {
-        if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && state.getValue(BlockHelper.BlockProperties.WATERLOGGED))
-        {
-            return Fluids.WATER.getSource(false);
-        }
-        return super.getFluidState(state);
-    }
+	@Override
+	public BlockState getStateForPlacement(BlockPlaceContext context)
+	{
+		BlockState state = this.defaultBlockState();
+		if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
+			return state.setValue(BlockHelper.BlockProperties.WATERLOGGED, context.getLevel().getFluidState(context.getClickedPos()).getType() == Fluids.WATER);
+		return state;
+	}
 
-    @Override
-    public boolean canPlaceLiquid(@Nullable Player player, BlockGetter world, BlockPos pos, BlockState state, Fluid liquid)
-    {
-        return state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && SimpleWaterloggedBlock.super.canPlaceLiquid(player, world, pos, state, liquid);
-    }
 
-    @Override
-    public boolean placeLiquid(LevelAccessor world, BlockPos pos, BlockState state, FluidState liquid)
-    {
-        return state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && SimpleWaterloggedBlock.super.placeLiquid(world, pos, state, liquid);
-    }
+	@Override
+	protected BlockState updateShape(BlockState state,
+											  Direction direction,
+											  BlockState neighborState,
+											  LevelAccessor level,
+											  BlockPos pos,
+											  BlockPos neighborPos)
+	{
+		if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && state.getValue(BlockHelper.BlockProperties.WATERLOGGED))
+			level.getFluidTicks().schedule(new ScheduledTick<>(Fluids.WATER, pos, Fluids.WATER.getTickDelay(level), 0));
+		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+	}
 
-    @Override
-    public ItemStack pickupBlock(@Nullable Player player, LevelAccessor world, BlockPos pos, BlockState state)
-    {
-        if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
-        {
-            return SimpleWaterloggedBlock.super.pickupBlock(player, world, pos, state);
-        }
-        return ItemStack.EMPTY;
-    }
+	@Override
+	public FluidState getFluidState(BlockState state)
+	{
+		if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && state.getValue(BlockHelper.BlockProperties.WATERLOGGED))
+			return Fluids.WATER.getSource(false);
+		return super.getFluidState(state);
+	}
 
-    /**
-     * WRENCHEABLE
-     */
+	@Override
+	public boolean canPlaceLiquid(@Nullable Player player, BlockGetter world, BlockPos pos, BlockState state, Fluid liquid)
+	{
+		return state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && SimpleWaterloggedBlock.super.canPlaceLiquid(player, world, pos, state, liquid);
+	}
 
-    @Override
-    public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-    {
-        return InteractionResult.PASS;
-    }
+	@Override
+	public boolean placeLiquid(LevelAccessor world, BlockPos pos, BlockState state, FluidState liquid)
+	{
+		return state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED) && SimpleWaterloggedBlock.super.placeLiquid(world, pos, state, liquid);
+	}
+
+	@Override
+	public ItemStack pickupBlock(@Nullable Player player, LevelAccessor world, BlockPos pos, BlockState state)
+	{
+		if (state.hasProperty(BlockHelper.BlockProperties.WATERLOGGED))
+			return SimpleWaterloggedBlock.super.pickupBlock(player, world, pos, state);
+		return ItemStack.EMPTY;
+	}
+
+	/**
+	 * WRENCHEABLE
+	 */
+
+	@Override
+	public InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
+	{
+		return InteractionResult.PASS;
+	}
 }

@@ -90,10 +90,8 @@ public class OrganicArmorInventoryMenu extends BioContainerMenu
 					return ItemStack.EMPTY;
 			}
 			else if (index >= HOTBAR_START && index < HOTBAR_END)
-			{
 				if (!this.moveItemStackTo(original, PLAYER_INV_START, PLAYER_INV_END, false))
 					return ItemStack.EMPTY;
-			}
 		}
 
 		if (original.isEmpty())

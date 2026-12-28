@@ -37,11 +37,11 @@ public class FontManagerMixin
 	@Shadow
 	@Final
 	private Map<ResourceLocation, FontSet> fontSets;
-	
+
 	@Shadow
 	@Final
 	private TextureManager textureManager;
-	
+
 	@Inject(method = "apply", at = @At("TAIL"))
 	private void createBioFontSet(FontManager.Preparation preparation, ProfilerFiller profiler, CallbackInfo ci, @Local Set<FontOption> set)
 	{

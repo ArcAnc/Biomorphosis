@@ -34,12 +34,12 @@ import java.util.concurrent.CompletableFuture;
 public class BioGenomeTemplatesProvider
 {
 	private final Map<ResourceLocation, GenomeTemplate> templates = new LinkedHashMap<>();
-	
+
 	public BioGenomeTemplatesProvider()
 	{
-	
+
 	}
-	
+
 	public void addTemplates()
 	{
 
@@ -90,7 +90,7 @@ public class BioGenomeTemplatesProvider
 														GeneRarity.COMMON))
 								))
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.AXOLOTL,
 				WeightedRandomList.create(
@@ -147,7 +147,7 @@ public class BioGenomeTemplatesProvider
 						)
 				)
 		));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.BAT,
 				WeightedRandomList.create(
@@ -217,7 +217,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.CAT,
 				WeightedRandomList.create(
@@ -288,7 +288,7 @@ public class BioGenomeTemplatesProvider
 						)
 				)
 		));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.COD,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -356,7 +356,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.COW,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -411,7 +411,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.HORSE,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -480,7 +480,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.MULE,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -536,7 +536,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.OCELOT,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -592,7 +592,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.RABBIT,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -648,7 +648,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.WOLF,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -716,7 +716,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.SILVERFISH,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -772,7 +772,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.FOX,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -828,7 +828,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.POLAR_BEAR,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -900,7 +900,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.FROG,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -969,7 +969,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.SQUID,
 				WeightedRandomList.create(
@@ -1060,7 +1060,7 @@ public class BioGenomeTemplatesProvider
 														GeneRarity.COMMON))))
 				)
 		));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.GLOW_SQUID,
 				WeightedRandomList.create(
@@ -1117,7 +1117,7 @@ public class BioGenomeTemplatesProvider
 						)
 				)
 		));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.PIG,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -1172,7 +1172,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.TROPICAL_FISH,
 				WeightedRandomList.create(
@@ -1229,7 +1229,7 @@ public class BioGenomeTemplatesProvider
 						)
 				)
 		));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.SALMON,
 				WeightedRandomList.create(
@@ -1298,7 +1298,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.DOLPHIN,
 				WeightedRandomList.create(
@@ -1354,7 +1354,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.SHEEP,
 				WeightedRandomList.create(
@@ -1410,7 +1410,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.TURTLE,
 				WeightedRandomList.create(
@@ -1458,7 +1458,7 @@ public class BioGenomeTemplatesProvider
 														GeneRarity.COMMON))
 								))
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.PANDA,
 				WeightedRandomList.create(
@@ -1514,7 +1514,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(EntityType.PIGLIN,
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
@@ -1569,7 +1569,7 @@ public class BioGenomeTemplatesProvider
 								)
 						)
 				)));
-		
+
 		addTemplate(new GenomeTemplate(
 				EntityType.HOGLIN,
 				WeightedRandomList.create(
@@ -1619,17 +1619,17 @@ public class BioGenomeTemplatesProvider
 				)));
 
 	}
-	
+
 	private void addTemplate(GenomeTemplate builder)
 	{
 		ResourceLocation id = EntityType.getKey(builder.entityType());
 		if (this.templates.putIfAbsent(id, builder) != null)
 			throw new IllegalStateException("Duplicate Template " + id);
 	}
-	
+
 	public record Runner(PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries) implements DataProvider
 	{
-		
+
 		@Override
 		public CompletableFuture<?> run(CachedOutput output)
 		{
@@ -1639,14 +1639,14 @@ public class BioGenomeTemplatesProvider
 				List<CompletableFuture<?>> list = new ArrayList<>();
 				BioGenomeTemplatesProvider templatesProvider = new BioGenomeTemplatesProvider();
 				templatesProvider.addTemplates();
-				
+
 				for (GenomeTemplate template : templatesProvider.templates.values())
 					list.add(DataProvider.saveStable(output, provider, GenomeTemplate.CODEC, template, pathProvider.json(EntityType.getKey(template.entityType()))));
-				
+
 				return CompletableFuture.allOf(list.toArray(CompletableFuture[] :: new));
 			});
 		}
-		
+
 		@Override
 		public String getName()
 		{

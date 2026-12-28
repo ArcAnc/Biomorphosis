@@ -26,7 +26,7 @@ public interface ChrysalisOccupant
 			return false;
 		if (occupant.biomorphosis$isInChrysalis())
 			return true;
-		
+
 		return player instanceof ServerPlayer serverPlayer &&
 				serverPlayer.serverLevel().getBlockEntity(player.blockPosition()) instanceof MultiblockChrysalis chrysalis &&
 				chrysalis.isMutating(player);

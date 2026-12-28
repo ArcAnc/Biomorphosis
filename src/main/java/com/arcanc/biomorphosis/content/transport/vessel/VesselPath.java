@@ -69,7 +69,7 @@ public final class VesselPath implements ObjectGeometry
 
 	private Vec3 segment(int end)
 	{
-		var direction = this.points.get(end).subtract(this.points.get(end - 1));
+		Vec3 direction = this.points.get(end).subtract(this.points.get(end - 1));
 		return direction.scale(1 / direction.length());
 	}
 
@@ -126,8 +126,8 @@ public final class VesselPath implements ObjectGeometry
 		if (found >= 0)
 			return Optional.of(this.frames[found].rolled(roll));
 		int end = -found - 1;
-		var first = this.frames[end - 1];
-		var second = this.frames[end];
+		SpatialAttachment.Frame first = this.frames[end - 1];
+		SpatialAttachment.Frame second = this.frames[end];
 		double amount = fraction(distance, end);
 		Vec3 tangent = first.forward().lerp(second.forward(), amount);
 		if (first.forward().dot(second.forward()) < -0.99999999)

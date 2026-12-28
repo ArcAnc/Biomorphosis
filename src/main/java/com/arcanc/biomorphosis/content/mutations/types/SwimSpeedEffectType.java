@@ -22,19 +22,19 @@ import net.neoforged.neoforge.common.NeoForgeMod;
 public class SwimSpeedEffectType implements IGeneEffectType<SwimSpeedEffectType>
 {
 	public static final MapCodec<SwimSpeedEffectType> CODEC = MapCodec.unit(SwimSpeedEffectType :: new);
-	
+
 	@Override
 	public MapCodec<SwimSpeedEffectType> mapCodec()
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	public ResourceLocation getId()
 	{
 		return Database.GUI.Genome.SWIM_SPEED.id();
 	}
-	
+
 	@Override
 	public void apply(LivingEntity entity, AttributeParams params)
 	{
@@ -42,7 +42,7 @@ public class SwimSpeedEffectType implements IGeneEffectType<SwimSpeedEffectType>
 		int modifier = params.getInt("modifier", 0);
 		if (modifier == 0)
 			return;
-		
+
 		double dMod = modifier/ 100d;
 		AttributeInstance instance = entity.getAttribute(NeoForgeMod.SWIM_SPEED);
 		if (instance == null)
@@ -50,7 +50,7 @@ public class SwimSpeedEffectType implements IGeneEffectType<SwimSpeedEffectType>
 		instance.removeModifier(this.getId());
 		instance.addTransientModifier(new AttributeModifier(this.getId(), dMod, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
 	}
-	
+
 	@Override
 	public void remove(LivingEntity entity, AttributeParams params)
 	{
@@ -62,10 +62,10 @@ public class SwimSpeedEffectType implements IGeneEffectType<SwimSpeedEffectType>
 			return;
 		instance.removeModifier(this.getId());
 	}
-	
+
 	@Override
 	public void tick(LivingEntity entity, AttributeParams params)
 	{
-	
+
 	}
 }

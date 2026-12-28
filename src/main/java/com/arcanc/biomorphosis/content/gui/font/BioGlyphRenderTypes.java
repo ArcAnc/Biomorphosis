@@ -40,7 +40,7 @@ public class BioGlyphRenderTypes
 		private static final Function<ResourceLocation, RenderType> BIO_TEXT_INTENSITY = Util.memoize(BioGlyphRenderTypes.BioRenderTypesProvider :: bioTextIntensity);
 		private static final Function<ResourceLocation, RenderType> BIO_TEXT_INTENSITY_SEE_THROUGH = Util.memoize(BioGlyphRenderTypes.BioRenderTypesProvider :: bioTextIntensitySeeThrough);
 		private static final Function<ResourceLocation, RenderType> BIO_TEXT_INTENSITY_POLYGON_OFFSET = Util.memoize(BioGlyphRenderTypes.BioRenderTypesProvider :: bioTextIntensityPolygonOffset);
-		
+
 		public static GlyphRenderTypes create(ResourceLocation resourceLocation, boolean colored)
 		{
 			return colored
@@ -53,7 +53,7 @@ public class BioGlyphRenderTypes
 					BIO_TEXT_INTENSITY_SEE_THROUGH.apply(resourceLocation),
 					BIO_TEXT_INTENSITY_POLYGON_OFFSET.apply(resourceLocation));
 		}
-		
+
 		private static RenderType bioText(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -64,7 +64,7 @@ public class BioGlyphRenderTypes
 					createCompositeState(false);
 			return RenderType.create("bio_text", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
-		
+
 		private static RenderType bioTextSeeThrough(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -77,7 +77,7 @@ public class BioGlyphRenderTypes
 					createCompositeState(false);
 			return RenderType.create("bio_text_see_through", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
-		
+
 		private static RenderType bioTextPolygonOffset(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -89,7 +89,7 @@ public class BioGlyphRenderTypes
 					createCompositeState(false);
 			return RenderType.create("bio_text_polygon_offset", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
-		
+
 		private static RenderType bioTextIntensity(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -100,7 +100,7 @@ public class BioGlyphRenderTypes
 					createCompositeState(false);
 			return RenderType.create("bio_text_intensity", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
-		
+
 		private static RenderType bioTextIntensitySeeThrough(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -113,7 +113,7 @@ public class BioGlyphRenderTypes
 					createCompositeState(false);
 			return RenderType.create("bio_text_intensity_see_through", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
-		
+
 		private static RenderType bioTextIntensityPolygonOffset(ResourceLocation resourceLocation)
 		{
 			RenderType.CompositeState state = RenderType.CompositeState.builder().
@@ -126,19 +126,19 @@ public class BioGlyphRenderTypes
 			return RenderType.create("bio_text_intensity_polygon_offset", DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP, VertexFormat.Mode.QUADS, 256, false, true, state);
 		}
 	}
-	
+
 	private static class CustomizableTextureState extends RenderStateShard.TextureStateShard
 	{
 		private final BooleanSupplier blurSupplier;
 		private final BooleanSupplier mipmapSupplier;
-		
+
 		private CustomizableTextureState(ResourceLocation resLoc, BooleanSupplier blur, BooleanSupplier mipmap)
 		{
 			super(resLoc, blur.getAsBoolean(), mipmap.getAsBoolean());
 			this.blurSupplier = blur;
 			this.mipmapSupplier = mipmap;
 		}
-		
+
 		public void setupRenderState()
 		{
 			this.blur = this.blurSupplier.getAsBoolean();
@@ -146,13 +146,13 @@ public class BioGlyphRenderTypes
 			super.setupRenderState();
 		}
 	}
-	
+
 	public static class ShadersProvider
 	{
 		private static final float CYCLE_TICKS = 100f;
 		private static final float MSDF_RANGE = 4f;
 		private static final float DEFORMATION_STRENGTH = 0.5f;
-		
+
 		public static class StateShard
 		{
 			private static final RenderStateShard.ShaderStateShard BIO_TEXT_STATE_SHARD = new RenderStateShard.ShaderStateShard(() -> prepareShader(BIO_TEXT_SHADER));
@@ -160,7 +160,7 @@ public class BioGlyphRenderTypes
 			private static final RenderStateShard.ShaderStateShard BIO_TEXT_SEE_THROUGH_STATE_SHARD = new RenderStateShard.ShaderStateShard(() -> prepareShader(BIO_TEXT_SEE_THROUGH_SHADER));
 			private static final RenderStateShard.ShaderStateShard BIO_TEXT_INTENSITY_SEE_THROUGH_STATE_SHARD = new RenderStateShard.ShaderStateShard(() -> prepareShader(BIO_TEXT_INTENSITY_SEE_THROUGH_SHADER));
 		}
-		
+
 		@Nullable
 		public static ShaderInstance BIO_TEXT_SHADER;
 		@Nullable
@@ -169,7 +169,7 @@ public class BioGlyphRenderTypes
 		public static ShaderInstance BIO_TEXT_SEE_THROUGH_SHADER;
 		@Nullable
 		public static ShaderInstance BIO_TEXT_INTENSITY_SEE_THROUGH_SHADER;
-		
+
 		private static @Nullable ShaderInstance prepareShader(@Nullable ShaderInstance shader)
 		{
 			if (shader == null)
@@ -184,12 +184,12 @@ public class BioGlyphRenderTypes
 				float f = (levelTick % CYCLE_TICKS + partialTicks) / CYCLE_TICKS;
 				shader.safeGetUniform("GameTime").set(f);
 			}
-			
+
 			shader.safeGetUniform("MsdfRange").set(MSDF_RANGE);
 			shader.safeGetUniform("DeformationStrength").set(DEFORMATION_STRENGTH);
 			return shader;
 		}
-		
+
 		private static void registerShaders(final RegisterShadersEvent event)
 		{
 			try
@@ -221,7 +221,7 @@ public class BioGlyphRenderTypes
 			}
 		}
 	}
-	
+
 	public static void register(IEventBus modEventBus)
 	{
 		modEventBus.addListener(BioGlyphRenderTypes.ShadersProvider :: registerShaders);

@@ -98,7 +98,7 @@ public final class GuiPulseModel extends GuiElement
 		Vector3f[] light = RenderSystemLightingAccessor.biomorphosis$getShaderLightDirections();
 		Vector3f previous0 = light[0], previous1 = light[1];
 		graphics.pose().pushPose();
-		try (var scope = PRenderContexts.enter(context.offscreen() ? PRenderContexts.Context.OFFSCREEN : PRenderContexts.Context.GUI))
+		try (PRenderContexts.Scope scope = PRenderContexts.enter(context.offscreen() ? PRenderContexts.Context.OFFSCREEN : PRenderContexts.Context.GUI))
 		{
 			Lighting.setupForEntityInInventory();
 			float size = (float) Math.min(this.width.get(), this.height.get()) * this.scale;

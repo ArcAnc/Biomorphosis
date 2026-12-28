@@ -11,5 +11,5 @@ package com.arcanc.biomorphosis.content.gui.component.tooltip;
 
 public interface ICustomTooltip
 {
-    StyleData getStyle();
+	StyleData getStyle();
 }

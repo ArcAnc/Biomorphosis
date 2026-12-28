@@ -25,6 +25,7 @@ import com.arcanc.biomorphosis.content.network.packets.C2SLarvaMorphAction;
 import com.arcanc.biomorphosis.content.network.packets.S2CLarvaMorphView;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -67,14 +68,14 @@ public final class LarvaMorphGui
 	private LarvaMorphGui()
 	{
 	}
-	
+
 	public static void register()
 	{
 		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: tick);
 		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: renderClearance);
 		NeoForge.EVENT_BUS.addListener(LarvaMorphGui :: logout);
 	}
-	
+
 	private static RenderType clearanceRenderType(String name, RenderStateShard.DepthTestStateShard depthTest)
 	{
 		return RenderType.create(name, DefaultVertexFormat.POSITION_COLOR_NORMAL, VertexFormat.Mode.LINES, 1536, false, true,
@@ -143,7 +144,7 @@ public final class LarvaMorphGui
 
 	private static void drawClearance(RenderLevelStageEvent event, RenderType type, AABB bounds, float red, float green, float blue, float alpha)
 	{
-		var buffer = Tesselator.getInstance().begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
+		BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL);
 		LevelRenderer.renderLineBox(event.getPoseStack(), buffer, bounds, red, green, blue, alpha);
 		type.draw(buffer.buildOrThrow());
 	}
@@ -183,7 +184,7 @@ public final class LarvaMorphGui
 		label.position(x + Math.max(0, (width - textWidth) / 2), y).pivot(0, 0);
 		label.scaleX.set(Math.min(1.0, (double) width / textWidth));
 	}
-	
+
 	private static final class View
 	{
 		private final Larva larva;
@@ -351,8 +352,8 @@ public final class LarvaMorphGui
 		if (previous.page() != next.page() || previous.pages() != next.pages() || previous.state() != next.state() ||
 				previous.refundable() != next.refundable())
 			return false;
-		var first = previous.recipe().orElse(null);
-		var second = next.recipe().orElse(null);
+		S2CLarvaMorphView.RecipeView first = previous.recipe().orElse(null);
+		S2CLarvaMorphView.RecipeView second = next.recipe().orElse(null);
 		if (first == null || second == null)
 			return first == second;
 		if (!first.id().equals(second.id()) || first.result() != second.result() || first.seconds() != second.seconds() ||
@@ -360,8 +361,8 @@ public final class LarvaMorphGui
 			return false;
 		for (int index = 0; index < first.costs().size(); index++)
 		{
-			var a = first.costs().get(index);
-			var b = second.costs().get(index);
+			S2CLarvaMorphView.Cost a = first.costs().get(index);
+			S2CLarvaMorphView.Cost b = second.costs().get(index);
 			if (a.amount() != b.amount() || a.deposited() != b.deposited() ||
 					a.alternativeCount() != b.alternativeCount() || !ItemStack.listMatches(a.examples(), b.examples()))
 				return false;

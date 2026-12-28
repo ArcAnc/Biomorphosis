@@ -9,6 +9,9 @@
 
 package com.arcanc.biomorphosis.content.entity;
 
+import java.util.Optional;
+import java.util.UUID;
+
 
 import com.arcanc.biomorphosis.content.entity.ai.goals.SwarmHurtByTargetGoal;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
@@ -47,7 +50,7 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
 	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
-	
+
 	public Swarmling(EntityType<? extends Animal> type, Level level)
 	{
 		super(type, level);
@@ -66,7 +69,7 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 		return OBB.at(position(), new Vec3(0.0, getBbHeight() / 2.0, 0.0),
 				getBbWidth() * 0.5, getBbHeight(), getBbWidth() * 1.5f, this.yBodyRot);
 	}
-	
+
 	@Override
 	public boolean canAttack(LivingEntity target)
 	{
@@ -78,7 +81,7 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	{
 		this.goalSelector.addGoal(0, new FloatGoal(this));
 		this.goalSelector.addGoal(0, new MeleeAttackGoal(this, 1.1f, false));
-		
+
 		this.targetSelector.addGoal(1, new SwarmHurtByTargetGoal(this, 24));
 		this.targetSelector.addGoal(2, new HurtByTargetGoal(this).setAlertOthers());
 		this.targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
@@ -89,13 +92,13 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 				true,
 				true,
 				entity -> SwarmTargeting.isValidSwarmEnemy(this, entity)));
-		
+
 		this.goalSelector.addGoal(3, new BreedGoal(this, 1.0));
 		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
 		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<Swarmling> registrar)
 	{
@@ -116,25 +119,25 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 					return ControllerState.PLAY;
 				});
 	}
-	
+
 	@Override
 	public boolean isFood(ItemStack stack)
 	{
 		return stack.is(BioItemTags.SWARMLING_FOOD);
 	}
-	
+
 	@Override
 	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
 	{
 		Swarmling offspring = Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get().create(level);
 		if (offspring == null || otherParent == this)
 			return offspring;
-		var owner = SwarmOwnership.getOwner(this).filter(id -> SwarmOwnership.isOwnedBy(otherParent, id));
+		Optional<UUID> owner = SwarmOwnership.getOwner(this).filter(id -> SwarmOwnership.isOwnedBy(otherParent, id));
 		if (owner.isPresent() && !SwarmOwnership.assignOwner(offspring, owner.get()))
 			return null;
 		return offspring;
 	}
-	
+
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
@@ -152,7 +155,7 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	{
 		return Registration.EntityReg.MOB_SWARMLING.getSounds().getDeathSound().get();
 	}
-	
+
 	@Override
 	public PAnimationManager<Swarmling> getAnimationManager(AnimManagerKey key)
 	{

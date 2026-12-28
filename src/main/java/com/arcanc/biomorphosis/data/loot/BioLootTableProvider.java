@@ -19,8 +19,8 @@ import java.util.concurrent.CompletableFuture;
 
 public class BioLootTableProvider
 {
-    public static LootTableProvider create(List<LootTableProvider.SubProviderEntry> entries, PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries)
-    {
-        return new LootTableProvider(packOutput, Set.of(), entries, registries);
-    }
+	public static LootTableProvider create(List<LootTableProvider.SubProviderEntry> entries, PackOutput packOutput, CompletableFuture<HolderLookup.Provider> registries)
+	{
+		return new LootTableProvider(packOutput, Set.of(), entries, registries);
+	}
 }

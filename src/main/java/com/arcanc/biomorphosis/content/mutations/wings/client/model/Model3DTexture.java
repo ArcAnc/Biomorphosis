@@ -53,10 +53,11 @@ public final class Model3DTexture extends ModelPart.Cube
 	}
 
 	private static ModelPart.Polygon polygon(float x0, float y0, float z0, float x1, float y1, float z1,
-	                                         float u0, float v0, float u1, float v1, Direction normal)
+											 float u0, float v0, float u1, float v1, Direction normal)
 	{
 		boolean vertical = normal.getAxis().isVertical();
-		ModelPart.Vertex[] vertices = new ModelPart.Vertex[]{
+		ModelPart.Vertex[] vertices = new ModelPart.Vertex[]
+		{
 				new ModelPart.Vertex(x1, y0, z0, 0.0F, 0.0F),
 				new ModelPart.Vertex(x0, y0, vertical ? z0 : z1, 0.0F, 0.0F),
 				new ModelPart.Vertex(x0, y1, z1, 0.0F, 0.0F),
@@ -66,7 +67,7 @@ public final class Model3DTexture extends ModelPart.Cube
 	}
 
 	public static Model3DTexture create(float x, float y, float z, int width, int height, int u, int v,
-	                                    int textureWidth, int textureHeight)
+										int textureWidth, int textureHeight)
 	{
 		return new Model3DTexture(x, y, z, width, height, u, v, textureWidth, textureHeight);
 	}

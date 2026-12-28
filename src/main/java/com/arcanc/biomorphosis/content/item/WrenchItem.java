@@ -28,10 +28,10 @@ import java.util.List;
 
 public class WrenchItem extends BioBaseItem
 {
-    public WrenchItem(Properties properties)
-    {
-        super(properties);
-    }
+	public WrenchItem(Properties properties)
+	{
+		super(properties);
+	}
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag)
@@ -40,10 +40,10 @@ public class WrenchItem extends BioBaseItem
 		tooltipComponents.add(Component.translatable(Database.GUI.Construction.MODE, VesselTool.mode(stack).label()));
 	}
 
-    @Override
-    public InteractionResult onItemUseFirst(ItemStack stack,
-                                                     UseOnContext context)
-    {
+	@Override
+	public InteractionResult onItemUseFirst(ItemStack stack,
+													 UseOnContext context)
+	{
 		if (VesselTool.mode(stack) != VesselTool.Mode.NORMAL)
 		{
 			if (context.getHand() != InteractionHand.MAIN_HAND || context.getPlayer() == null)

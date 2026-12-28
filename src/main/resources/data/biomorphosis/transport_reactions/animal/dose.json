@@ -20,10 +20,9 @@
       "target": "target"
     }
   ],
-  "conditions": [
-    {
-      "type": "biomorphosis:medium",
-      "medium": "biomorphosis:peristaltic"
-    }
-  ]
+  "impact": {
+    "soft": true,
+    "minimum_speed": 0.05,
+    "vessel_contact": true
+  }
 }

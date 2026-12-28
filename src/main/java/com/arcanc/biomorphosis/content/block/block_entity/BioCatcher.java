@@ -50,61 +50,61 @@ import java.util.UUID;
 public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable<BioCatcher>, ServerTickableBE
 {
 	private static final String CATCH_CONTROLLER = "catch_controller";
-    private static final PRawAnimation LOCK_IN = PRawAnimation.begin().thenHold("lock-in").build();
-    private static final PRawAnimation LOCK_OUT = PRawAnimation.begin().thenHold("lock-out").build();
+	private static final PRawAnimation LOCK_IN = PRawAnimation.begin().thenHold("lock-in").build();
+	private static final PRawAnimation LOCK_OUT = PRawAnimation.begin().thenHold("lock-out").build();
 	private static final PRawAnimation HOLD_POSE = PRawAnimation.begin().
 			thenHold("lock-out").
 			withSpeed(0.0f).
 			build();
 
-    private static final int TICK_PERIOD = 20;
+	private static final int TICK_PERIOD = 20;
 
-    private static final AABB CATCH_ZONE = new AABB(8/16f, 1/16f, 8/16f, 9/16f, 6/16f, 9/16f);
-    private final PAnimationManager<BioCatcher> manager = PLibHelper.createManager(this);
+	private static final AABB CATCH_ZONE = new AABB(8/16f, 1/16f, 8/16f, 9/16f, 6/16f, 9/16f);
+	private final PAnimationManager<BioCatcher> manager = PLibHelper.createManager(this);
 
-    private final AABB entityCatchZone;
-    private @Nullable LivingEntity entity = null;
-    private @Nullable EntityInfo entityInfo = null;
+	private final AABB entityCatchZone;
+	private @Nullable LivingEntity entity = null;
+	private @Nullable EntityInfo entityInfo = null;
 	private boolean holdLoadedEntity;
 
-    private final FluidSidedStorage fluidHandler;
+	private final FluidSidedStorage fluidHandler;
 
-    public BioCatcher(BlockPos pos, BlockState blockState)
-    {
-        super(Registration.BETypeReg.BE_CATCHER.get(), pos, blockState);
-        this.entityCatchZone = CATCH_ZONE.move(pos);
+	public BioCatcher(BlockPos pos, BlockState blockState)
+	{
+		super(Registration.BETypeReg.BE_CATCHER.get(), pos, blockState);
+		this.entityCatchZone = CATCH_ZONE.move(pos);
 
-        setSideMode(BasicSidedStorage.RelativeFace.DOWN, BasicSidedStorage.FaceMode.OUTPUT);
+		setSideMode(BasicSidedStorage.RelativeFace.DOWN, BasicSidedStorage.FaceMode.OUTPUT);
 
-        this.fluidHandler = new FluidSidedStorage().
-                addHolder(FluidStackHolder.newBuilder().
-                                setCallback(hold -> this.markDirty()).
-                                setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
-                                setCapacity(200).
-                                build(),
-                        BasicSidedStorage.FaceMode.OUTPUT);
-    }
+		this.fluidHandler = new FluidSidedStorage().
+				addHolder(FluidStackHolder.newBuilder().
+								setCallback(hold -> this.markDirty()).
+								setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
+								setCapacity(200).
+								build(),
+						BasicSidedStorage.FaceMode.OUTPUT);
+	}
 
-    @Override
-    public @Nullable InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
-    {
-        return null;
-    }
+	@Override
+	public @Nullable InteractionResult onUsed(ItemStack stack, UseOnContext ctx)
+	{
+		return null;
+	}
 
-    @Override
-    protected void firstTick()
-    {
-        if (this.level != null && this.level.isClientSide())
-            FluidLevelAnimator.registerBlockEntity(this.level, getBlockPos());
-    }
+	@Override
+	protected void firstTick()
+	{
+		if (this.level != null && this.level.isClientSide())
+			FluidLevelAnimator.registerBlockEntity(this.level, getBlockPos());
+	}
 
-    @Override
-    public void setRemoved()
-    {
-        if (this.level != null && this.level.isClientSide())
-            FluidLevelAnimator.removeBlockEntity(this.level, getBlockPos());
-        super.setRemoved();
-    }
+	@Override
+	public void setRemoved()
+	{
+		if (this.level != null && this.level.isClientSide())
+			FluidLevelAnimator.removeBlockEntity(this.level, getBlockPos());
+		super.setRemoved();
+	}
 
 	@Override
 	public void tickServer()
@@ -141,22 +141,22 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
 		markDirty();
 	}
 
-    private void suckEntityFluid()
-    {
-        if (this.level == null)
-            return;
-        if (this.level.getGameTime() % TICK_PERIOD != 0)
-            return;
-        DamageHelper.dealDamage(this.level.damageSources().dryOut(), 1.0f, this.entity);
-        this.fluidHandler.fill(new FluidStack(Registration.FluidReg.ADRENALINE.still(), 5), IFluidHandler.FluidAction.EXECUTE);
-        markDirty();
-    }
+	private void suckEntityFluid()
+	{
+		if (this.level == null)
+			return;
+		if (this.level.getGameTime() % TICK_PERIOD != 0)
+			return;
+		DamageHelper.dealDamage(this.level.damageSources().dryOut(), 1.0f, this.entity);
+		this.fluidHandler.fill(new FluidStack(Registration.FluidReg.ADRENALINE.still(), 5), IFluidHandler.FluidAction.EXECUTE);
+		markDirty();
+	}
 
-    private void lockEntity()
-    {
-        this.entity.setDeltaMovement(Vec3.ZERO);
-        this.entity.moveTo(this.entityInfo.entityPos(), this.entityInfo.entityRotation().y, this.entityInfo.entityRotation().x);
-    }
+	private void lockEntity()
+	{
+		this.entity.setDeltaMovement(Vec3.ZERO);
+		this.entity.moveTo(this.entityInfo.entityPos(), this.entityInfo.entityRotation().y, this.entityInfo.entityRotation().x);
+	}
 
 	private void findAndCaptureMob()
 	{
@@ -196,17 +196,17 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
 			return ControllerState.PLAY;
 		});
 	}
-    
-    public static @Nullable FluidSidedStorage getFluidHandler(BioCatcher be, @Nullable Direction ctx)
-    {
-        return ctx == null ? be.fluidHandler : be.isAccessible(ctx) ? be.fluidHandler : null;
-    }
-    
-    @Override
-    public PAnimationManager<BioCatcher> getAnimationManager(AnimManagerKey key)
-    {
-        return this.manager;
-    }
+
+	public static @Nullable FluidSidedStorage getFluidHandler(BioCatcher be, @Nullable Direction ctx)
+	{
+		return ctx == null ? be.fluidHandler : be.isAccessible(ctx) ? be.fluidHandler : null;
+	}
+
+	@Override
+	public PAnimationManager<BioCatcher> getAnimationManager(AnimManagerKey key)
+	{
+		return this.manager;
+	}
 
 	@Override
 	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)

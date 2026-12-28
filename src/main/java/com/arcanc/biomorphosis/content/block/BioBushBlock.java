@@ -22,12 +22,12 @@ import net.minecraft.world.level.block.state.BlockState;
 public class BioBushBlock extends BioBaseBlock
 {
 	public static final MapCodec<BioBushBlock> CODEC = simpleCodec(BioBushBlock :: new);
-	
+
 	public BioBushBlock(Properties props)
 	{
 		super(props);
 	}
-	
+
 	@Override
 	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos)
 	{
@@ -35,14 +35,14 @@ public class BioBushBlock extends BioBaseBlock
 				? Blocks.AIR.defaultBlockState()
 				: super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
-	
+
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos)
 	{
 		BlockState below = level.getBlockState(pos.below());
 		return below.is(BioBlockTags.NORPHED_BLOCKS);
 	}
-	
+
 	@Override
 	protected MapCodec<BioBushBlock> codec()
 	{

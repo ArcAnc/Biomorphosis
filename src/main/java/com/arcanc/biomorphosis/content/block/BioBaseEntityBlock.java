@@ -37,102 +37,100 @@ import java.util.function.Supplier;
 
 public class BioBaseEntityBlock<T extends BlockEntity> extends BioBaseBlock implements EntityBlock
 {
-    private final BiFunction<BlockPos, BlockState, T> makeEntity;
-    private BEClassInspectedData classData;
+	private final BiFunction<BlockPos, BlockState, T> makeEntity;
+	private BEClassInspectedData classData;
 
-    public BioBaseEntityBlock(BiFunction<BlockPos, BlockState, T> makeEntity, Properties props)
-    {
-        super(props);
-        this.makeEntity = makeEntity;
-    }
+	public BioBaseEntityBlock(BiFunction<BlockPos, BlockState, T> makeEntity, Properties props)
+	{
+		super(props);
+		this.makeEntity = makeEntity;
+	}
 
-    public BioBaseEntityBlock(Supplier<BlockEntityType<T>> tileType, Properties blockProps)
-    {
-        this((bp, state) -> tileType.get().create(bp, state), blockProps);
-    }
+	public BioBaseEntityBlock(Supplier<BlockEntityType<T>> tileType, Properties blockProps)
+	{
+		this((bp, state) -> tileType.get().create(bp, state), blockProps);
+	}
 
-    @Nullable
-    @Override
-    public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
-    {
-        return makeEntity.apply(pos, state);
-    }
+	@Nullable
+	@Override
+	public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
+	{
+		return makeEntity.apply(pos, state);
+	}
 
-    @Nullable
-    @Override
-    public <T2 extends BlockEntity>
-    BlockEntityTicker<T2> getTicker(Level world, BlockState state, BlockEntityType<T2> type)
-    {
-        return getClassData().makeBaseTicker(world.isClientSide());
-    }
+	@Nullable
+	@Override
+	public <T2 extends BlockEntity>
+	BlockEntityTicker<T2> getTicker(Level world, BlockState state, BlockEntityType<T2> type)
+	{
+		return getClassData().makeBaseTicker(world.isClientSide());
+	}
 
-    @Override
-    public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int eventID, int eventParam)
-    {
-        super.triggerEvent(state, level, pos, eventID, eventParam);
-        return BlockHelper.getTileEntity(level, pos).map(blockEntity -> blockEntity.triggerEvent(eventID, eventParam)).orElse(false);
-    }
+	@Override
+	public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int eventID, int eventParam)
+	{
+		super.triggerEvent(state, level, pos, eventID, eventParam);
+		return BlockHelper.getTileEntity(level, pos).map(blockEntity -> blockEntity.triggerEvent(eventID, eventParam)).orElse(false);
+	}
 
-    @Override
-    protected InteractionResult useWithoutItem(BlockState state,
-                                                        Level level,
-                                                        BlockPos pos,
-                                                        Player player,
-                                                        BlockHitResult hitResult)
-    {
-        BlockEntity tile = level.getBlockEntity(pos);
-        if(tile instanceof MenuProvider menuProvider && !player.isShiftKeyDown())
-        {
-            if(player instanceof ServerPlayer serverPlayer)
-            {
-                if(menuProvider instanceof BlockInterfaces.IInteractionObject<?> interaction)
-                {
-                    interaction = interaction.getGuiMaster();
-                    if(interaction != null && interaction.canUseGui(player))
-                    {
-                        BlockPos masterPos = interaction.getGuiMaster().getBlockPos();
-                        serverPlayer.openMenu(interaction, byteBuf -> byteBuf.writeBlockPos(masterPos));
-                        return InteractionResult.CONSUME;
-                    }
-                }
-                else
-                {
-                    serverPlayer.openMenu(menuProvider);
-                    return InteractionResult.CONSUME;
-                }
-            }
-            return InteractionResult.SUCCESS;
-        }
-        return super.useWithoutItem(state, level, pos, player, hitResult);
-    }
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state,
+														Level level,
+														BlockPos pos,
+														Player player,
+														BlockHitResult hitResult)
+	{
+		BlockEntity tile = level.getBlockEntity(pos);
+		if (tile instanceof MenuProvider menuProvider && !player.isShiftKeyDown())
+		{
+			if (player instanceof ServerPlayer serverPlayer)
+				if (menuProvider instanceof BlockInterfaces.IInteractionObject<?> interaction)
+				{
+					interaction = interaction.getGuiMaster();
+					if (interaction != null && interaction.canUseGui(player))
+					{
+						BlockPos masterPos = interaction.getGuiMaster().getBlockPos();
+						serverPlayer.openMenu(interaction, byteBuf -> byteBuf.writeBlockPos(masterPos));
+						return InteractionResult.CONSUME;
+					}
+				}
+				else
+				{
+					serverPlayer.openMenu(menuProvider);
+					return InteractionResult.CONSUME;
+				}
+			return InteractionResult.SUCCESS;
+		}
+		return super.useWithoutItem(state, level, pos, player, hitResult);
+	}
 
-    private BEClassInspectedData getClassData()
-    {
-        if(this.classData==null)
-        {
-            T tempBE = makeEntity.apply(BlockPos.ZERO, getInitDefaultState());
-            this.classData = new BEClassInspectedData(
-                    tempBE instanceof ServerTickableBE,
-                    tempBE instanceof ClientTickableBE
-            );
-        }
-        return this.classData;
-    }
+	private BEClassInspectedData getClassData()
+	{
+		if (this.classData==null)
+		{
+			T tempBE = makeEntity.apply(BlockPos.ZERO, getInitDefaultState());
+			this.classData = new BEClassInspectedData(
+					tempBE instanceof ServerTickableBE,
+					tempBE instanceof ClientTickableBE
+			);
+		}
+		return this.classData;
+	}
 
-    private record BEClassInspectedData(
-            boolean serverTicking,
-            boolean clientTicking
-    )
-    {
-        @Nullable
-        public <T extends BlockEntity> BlockEntityTicker<T> makeBaseTicker(boolean isClient)
-        {
-            if(serverTicking && !isClient)
-                return ServerTickableBE.makeTicker();
-            else if(clientTicking && isClient)
-                return ClientTickableBE.makeTicker();
-            else
-                return null;
-        }
-    }
+	private record BEClassInspectedData(
+			boolean serverTicking,
+			boolean clientTicking
+	)
+	{
+		@Nullable
+		public <T extends BlockEntity> BlockEntityTicker<T> makeBaseTicker(boolean isClient)
+		{
+			if (serverTicking && !isClient)
+				return ServerTickableBE.makeTicker();
+			else if(clientTicking && isClient)
+				return ClientTickableBE.makeTicker();
+			else
+				return null;
+		}
+	}
 }

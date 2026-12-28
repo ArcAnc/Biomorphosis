@@ -125,7 +125,7 @@ public final class SpikeBarrageClientHandler
 			HANDS_FORWARD_UNTIL.clear();
 			return;
 		}
-		
+
 		HANDS_FORWARD_UNTIL.values().removeIf(endTime -> endTime <= level.getGameTime());
 		SPIKES.removeIf(clientSpike -> ! clientSpike.tick(level));
 	}

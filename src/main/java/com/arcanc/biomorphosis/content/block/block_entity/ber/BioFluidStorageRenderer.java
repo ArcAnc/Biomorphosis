@@ -28,122 +28,122 @@ import org.joml.Vector4f;
 
 public class BioFluidStorageRenderer implements BlockEntityRenderer<BioFluidStorage>
 {
-    private static final float MIN_X =  3.01F/16F;
-    private static final float MAX_X = 12.99F/16F;
-    private static final float MIN_Y =  2.01F/16F;
-    private static final float MAX_Y = 14.99F/16F;
-    private static final float MIN_Z =  3.01F/16F;
-    private static final float MAX_Z = 12.99F/16F;
+	private static final float MIN_X =  3.01F/16F;
+	private static final float MAX_X = 12.99F/16F;
+	private static final float MIN_Y =  2.01F/16F;
+	private static final float MAX_Y = 14.99F/16F;
+	private static final float MIN_Z =  3.01F/16F;
+	private static final float MAX_Z = 12.99F/16F;
 
-    private static final float MIN_UV_T =  3.01F;
-    private static final float MAX_UV_T = 12.99F;
-    private static final float MIN_U_S  =  3.01F;
-    private static final float MAX_U_S  = 12.99F;
-    private static final float MIN_V_S  =  0.01F;
-    private static final float MAX_V_S  = 15.99F;
+	private static final float MIN_UV_T =  3.01F;
+	private static final float MAX_UV_T = 12.99F;
+	private static final float MIN_U_S  =  3.01F;
+	private static final float MAX_U_S  = 12.99F;
+	private static final float MIN_V_S  =  0.01F;
+	private static final float MAX_V_S  = 15.99F;
 
-    public BioFluidStorageRenderer(BlockEntityRendererProvider.Context ctx)
-    {
+	public BioFluidStorageRenderer(BlockEntityRendererProvider.Context ctx)
+	{
 
-    }
+	}
 
-    @Override
-    public void render(BioFluidStorage be,
-                       float partialTick,
-                       PoseStack poseStack,
-                       MultiBufferSource bufferSource,
-                       int packedLight,
-                       int packedOverlay)
-    {
-        FluidSidedStorage storage = BioFluidStorage.getHandler(be, null);
-        if (storage == null)
-            return;
-        FluidStack stack = storage.getFluidInTank(0);
-        if (stack.isEmpty())
-            return;
-        renderContent(stack, (float)storage.getClientFluidAmountInTank(0) / storage.getTankCapacity(0), poseStack);
-    }
+	@Override
+	public void render(BioFluidStorage be,
+					   float partialTick,
+					   PoseStack poseStack,
+					   MultiBufferSource bufferSource,
+					   int packedLight,
+					   int packedOverlay)
+	{
+		FluidSidedStorage storage = BioFluidStorage.getHandler(be, null);
+		if (storage == null)
+			return;
+		FluidStack stack = storage.getFluidInTank(0);
+		if (stack.isEmpty())
+			return;
+		renderContent(stack, (float)storage.getClientFluidAmountInTank(0) / storage.getTankCapacity(0), poseStack);
+	}
 
-    private void renderContent(FluidStack stack, float height, PoseStack pose)
-    {
-        IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(stack.getFluid());
+	private void renderContent(FluidStack stack, float height, PoseStack pose)
+	{
+		IClientFluidTypeExtensions renderProps = IClientFluidTypeExtensions.of(stack.getFluid());
 
-        ResourceLocation stillTex = renderProps.getStillTexture();
-        TextureAtlasSprite still = RenderHelper.getTexture(stillTex);
+		ResourceLocation stillTex = renderProps.getStillTexture();
+		TextureAtlasSprite still = RenderHelper.getTexture(stillTex);
 
-        ResourceLocation flowTex = renderProps.getFlowingTexture();
-        TextureAtlasSprite flow = RenderHelper.getTexture(flowTex);
+		ResourceLocation flowTex = renderProps.getFlowingTexture();
+		TextureAtlasSprite flow = RenderHelper.getTexture(flowTex);
 
 
-        boolean gas = stack.getFluid().getFluidType().isLighterThanAir();
-        Vector4f color = MathHelper.ColorHelper.vector4fFromARGB(renderProps.getTintColor());
+		boolean gas = stack.getFluid().getFluidType().isLighterThanAir();
+		Vector4f color = MathHelper.ColorHelper.vector4fFromARGB(renderProps.getTintColor());
 
-        pose.pushPose();
-        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-        RenderSystem.setShader(GameRenderer :: getPositionTexColorShader);
-        Tesselator tessellator = Tesselator.getInstance();
-        BufferBuilder builder = tessellator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+		pose.pushPose();
+		RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+		RenderSystem.setShader(GameRenderer :: getPositionTexColorShader);
+		Tesselator tessellator = Tesselator.getInstance();
+		BufferBuilder builder = tessellator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
 
-        PoseStack.Pose matrix = pose.last();
+		PoseStack.Pose matrix = pose.last();
 
-        if (height < 1)
-            drawTop(builder, matrix, height, still, color, gas);
-        drawSides(builder, matrix, height, flow, color, gas);
-        RenderSystem.enableDepthTest();
-        BufferUploader.drawWithShader(builder.buildOrThrow());
-        RenderSystem.disableDepthTest();
-        pose.popPose();
-    }
+		if (height < 1)
+			drawTop(builder, matrix, height, still, color, gas);
+		drawSides(builder, matrix, height, flow, color, gas);
+		RenderSystem.enableDepthTest();
+		BufferUploader.drawWithShader(builder.buildOrThrow());
+		RenderSystem.disableDepthTest();
+		pose.popPose();
+	}
 
-    private void drawTop(VertexConsumer builder, PoseStack.Pose pose, float height, TextureAtlasSprite tex, Vector4f color, boolean gas)
-    {
-        float minX = gas ? MAX_X : MIN_X;
-        float maxX = gas ? MIN_X : MAX_X;
-        float y = (MIN_Y + (gas ? (1F - height) * (MAX_Y - MIN_Y) : height * (MAX_Y - MIN_Y)));
+	private void drawTop(VertexConsumer builder, PoseStack.Pose pose, float height, TextureAtlasSprite tex, Vector4f color, boolean gas)
+	{
+		float minX = gas ? MAX_X : MIN_X;
+		float maxX = gas ? MIN_X : MAX_X;
+		float y = (MIN_Y + (gas ? (1F - height) * (MAX_Y - MIN_Y) : height * (MAX_Y - MIN_Y)));
 
-        float minU = tex.getU(MIN_UV_T / 16f);
-        float maxU = tex.getU(MAX_UV_T / 16f);
-        float minV = tex.getV(MIN_UV_T / 16f);
-        float maxV = tex.getV(MAX_UV_T / 16f);
+		float minU = tex.getU(MIN_UV_T / 16f);
+		float maxU = tex.getU(MAX_UV_T / 16f);
+		float minV = tex.getV(MIN_UV_T / 16f);
+		float maxV = tex.getV(MAX_UV_T / 16f);
 
-        builder.addVertex(pose, maxX, y, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
-        builder.addVertex(pose, minX, y, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
-        builder.addVertex(pose, minX, y, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
-        builder.addVertex(pose, maxX, y, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
-    }
+		builder.addVertex(pose, maxX, y, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
+		builder.addVertex(pose, minX, y, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
+		builder.addVertex(pose, minX, y, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
+		builder.addVertex(pose, maxX, y, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
+	}
 
-    private void drawSides(VertexConsumer builder, PoseStack.Pose pose, float height, TextureAtlasSprite tex, Vector4f color, boolean gas)
-    {
-        float minY = gas ? MAX_Y - (height * (MAX_Y - MIN_Y)) : MIN_Y;
-        float maxY = gas ? MAX_Y : MIN_Y + height * (MAX_Y - MIN_Y);
+	private void drawSides(VertexConsumer builder, PoseStack.Pose pose, float height, TextureAtlasSprite tex, Vector4f color, boolean gas)
+	{
+		float minY = gas ? MAX_Y - (height * (MAX_Y - MIN_Y)) : MIN_Y;
+		float maxY = gas ? MAX_Y : MIN_Y + height * (MAX_Y - MIN_Y);
 
-        float minU = tex.getU(MIN_U_S / 16f);
-        float maxU = tex.getU(MAX_U_S / 16f);
-        float minV = tex.getV(MIN_V_S / 16f);
-        float maxV = tex.getV(height);
+		float minU = tex.getU(MIN_U_S / 16f);
+		float maxU = tex.getU(MAX_U_S / 16f);
+		float minV = tex.getV(MIN_V_S / 16f);
+		float maxV = tex.getV(height);
 
-        //North
-        builder.addVertex(pose, MIN_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
-        builder.addVertex(pose, MAX_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
-        builder.addVertex(pose, MAX_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
-        builder.addVertex(pose, MIN_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
+		//North
+		builder.addVertex(pose, MIN_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
+		builder.addVertex(pose, MAX_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
+		builder.addVertex(pose, MAX_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
+		builder.addVertex(pose, MIN_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
 
-        //South
-        builder.addVertex(pose, MAX_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
-        builder.addVertex(pose, MIN_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
-        builder.addVertex(pose, MIN_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
-        builder.addVertex(pose, MAX_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
+		//South
+		builder.addVertex(pose, MAX_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
+		builder.addVertex(pose, MIN_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
+		builder.addVertex(pose, MIN_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
+		builder.addVertex(pose, MAX_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
 
-        //East
-        builder.addVertex(pose, MAX_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
-        builder.addVertex(pose, MAX_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
-        builder.addVertex(pose, MAX_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
-        builder.addVertex(pose, MAX_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
+		//East
+		builder.addVertex(pose, MAX_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
+		builder.addVertex(pose, MAX_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
+		builder.addVertex(pose, MAX_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
+		builder.addVertex(pose, MAX_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
 
-        //West
-        builder.addVertex(pose, MIN_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
-        builder.addVertex(pose, MIN_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
-        builder.addVertex(pose, MIN_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
-        builder.addVertex(pose, MIN_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
-    }
+		//West
+		builder.addVertex(pose, MIN_X, maxY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, minV);
+		builder.addVertex(pose, MIN_X, maxY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, minV);
+		builder.addVertex(pose, MIN_X, minY, MIN_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(maxU, maxV);
+		builder.addVertex(pose, MIN_X, minY, MAX_Z).setColor(color.x(), color.y(), color.z(), color.w()).setUv(minU, maxV);
+	}
 }

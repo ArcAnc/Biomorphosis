@@ -33,20 +33,20 @@ public class GenomeStabilityInfoArea extends InfoArea
 		super(area);
 		this.geneChooser = geneChooser;
 	}
-	
+
 	@Override
 	protected void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip)
 	{
 		tooltip.add(Component.translatable(Database.GUI.InfoArea.GenomeStabilityInfoArea.Tooltip.STABILITY_TOOLTIP));
 	}
-	
+
 	@Override
 	public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
 	{
 		Minecraft mc = RenderHelper.mc();
 		Font font = mc.font;
 		GenomeInstance genome = this.geneChooser.getGenome();
-		
+
 		if (genome.geneInstances().isEmpty() || mc.level == null)
 		{
 			guiGraphics.drawString(
@@ -58,9 +58,9 @@ public class GenomeStabilityInfoArea extends InfoArea
 					false);
 			return;
 		}
-		
+
 		int resultedStability = GenomeHelper.validateGenome(genome, mc.level, null, false).stability();
-		
+
 		MutableComponent stability = Component.literal(String.valueOf(resultedStability));
 		if (resultedStability < 0)
 		{
@@ -72,7 +72,7 @@ public class GenomeStabilityInfoArea extends InfoArea
 					false);
 			stability.withStyle(ChatFormatting.RED);
 		}
-		
+
 		guiGraphics.drawString(
 				font,
 				Component.translatable(Database.GUI.InfoArea.GenomeStabilityInfoArea.STABILITY, stability),

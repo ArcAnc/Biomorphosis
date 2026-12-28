@@ -26,23 +26,23 @@ import java.util.Map;
 public class BioPalladinOrdersProvider extends BioRegistryData
 {
 	private final Map<ResourceLocation, PalladinOrder> ordersMap = new HashMap<>();
-	
+
 	public BioPalladinOrdersProvider()
 	{
 		super();
 	}
-	
+
 	@Override
 	protected void addContent()
 	{
 		addOrder(PalladinOrders.BASE_ORDER.location(), new PalladinOrder(new SerializableColor(255, 194, 194)));
 	}
-	
+
 	private void addOrder(ResourceLocation id, PalladinOrder order)
 	{
 		this.ordersMap.put(id, order);
 	}
-	
+
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
@@ -50,7 +50,7 @@ public class BioPalladinOrdersProvider extends BioRegistryData
 				this.ordersMap.forEach((location, orderData) ->
 						context.register(getOrderKey(location), orderData)));
 	}
-	
+
 	private ResourceKey<PalladinOrder> getOrderKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);

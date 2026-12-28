@@ -24,7 +24,7 @@ public class FittingMultiLineText extends AbstractScrollWidget
 	private final int innerPaddingX;
 	private final int innerPaddingY;
 	private final MultiLineTextWidget multilineWidget;
-	
+
 	public FittingMultiLineText(int x, int y, int width, int height, Component message, Font font)
 	{
 		this(x, y, width, height, message, font, DEFAULT_INNER_PADDING, DEFAULT_INNER_PADDING);
@@ -40,7 +40,7 @@ public class FittingMultiLineText extends AbstractScrollWidget
 		this.innerPaddingY = innerPaddingY;
 		this.multilineWidget = new MultiLineTextWidget(message, font).setMaxWidth(this.getTextWidth());
 	}
-	
+
 	public FittingMultiLineText setColor(int color)
 	{
 		this.multilineWidget.setColor(color);
@@ -58,7 +58,7 @@ public class FittingMultiLineText extends AbstractScrollWidget
 		applyScale(guiGraphics, scale, originX, originY);
 		this.renderBackground(guiGraphics);
 		guiGraphics.pose().popPose();
-		
+
 		guiGraphics.pose().pushPose();
 		guiGraphics.enableScissor(
 				scaleCoordinate(this.getX(), scale, originX),
@@ -76,14 +76,14 @@ public class FittingMultiLineText extends AbstractScrollWidget
 		this.renderDecorations(guiGraphics);
 		guiGraphics.pose().popPose();
 	}
-	
+
 	@Override
 	public void setWidth(int width)
 	{
 		super.setWidth(width);
 		this.multilineWidget.setMaxWidth(this.getTextWidth());
 	}
-	
+
 	@Override
 	public void setMessage(Component message)
 	{
@@ -93,19 +93,19 @@ public class FittingMultiLineText extends AbstractScrollWidget
 		this.multilineWidget.setMessage(message);
 		this.setScrollAmount(this.scrollAmount());
 	}
-	
+
 	@Override
 	protected int getInnerHeight()
 	{
 		return this.multilineWidget.getHeight() + this.innerPaddingY * 2 - DEFAULT_INNER_PADDING * 2;
 	}
-	
+
 	@Override
 	protected double scrollRate()
 	{
 		return 9.0;
 	}
-	
+
 	@Override
 	protected void renderContents(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick)
 	{
@@ -114,7 +114,7 @@ public class FittingMultiLineText extends AbstractScrollWidget
 		this.multilineWidget.render(guiGraphics, mouseX, mouseY, partialTick);
 		guiGraphics.pose().popPose();
 	}
-	
+
 	@Override
 	protected void updateWidgetNarration(NarrationElementOutput narration)
 	{

@@ -31,7 +31,7 @@ public class Sergeant extends AbstractPalladin
 	{
 		super(type, level);
 	}
-	
+
 	@Override
 	protected void registerGoals()
 	{

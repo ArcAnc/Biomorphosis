@@ -83,7 +83,6 @@ public class AcidEffect extends MobEffect
 		int stacksDealingDamage = 0;
 		List<AcidStack> updated = new ArrayList<>(current.stacks().size());
 		for (AcidStack stack : current.stacks())
-		{
 			if (stack.nextDamageTime() <= gameTime && stack.nextDamageTime() <= stack.expiresAt())
 			{
 				stacksDealingDamage++;
@@ -93,7 +92,6 @@ public class AcidEffect extends MobEffect
 			}
 			else if (stack.nextDamageTime() <= stack.expiresAt())
 				updated.add(stack);
-		}
 
 		if (stacksDealingDamage > 0)
 			DamageHelper.acidDamage(DAMAGE_PER_STACK * stacksDealingDamage, livingEntity);

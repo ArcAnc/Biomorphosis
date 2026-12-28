@@ -17,13 +17,13 @@ import net.minecraft.world.level.biome.Biome;
 import org.joml.Matrix4f;
 
 public record BiomeSkyboxRenderContext(ClientLevel level,
-                                       ResourceKey<Biome> biome,
-                                       BiomeSkybox skybox,
-                                       PoseStack poseStack,
-                                       Matrix4f projectionMatrix,
-                                       Camera camera,
-                                       int renderTick,
-                                       float partialTick,
-                                       float alpha)
+									   ResourceKey<Biome> biome,
+									   BiomeSkybox skybox,
+									   PoseStack poseStack,
+									   Matrix4f projectionMatrix,
+									   Camera camera,
+									   int renderTick,
+									   float partialTick,
+									   float alpha)
 {
 }

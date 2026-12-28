@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.registration.Registration;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportRegistries;
@@ -25,8 +26,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
@@ -45,7 +48,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 
 	enum Kind
 	{
-		CONVERT, HARVEST, PLANT, FERTILIZE, MINE, BRUSH, FISH, WAX, COLLECT_HONEY, COLLECT_FLUID, FILL_BUCKET, EMPTY_BUCKET,
+		CONVERT, HARVEST, PLACE, PLANT, FERTILIZE, MINE, BRUSH, FISH, WAX, COLLECT_HONEY, COLLECT_FLUID, FILL_BUCKET, EMPTY_BUCKET,
 		ABSORB_WATER, CHANGE_BLOCK, HYDRATE, EXTINGUISH, IGNITE, PRIME, PULSE, NOTE, VIBRATION,
 		FEED, SHEAR, MILK, DYE, NAME, EQUIP, CURE, POTION, CLEANSE, STATUS, STRIKE, FREEZE, BURN, DOUSE, COLLECT,
 		REPAIR, BURST, EXPLODE, HATCH, BOUNCE, BLINK, HEAT, SMELT, WEATHER, GROW_NORPH, STIMULATE, ABRADE;
@@ -55,7 +58,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 
 	static void register()
 	{
-		for (var kind : Kind.values())
+		for (WorldAction.Kind kind : Kind.values())
 			InteractionTypes.effect(kind.id, () -> new Type<>(codec(kind)));
 	}
 
@@ -74,6 +77,16 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 				apply(instance, (role, target, amount, power, radius, output, state, effect, gene) ->
 						new WorldAction(kind, role, target, amount, power, radius, output, state, effect, gene))).
 				validate(WorldAction :: validate);
+	}
+
+	boolean supportsImpact()
+	{
+		return switch (this.kind)
+		{
+			case FEED, SHEAR, STRIKE, POTION, PLANT, MINE, FERTILIZE, PLACE -> this.amount == 1;
+			case EXTINGUISH -> this.amount <= 1000;
+			default -> false;
+		};
 	}
 
 	private DataResult<WorldAction> validate()
@@ -107,25 +120,25 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 	@Override
 	public boolean plan(InteractionExecutionPlan plan)
 	{
-		var resource = plan.resource(this.participant).orElse(null);
+		TransportResource resource = plan.resource(this.participant).orElse(null);
 		if (resource == null ||
 				!(plan.participant(this.participant).orElse(null) instanceof InteractionParticipant.Cargo cargo))
 			return false;
 		if ((this.kind == Kind.COLLECT || this.kind == Kind.COLLECT_FLUID) &&
 				(plan.contact().medium() != TransportRegistries.PERISTALTIC.get() || !plan.contact().exchange().external()))
 			return false;
-		var actor = this.target.flatMap(plan :: participant).orElse(null);
+		InteractionParticipant actor = this.target.flatMap(plan :: participant).orElse(null);
 		if (this.gene.isPresent())
 		{
 			if (!(actor instanceof InteractionParticipant.EntityView view))
 				return false;
-			var entity = plan.level().getEntity(view.id());
-			var genome = Registration.DataAttachmentsReg.GENOME.get();
+			Entity entity = plan.level().getEntity(view.id());
+			AttachmentType<GenomeInstance> genome = Registration.DataAttachmentsReg.GENOME.get();
 			if (entity == null || !entity.isAlive() || entity.isSpectator() || !entity.hasData(genome) ||
 					entity.getData(genome).geneInstances().stream().noneMatch(instance -> instance.id().equals(this.gene.get())))
 				return false;
 		}
-		var stack = resource instanceof StackResources.Item item ? item.stack() : ItemStack.EMPTY;
+		ItemStack stack = resource instanceof StackResources.Item item ? item.stack() : ItemStack.EMPTY;
 		return switch (this.kind)
 		{
 			case COLLECT_FLUID -> actor instanceof InteractionParticipant.FluidView && PeristalticMedium.collectsFluid(cargo) &&
@@ -156,7 +169,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 	{
 		if (stack.isEmpty())
 			return false;
-		var copy = stack.copy();
+		ItemStack copy = stack.copy();
 		copy.hurtAndBreak(this.amount, plan.level(), null, broken ->
 		{
 		});
@@ -168,10 +181,10 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 	{
 		if (!level.isInWorldBounds(pos) || !level.isAreaLoaded(pos, 1) || !level.getWorldBorder().isWithinBounds(pos))
 			return false;
-		var player = FakePlayerFactory.get(level, AUTOMATION);
+		FakePlayer player = FakePlayerFactory.get(level, AUTOMATION);
 		if (!level.mayInteract(player, pos))
 			return false;
-		var previous = player.getMainHandItem();
+		ItemStack previous = player.getMainHandItem();
 		player.setItemInHand(InteractionHand.MAIN_HAND, stack.copy());
 		player.setPos(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
 		try

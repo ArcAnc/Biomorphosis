@@ -29,13 +29,13 @@ public class SwarmlingRenderer extends PEntityRenderer<Swarmling>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("swarmling"));
 	private static final ResourceLocation TEXTURE = Database.rl("entity/swarmling/0");
-	
+
 	public SwarmlingRenderer(EntityRendererProvider.Context ctx)
 	{
 		super(ctx, MODEL_DATA,
 				PRenderTypes.RenderTypeProvider :: trianglesCutout);
 	}
-	
+
 	@Override
 	public void trueSubmit(PoseStack poseStack, Swarmling animatable, Function<ResourceLocation, RenderType> renderType, MultiBufferSource bufferSource, int packedLight, int packedOverlay, float partialTick, @Nullable Object... additionalData)
 	{
@@ -49,7 +49,7 @@ public class SwarmlingRenderer extends PEntityRenderer<Swarmling>
 		else
 			super.trueSubmit(poseStack, animatable, renderType, bufferSource, packedLight, packedOverlay, partialTick, additionalData);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

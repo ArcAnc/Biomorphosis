@@ -47,7 +47,6 @@ public class EntityPageComponent extends AbstractPageComponent
 		super(0, 0, 0, 0, Component.empty());
 		this.entity = level != null && type.create(level) instanceof LivingEntity living ? living : null;
 		if (this.entity != null)
-		{
 			switch (this.entity)
 			{
 				case Zombie zombie -> this.setSize(25, 35);
@@ -82,7 +81,6 @@ public class EntityPageComponent extends AbstractPageComponent
 				case Warden warden -> this.setSize(40, 30);
 				default -> this.setSize(45, 45);
 			}
-		}
 	}
 
 	@Override
@@ -124,9 +122,9 @@ public class EntityPageComponent extends AbstractPageComponent
 		GuiTooltips.show(graphics, RenderHelper.mc().font, entity.getType().getDescription(), mouseX, mouseY);
 	}
 
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
-    {
+	@Override
+	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
+	{
 
-    }
+	}
 }

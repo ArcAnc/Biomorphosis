@@ -29,91 +29,91 @@ import java.util.List;
 
 public class ForgeRecipe extends BioBaseRecipe<ForgeRecipeInput>
 {
-    public static final List<ForgeRecipe> RECIPES = new ArrayList<>();
+	public static final List<ForgeRecipe> RECIPES = new ArrayList<>();
 
-    private final IngredientWithSize input;
-    private final ItemStack result;
+	private final IngredientWithSize input;
+	private final ItemStack result;
 
-    public ForgeRecipe(String id, IngredientWithSize input, ResourcesInfo resources, ItemStack result)
-    {
-        super(id, resources);
-        this.input = input;
-        this.result = result;
-    }
+	public ForgeRecipe(String id, IngredientWithSize input, ResourcesInfo resources, ItemStack result)
+	{
+		super(id, resources);
+		this.input = input;
+		this.result = result;
+	}
 
-    @Override
-    public boolean matches(ForgeRecipeInput input, Level level)
-    {
-        ItemStack inputItem = input.getItem(0);
-        return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
-    }
+	@Override
+	public boolean matches(ForgeRecipeInput input, Level level)
+	{
+		ItemStack inputItem = input.getItem(0);
+		return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
+	}
 
-    public IngredientWithSize input()
-    {
-        return this.input;
-    }
+	public IngredientWithSize input()
+	{
+		return this.input;
+	}
 
-    public ItemStack result()
-    {
-        return this.result;
-    }
-    
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries)
-    {
-        return this.result();
-    }
-    
-    @Override
-    public ItemStack assemble(ForgeRecipeInput input, HolderLookup.Provider registries)
-    {
-        return this.result.copy();
-    }
+	public ItemStack result()
+	{
+		return this.result;
+	}
 
-    @Override
-    public RecipeSerializer<ForgeRecipe> getSerializer()
-    {
-        return Registration.RecipeReg.FORGE_RECIPE.getSerializer().get();
-    }
+	@Override
+	public ItemStack getResultItem(HolderLookup.Provider registries)
+	{
+		return this.result();
+	}
 
-    @Override
-    public RecipeType<ForgeRecipe> getType()
-    {
-        return Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get();
-    }
+	@Override
+	public ItemStack assemble(ForgeRecipeInput input, HolderLookup.Provider registries)
+	{
+		return this.result.copy();
+	}
 
-    public static class ForgeRecipeSerializer implements RecipeSerializer<ForgeRecipe>
-    {
+	@Override
+	public RecipeSerializer<ForgeRecipe> getSerializer()
+	{
+		return Registration.RecipeReg.FORGE_RECIPE.getSerializer().get();
+	}
 
-        public static final MapCodec<ForgeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
-                group(
-                        Codec.STRING.fieldOf("id").forGetter(ForgeRecipe :: getGroup),
-                        IngredientWithSize.CODEC.fieldOf("input").forGetter(ForgeRecipe :: input),
-                        ResourcesInfo.CODEC.fieldOf("resources").forGetter(ForgeRecipe :: getResources),
-                        ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(ForgeRecipe :: result)).
-                apply(instance, ForgeRecipe :: new));
+	@Override
+	public RecipeType<ForgeRecipe> getType()
+	{
+		return Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get();
+	}
 
-        public static final StreamCodec<RegistryFriendlyByteBuf, ForgeRecipe> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8,
-                ForgeRecipe :: getGroup,
-                IngredientWithSize.STREAM_CODEC,
-                ForgeRecipe :: input,
-                ResourcesInfo.STREAM_CODEC,
-                ForgeRecipe :: getResources,
-                ItemStack.OPTIONAL_STREAM_CODEC,
-                ForgeRecipe :: result,
-                ForgeRecipe :: new);
+	public static class ForgeRecipeSerializer implements RecipeSerializer<ForgeRecipe>
+	{
 
-        @Override
-        public MapCodec<ForgeRecipe> codec()
-        {
-            return CODEC;
-        }
+		public static final MapCodec<ForgeRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
+				group(
+						Codec.STRING.fieldOf("id").forGetter(ForgeRecipe :: getGroup),
+						IngredientWithSize.CODEC.fieldOf("input").forGetter(ForgeRecipe :: input),
+						ResourcesInfo.CODEC.fieldOf("resources").forGetter(ForgeRecipe :: getResources),
+						ItemStack.OPTIONAL_CODEC.fieldOf("result").forGetter(ForgeRecipe :: result)).
+				apply(instance, ForgeRecipe :: new));
 
-        @Override
-        public StreamCodec<RegistryFriendlyByteBuf, ForgeRecipe> streamCodec()
-        {
-            return STREAM_CODEC;
-        }
-    }
+		public static final StreamCodec<RegistryFriendlyByteBuf, ForgeRecipe> STREAM_CODEC = StreamCodec.composite(
+				ByteBufCodecs.STRING_UTF8,
+				ForgeRecipe :: getGroup,
+				IngredientWithSize.STREAM_CODEC,
+				ForgeRecipe :: input,
+				ResourcesInfo.STREAM_CODEC,
+				ForgeRecipe :: getResources,
+				ItemStack.OPTIONAL_STREAM_CODEC,
+				ForgeRecipe :: result,
+				ForgeRecipe :: new);
+
+		@Override
+		public MapCodec<ForgeRecipe> codec()
+		{
+			return CODEC;
+		}
+
+		@Override
+		public StreamCodec<RegistryFriendlyByteBuf, ForgeRecipe> streamCodec()
+		{
+			return STREAM_CODEC;
+		}
+	}
 }

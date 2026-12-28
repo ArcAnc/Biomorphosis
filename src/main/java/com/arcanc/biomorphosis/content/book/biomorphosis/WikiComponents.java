@@ -16,6 +16,7 @@ import com.arcanc.biomorphosis.content.book.api.presentation.IBookTheme;
 import com.arcanc.biomorphosis.content.book.integration.client.StandardBookComponents;
 import com.arcanc.biomorphosis.content.gui.component.icon.Icon;
 import com.arcanc.biomorphosis.content.gui.component.icon.ItemIcon;
+import com.arcanc.biomorphosis.content.gui.framework.GuiDocument;
 import com.arcanc.biomorphosis.content.gui.framework.animation.AnimatedValue;
 import com.arcanc.biomorphosis.content.gui.framework.animation.Easing;
 import com.arcanc.biomorphosis.content.gui.framework.animation.Tween;
@@ -282,7 +283,7 @@ final class WikiComponents implements IBookComponentFactory
 			{
 				RenderSystem.setShaderColor(color[0], color[1], color[2], color[3]);
 			}
-			var document = this.document;
+			GuiDocument document = this.document;
 			if (this.hovered && document != null)
 				context.tooltip(this.font, List.of(this.title), Optional.empty(), this.tooltipStack,
 						(int) document.pointerX(), (int) document.pointerY());

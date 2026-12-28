@@ -29,60 +29,58 @@ import net.neoforged.neoforge.fluids.FluidUtil;
 public class BioFluidStorageBlock extends BioNorphDependentBlock<BioFluidStorage>
 {
 
-    private static final VoxelShape SHAPE = Shapes.or(
-            box(3, 2, 3, 13, 14, 13),
-            box(1, 14, 1, 15, 16, 15),
-            box(1, 0, 1, 15, 2, 15),
-            box(2,2,2, 4, 5, 4),
-            box(2, 11, 2, 4, 14, 4),
-            box(2, 11, 12, 4, 14, 14),
-            box(2, 2, 12, 4, 5, 14),
-            box(12, 11, 12, 14, 14, 14),
-            box(12, 2, 12, 14, 5, 14),
-            box(12, 11, 2, 14, 14, 4),
-            box(12, 2, 2, 14,5, 4));
+	private static final VoxelShape SHAPE = Shapes.or(
+			box(3, 2, 3, 13, 14, 13),
+			box(1, 14, 1, 15, 16, 15),
+			box(1, 0, 1, 15, 2, 15),
+			box(2,2,2, 4, 5, 4),
+			box(2, 11, 2, 4, 14, 4),
+			box(2, 11, 12, 4, 14, 14),
+			box(2, 2, 12, 4, 5, 14),
+			box(12, 11, 12, 14, 14, 14),
+			box(12, 2, 12, 14, 5, 14),
+			box(12, 11, 2, 14, 14, 4),
+			box(12, 2, 2, 14,5, 4));
 
-    public static final MapCodec<BioFluidStorageBlock> CODEC = simpleCodec(BioFluidStorageBlock :: new);
+	public static final MapCodec<BioFluidStorageBlock> CODEC = simpleCodec(BioFluidStorageBlock :: new);
 
-    public BioFluidStorageBlock(Properties blockProps)
-    {
-        super(BioFluidStorage :: new, blockProps);
-    }
+	public BioFluidStorageBlock(Properties blockProps)
+	{
+		super(BioFluidStorage :: new, blockProps);
+	}
 
-    @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack,
-                                                       BlockState state,
-                                                       Level level,
-                                                       BlockPos pos,
-                                                       Player player,
-                                                       InteractionHand hand,
-                                                       BlockHitResult hitResult)
-    {
-        if (FluidHelper.isFluidHandler(stack))
-        {
-            if (level.isClientSide())
-                return ItemInteractionResult.SUCCESS;
-            else
-                return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
-                        ItemInteractionResult.CONSUME :
-                        ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+	@Override
+	protected ItemInteractionResult useItemOn(ItemStack stack,
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
+	{
+		if (FluidHelper.isFluidHandler(stack))
+			if (level.isClientSide())
+				return ItemInteractionResult.SUCCESS;
+			else
+				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
+						ItemInteractionResult.CONSUME :
+						ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
 
-        }
-        return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-    }
+		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
+	}
 
-    @Override
-    protected VoxelShape getShape(BlockState state,
-                                           BlockGetter level,
-                                           BlockPos pos,
-                                           CollisionContext context)
-    {
-        return SHAPE;
-    }
+	@Override
+	protected VoxelShape getShape(BlockState state,
+										   BlockGetter level,
+										   BlockPos pos,
+										   CollisionContext context)
+	{
+		return SHAPE;
+	}
 
-    @Override
-    protected MapCodec<BioFluidStorageBlock> codec()
-    {
-        return CODEC;
-    }
+	@Override
+	protected MapCodec<BioFluidStorageBlock> codec()
+	{
+		return CODEC;
+	}
 }

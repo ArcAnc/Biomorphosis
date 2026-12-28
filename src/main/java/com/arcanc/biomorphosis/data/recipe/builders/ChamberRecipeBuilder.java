@@ -22,46 +22,46 @@ import java.util.Optional;
 
 public class ChamberRecipeBuilder extends BioBaseRecipeBuilder<ChamberRecipeBuilder, ChamberRecipe, ChamberRecipeInput>
 {
-    private final List<IngredientWithSize> inputs = new ArrayList<>();
-    private ItemStack result;
+	private final List<IngredientWithSize> inputs = new ArrayList<>();
+	private ItemStack result;
 
-    public static ChamberRecipeBuilder newBuilder(int time)
-    {
-        return new ChamberRecipeBuilder(new BioBaseRecipe.ResourcesInfo(
-                new BioBaseRecipe.BiomassInfo(false, 0),
-                Optional.empty(),
-                Optional.empty(),
-                time));
-    }
+	public static ChamberRecipeBuilder newBuilder(int time)
+	{
+		return new ChamberRecipeBuilder(new BioBaseRecipe.ResourcesInfo(
+				new BioBaseRecipe.BiomassInfo(false, 0),
+				Optional.empty(),
+				Optional.empty(),
+				time));
+	}
 
-    private ChamberRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
-    {
-        super(info);
-    }
+	private ChamberRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
+	{
+		super(info);
+	}
 
-    public ChamberRecipeBuilder addInput(IngredientWithSize ingredient)
-    {
-        if (this.inputs.size() < 12)
-            this.inputs.add(ingredient);
-        return this;
-    }
+	public ChamberRecipeBuilder addInput(IngredientWithSize ingredient)
+	{
+		if (this.inputs.size() < 12)
+			this.inputs.add(ingredient);
+		return this;
+	}
 
-    public ChamberRecipeBuilder setResult(ItemStack result)
-    {
-        this.result = result;
-        return this;
-    }
+	public ChamberRecipeBuilder setResult(ItemStack result)
+	{
+		this.result = result;
+		return this;
+	}
 
 
-    @Override
-    protected ChamberRecipe getRecipe()
-    {
-        return new ChamberRecipe(this.group, this.inputs, this.info.time(), this.result);
-    }
+	@Override
+	protected ChamberRecipe getRecipe()
+	{
+		return new ChamberRecipe(this.group, this.inputs, this.info.time(), this.result);
+	}
 
-    @Override
-    public Item getResult()
-    {
-        return this.result.getItem();
-    }
+	@Override
+	public Item getResult()
+	{
+		return this.result.getItem();
+	}
 }

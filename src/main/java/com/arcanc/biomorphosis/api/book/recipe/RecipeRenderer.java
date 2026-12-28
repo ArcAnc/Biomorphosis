@@ -22,15 +22,15 @@ public interface RecipeRenderer
 		return this;
 	}
 
-    void renderRecipe(Recipe<?> recipe, int xPos, int yPos, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks);
+	void renderRecipe(Recipe<?> recipe, int xPos, int yPos, GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks);
 
-    /**
-     * This MUST be in pixels!!!
-     */
-    int getHeight();
+	/**
+	 * This MUST be in pixels!!!
+	 */
+	int getHeight();
 
-    /**
-     * This MUST be in pixels!!!
-     */
-    int getWidth();
+	/**
+	 * This MUST be in pixels!!!
+	 */
+	int getWidth();
 }

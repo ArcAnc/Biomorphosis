@@ -43,18 +43,18 @@ import javax.annotation.Nullable;
 public class BioFarmland extends BioBaseBlock
 {
 	public static final MapCodec<BioFarmland> CODEC = simpleCodec(BioFarmland::new);
-	
+
 	public static final IntegerProperty MOISTURE = BlockStateProperties.MOISTURE;
-	
+
 	protected static final VoxelShape SHAPE = Block.box(0.0, 1.0, 0.0, 16.0, 16.0, 16.0);
-	
+
 	public static final int MAX_MOISTURE = 7;
-	
+
 	public BioFarmland(Properties props)
 	{
 		super(props);
 	}
-	
+
 	@Override
 	protected BlockState getInitDefaultState()
 	{
@@ -63,23 +63,23 @@ public class BioFarmland extends BioBaseBlock
 			state = state.setValue(MOISTURE, 0);
 		return state;
 	}
-	
+
 	@Override
 	protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos)
 	{
 		if (direction == Direction.DOWN && !state.canSurvive(level, pos))
 			level.scheduleTick(pos, this, 1);
-		
+
 		return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
 	}
-	
+
 	@Override
 	protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos)
 	{
 		BlockState blockstate = level.getBlockState(pos.below());
 		return !blockstate.isSolid() || blockstate.getBlock() instanceof FenceGateBlock || blockstate.getBlock() instanceof MovingPistonBlock;
 	}
-	
+
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context)
 	{
@@ -87,25 +87,26 @@ public class BioFarmland extends BioBaseBlock
 				? BlockHelper.getRandomStateFromTag(BioBlockTags.NORPHED_BLOCKS, context.getLevel())
 				: super.getStateForPlacement(context);
 	}
-	
+
 	@Override
-	protected boolean useShapeForLightOcclusion(BlockState state) {
+	protected boolean useShapeForLightOcclusion(BlockState state)
+	{
 		return true;
 	}
-	
+
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
 	{
 		return SHAPE;
 	}
-	
+
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
 	{
 		if (!state.canSurvive(level, pos))
 			turnToDirt(null, state, level, pos);
 	}
-	
+
 	@Override
 	protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
 	{
@@ -116,22 +117,23 @@ public class BioFarmland extends BioBaseBlock
 				level.setBlock(pos, state.setValue(MOISTURE, i - 1), 2);
 			else if (!shouldMaintainFarmland(level, pos))
 				turnToDirt(null, state, level, pos);
-		} else if (i < 7)
+		}
+		else if (i < 7)
 			level.setBlock(pos, state.setValue(MOISTURE, MAX_MOISTURE), 2);
 	}
-	
+
 	public static void turnToDirt(@Nullable Entity entity, BlockState state, Level level, BlockPos pos)
 	{
 		BlockState blockstate = pushEntitiesUp(state, BlockHelper.getRandomStateFromTag(BioBlockTags.NORPHED_BLOCKS, level), level, pos);
 		level.setBlockAndUpdate(pos, blockstate);
 		level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(entity, blockstate));
 	}
-	
+
 	private static boolean shouldMaintainFarmland(BlockGetter level, BlockPos pos)
 	{
 		return level.getBlockState(pos.below()).is(BioBlockTags.MAINTAINS_SWARM_FARMLAND);
 	}
-	
+
 	private static boolean isNearBiomass(LevelReader level, BlockPos pos)
 	{
 		for (BlockPos blockpos : BlockPos.betweenClosed(pos.offset(-4, 0, -4), pos.offset(4, 1, 4)))
@@ -141,22 +143,22 @@ public class BioFarmland extends BioBaseBlock
 			if (fluid == Registration.FluidReg.BIOMASS.type().get())
 				return true;
 		}
-		
+
 		return false;
 	}
-	
+
 	@Override
 	public boolean isFertile(BlockState state, BlockGetter level, BlockPos pos)
 	{
 		return state.getValue(FarmBlock.MOISTURE) > 0;
 	}
-	
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
 	{
 		builder.add(MOISTURE);
 	}
-	
+
 	@Override
 	protected MapCodec<BioFarmland> codec()
 	{

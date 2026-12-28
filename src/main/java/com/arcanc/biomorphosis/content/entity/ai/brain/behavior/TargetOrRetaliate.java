@@ -66,14 +66,14 @@ public class TargetOrRetaliate<E extends Mob> extends Behavior<E>
 		else
 		{
 			AABB area = entity.getBoundingBox().inflate(this.radius);
-			level.getEntitiesOfClass(LivingEntity.class, area).stream()
-					.filter(this.validTarget)
-					.filter(target ->
+			level.getEntitiesOfClass(LivingEntity.class, area).stream().
+					filter(this.validTarget).
+					filter(target ->
 							target.getLastHurtByMob() != null &&
 									isAlly(target.getLastHurtByMob(), entity)
-					)
-					.findFirst()
-					.ifPresent(target -> entity.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target));
+					).
+					findFirst().
+					ifPresent(target -> entity.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target));
 		}
 	}
 

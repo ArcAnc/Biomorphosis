@@ -78,7 +78,7 @@ public abstract class BioBallisticOrganBlock extends BioNorphDependentBlock<BioB
 	{
 		if (!(context.getLevel() instanceof ServerLevel level) || context.getPlayer() == null)
 			return InteractionResult.sidedSuccess(context.getLevel().isClientSide());
-		var player = context.getPlayer();
+		Player player = context.getPlayer();
 		BlockPos pos = context.getClickedPos();
 		if (!player.mayUseItemAt(pos, context.getClickedFace(), stack) || !level.mayInteract(player, pos))
 			return InteractionResult.FAIL;

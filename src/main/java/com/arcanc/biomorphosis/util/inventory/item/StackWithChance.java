@@ -18,15 +18,15 @@ import net.minecraft.world.item.ItemStack;
 
 public record StackWithChance(ItemStack stack, float chance)
 {
-    public static final Codec<StackWithChance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-                    ItemStack.OPTIONAL_CODEC.fieldOf("item").forGetter(StackWithChance :: stack),
-                    Codec.floatRange(0.0f, 1.0f).fieldOf("chance").forGetter(StackWithChance :: chance)).
-            apply(instance, StackWithChance :: new));
+	public static final Codec<StackWithChance> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+					ItemStack.OPTIONAL_CODEC.fieldOf("item").forGetter(StackWithChance :: stack),
+					Codec.floatRange(0.0f, 1.0f).fieldOf("chance").forGetter(StackWithChance :: chance)).
+			apply(instance, StackWithChance :: new));
 
-    public static final StreamCodec<RegistryFriendlyByteBuf, StackWithChance> STREAM_CODEC = StreamCodec.composite(
-            ItemStack.OPTIONAL_STREAM_CODEC,
-            StackWithChance :: stack,
-            ByteBufCodecs.FLOAT,
-            StackWithChance :: chance,
-            StackWithChance :: new);
+	public static final StreamCodec<RegistryFriendlyByteBuf, StackWithChance> STREAM_CODEC = StreamCodec.composite(
+			ItemStack.OPTIONAL_STREAM_CODEC,
+			StackWithChance :: stack,
+			ByteBufCodecs.FLOAT,
+			StackWithChance :: chance,
+			StackWithChance :: new);
 }

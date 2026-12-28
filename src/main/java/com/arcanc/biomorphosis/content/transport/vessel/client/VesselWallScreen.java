@@ -19,13 +19,16 @@ import com.arcanc.biomorphosis.content.network.packets.S2CVesselWall;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public final class VesselWallScreen extends Screen
@@ -51,7 +54,7 @@ public final class VesselWallScreen extends Screen
 
 	public static void open(S2CVesselWall view)
 	{
-		var game = RenderHelper.mc();
+		Minecraft game = RenderHelper.mc();
 		if (game.level != null && game.level.dimension().location().equals(view.dimension()))
 			game.setScreen(new VesselWallScreen(view));
 	}
@@ -67,13 +70,13 @@ public final class VesselWallScreen extends Screen
 		this.scene.add(new GuiPanel(WIDTH, this.panelHeight, 0xff81576e));
 		this.scene.add(new GuiPanel(WIDTH - 2, this.panelHeight - 2, 0xff261b24)).position(1, 1);
 		this.scene.add(new GuiText(this.title.getString(), TEXT)).position(10, 10);
-		for (var option : VesselWall.Mode.values())
+		for (VesselWall.Mode option : VesselWall.Mode.values())
 			button(Component.translatable(option.translationKey()), 10 + 106 * option.ordinal(), 26, 104, this.mode == option, () ->
 			{
 				this.mode = option;
 				init();
 			});
-		var help = selective && this.selected.isEmpty() ? Database.GUI.WorldObjects.WALL + ".empty" : this.mode.translationKey() + ".help";
+		String help = selective && this.selected.isEmpty() ? Database.GUI.WorldObjects.WALL + ".empty" : this.mode.translationKey() + ".help";
 		this.scene.add(new GuiText(Component.translatable(help).getString(), 0xffcdb6c4)).position(10, 51);
 		if (selective)
 			groups();
@@ -83,12 +86,12 @@ public final class VesselWallScreen extends Screen
 
 	private void groups()
 	{
-		var groups = this.view.groups();
+		List<ResourceLocation> groups = this.view.groups();
 		for (int slot = 0; slot < PAGE && this.page * PAGE + slot < groups.size(); slot++)
 		{
-			var id = groups.get(this.page * PAGE + slot);
+			ResourceLocation id = groups.get(this.page * PAGE + slot);
 			boolean enabled = this.selected.contains(id);
-			var label = Component.literal(enabled ? "[+] " : "[ ] ").append(groupName(id));
+			MutableComponent label = Component.literal(enabled ? "[+] " : "[ ] ").append(groupName(id));
 			button(label, 10 + 159 * (slot % 2), 66 + 20 * (slot / 2), 157, enabled, () ->
 			{
 				if (!this.selected.remove(id))
@@ -125,7 +128,7 @@ public final class VesselWallScreen extends Screen
 
 	private void apply()
 	{
-		var wall = new VesselWall(this.mode, this.selected);
+		VesselWall wall = new VesselWall(this.mode, this.selected);
 		NetworkEngine.sendToServer(new C2SVesselWall(this.view.dimension(), this.view.id(), this.view.revision(), this.view.distance(), wall));
 		onClose();
 	}

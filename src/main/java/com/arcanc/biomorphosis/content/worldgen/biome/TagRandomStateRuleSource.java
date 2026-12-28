@@ -25,7 +25,7 @@ public record TagRandomStateRuleSource(TagKey<Block> tag) implements SurfaceRule
 	{
 		return KeyDispatchDataCodec.of(MapCodec.unit(this));
 	}
-	
+
 	@Override
 	public SurfaceRules.SurfaceRule apply(SurfaceRules.Context context)
 	{

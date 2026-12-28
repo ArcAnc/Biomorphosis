@@ -23,17 +23,17 @@ import java.util.Optional;
 public class SwarmLegacySinglePoolElement extends LegacySinglePoolElement
 {
 	private static final Holder<StructureProcessorList> PROCESSORS = Holder.direct(new StructureProcessorList(List.of(SwarmChestLootProcessor.INSTANCE)));
-	
+
 	public SwarmLegacySinglePoolElement(ResourceLocation id, StructureTemplatePool.Projection projection)
 	{
 		super(Either.left(id), PROCESSORS, projection, Optional.empty());
 	}
-	
+
 	public static SwarmLegacySinglePoolElement terrainMatching(ResourceLocation id)
 	{
 		return new SwarmLegacySinglePoolElement(id, StructureTemplatePool.Projection.TERRAIN_MATCHING);
 	}
-	
+
 	public static SwarmLegacySinglePoolElement rigid(ResourceLocation id)
 	{
 		return new SwarmLegacySinglePoolElement(id, StructureTemplatePool.Projection.RIGID);

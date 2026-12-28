@@ -22,75 +22,75 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class NorphStairs extends BioStairBlock
 {
-    public NorphStairs(BlockState baseState, Properties properties)
-    {
-        super(baseState, properties);
-    }
+	public NorphStairs(BlockState baseState, Properties properties)
+	{
+		super(baseState, properties);
+	}
 
-    @Override
-    protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston)
-    {
-        if (level instanceof ServerLevel serverLevel)
-            serverLevel.scheduleTick(pos, this, NorphOverlay.NorphSpreadConfig.getTicksDelay(serverLevel));
-    }
+	@Override
+	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston)
+	{
+		if (level instanceof ServerLevel serverLevel)
+			serverLevel.scheduleTick(pos, this, NorphOverlay.NorphSpreadConfig.getTicksDelay(serverLevel));
+	}
 
-    @Override
-    protected void onRemove(BlockState state,
-                            Level level,
-                            BlockPos pos,
-                            BlockState newState,
-                            boolean movedByPiston)
-    {
-        super.onRemove(state, level, pos, newState, movedByPiston);
-        if (!level.isClientSide())
-            level.setBlockAndUpdate(pos, Registration.BlockReg.NORPHED_DIRT_STAIR_1.get().withPropertiesOf(state));
-    }
+	@Override
+	protected void onRemove(BlockState state,
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
+	{
+		super.onRemove(state, level, pos, newState, movedByPiston);
+		if (!level.isClientSide())
+			level.setBlockAndUpdate(pos, Registration.BlockReg.NORPHED_DIRT_STAIR_1.get().withPropertiesOf(state));
+	}
 
-    @Override
-    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
-    {
-        trySpread(state, level, pos, random);
-        level.scheduleTick(pos, this, NorphOverlay.NorphSpreadConfig.getTicksDelay(level));
-    }
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random)
+	{
+		trySpread(state, level, pos, random);
+		level.scheduleTick(pos, this, NorphOverlay.NorphSpreadConfig.getTicksDelay(level));
+	}
 
-    private void trySpread(BlockState state,
-                           ServerLevel level,
-                           BlockPos pos,
-                           RandomSource random)
-    {
-        if (!level.isAreaLoaded(pos, 1))
-            return;
-        NorphOverlay.NorphSpreadConfig config = Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig();
+	private void trySpread(BlockState state,
+						   ServerLevel level,
+						   BlockPos pos,
+						   RandomSource random)
+	{
+		if (!level.isAreaLoaded(pos, 1))
+			return;
+		NorphOverlay.NorphSpreadConfig config = Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig();
 
-        if (config.getSourcePos(level, pos) == null)
-        {
-            level.removeBlock(pos, false);
-            return;
-        }
+		if (config.getSourcePos(level, pos) == null)
+		{
+			level.removeBlock(pos, false);
+			return;
+		}
 
-        BlockPos[] poses =
-                {
-                        pos.above(),
-                        pos.below(),
-                        pos.east(),
-                        pos.west(),
-                        pos.north(),
-                        pos.south()
-                };
+		BlockPos[] poses =
+				{
+						pos.above(),
+						pos.below(),
+						pos.east(),
+						pos.west(),
+						pos.north(),
+						pos.south()
+				};
 
-        BlockPos testPos = poses[random.nextInt(poses.length)];
-        if (Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig().getSourcePos(level, testPos) == null)
-            return;
+		BlockPos testPos = poses[random.nextInt(poses.length)];
+		if (Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig().getSourcePos(level, testPos) == null)
+			return;
 
-        BlockState testState = level.getBlockState(testPos);
-        if (    !testState.isAir() &&
-                !testState.is(BioBlockTags.NORPH_SOURCE) &&
-                !testState.is(BioBlockTags.NORPH) &&
-                !testState.is(BioBlockTags.NORPH_AVOID))
-        {
-            level.setBlock(testPos, Registration.BlockReg.NORPH.get().defaultBlockState(), Block.UPDATE_ALL);
-            level.blockUpdated(pos, Blocks.AIR);
-            state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
-        }
-    }
+		BlockState testState = level.getBlockState(testPos);
+		if (    !testState.isAir() &&
+				!testState.is(BioBlockTags.NORPH_SOURCE) &&
+				!testState.is(BioBlockTags.NORPH) &&
+				!testState.is(BioBlockTags.NORPH_AVOID))
+		{
+			level.setBlock(testPos, Registration.BlockReg.NORPH.get().defaultBlockState(), Block.UPDATE_ALL);
+			level.blockUpdated(pos, Blocks.AIR);
+			state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+		}
+	}
 }

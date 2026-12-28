@@ -19,55 +19,55 @@ import org.jetbrains.annotations.Nullable;
 public class DirectionHelper
 {
 
-    public static @Nullable BasicSidedStorage.RelativeFace getRelativeDirection(BlockState state, @Nullable Direction dir)
-    {
-        Direction face = DirectionHelper.getFace(state);
+	public static @Nullable BasicSidedStorage.RelativeFace getRelativeDirection(BlockState state, @Nullable Direction dir)
+	{
+		Direction face = DirectionHelper.getFace(state);
 
-        if (dir == null)
-            return null;
-        else if (dir == Direction.UP)
-            return BasicSidedStorage.RelativeFace.UP;
-        else if (dir == Direction.DOWN)
-            return BasicSidedStorage.RelativeFace.DOWN;
-        else if (face == dir)
-            return BasicSidedStorage.RelativeFace.FRONT;
-        else if (face == dir.getOpposite())
-            return BasicSidedStorage.RelativeFace.BACK;
-        else if (face == dir.getClockWise())
-            return BasicSidedStorage.RelativeFace.RIGHT;
-        else if (face == dir.getCounterClockWise())
-            return BasicSidedStorage.RelativeFace.LEFT;
-        return BasicSidedStorage.RelativeFace.DOWN;
-    }
+		if (dir == null)
+			return null;
+		else if (dir == Direction.UP)
+			return BasicSidedStorage.RelativeFace.UP;
+		else if (dir == Direction.DOWN)
+			return BasicSidedStorage.RelativeFace.DOWN;
+		else if (face == dir)
+			return BasicSidedStorage.RelativeFace.FRONT;
+		else if (face == dir.getOpposite())
+			return BasicSidedStorage.RelativeFace.BACK;
+		else if (face == dir.getClockWise())
+			return BasicSidedStorage.RelativeFace.RIGHT;
+		else if (face == dir.getCounterClockWise())
+			return BasicSidedStorage.RelativeFace.LEFT;
+		return BasicSidedStorage.RelativeFace.DOWN;
+	}
 
-    public static Direction getFace(BlockState state)
-    {
-        return state.getOptionalValue(BlockHelper.BlockProperties.HORIZONTAL_FACING).
-                or(() -> state.getOptionalValue(BlockHelper.BlockProperties.FACING)).
-                orElse(Direction.NORTH);
-    }
+	public static Direction getFace(BlockState state)
+	{
+		return state.getOptionalValue(BlockHelper.BlockProperties.HORIZONTAL_FACING).
+				or(() -> state.getOptionalValue(BlockHelper.BlockProperties.FACING)).
+				orElse(Direction.NORTH);
+	}
 
-    public static Rotation rotationFromNorth(Direction direction)
-    {
-        return switch (direction)
-        {
-            case NORTH -> Rotation.NONE;
-            case EAST -> Rotation.CLOCKWISE_90;
-            case SOUTH -> Rotation.CLOCKWISE_180;
-            case WEST -> Rotation.COUNTERCLOCKWISE_90;
-            default -> throw new IllegalArgumentException("Unsupported direction: " + direction);
-        };
-    }
+	public static Rotation rotationFromNorth(Direction direction)
+	{
+		return switch (direction)
+		{
+			case NORTH -> Rotation.NONE;
+			case EAST -> Rotation.CLOCKWISE_90;
+			case SOUTH -> Rotation.CLOCKWISE_180;
+			case WEST -> Rotation.COUNTERCLOCKWISE_90;
+			default -> throw new IllegalArgumentException("Unsupported direction: " + direction);
+		};
+	}
 
-    public static BlockPos rotatePosition(BlockPos pos, Direction direction)
-    {
-        return switch (direction)
-        {
-            case SOUTH -> new BlockPos(-pos.getX(), pos.getY(), -pos.getZ());
-            case EAST  -> new BlockPos(pos.getZ(), pos.getY(), -pos.getX());
-            case WEST  -> new BlockPos(-pos.getZ(), pos.getY(), pos.getX());
-            default    -> pos;
-        };
-    }
+	public static BlockPos rotatePosition(BlockPos pos, Direction direction)
+	{
+		return switch (direction)
+		{
+			case SOUTH -> new BlockPos(-pos.getX(), pos.getY(), -pos.getZ());
+			case EAST  -> new BlockPos(pos.getZ(), pos.getY(), -pos.getX());
+			case WEST  -> new BlockPos(-pos.getZ(), pos.getY(), pos.getX());
+			default    -> pos;
+		};
+	}
 
 }

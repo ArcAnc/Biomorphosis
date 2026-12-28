@@ -1,3 +1,12 @@
+/**
+ * @author ArcAnc
+ * Created at: 30.09.2026
+ * Copyright (c) 2026
+ * <p>
+ * This code is licensed under "Arc's License of Common Sense"
+ * Details can be found in the license file in the root folder of this project
+ */
+
 package com.arcanc.biomorphosis.mixin.client;
 
 import com.arcanc.biomorphosis.content.entity.hitbox.IOrientedHitbox;
@@ -16,30 +25,30 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(EntityRenderDispatcher.class)
 public abstract class OrientedHitboxRendererMixin
 {
-    @Inject(method = "renderHitbox", at = @At("HEAD"), require = 1)
-    private static void biomorphosis$tickOrigin(PoseStack poses, VertexConsumer buffer, Entity entity,
-                                                float partialTick, float red, float green, float blue, CallbackInfo ci)
-    {
-        if (entity instanceof IOrientedHitbox)
-        {
-            // Dispatcher translated to interpolated position. Undo interpolation for BOTH boxes.
-            poses.pushPose();
-            Vec3 offset = entity.position().subtract(new Vec3(
-                    Mth.lerp(partialTick, entity.xOld, entity.getX()),
-                    Mth.lerp(partialTick, entity.yOld, entity.getY()),
-                    Mth.lerp(partialTick, entity.zOld, entity.getZ())));
-            poses.translate(offset.x, offset.y, offset.z);
-        }
-    }
+	@Inject(method = "renderHitbox", at = @At("HEAD"), require = 1)
+	private static void biomorphosis$tickOrigin(PoseStack poses, VertexConsumer buffer, Entity entity,
+												float partialTick, float red, float green, float blue, CallbackInfo ci)
+	{
+		if (entity instanceof IOrientedHitbox)
+		{
+			// Dispatcher translated to interpolated position. Undo interpolation for BOTH boxes.
+			poses.pushPose();
+			Vec3 offset = entity.position().subtract(new Vec3(
+					Mth.lerp(partialTick, entity.xOld, entity.getX()),
+					Mth.lerp(partialTick, entity.yOld, entity.getY()),
+					Mth.lerp(partialTick, entity.zOld, entity.getZ())));
+			poses.translate(offset.x, offset.y, offset.z);
+		}
+	}
 
-    @Inject(method = "renderHitbox", at = @At("RETURN"), require = 1)
-    private static void biomorphosis$render(PoseStack poses, VertexConsumer buffer, Entity entity,
-                                            float partialTick, float red, float green, float blue, CallbackInfo ci)
-    {
-        if (entity instanceof IOrientedHitbox oriented)
-        {
-            OBBDebugRenderer.render(poses, buffer, oriented.getOrientedHitbox(), entity.position());
-            poses.popPose();
-        }
-    }
+	@Inject(method = "renderHitbox", at = @At("RETURN"), require = 1)
+	private static void biomorphosis$render(PoseStack poses, VertexConsumer buffer, Entity entity,
+											float partialTick, float red, float green, float blue, CallbackInfo ci)
+	{
+		if (entity instanceof IOrientedHitbox oriented)
+		{
+			OBBDebugRenderer.render(poses, buffer, oriented.getOrientedHitbox(), entity.position());
+			poses.popPose();
+		}
+	}
 }

@@ -14,11 +14,14 @@ import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectRaycast;
+import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -45,13 +48,13 @@ public record C2SInspectTransport(ResourceLocation dimension, UUID object) imple
 		{
 			if (!(context.player() instanceof ServerPlayer player))
 				return;
-			var level = player.serverLevel();
+			ServerLevel level = player.serverLevel();
 			if (!this.dimension.equals(level.dimension().location()))
 				return;
-			var hit = WorldObjectManager.get(level).inspectHit(player, this.object).orElse(null);
+			WorldObjectRaycast.Hit hit = WorldObjectManager.get(level).inspectHit(player, this.object).orElse(null);
 			if (hit == null)
 				return;
-			var snapshot = hit.snapshot();
+			WorldObjectSnapshot snapshot = hit.snapshot();
 			if (snapshot.object() instanceof VesselObject vessel)
 				NetworkEngine.sendToPlayer(player, PeristalticNetwork.get(level).contents(vessel, hit.position()));
 			else if (snapshot.object() instanceof ReceptorObject receptor && receptor.permitted(player))

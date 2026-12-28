@@ -297,13 +297,11 @@ public class GeneChooser extends AbstractWidget
 		if (this.genePositions.isEmpty())
 			return false;
 		for (Rect2d rect : this.genePositions)
-		{
 			if (mouseX >= rect.x() &&
 				mouseX < rect.x() + rect.width() &&
 				mouseY >= rect.y() &&
 				mouseY < rect.y() + rect.height())
 				return true;
-		}
 		return this.text.isMouseOver(mouseX, mouseY);
 	}
 

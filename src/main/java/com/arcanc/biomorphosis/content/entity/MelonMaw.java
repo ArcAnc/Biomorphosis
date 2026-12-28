@@ -32,17 +32,17 @@ import net.minecraft.world.level.Level;
 public class MelonMaw extends Monster implements PAnimatable<MelonMaw>
 {
 	private final PAnimationManager<MelonMaw> manager = PLibHelper.createManager(this);
-	
+
 	private static final PRawAnimation ATTACK = PRawAnimation.begin().thenPlay("attack").build();
 	private static final PRawAnimation WALK = PRawAnimation.begin().thenLoop("walk").withSpeed(2.0f).build();
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
 	private static final PRawAnimation DEATH = PRawAnimation.begin().thenHold("death").build();
-	
+
 	public MelonMaw(EntityType<? extends Monster> entityType, Level level)
 	{
 		super(entityType, level);
 	}
-	
+
 	@Override
 	protected void registerGoals()
 	{
@@ -53,20 +53,20 @@ public class MelonMaw extends Monster implements PAnimatable<MelonMaw>
 				LivingEntity.class,
 				true,
 				entity -> !entity.getType().is(BioEntityTags.MELON_MAW)));
-		
+
 		this.goalSelector.addGoal(1, new MeleeAttackGoal(this, 1.2, true));
-		
+
 		this.goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 1.0));
 		this.goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
 		this.goalSelector.addGoal(8, new RandomLookAroundGoal(this));
 	}
-	
+
 	@Override
 	public PAnimationManager<MelonMaw> getAnimationManager(AnimManagerKey key)
 	{
 		return this.manager;
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<MelonMaw> registrar)
 	{
@@ -87,19 +87,19 @@ public class MelonMaw extends Monster implements PAnimatable<MelonMaw>
 			return ControllerState.PLAY;
 		});
 	}
-	
+
 	@Override
 	protected SoundEvent getDeathSound()
 	{
 		return Registration.EntityReg.MOB_MELON_MAW.getSounds().getDeathSound().get();
 	}
-	
+
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
 		return Registration.EntityReg.MOB_MELON_MAW.getSounds().getHurtSound().get();
 	}
-	
+
 	@Override
 	protected SoundEvent getAmbientSound()
 	{

@@ -56,7 +56,7 @@ public final class WorldObjectClient
 	private WorldObjectClient()
 	{
 	}
-	
+
 	public static void register(IEventBus modEventBus)
 	{
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: render);
@@ -66,7 +66,7 @@ public final class WorldObjectClient
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: respawn);
 		NeoForge.EVENT_BUS.addListener(WorldObjectClient :: unload);
 	}
-	
+
 	public static void receive(ResourceLocation dimension, UUID id, Optional<WorldObjectSnapshot> snapshot)
 	{
 		ClientLevel current = RenderHelper.mc().level;
@@ -104,16 +104,14 @@ public final class WorldObjectClient
 			if (event.getFrustum().isVisible(bounds))
 			{
 				boolean targeted = hit.isPresent() && hit.get().snapshot().id().equals(snapshot.id());
-				var context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers, camera, targeted, partial);
+				WorldObjectRenderers.Context context = new WorldObjectRenderers.Context(event.getPoseStack(), buffers, camera, targeted, partial);
 				WorldObjectRenderers.render(object, context);
 				if (targeted && game.player != null && !game.options.hideGui && game.screen == null &&
 						(VesselTool.isWrench(game.player.getMainHandItem()) || VesselTool.isWrench(game.player.getOffhandItem())))
-				{
 					if (object instanceof VesselObject vessel)
 						VesselRenderers.direction(vessel, hit.orElseThrow().position(), context);
 					else if (object instanceof ReceptorObject receptor)
 						VesselRenderers.links(receptor, snapshot, level, index, context);
-				}
 			}
 		}
 		buffers.endBatch(RenderType.lines());

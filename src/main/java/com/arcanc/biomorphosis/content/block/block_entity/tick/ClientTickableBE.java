@@ -15,14 +15,15 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 /*This code was taken from Immersive Engineering. Thanks BluSunrize, it's perfect*/
 public interface ClientTickableBE extends TickableBase
 {
-    void tickClient();
+	void tickClient();
 
-    static <T extends BlockEntity> BlockEntityTicker<T> makeTicker()
-    {
-        return (level, pos, state, blockEntity) -> {
-            ClientTickableBE tickable = (ClientTickableBE) blockEntity;
-            if (tickable.canTickAny())
-                tickable.tickClient();
-        };
-    }
+	static <T extends BlockEntity> BlockEntityTicker<T> makeTicker()
+	{
+		return (level, pos, state, blockEntity) ->
+		{
+			ClientTickableBE tickable = (ClientTickableBE) blockEntity;
+			if (tickable.canTickAny())
+				tickable.tickClient();
+		};
+	}
 }

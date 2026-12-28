@@ -22,7 +22,7 @@ public final class AnimatedTerrainRenderType
 			VertexFormatElement.findNextId(), 3, VertexFormatElement.Type.UINT, VertexFormatElement.Usage.UV, 1);
 	public static final VertexFormatElement SPRITE_BOUNDS = VertexFormatElement.register(
 			VertexFormatElement.findNextId(), 0, VertexFormatElement.Type.FLOAT, VertexFormatElement.Usage.GENERIC, 4);
-	
+
 	public static final VertexFormat FORMAT = VertexFormat.builder().
 			add("Position", VertexFormatElement.POSITION).
 			add("Color", VertexFormatElement.COLOR).
@@ -33,31 +33,33 @@ public final class AnimatedTerrainRenderType
 			add("BlockSeed", BLOCK_SEED).
 			add("SpriteBounds", SPRITE_BOUNDS).
 			build();
-	
-    private static RenderType layer;
 
-    private AnimatedTerrainRenderType() {}
+	private static RenderType layer;
 
-    public static RenderType animatedTerrain()
-    {
-        RenderType.chunkBufferLayers();
-        return Objects.requireNonNull(layer, "Animated terrain chunk layer was not installed");
-    }
-	
-    public static RenderType install(int chunkLayerId)
-    {
-        if (layer != null)
-            throw new IllegalStateException("Animated terrain chunk layer installed twice");
-        layer = RenderType.create("biomorphosis_terrain_animated",
-                FORMAT, VertexFormat.Mode.QUADS,
-                RenderType.SMALL_BUFFER_SIZE, true, false,
-                RenderType.CompositeState.builder().
-				                setShaderState(new RenderStateShard.ShaderStateShard(AnimatedTerrainShader::get)).
-				                setTextureState(RenderType.BLOCK_SHEET).
-				                setLightmapState(RenderType.LIGHTMAP).
-				                setCullState(RenderType.CULL).
-		                        createCompositeState(true));
-        layer.chunkLayerId = chunkLayerId;
-        return layer;
-    }
+	private AnimatedTerrainRenderType()
+	{
+	}
+
+	public static RenderType animatedTerrain()
+	{
+		RenderType.chunkBufferLayers();
+		return Objects.requireNonNull(layer, "Animated terrain chunk layer was not installed");
+	}
+
+	public static RenderType install(int chunkLayerId)
+	{
+		if (layer != null)
+			throw new IllegalStateException("Animated terrain chunk layer installed twice");
+		layer = RenderType.create("biomorphosis_terrain_animated",
+				FORMAT, VertexFormat.Mode.QUADS,
+				RenderType.SMALL_BUFFER_SIZE, true, false,
+				RenderType.CompositeState.builder().
+								setShaderState(new RenderStateShard.ShaderStateShard(AnimatedTerrainShader::get)).
+								setTextureState(RenderType.BLOCK_SHEET).
+								setLightmapState(RenderType.LIGHTMAP).
+								setCullState(RenderType.CULL).
+								createCompositeState(true));
+		layer.chunkLayerId = chunkLayerId;
+		return layer;
+	}
 }

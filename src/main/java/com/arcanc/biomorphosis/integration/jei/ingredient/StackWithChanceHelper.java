@@ -30,18 +30,18 @@ public class StackWithChanceHelper implements IIngredientHelper<StackWithChance>
 		this.itemRecipeUid = itemRecipeUid;
 	}
 
-    @Override
-    public IIngredientType<StackWithChance> getIngredientType()
-    {
-        return BioIngredientTypes.STACK_WITH_CHANCE_TYPE;
-    }
+	@Override
+	public IIngredientType<StackWithChance> getIngredientType()
+	{
+		return BioIngredientTypes.STACK_WITH_CHANCE_TYPE;
+	}
 
-    @Override
-    public String getDisplayName(StackWithChance ingredient)
-    {
-        return ingredient.stack().getDisplayName().getString();
-    }
-    
+	@Override
+	public String getDisplayName(StackWithChance ingredient)
+	{
+		return ingredient.stack().getDisplayName().getString();
+	}
+
 	@Override
 	public String getUniqueId(StackWithChance ingredient, UidContext context)
 	{
@@ -70,21 +70,21 @@ public class StackWithChanceHelper implements IIngredientHelper<StackWithChance>
 	{
 	}
 
-    @Override
-    public ResourceLocation getResourceLocation(StackWithChance ingredient)
-    {
-        return ItemHelper.getRegistryName(ingredient.stack().getItem());
-    }
+	@Override
+	public ResourceLocation getResourceLocation(StackWithChance ingredient)
+	{
+		return ItemHelper.getRegistryName(ingredient.stack().getItem());
+	}
 
-    @Override
-    public StackWithChance copyIngredient(StackWithChance ingredient)
-    {
-        return new StackWithChance(ingredient.stack().copy(), ingredient.chance());
-    }
+	@Override
+	public StackWithChance copyIngredient(StackWithChance ingredient)
+	{
+		return new StackWithChance(ingredient.stack().copy(), ingredient.chance());
+	}
 
-    @Override
-    public String getErrorInfo(@Nullable StackWithChance ingredient)
-    {
-        return "";
-    }
+	@Override
+	public String getErrorInfo(@Nullable StackWithChance ingredient)
+	{
+		return "";
+	}
 }

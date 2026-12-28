@@ -13,7 +13,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 
 public interface AnimatedBlockVertexConsumer
 {
-    void biomorphosis$setBlockSeed(int seed);
+	void biomorphosis$setBlockSeed(int seed);
 
-    void biomorphosis$setSprite(TextureAtlasSprite sprite);
+	void biomorphosis$setSprite(TextureAtlasSprite sprite);
 }

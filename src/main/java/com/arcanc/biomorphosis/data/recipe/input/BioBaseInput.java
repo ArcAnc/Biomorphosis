@@ -15,53 +15,53 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class BioBaseInput implements RecipeInput
 {
-    private final FluidStack biomass;
-    private final FluidStack acid;
-    private final FluidStack adrenaline;
+	private final FluidStack biomass;
+	private final FluidStack acid;
+	private final FluidStack adrenaline;
 
-    public BioBaseInput(FluidStack biomass, FluidStack acid, FluidStack adrenaline)
-    {
-        this.biomass = biomass;
-        this.acid = acid;
-        this.adrenaline = adrenaline;
-    }
+	public BioBaseInput(FluidStack biomass, FluidStack acid, FluidStack adrenaline)
+	{
+		this.biomass = biomass;
+		this.acid = acid;
+		this.adrenaline = adrenaline;
+	}
 
-    public FluidStack biomass()
-    {
-        return this.biomass;
-    }
+	public FluidStack biomass()
+	{
+		return this.biomass;
+	}
 
-    public FluidStack acid()
-    {
-        return this.acid;
-    }
+	public FluidStack acid()
+	{
+		return this.acid;
+	}
 
-    public FluidStack adrenaline()
-    {
-        return this.adrenaline;
-    }
+	public FluidStack adrenaline()
+	{
+		return this.adrenaline;
+	}
 
-    @Override
-    public ItemStack getItem(int index)
-    {
-        return ItemStack.EMPTY;
-    }
+	@Override
+	public ItemStack getItem(int index)
+	{
+		return ItemStack.EMPTY;
+	}
 
-    public FluidStack getFluid(int index)
-    {
-        if (index < 0 || index > 2)
-            throw new IllegalArgumentException("No fluid for index " + index);
-        return switch (index)
-        {
-            case 0 -> this.biomass;
-            case 1 -> this.acid;
-            default -> this.adrenaline;
-        };
-    }
+	public FluidStack getFluid(int index)
+	{
+		if (index < 0 || index > 2)
+			throw new IllegalArgumentException("No fluid for index " + index);
+		return switch (index)
+		{
+			case 0 -> this.biomass;
+			case 1 -> this.acid;
+			default -> this.adrenaline;
+		};
+	}
 
-    @Override
-    public int size()
-    {
-        return 2;
-    }
+	@Override
+	public int size()
+	{
+		return 2;
+	}
 }

@@ -22,22 +22,22 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(LevelRenderer.class)
 public abstract class AnimatedTerrainLevelRendererMixin
 {
-    @Shadow
-    private void renderSectionLayer(RenderType type, double x, double y, double z, Matrix4f modelView, Matrix4f projection)
-    {
-        throw new AssertionError("Mixin shadow");
-    }
+	@Shadow
+	private void renderSectionLayer(RenderType type, double x, double y, double z, Matrix4f modelView, Matrix4f projection)
+	{
+		throw new AssertionError("Mixin shadow");
+	}
 
-    @Inject(method = "renderSectionLayer", at = @At("RETURN"), require = 1)
-    private void biomorphosis$drawAnimatedTerrain(RenderType type,
-                                                  double x,
-                                                  double y,
-                                                  double z,
-                                                  Matrix4f modelView,
-                                                  Matrix4f projection,
-                                                  CallbackInfo ci)
-    {
-        if (type == RenderType.cutout())
-            renderSectionLayer(AnimatedTerrainRenderType.animatedTerrain(), x, y, z, modelView, projection);
-    }
+	@Inject(method = "renderSectionLayer", at = @At("RETURN"), require = 1)
+	private void biomorphosis$drawAnimatedTerrain(RenderType type,
+												  double x,
+												  double y,
+												  double z,
+												  Matrix4f modelView,
+												  Matrix4f projection,
+												  CallbackInfo ci)
+	{
+		if (type == RenderType.cutout())
+			renderSectionLayer(AnimatedTerrainRenderType.animatedTerrain(), x, y, z, modelView, projection);
+	}
 }

@@ -23,11 +23,14 @@ import com.arcanc.biomorphosis.content.gui.framework.animation.Tween;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiItemPreview;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiContainer;
 import com.arcanc.biomorphosis.content.gui.framework.component.GuiElement;
+import com.arcanc.biomorphosis.content.gui.framework.component.GuiPulseModel;
 import com.arcanc.biomorphosis.data.recipe.LarvaMorphRecipe;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -67,7 +70,7 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 			}
 		});
 		this.stage.position(6, 0);
-		var larvaPreview = LarvaRenderer.createPreview();
+		GuiPulseModel larvaPreview = LarvaRenderer.createPreview();
 		larvaPreview.turntable(TURN_SPEED);
 		this.larva = this.stage.add(larvaPreview);
 	}
@@ -102,7 +105,6 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 	private @Nullable GuiElement findPreview(String articleIcon, List<IBookContent> contents)
 	{
 		for (IBookContent content : contents)
-		{
 			switch (content)
 			{
 				case BuiltInBookContent.Multiblock multiblock ->
@@ -120,7 +122,7 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 				}
 				case BuiltInBookContent.Entity entity ->
 				{
-					var type = BuiltInRegistries.ENTITY_TYPE.getOptional(entity.id());
+					Optional<EntityType<?>> type = BuiltInRegistries.ENTITY_TYPE.getOptional(entity.id());
 					if (type.isPresent())
 					{
 						GuiElement model = entityPreview(type.get());
@@ -135,10 +137,10 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 				{
 					if (!recipe.recipeType().equals(Database.rl("larva_morph")))
 						continue;
-					var connection = RenderHelper.mc().getConnection();
+					ClientPacketListener connection = RenderHelper.mc().getConnection();
 					if (connection == null)
 						continue;
-					var result = connection.getRecipeManager().byKey(recipe.id()).<Recipe<?>>map(RecipeHolder :: value).
+					Optional<Recipe<?>> result = connection.getRecipeManager().byKey(recipe.id()).<Recipe<?>>map(RecipeHolder :: value).
 							or(() -> RecipeCache.getRecipe(recipe.id()));
 					if (result.orElse(null) instanceof LarvaMorphRecipe morph)
 					{
@@ -151,7 +153,6 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 				{
 				}
 			}
-		}
 		try
 		{
 			for (Object part : Icon.IconParser.parse(articleIcon))
@@ -182,7 +183,7 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 
 	private static @Nullable GuiElement entityPreview(EntityType<?> type)
 	{
-		var level = RenderHelper.mc().level;
+		ClientLevel level = RenderHelper.mc().level;
 		if (level == null)
 			return null;
 		EntityPageComponent model;
@@ -213,7 +214,7 @@ final class WikiShowcase extends GuiContainer implements ArticleAccessory
 			protected void draw(GuiGraphics graphics, float opacity)
 			{
 				int size = (int) (Math.min(this.width.get(), this.height.get()) * 0.72);
-				var bounds = new Rect2i((int) (this.width.get() - size) / 2, (int) (this.height.get() - size) / 2, size, size);
+				Rect2i bounds = new Rect2i((int) (this.width.get() - size) / 2, (int) (this.height.get() - size) / 2, size, size);
 				if (size > 0)
 					model.renderPreview(graphics, bounds, -1, -1, this.angle);
 			}

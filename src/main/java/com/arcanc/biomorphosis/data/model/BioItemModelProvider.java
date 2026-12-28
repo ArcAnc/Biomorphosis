@@ -29,7 +29,7 @@ public class BioItemModelProvider extends ItemModelProvider
 	{
 		super(output, Database.MOD_ID, existingFileHelper);
 	}
-	
+
 	@Override
 	protected void registerModels()
 	{
@@ -52,21 +52,21 @@ public class BioItemModelProvider extends ItemModelProvider
 		handheldItem(Registration.ItemReg.INJECTOR.get());
 		basicItem(Registration.ItemReg.MEAT_MELON_SEEDS.get());
 		handheldItem(Registration.ItemReg.FLESH_HOE.get());
-		
+
 		createBucket(Registration.FluidReg.BIOMASS);
 		createBucket(Registration.FluidReg.ACID);
 		createBucket(Registration.FluidReg.ADRENALINE);
-		
+
 		basicItem(Registration.ItemReg.LIFELESS_BOOTS.get());
 		basicItem(Registration.ItemReg.LIFELESS_CHESTPLATE.get());
 		basicItem(Registration.ItemReg.LIFELESS_HELMET.get());
 		basicItem(Registration.ItemReg.LIFELESS_LEGGINGS.get());
-		
+
 		/*createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_CHAMBER.asItem());
 		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_CHRYSALIS.asItem());
 		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_TURRET.asItem());
 		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_MORPHER.asItem());*/
-		
+
 		spawnEggItem(Registration.EntityReg.MOB_QUEEN.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_KSIGG.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_LARVA.getEggHolder().get());
@@ -76,19 +76,19 @@ public class BioItemModelProvider extends ItemModelProvider
 		spawnEggItem(Registration.EntityReg.MOB_QUEEN_GUARD.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_WORKER.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_MELON_MAW.getEggHolder().get());
-		
+
 		spawnEggItem(Registration.EntityReg.MOB_BASE_SOLDIER.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_BASE_SERGEANT.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_BASE_CAPTAIN.getEggHolder().get());
 		spawnEggItem(Registration.EntityReg.MOB_BASE_BLACKSMITH.getEggHolder().get());
 	}
-	
+
 	@Override
 	public String getName()
 	{
 		return Database.MOD_NAME + " Item Models";
 	}
-	
+
 	private void createBucket(Registration.FluidReg.FluidEntry entry)
 	{
 		withExistingParent(itemPrefix(entry.bucket()), Database.neoRl(itemPrefix("bucket_drip"))).
@@ -97,33 +97,35 @@ public class BioItemModelProvider extends ItemModelProvider
 				applyFluidLuminosity(true).
 				applyTint(true);
 	}
-	
+
 	private void createFluidCapsule()
 	{
+		withExistingParent(itemPrefix(Registration.ItemReg.CAPSULE_RESIDUE), "minecraft:item/generated").
+				texture("layer0", Database.rl("item/fluid_capsule"));
 		withExistingParent(itemPrefix(Registration.ItemReg.FLUID_CAPSULE), Database.rl(itemPrefix("base_capsule"))).
 				customLoader(DynamicFluidContainerModelBuilder :: begin).
 				fluid(Fluids.EMPTY).
 				applyFluidLuminosity(true).
 				applyTint(true);
 	}
-	
+
 	private void createMultiblockItemModel(Item itemHolder)
 	{
 		//Shulker box used coz this is block model with right rotations, but still have parent builtin/entity
 		ModelFile model = getExistingFile(mcLoc("template_shulker_box"));
 		getBuilder(itemPrefix(itemHolder)).parent(model);
 	}
-	
+
 	private String itemPrefix(Item itemHolder)
 	{
 		return itemPrefix(BuiltInRegistries.ITEM.getKey(itemHolder).getPath());
 	}
-	
+
 	private String itemPrefix(DeferredHolder<Item, ? extends Item> itemHolder)
 	{
 		return itemPrefix(itemHolder.get());
 	}
-	
+
 	private String itemPrefix(String name)
 	{
 		return ModelProvider.ITEM_FOLDER + "/" + name;

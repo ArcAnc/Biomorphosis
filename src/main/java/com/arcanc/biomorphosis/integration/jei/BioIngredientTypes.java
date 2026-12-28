@@ -26,9 +26,9 @@ import java.util.List;
 
 public class BioIngredientTypes
 {
-    public static final IIngredientType<StackWithChance> STACK_WITH_CHANCE_TYPE = () -> StackWithChance.class;
+	public static final IIngredientType<StackWithChance> STACK_WITH_CHANCE_TYPE = () -> StackWithChance.class;
 
-    public static final IIngredientType<IngredientWithSize> INGREDIENT_WITH_SIZE_TYPE = () -> IngredientWithSize.class;
+	public static final IIngredientType<IngredientWithSize> INGREDIENT_WITH_SIZE_TYPE = () -> IngredientWithSize.class;
 
 	public static void addSizedInput(IRecipeLayoutBuilder builder, IRecipeSlotBuilder slot, IngredientWithSize ingredient)
 	{

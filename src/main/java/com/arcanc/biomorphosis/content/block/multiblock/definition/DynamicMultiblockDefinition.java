@@ -185,7 +185,7 @@ public class DynamicMultiblockDefinition implements IMultiblockDefinition
 				positions.forEach(localPos -> addPart(level, origin.offset(localPos), localPos, parts)));
 		return new PartsMap(parts, this.pattern.anchor());
 	}
-	
+
 	public Optional<Set<BlockPos>> getPatternParts(BlockGetter level, BlockPos origin,
 												   @Nullable Predicate<DynamicMultiblockPart> canClaim)
 	{

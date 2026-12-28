@@ -50,7 +50,7 @@ public final class WorldObjectEvents
 		NeoForge.EVENT_BUS.addListener(WorldObjectEvents :: changeDimension);
 		NeoForge.EVENT_BUS.addListener(WorldObjectEvents :: respawn);
 	}
-	
+
 	private static void levelLoad(LevelEvent.Load event)
 	{
 		if (event.getLevel() instanceof ServerLevel level)

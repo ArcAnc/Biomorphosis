@@ -36,7 +36,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 
 	public static ReceptorFilterMenu fromNetwork(int id, Inventory inventory, RegistryFriendlyByteBuf data)
 	{
-		var menu = new ReceptorFilterMenu(id, inventory, data.readVarInt());
+		ReceptorFilterMenu menu = new ReceptorFilterMenu(id, inventory, data.readVarInt());
 		menu.rules = ReceptorFilterRules.STREAM_CODEC.decode(data);
 		return menu;
 	}
@@ -47,7 +47,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 		this.filterSlot = filterSlot;
 		this.filter = inventory.getItem(filterSlot);
 		this.rules = ReceptorFilterItem.rules(this.filter);
-		var contents = NonNullList.withSize(ReceptorSettings.MAX_SAMPLES, ItemStack.EMPTY);
+		NonNullList<ItemStack> contents = NonNullList.withSize(ReceptorSettings.MAX_SAMPLES, ItemStack.EMPTY);
 		ReceptorFilterItem.samples(this.filter).copyInto(contents);
 		for (int slot = 0; slot < ReceptorSettings.MAX_SAMPLES; slot++)
 		{
@@ -118,7 +118,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 		}
 		if (click != ClickType.PICKUP)
 			return;
-		var carried = getCarried();
+		ItemStack carried = getCarried();
 		if (button == 1)
 			this.samples.setItem(slot, ItemStack.EMPTY);
 		else if (button == 0 && !carried.isEmpty() && !carried.is(Registration.ItemReg.RECEPTOR_FILTER))
@@ -127,7 +127,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 			return;
 		if (!player.level().isClientSide())
 		{
-			var contents = ItemContainerContents.fromItems(this.samples.getItems());
+			ItemContainerContents contents = ItemContainerContents.fromItems(this.samples.getItems());
 			if (contents.equals(ItemContainerContents.EMPTY))
 				this.filter.remove(Registration.DataComponentsReg.RECEPTOR_FILTER_SAMPLES);
 			else

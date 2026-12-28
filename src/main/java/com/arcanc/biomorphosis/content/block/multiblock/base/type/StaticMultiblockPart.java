@@ -34,139 +34,139 @@ import java.util.stream.Collectors;
 
 public abstract class StaticMultiblockPart extends BioMultiblockPart implements ServerTickableBE
 {
-    @Nullable private Map<Direction, VoxelShape> shapeCache;
-    
-    public StaticMultiblockPart(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
-    {
-        super(type, pos, blockState);
-    }
+	@Nullable private Map<Direction, VoxelShape> shapeCache;
 
-    public void generateVoxelShapes(VoxelShape north)
-    {
-        this.shapeCache = VoxelShapeHelper.rotateHorizontal(north);
-    }
-    
-    public VoxelShape getVoxelShape(Direction dir)
-    {
-        if (this.shapeCache == null)
-        {
-            BlockPos masterPos = getMasterPos().orElse(null);
-            if (masterPos == null)
-                return Shapes.block();
-            StaticMultiblockPart master = BlockHelper.castTileEntity(this.level, masterPos, this.getClass()).orElse(null);
-            if (master == null)
-                return Shapes.block();
-            IMultiblockDefinition def = master.getDefinition().orElse(null);
-            if (def == null)
-               return Shapes.block();
-            PartsMap.MultiblockPart part = def.getStructure(this.level, masterPos).
-                    getParts().
-                    get(this.roleBehavior.getLocalPos().orElse(null));
-            if (part == null)
-                return Shapes.block();
-            generateVoxelShapes(part.shape());
-        }
-        return this.shapeCache.get(dir);
-    }
-    
-    @Override
-    public void tickServer()
-    {
-        if (this.level == null)
-            return;
+	public StaticMultiblockPart(BlockEntityType<?> type, BlockPos pos, BlockState blockState)
+	{
+		super(type, pos, blockState);
+	}
 
-        MultiblockState state = getBlockState().getValue(MultiblockPartBlock.STATE);
+	public void generateVoxelShapes(VoxelShape north)
+	{
+		this.shapeCache = VoxelShapeHelper.rotateHorizontal(north);
+	}
 
-        if ((state == MultiblockState.MORPHING || state == MultiblockState.FORMED) &&
-            isMultiblockStillValid())
-        {
-            multiblockServerTick();
-            return;
-        }
+	public VoxelShape getVoxelShape(Direction dir)
+	{
+		if (this.shapeCache == null)
+		{
+			BlockPos masterPos = getMasterPos().orElse(null);
+			if (masterPos == null)
+				return Shapes.block();
+			StaticMultiblockPart master = BlockHelper.castTileEntity(this.level, masterPos, this.getClass()).orElse(null);
+			if (master == null)
+				return Shapes.block();
+			IMultiblockDefinition def = master.getDefinition().orElse(null);
+			if (def == null)
+				   return Shapes.block();
+			PartsMap.MultiblockPart part = def.getStructure(this.level, masterPos).
+					getParts().
+					get(this.roleBehavior.getLocalPos().orElse(null));
+			if (part == null)
+				return Shapes.block();
+			generateVoxelShapes(part.shape());
+		}
+		return this.shapeCache.get(dir);
+	}
 
-        disassembleMultiblock();
-    }
+	@Override
+	public void tickServer()
+	{
+		if (this.level == null)
+			return;
 
-    @Override
-    protected void tryFormMultiblock(Level level)
-    {
-    }
+		MultiblockState state = getBlockState().getValue(MultiblockPartBlock.STATE);
 
-    protected abstract void multiblockServerTick();
+		if ((state == MultiblockState.MORPHING || state == MultiblockState.FORMED) &&
+			isMultiblockStillValid())
+		{
+			multiblockServerTick();
+			return;
+		}
 
-    @Override
-    protected boolean isMultiblockStillValid()
-    {
-        if (this.level == null)
-            return true;
-        if (!isMaster())
-            return true;
-        PartsMap map = this.definition.getStructure(getLevel(), getBlockPos());
-        
-        BlockState placedState = map.getPlacedBlock();
-        
-        Set<BlockPos> structure = map.getParts().keySet();
+		disassembleMultiblock();
+	}
 
-        if (structure.isEmpty())
-            return false;
+	@Override
+	protected void tryFormMultiblock(Level level)
+	{
+	}
 
-        for (BlockPos pos : structure)
-        {
-            BlockPos realPos = pos.offset(getBlockPos());
-            if (!this.level.isLoaded(realPos))
-                return false;
-            BlockState toCheck = this.level.getBlockState(realPos);
-            if (!toCheck.is(placedState.getBlock()))
-            //if (!BlockHelper.statesEquivalent(placedState, toCheck))
-                return false;
-        }
-        return true;
-    }
+	protected abstract void multiblockServerTick();
 
-    @Override
-    public void onDisassemble()
-    {
-        if (this.level == null)
-            return;
-        if (!isMaster())
-            return;
+	@Override
+	protected boolean isMultiblockStillValid()
+	{
+		if (this.level == null)
+			return true;
+		if (!isMaster())
+			return true;
+		PartsMap map = this.definition.getStructure(getLevel(), getBlockPos());
+
+		BlockState placedState = map.getPlacedBlock();
+
+		Set<BlockPos> structure = map.getParts().keySet();
+
+		if (structure.isEmpty())
+			return false;
+
+		for (BlockPos pos : structure)
+		{
+			BlockPos realPos = pos.offset(getBlockPos());
+			if (!this.level.isLoaded(realPos))
+				return false;
+			BlockState toCheck = this.level.getBlockState(realPos);
+			if (!toCheck.is(placedState.getBlock()))
+			//if (!BlockHelper.statesEquivalent(placedState, toCheck))
+				return false;
+		}
+		return true;
+	}
+
+	@Override
+	public void onDisassemble()
+	{
+		if (this.level == null)
+			return;
+		if (!isMaster())
+			return;
 
 		PartsMap map = this.definition.getStructure(getLevel(), getBlockPos());
-	    BlockState placedState = map.getPlacedBlock();
-		
-	    Set<BlockPos> structure = map.getParts().
-		        keySet().
-                stream().
-                filter(blockPos -> ! blockPos.equals(BlockPos.ZERO)).
-                collect(Collectors.toUnmodifiableSet());
+		BlockState placedState = map.getPlacedBlock();
 
-        if (structure.isEmpty())
-            return;
-	    
-        
+		Set<BlockPos> structure = map.getParts().
+				keySet().
+				stream().
+				filter(blockPos -> ! blockPos.equals(BlockPos.ZERO)).
+				collect(Collectors.toUnmodifiableSet());
+
+		if (structure.isEmpty())
+			return;
+
+
 		for (BlockPos pos : structure)
-        {
-            BlockPos realPos = pos.offset(getBlockPos());
-            if (!this.level.isLoaded(realPos))
-                continue;
-            BlockState toCheck = this.level.getBlockState(realPos);
-            if (!toCheck.is(placedState.getBlock()))
-                continue;
-            this.level.destroyBlock(realPos, true);
-        }
+		{
+			BlockPos realPos = pos.offset(getBlockPos());
+			if (!this.level.isLoaded(realPos))
+				continue;
+			BlockState toCheck = this.level.getBlockState(realPos);
+			if (!toCheck.is(placedState.getBlock()))
+				continue;
+			this.level.destroyBlock(realPos, true);
+		}
 
-        this.level.destroyBlock(getBlockPos(), true);
-    }
+		this.level.destroyBlock(getBlockPos(), true);
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.readCustomTag(tag, registries, descrPacket);
-    }
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.readCustomTag(tag, registries, descrPacket);
+	}
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
-        super.writeCustomTag(tag, registries, descrPacket);
-    }
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
+		super.writeCustomTag(tag, registries, descrPacket);
+	}
 }

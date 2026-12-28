@@ -48,12 +48,12 @@ public class SwarmResistanceForces
 {
 	private static final Set<OrderData> ORDER_DATA = new HashSet<>();
 	private static final Holder<StructureProcessorList> SRF_LOOT_PROCESSORS = Holder.direct(new StructureProcessorList(List.of(SRFChestLootProcessor.INSTANCE)));
-	
+
 	public static void structures(BootstrapContext<Structure> context)
 	{
 		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
 		HolderGetter<StructureTemplatePool> pools = context.lookup(Registries.TEMPLATE_POOL);
-		
+
 		ORDER_DATA.forEach(orderData ->
 		{
 			context.register(orderData.getStructureInfo(StructureType.HEADQUARTERS).
@@ -80,7 +80,7 @@ public class SwarmResistanceForces
 							ConstantHeight.of(VerticalAnchor.absolute(1)),
 							true,
 							Heightmap.Types.WORLD_SURFACE_WG));
-			
+
 			context.register(orderData.getStructureInfo(StructureType.TOWER).
 							structure(),
 					new JigsawStructure(
@@ -106,13 +106,13 @@ public class SwarmResistanceForces
 							true,
 							Heightmap.Types.WORLD_SURFACE_WG));
 		});
-		
+
 	}
-	
+
 	public static void structureSets(BootstrapContext<StructureSet> context)
 	{
 		HolderGetter<Structure> structures = context.lookup(Registries.STRUCTURE);
-		
+
 		ORDER_DATA.forEach(orderData ->
 		{
 			context.register(orderData.getStructureInfo(StructureType.HEADQUARTERS).structureSet(),
@@ -126,7 +126,7 @@ public class SwarmResistanceForces
 									32,
 									8,
 									RandomSpreadType.LINEAR)));
-			
+
 			context.register(orderData.getStructureInfo(StructureType.TOWER).structureSet(),
 					new StructureSet(structures.getOrThrow(orderData.getStructureInfo(StructureType.TOWER).structure()),
 							new RandomSpreadStructurePlacement(
@@ -140,12 +140,12 @@ public class SwarmResistanceForces
 									RandomSpreadType.LINEAR)));
 		});
 	}
-	
+
 	public static void templatePools(BootstrapContext<StructureTemplatePool> context)
 	{
 		HolderGetter<StructureTemplatePool> pools = context.lookup(Registries.TEMPLATE_POOL);
 		Holder<StructureTemplatePool> empty = pools.getOrThrow(Pools.EMPTY);
-		
+
 		ORDER_DATA.forEach(orderData ->
 		{
 			for (OrderPoolType type : OrderPoolType.values())
@@ -158,7 +158,7 @@ public class SwarmResistanceForces
 										Pair.of(StructurePoolElement.legacy(poolLocPair.getSecond().toString(), SRF_LOOT_PROCESSORS), 1)),
 								StructureTemplatePool.Projection.RIGID));
 			}
-			
+
 			for (StructureType type : StructureType.values())
 			{
 				Pair<ResourceKey<StructureTemplatePool>, ResourceLocation> poolLocPair = orderData.getPools().startPools.get(type);
@@ -171,39 +171,37 @@ public class SwarmResistanceForces
 			}
 		});
 	}
-	
+
 	public static void init()
 	{
 		PalladinOrders.FULL_ORDERS.forEach(palladinOrderKey ->
 				ORDER_DATA.add(new OrderData(palladinOrderKey.location())));
 	}
-	
-	
+
+
 	private static class OrderData
 	{
 		private final Map<StructureType, StructureInfo> orderData = new EnumMap<>(StructureType.class);
 		private final OrderPools pools;
-		
+
 		OrderData(ResourceLocation location)
 		{
 			for (StructureType type : StructureType.values())
-			{
 				this.orderData.put(type, new StructureInfo(type, location));
-			}
 			this.pools = new OrderPools(location);
 		}
-		
+
 		private StructureInfo getStructureInfo(StructureType type)
 		{
 			return this.orderData.get(type);
 		}
-		
+
 		public OrderPools getPools()
 		{
 			return this.pools;
 		}
 	}
-	
+
 	private record StructureInfo(ResourceKey<Structure> structure, ResourceKey<StructureSet> structureSet)
 	{
 		StructureInfo(StructureType structureType, ResourceLocation location)
@@ -212,12 +210,12 @@ public class SwarmResistanceForces
 					ResourceKey.create(Registries.STRUCTURE_SET, location.withPrefix("srf/orders/").withSuffix("/" + structureType.name().toLowerCase())));
 		}
 	}
-	
+
 	private static class OrderPools
 	{
 		private final Map<OrderPoolType, Pair<ResourceKey<StructureTemplatePool>, ResourceLocation>> pools = new EnumMap<>(OrderPoolType.class);
 		private final Map<StructureType, Pair<ResourceKey<StructureTemplatePool>, ResourceLocation>> startPools = new EnumMap<>(StructureType.class);
-		
+
 		OrderPools(ResourceLocation orderLocation)
 		{
 			for (OrderPoolType poolType : OrderPoolType.values())
@@ -226,7 +224,7 @@ public class SwarmResistanceForces
 										withSuffix("/" + poolType.name().toLowerCase())),
 						orderLocation.withPrefix("srf/orders/").
 								withSuffix("/mobs/" + poolType.name().toLowerCase())));
-			
+
 			for (StructureType type : StructureType.values())
 				this.startPools.put(type, Pair.of(ResourceKey.create(Registries.TEMPLATE_POOL,
 						orderLocation.withPrefix("srf/orders/").
@@ -234,20 +232,20 @@ public class SwarmResistanceForces
 						orderLocation.withPrefix("srf/orders/").
 								withSuffix("/start/" + type.name().toLowerCase())));
 		}
-		
+
 		private ResourceKey<StructureTemplatePool> getStartPool(StructureType structureType)
 		{
 			return this.startPools.get(structureType).getFirst();
 		}
 	}
-	
+
 	private enum StructureType
 	{
 		HEADQUARTERS,
 		//CASTLE,
 		TOWER;
 	}
-	
+
 	private enum OrderPoolType
 	{
 		SOLDIER,

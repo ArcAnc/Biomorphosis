@@ -24,25 +24,25 @@ public enum GeneRarity implements StringRepresentable
 	ULTRA_RARE("xyrr", MathHelper.ColorHelper.color(255, 65, 54)),
 	EPIC("thrynn", MathHelper.ColorHelper.color(0, 116, 217)),
 	LEGENDARY("vorrath", MathHelper.ColorHelper.color(177, 13, 201));
-	
+
 	public static final Codec<GeneRarity> CODEC = StringRepresentable.fromValues(GeneRarity :: values);
 	public static final StreamCodec<ByteBuf, GeneRarity> STREAM_CODEC = ByteBufCodecs.fromCodec(CODEC);
-	
+
 	private final String name;
 	private final int color;
-	
+
 	GeneRarity(String name, int color)
 	{
 		this.name = name;
 		this.color = color;
 	}
-	
+
 	@Override
 	public String getSerializedName()
 	{
 		return this.name;
 	}
-	
+
 	public int getColor()
 	{
 		return this.color;

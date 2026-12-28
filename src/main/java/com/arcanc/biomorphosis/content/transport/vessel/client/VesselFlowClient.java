@@ -42,7 +42,7 @@ public final class VesselFlowClient
 	/** Poll only while the tooltip is being collected. A missing reply is distinct from an empty vessel. */
 	public static @Nullable S2CVesselContents inspect(UUID vessel)
 	{
-		var current = Minecraft.getInstance().level;
+		ClientLevel current = Minecraft.getInstance().level;
 		changeLevel(current);
 		if (current == null)
 			return null;
@@ -62,7 +62,7 @@ public final class VesselFlowClient
 
 	public static void receive(S2CVesselContents message)
 	{
-		var current = Minecraft.getInstance().level;
+		ClientLevel current = Minecraft.getInstance().level;
 		if (current != null && current == level && current.dimension().location().equals(message.dimension()) &&
 				message.vessel().equals(inspected))
 		{
@@ -78,14 +78,14 @@ public final class VesselFlowClient
 			return;
 		changeLevel(current);
 		long time = current.getGameTime();
-		var frames = new HashMap<UUID, Frame>();
-		for (var pulse : message.pulses())
+		HashMap<UUID, VesselFlowClient.Frame> frames = new HashMap<UUID, Frame>();
+		for (S2CVesselFlow.Pulse pulse : message.pulses())
 		{
-			var motion = pulse.motion();
+			S2CVesselFlow.Motion motion = pulse.motion();
 			if (!Float.isFinite(motion.from()) || !Float.isFinite(motion.to()) || !Float.isFinite(motion.strength()) ||
 					!Float.isFinite(motion.volume()) || motion.volume() <= 0)
 				continue;
-			var frame = frames.computeIfAbsent(pulse.vessel(), id -> new Frame(time, new ArrayList<>()));
+			VesselFlowClient.Frame frame = frames.computeIfAbsent(pulse.vessel(), id -> new Frame(time, new ArrayList<>()));
 			if (frame.pulses().size() < MAX_VESSEL_PULSES)
 				frame.pulses().add(new Sample(pulse.version(), motion, message.palette().get(pulse.appearance())));
 		}
@@ -114,7 +114,7 @@ public final class VesselFlowClient
 
 	static int writePulses(VesselObject vessel, float partialTick, FloatBuffer data)
 	{
-		var frame = FRAMES.get(vessel.id());
+		VesselFlowClient.Frame frame = FRAMES.get(vessel.id());
 		if (frame == null || level == null || level != Minecraft.getInstance().level)
 			return 0;
 		float age = level.getGameTime() - frame.time() + partialTick;
@@ -124,11 +124,11 @@ public final class VesselFlowClient
 		int count = 0;
 		float limit = (float)vessel.path().length();
 		float progress = Mth.clamp(age, 0, 1);
-		for (var pulse : frame.pulses())
+		for (VesselFlowClient.Sample pulse : frame.pulses())
 		{
 			if (pulse.version() != vessel.geometryVersion())
 				continue;
-			var motion = pulse.motion();
+			S2CVesselFlow.Motion motion = pulse.motion();
 			float distance = Mth.clamp(Mth.lerp(progress, motion.from(), motion.to()), 0, limit);
 			Vector3fc color = VesselResourceColors.get(pulse.appearance());
 			data.put(distance).put(Mth.clamp(motion.strength(), 0, 1)).put(fade).

@@ -25,14 +25,14 @@ import net.minecraft.resources.ResourceLocation;
 public class QueenRenderer extends PEntityRenderer<Queen>
 {
 	private static final PModelData MODEL_DATA = PModelData.entity(Database.rl("queen"));
-    private static final ResourceLocation TEXTURE = Database.rl("entity/queen/0");
-	
-    public QueenRenderer(EntityRendererProvider.Context ctx)
-    {
-        super(ctx, MODEL_DATA,
-                PRenderTypes.RenderTypeProvider :: trianglesSolid);
-    }
-	
+	private static final ResourceLocation TEXTURE = Database.rl("entity/queen/0");
+
+	public QueenRenderer(EntityRendererProvider.Context ctx)
+	{
+		super(ctx, MODEL_DATA,
+				PRenderTypes.RenderTypeProvider :: trianglesSolid);
+	}
+
 	@Override
 	protected PMeshRenderContext resolveMeshRender(Queen animatable, PBakedBone bone, PBakedMesh mesh, PMeshRenderContext inherited, float partialTick)
 	{
@@ -50,7 +50,7 @@ public class QueenRenderer extends PEntityRenderer<Queen>
 				inherited.emissive(),
 				PAlphaMode.TRANSLUCENT);
 	}
-	
+
 	public static void registerTextures(final PModelRegistrar registrar)
 	{
 		registrar.model(MODEL_DATA).

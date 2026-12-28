@@ -48,7 +48,7 @@ public class SwarmVillageStructure extends Structure
 	public static final int MAX_TOTAL_STRUCTURE_RANGE = 128;
 	public static final int MIN_DEPTH = 0;
 	public static final int MAX_DEPTH = 20;
-	
+
 	public static final MapCodec<SwarmVillageStructure> CODEC = RecordCodecBuilder.<SwarmVillageStructure>mapCodec(
 			instance -> instance.group(
 					settingsCodec(instance),
@@ -66,8 +66,8 @@ public class SwarmVillageStructure extends Structure
 					LiquidSettings.CODEC.optionalFieldOf("liquid_settings", DEFAULT_LIQUID_SETTINGS).forGetter(structure -> structure.liquidSettings)
 			).apply(instance, SwarmVillageStructure :: new)).
 			validate(SwarmVillageStructure :: verifyRange);
-	
-	
+
+
 	private final Holder<StructureTemplatePool> startPool;
 	private final Optional<ResourceLocation> startJigsawName;
 	private final int maxDepth;
@@ -78,7 +78,7 @@ public class SwarmVillageStructure extends Structure
 	private final List<PoolAliasBinding> poolAliases;
 	private final DimensionPadding dimensionPadding;
 	private final LiquidSettings liquidSettings;
-	
+
 	private static DataResult<SwarmVillageStructure> verifyRange(SwarmVillageStructure structure)
 	{
 		int i = switch (structure.terrainAdaptation())
@@ -90,7 +90,7 @@ public class SwarmVillageStructure extends Structure
 					   ? DataResult.error(() -> "Structure size including terrain adaptation must not exceed 128")
 					   : DataResult.success(structure);
 	}
-	
+
 	public SwarmVillageStructure(
 			Structure.StructureSettings settings,
 			Holder<StructureTemplatePool> startPool,
@@ -116,7 +116,7 @@ public class SwarmVillageStructure extends Structure
 		this.dimensionPadding = dimensionPadding;
 		this.liquidSettings = liquidSettings;
 	}
-	
+
 	public SwarmVillageStructure(
 			Structure.StructureSettings settings,
 			Holder<StructureTemplatePool> startPool,
@@ -124,7 +124,8 @@ public class SwarmVillageStructure extends Structure
 			HeightProvider startHeight,
 			boolean useExpansionHack,
 			Heightmap.Types projectStartToHeightmap
-	) {
+	)
+	{
 		this(
 				settings,
 				startPool,
@@ -139,7 +140,7 @@ public class SwarmVillageStructure extends Structure
 				DEFAULT_LIQUID_SETTINGS
 		);
 	}
-	
+
 	@Override
 	protected Optional<GenerationStub> findGenerationPoint(GenerationContext context)
 	{
@@ -149,7 +150,7 @@ public class SwarmVillageStructure extends Structure
 
 		//if (!hasBiomeArea(context, blockpos, this.maxDistanceFromCenter, 16))
 		//	return Optional.empty();
-		
+
 		return JigsawPlacement.addPieces(
 				context,
 				this.startPool,
@@ -163,45 +164,45 @@ public class SwarmVillageStructure extends Structure
 				this.dimensionPadding,
 				this.liquidSettings
 		);
-		
+
 		/*if (stub.isEmpty())
 			return Optional.empty();
-		
+
 		Structure.GenerationStub generation = stub.get();
 		StructurePiecesBuilder piecesBuilder = generation.getPiecesBuilder();
 		PiecesContainer pieces = piecesBuilder.build();
-		
+
 		return arePiecesInsideValidBiome(context, pieces)
 				? Optional.of(new GenerationStub(generation.position(), Either.right(piecesBuilder)))
 				: Optional.empty();*/
 	}
-	
+
 	private static boolean hasBiomeArea(GenerationContext context, BlockPos blockpos, int maxDistanceFromCenter, int offset)
 	{
 		int distance = maxDistanceFromCenter + offset;
 		int biomeY = QuartPos.fromBlock(context.chunkGenerator().getSeaLevel());
-		
+
 		for (int q = 0; q < 4; q++)
 		{
 			BlockPos newPos = blockpos.offset(q % 2 == 0 ? distance : -1 * distance,
 					0,
 					q / 2 == 0 ? distance : -1 * distance);
-			
+
 			if (!isValidBiomeAt(context, newPos.getX(), biomeY, newPos.getZ()))
 				return false;
 		}
 		return true;
 	}
-	
+
 	private static boolean arePiecesInsideValidBiome(GenerationContext context, PiecesContainer pieces)
 	{
 		for (StructurePiece piece : pieces.pieces())
 			if (!hasValidBiomeCorners(context, piece.getBoundingBox()))
 				return false;
-		
+
 		return true;
 	}
-	
+
 	private static boolean hasValidBiomeCorners(GenerationContext context, BoundingBox boundingBox)
 	{
 		int biomeY = QuartPos.fromBlock(boundingBox.minY());
@@ -211,7 +212,7 @@ public class SwarmVillageStructure extends Structure
 				isValidBiomeAt(context, boundingBox.maxX(), biomeY, boundingBox.minZ()) &&
 				isValidBiomeAt(context, boundingBox.maxX(), biomeY, boundingBox.maxZ());
 	}
-	
+
 	private static boolean isValidBiomeAt(GenerationContext context, int blockX, int biomeY, int blockZ)
 	{
 		Holder<Biome> biome = context.biomeSource().getNoiseBiome(
@@ -221,7 +222,7 @@ public class SwarmVillageStructure extends Structure
 				context.randomState().sampler());
 		return context.validBiome().test(biome);
 	}
-	
+
 	/*@Override
 	public void afterPlace(WorldGenLevel level,
 						   StructureManager structureManager,
@@ -235,12 +236,12 @@ public class SwarmVillageStructure extends Structure
 		{
 			if (!piece.getBoundingBox().intersects(boundingBox))
 				continue;
-			
+
 			BoundingBox box = piece.getBoundingBox();
 			BoundingBox inflated = new BoundingBox(box.minX() - 15, box.minY() - 5, box.minZ() - 15, box.maxX() + 15, box.maxY() + 5, box.maxZ() + 15);
-			
+
 			BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-			
+
 			for (int x = inflated.minX(); x <= inflated.maxX(); x++)
 			{
 				for (int z = inflated.minZ(); z <= inflated.maxZ(); z++)
@@ -259,7 +260,7 @@ public class SwarmVillageStructure extends Structure
 			}
 		}
 	}*/
-	
+
 	@Override
 	public StructureType<?> type()
 	{

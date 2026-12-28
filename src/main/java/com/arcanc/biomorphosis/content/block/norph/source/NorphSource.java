@@ -24,46 +24,46 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public class NorphSource extends BioBaseBlockEntity implements PAnimatable<NorphSource>
 {
-    private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
+	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
 
-    private final PAnimationManager<NorphSource> manager = PLibHelper.createManager(this);
+	private final PAnimationManager<NorphSource> manager = PLibHelper.createManager(this);
 
-    public NorphSource(BlockPos pos, BlockState blockState)
-    {
-        super(Registration.BETypeReg.BE_NORPH_SOURCE.get(), pos, blockState);
-    }
+	public NorphSource(BlockPos pos, BlockState blockState)
+	{
+		super(Registration.BETypeReg.BE_NORPH_SOURCE.get(), pos, blockState);
+	}
 
-    @Override
-    protected void firstTick()
-    {
+	@Override
+	protected void firstTick()
+	{
 
-    }
+	}
 
-    @Override
-    public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
+	@Override
+	public void readCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
 
-    }
+	}
 
-    @Override
-    public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
-    {
+	@Override
+	public void writeCustomTag(CompoundTag tag, HolderLookup.Provider registries, boolean descrPacket)
+	{
 
-    }
-    
-    @Override
-    public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<NorphSource> registrar)
-    {
-        registrar.add(() -> state ->
-        {
-            state.controller().play(IDLE);
-            return ControllerState.PLAY;
-        });
-    }
-    
-    @Override
-    public PAnimationManager<NorphSource> getAnimationManager(AnimManagerKey key)
-    {
-        return this.manager;
-    }
+	}
+
+	@Override
+	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<NorphSource> registrar)
+	{
+		registrar.add(() -> state ->
+		{
+			state.controller().play(IDLE);
+			return ControllerState.PLAY;
+		});
+	}
+
+	@Override
+	public PAnimationManager<NorphSource> getAnimationManager(AnimManagerKey key)
+	{
+		return this.manager;
+	}
 }

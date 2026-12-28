@@ -25,7 +25,7 @@ public record GeneInstance(ResourceLocation id, GeneRarity rarity)
 					ResourceLocation.CODEC.fieldOf("id").forGetter(GeneInstance :: id),
 					GeneRarity.CODEC.fieldOf("gene_rarity").forGetter(GeneInstance :: rarity)).
 			apply(instance, GeneInstance :: new));
-	
+
 	public static final StreamCodec<FriendlyByteBuf, GeneInstance> STREAM_CODEC = StreamCodec.composite(
 			ResourceLocation.STREAM_CODEC,
 			GeneInstance :: id,
@@ -33,7 +33,7 @@ public record GeneInstance(ResourceLocation id, GeneRarity rarity)
 			GeneInstance :: rarity,
 			GeneInstance :: new
 	);
-	
+
 	@Override
 	public boolean equals(Object o)
 	{
@@ -41,7 +41,7 @@ public record GeneInstance(ResourceLocation id, GeneRarity rarity)
 			return false;
 		return rarity() == rarity1 && Objects.equals(id(), id1);
 	}
-	
+
 	@Override
 	public int hashCode()
 	{

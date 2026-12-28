@@ -24,32 +24,32 @@ import org.jetbrains.annotations.Nullable;
 
 public class SRFChestLootProcessor extends StructureProcessor
 {
-    public static final SRFChestLootProcessor INSTANCE = new SRFChestLootProcessor();
-    public static final MapCodec<SRFChestLootProcessor> CODEC = MapCodec.unit(() -> INSTANCE);
+	public static final SRFChestLootProcessor INSTANCE = new SRFChestLootProcessor();
+	public static final MapCodec<SRFChestLootProcessor> CODEC = MapCodec.unit(() -> INSTANCE);
 
-    private SRFChestLootProcessor()
-    {
-    }
+	private SRFChestLootProcessor()
+	{
+	}
 
-    @Override
-    protected StructureProcessorType<?> getType()
-    {
-        return Registration.StructureProcessorReg.SRF_CHEST_LOOT.get();
-    }
+	@Override
+	protected StructureProcessorType<?> getType()
+	{
+		return Registration.StructureProcessorReg.SRF_CHEST_LOOT.get();
+	}
 
-    @Override
-    public @Nullable StructureTemplate.StructureBlockInfo processBlock(LevelReader level,
-                                                                        BlockPos offset,
-                                                                        BlockPos pos,
-                                                                        StructureTemplate.StructureBlockInfo originalBlockInfo,
-                                                                        StructureTemplate.StructureBlockInfo currentBlockInfo,
-                                                                        StructurePlaceSettings settings)
-    {
-        if (!currentBlockInfo.state().is(Blocks.CHEST))
-            return currentBlockInfo;
+	@Override
+	public @Nullable StructureTemplate.StructureBlockInfo processBlock(LevelReader level,
+																		BlockPos offset,
+																		BlockPos pos,
+																		StructureTemplate.StructureBlockInfo originalBlockInfo,
+																		StructureTemplate.StructureBlockInfo currentBlockInfo,
+																		StructurePlaceSettings settings)
+	{
+		if (!currentBlockInfo.state().is(Blocks.CHEST))
+			return currentBlockInfo;
 
-        CompoundTag tag = currentBlockInfo.nbt() == null ? new CompoundTag() : currentBlockInfo.nbt().copy();
-        tag.putString("LootTable", BioChestLoot.SRF.location().toString());
-        return new StructureTemplate.StructureBlockInfo(currentBlockInfo.pos(), currentBlockInfo.state(), tag);
-    }
+		CompoundTag tag = currentBlockInfo.nbt() == null ? new CompoundTag() : currentBlockInfo.nbt().copy();
+		tag.putString("LootTable", BioChestLoot.SRF.location().toString());
+		return new StructureTemplate.StructureBlockInfo(currentBlockInfo.pos(), currentBlockInfo.state(), tag);
+	}
 }

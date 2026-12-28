@@ -28,69 +28,69 @@ import java.util.function.Supplier;
 
 public abstract class BioBaseFluid extends BaseFlowingFluid
 {
-    public static BioBaseFluid makeFluid(Function<Properties, ? extends BioBaseFluid> make, Properties properties, Consumer<Properties> props)
-    {
-        return make.apply(Util.make(properties, props));
-    }
+	public static BioBaseFluid makeFluid(Function<Properties, ? extends BioBaseFluid> make, Properties properties, Consumer<Properties> props)
+	{
+		return make.apply(Util.make(properties, props));
+	}
 
-    protected BioBaseFluid(Properties properties)
-    {
-        super(properties);
-    }
+	protected BioBaseFluid(Properties properties)
+	{
+		super(properties);
+	}
 
-    public static class BioFluidSource extends BioBaseFluid
-    {
+	public static class BioFluidSource extends BioBaseFluid
+	{
 
-        public BioFluidSource(Properties properties)
-        {
-            super(properties);
-        }
+		public BioFluidSource(Properties properties)
+		{
+			super(properties);
+		}
 
-        @Override
-        public int getAmount(FluidState state)
-        {
-            return 8;
-        }
+		@Override
+		public int getAmount(FluidState state)
+		{
+			return 8;
+		}
 
-        @Override
-        public boolean isSource(FluidState state)
-        {
-            return true;
-        }
-    }
+		@Override
+		public boolean isSource(FluidState state)
+		{
+			return true;
+		}
+	}
 
-    public static class BioFluidFlowing extends BioBaseFluid
-    {
+	public static class BioFluidFlowing extends BioBaseFluid
+	{
 
-        public BioFluidFlowing(Properties properties)
-        {
-            super(properties);
-            registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7));
-        }
+		public BioFluidFlowing(Properties properties)
+		{
+			super(properties);
+			registerDefaultState(getStateDefinition().any().setValue(LEVEL, 7));
+		}
 
-        @Override
-        public int getAmount(FluidState state)
-        {
-            return state.getValue(LEVEL);
-        }
+		@Override
+		public int getAmount(FluidState state)
+		{
+			return state.getValue(LEVEL);
+		}
 
-        @Override
-        public boolean isSource(FluidState state)
-        {
-            return false;
-        }
+		@Override
+		public boolean isSource(FluidState state)
+		{
+			return false;
+		}
 
-        @Override
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder)
-        {
-            super.createFluidStateDefinition(builder);
-            builder.add(LEVEL);
-        }
+		@Override
+		protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder)
+		{
+			super.createFluidStateDefinition(builder);
+			builder.add(LEVEL);
+		}
 
-    }
+	}
 
-    public interface FluidPropsGetter
-    {
-        BaseFlowingFluid.Properties get(Supplier<? extends FluidType> fluidType, Supplier<? extends Fluid> still, Supplier<? extends Fluid> flowing);
-    }
+	public interface FluidPropsGetter
+	{
+		BaseFlowingFluid.Properties get(Supplier<? extends FluidType> fluidType, Supplier<? extends Fluid> still, Supplier<? extends Fluid> flowing);
+	}
 }

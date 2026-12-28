@@ -42,22 +42,22 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 			SynchedEntityData.defineId(TurretProjectile.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<BlockPos> TURRET_POS =
 			SynchedEntityData.defineId(TurretProjectile.class, EntityDataSerializers.BLOCK_POS);
-	
+
 	private final PAnimationManager<TurretProjectile> manager = PLibHelper.createManager(this);
 	private static final PRawAnimation IDLE = PRawAnimation.begin().thenLoop("idle").build();
-	
+
 	public TurretProjectile(EntityType<? extends ThrowableProjectile> type, Level level)
 	{
 		super(type, level);
 	}
-	
+
 	@Override
 	protected void defineSynchedData(SynchedEntityData.Builder builder)
 	{
 		builder.define(EFFECT_ID, 0);
 		builder.define(TURRET_POS, BlockPos.ZERO);
 	}
-	
+
 	@Override
 	public void tick()
 	{
@@ -71,46 +71,46 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 					this.getY() + random.nextFloat() * 0.75f - 0.75f,
 					this.getZ() + random.nextFloat() * 0.75f - 0.75f, 0, 0.005f, 0);
 	}
-	
+
 	@Override
 	protected void onHitEntity(EntityHitResult result)
 	{
 		if (!(this.level() instanceof ServerLevel serverLevel))
 			return;
-		
+
 		Entity hit = result.getEntity();
-		
+
 		if (!(hit instanceof LivingEntity living))
 			return;
-		
+
 		BlockHelper.castTileEntity(this.level(), getTurretPos(), MultiblockTurret.class).
 				ifPresent(turret ->
 		{
 			this.getEffect().
 					getEffect().
 					applyEffect(turret, living);
-			
+
 			spawnImpactParticles(serverLevel, result.getLocation());
 		});
 		this.discard();
 	}
-	
+
 	@Override
 	protected void onHitBlock(BlockHitResult result)
 	{
 		super.onHitBlock(result);
 		if (!(this.level() instanceof ServerLevel serverLevel))
 			return;
-		
+
 		spawnImpactParticles(serverLevel, result.getLocation());
 		discard();
 	}
-	
+
 	private void spawnImpactParticles(ServerLevel serverLevel, Vec3 location)
 	{
 		//FIXME: change particle types and speed
 		ParticleOptions particle = ParticleTypes.EXPLOSION;
-		
+
 		serverLevel.sendParticles(
 				particle,
 				location.x(), location.y(), location.z(),
@@ -118,30 +118,30 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 				0, 0, 0,
 				0.15f);
 	}
-	
+
 	public void setTurretPos (BlockPos pos)
 	{
 		if (pos == null)
 			return;
 		this.getEntityData().set(TURRET_POS, pos);
 	}
-	
+
 	public BlockPos getTurretPos()
 	{
 		return this.getEntityData().get(TURRET_POS);
 	}
-	
+
 	public void setEffect(MultiblockTurret.TurretEffect shootEffect)
 	{
 		this.getEntityData().set(EFFECT_ID, shootEffect.ordinal());
 	}
-	
+
 	public MultiblockTurret.TurretEffect getEffect()
 	{
 		int effectId = this.getEntityData().get(EFFECT_ID);
 		return MultiblockTurret.TurretEffect.values()[effectId];
 	}
-	
+
 	@Override
 	protected void addAdditionalSaveData(CompoundTag compound)
 	{
@@ -149,7 +149,7 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 		compound.putInt("effect_id", this.getEntityData().get(EFFECT_ID));
 		TagHelper.writeBlockPos(this.getEntityData().get(TURRET_POS), compound, "turret_pos");
 	}
-	
+
 	@Override
 	protected void readAdditionalSaveData(CompoundTag compound)
 	{
@@ -158,7 +158,7 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 		this.getEntityData().set(TURRET_POS,
 				TagHelper.readBlockPos(compound, "turret_pos"));
 	}
-	
+
 	@Override
 	public void registerAnimationControllers(PAnimationManager.PAnimationRegistrar<TurretProjectile> registrar)
 	{
@@ -168,7 +168,7 @@ public class TurretProjectile extends ThrowableProjectile implements PAnimatable
 			return state.controller().getState();
 		});
 	}
-	
+
 	@Override
 	public PAnimationManager<TurretProjectile> getAnimationManager(AnimManagerKey key)
 	{

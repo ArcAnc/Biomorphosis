@@ -29,31 +29,31 @@ import java.util.Optional;
 public class OrganicArmorSlotReplacement extends ArmorSlot
 {
 	public static final ResourceLocation BLOCKED_SLOT = Database.rl("slot/blocked");
-	
+
 	private boolean isActive = true;
-	
+
 	public OrganicArmorSlotReplacement(Container container,
-	                                   LivingEntity owner,
-	                                   EquipmentSlot slot,
-	                                   int slotIndex,
-	                                   int x,
-	                                   int y,
-	                                   @Nullable ResourceLocation emptyIcon)
+									   LivingEntity owner,
+									   EquipmentSlot slot,
+									   int slotIndex,
+									   int x,
+									   int y,
+									   @Nullable ResourceLocation emptyIcon)
 	{
 		super(container, owner, slot, slotIndex, x, y, emptyIcon);
 	}
-	
+
 	@Override
 	public boolean isActive()
 	{
 		return this.isActive;
 	}
-	
+
 	public void setActive(boolean active)
 	{
 		this.isActive = active;
 	}
-	
+
 	public LivingEntity getOwner()
 	{
 		return this.owner;
@@ -63,7 +63,7 @@ public class OrganicArmorSlotReplacement extends ArmorSlot
 	{
 		return this.slot;
 	}
-	
+
 	@Override
 	public boolean mayPlace(ItemStack stack)
 	{
@@ -71,7 +71,7 @@ public class OrganicArmorSlotReplacement extends ArmorSlot
 			return false;
 		return super.mayPlace(stack);
 	}
-	
+
 	@Override
 	public boolean mayPickup(Player player)
 	{
@@ -79,7 +79,7 @@ public class OrganicArmorSlotReplacement extends ArmorSlot
 			return false;
 		return super.mayPickup(player);
 	}
-	
+
 	@Override
 	public Pair<ResourceLocation, ResourceLocation> getNoItemIcon()
 	{

@@ -24,150 +24,150 @@ import org.joml.Vector4f;
 
 public class BioFluidType extends FluidType
 {
-    protected final ResourceLocation stillTexture;
-    protected final ResourceLocation flowingTexture;
-    protected final ResourceLocation overlayTexture;
-    protected final BioFluidType.FogGetter fogColor;
-    protected final FogOptionsGetter fogOptions;
-    protected final ColorParams colorParams;
+	protected final ResourceLocation stillTexture;
+	protected final ResourceLocation flowingTexture;
+	protected final ResourceLocation overlayTexture;
+	protected final BioFluidType.FogGetter fogColor;
+	protected final FogOptionsGetter fogOptions;
+	protected final ColorParams colorParams;
 
-    public BioFluidType(final ResourceLocation stillTexture,
-                        final ResourceLocation flowingTexture,
-                        final ResourceLocation overlayTexture,
-                        final ColorParams colorGetter,
-                        final BioFluidType.FogGetter fogColor,
-                        final FogOptionsGetter fogParameters,
-                        final Properties properties)
-    {
-        super(properties);
+	public BioFluidType(final ResourceLocation stillTexture,
+						final ResourceLocation flowingTexture,
+						final ResourceLocation overlayTexture,
+						final ColorParams colorGetter,
+						final BioFluidType.FogGetter fogColor,
+						final FogOptionsGetter fogParameters,
+						final Properties properties)
+	{
+		super(properties);
 
-        this.stillTexture = stillTexture.withPrefix("block/");
-        this.flowingTexture = flowingTexture.withPrefix("block/");
-        this.overlayTexture = overlayTexture.withPath("block/");
-        this.colorParams = colorGetter;
-        this.fogColor = fogColor;
-        this.fogOptions = fogParameters;
-    }
+		this.stillTexture = stillTexture.withPrefix("block/");
+		this.flowingTexture = flowingTexture.withPrefix("block/");
+		this.overlayTexture = overlayTexture.withPath("block/");
+		this.colorParams = colorGetter;
+		this.fogColor = fogColor;
+		this.fogOptions = fogParameters;
+	}
 
-    public IClientFluidTypeExtensions registerClientExtensions()
-    {
-        return new IClientFluidTypeExtensions()
-        {
-            @Override
-            public ResourceLocation getStillTexture()
-            {
-                return stillTexture;
-            }
+	public IClientFluidTypeExtensions registerClientExtensions()
+	{
+		return new IClientFluidTypeExtensions()
+		{
+			@Override
+			public ResourceLocation getStillTexture()
+			{
+				return stillTexture;
+			}
 
-            @Override
-            public ResourceLocation getFlowingTexture()
-            {
-                return flowingTexture;
-            }
+			@Override
+			public ResourceLocation getFlowingTexture()
+			{
+				return flowingTexture;
+			}
 
-            @Override
-            public @Nullable ResourceLocation getOverlayTexture()
-            {
-                return overlayTexture;
-            }
+			@Override
+			public @Nullable ResourceLocation getOverlayTexture()
+			{
+				return overlayTexture;
+			}
 
-            @Override
-            public int getTintColor()
-            {
-                return colorParams.getColor();
-            }
-            
-            @Override
-            public Vector3f modifyFogColor(Camera camera,
-                                                    float partialTick,
-                                                    ClientLevel level,
-                                                    int renderDistance,
-                                                    float darkenWorldAmount,
-                                                    Vector3f fluidFogColor)
+			@Override
+			public int getTintColor()
+			{
+				return colorParams.getColor();
+			}
 
-            {
-                return fogColor.getFog(camera, partialTick, level, renderDistance, darkenWorldAmount, fluidFogColor, colorParams);
-            }
-            
-            @Override
-            public void modifyFogRender(Camera camera,
-                                        FogRenderer.FogMode mode,
-                                        float renderDistance,
-                                        float partialTick,
-                                        float nearDistance,
-                                        float farDistance,
-                                        FogShape shape)
-            {
-                fogOptions.getFogParameters(camera, mode, renderDistance, partialTick, nearDistance, farDistance, shape, colorParams);
-            }
-        };
-    }
+			@Override
+			public Vector3f modifyFogColor(Camera camera,
+													float partialTick,
+													ClientLevel level,
+													int renderDistance,
+													float darkenWorldAmount,
+													Vector3f fluidFogColor)
 
-    public ResourceLocation getStillTexture()
-    {
-        return this.stillTexture;
-    }
+			{
+				return fogColor.getFog(camera, partialTick, level, renderDistance, darkenWorldAmount, fluidFogColor, colorParams);
+			}
 
-    public ResourceLocation getFlowingTexture()
-    {
-        return this.flowingTexture;
-    }
+			@Override
+			public void modifyFogRender(Camera camera,
+										FogRenderer.FogMode mode,
+										float renderDistance,
+										float partialTick,
+										float nearDistance,
+										float farDistance,
+										FogShape shape)
+			{
+				fogOptions.getFogParameters(camera, mode, renderDistance, partialTick, nearDistance, farDistance, shape, colorParams);
+			}
+		};
+	}
 
-    public int getTintColor()
-    {
-        return this.colorParams.getColor();
-    }
+	public ResourceLocation getStillTexture()
+	{
+		return this.stillTexture;
+	}
 
-    public ResourceLocation getOverlayTexture()
-    {
-        return this.overlayTexture;
-    }
+	public ResourceLocation getFlowingTexture()
+	{
+		return this.flowingTexture;
+	}
 
-    public BioFluidType.FogGetter getFogColor()
-    {
-        return this.fogColor;
-    }
+	public int getTintColor()
+	{
+		return this.colorParams.getColor();
+	}
 
-    public interface FogGetter
-    {
-        Vector3f getFog(Camera camera, float partialTick, ClientLevel level, int renderDistance, float darkenWorldAmount, Vector3f fluidFogColor, ColorParams colorParams);
+	public ResourceLocation getOverlayTexture()
+	{
+		return this.overlayTexture;
+	}
 
-        static Vector4f interColor(Vector4f curColor, Vector4f targetColor, float delta)
-        {
-            Vector4f diff = new Vector4f();
+	public BioFluidType.FogGetter getFogColor()
+	{
+		return this.fogColor;
+	}
 
-            targetColor.sub(curColor, diff);
+	public interface FogGetter
+	{
+		Vector3f getFog(Camera camera, float partialTick, ClientLevel level, int renderDistance, float darkenWorldAmount, Vector3f fluidFogColor, ColorParams colorParams);
 
-            if (diff.equals(0,0,0, 0))
-                return targetColor;
+		static Vector4f interColor(Vector4f curColor, Vector4f targetColor, float delta)
+		{
+			Vector4f diff = new Vector4f();
 
-            diff.mul(delta, diff);
-            return curColor.add(diff, new Vector4f());
-        }
-    }
+			targetColor.sub(curColor, diff);
 
-    public interface FogOptionsGetter
-    {
-        void getFogParameters(Camera camera,
-                                       FogRenderer.FogMode mode,
-                                       float renderDistance,
-                                       float partialTick,
-                                       float nearDistance,
-                                       float farDistance,
-                                       FogShape shape,
-                                       ColorParams colorParams);
-    }
+			if (diff.equals(0,0,0, 0))
+				return targetColor;
 
-    public record ColorParams(Vector4f minColor, Vector4f maxColor, int maxTime, TriFunction<Vector4f, Vector4f, Integer, Integer> colorGetter)
-    {
-        public static ColorParams constantColor(Vector4f color)
-        {
-            return new ColorParams(color, color, 0, (minColor, maxColor, maxTime) -> MathHelper.ColorHelper.color(minColor.div(255f, new Vector4f())));
-        }
+			diff.mul(delta, diff);
+			return curColor.add(diff, new Vector4f());
+		}
+	}
 
-        public int getColor()
-        {
-            return colorGetter().apply(minColor(), maxColor(), maxTime());
-        }
-    }
+	public interface FogOptionsGetter
+	{
+		void getFogParameters(Camera camera,
+									   FogRenderer.FogMode mode,
+									   float renderDistance,
+									   float partialTick,
+									   float nearDistance,
+									   float farDistance,
+									   FogShape shape,
+									   ColorParams colorParams);
+	}
+
+	public record ColorParams(Vector4f minColor, Vector4f maxColor, int maxTime, TriFunction<Vector4f, Vector4f, Integer, Integer> colorGetter)
+	{
+		public static ColorParams constantColor(Vector4f color)
+		{
+			return new ColorParams(color, color, 0, (minColor, maxColor, maxTime) -> MathHelper.ColorHelper.color(minColor.div(255f, new Vector4f())));
+		}
+
+		public int getColor()
+		{
+			return colorGetter().apply(minColor(), maxColor(), maxTime());
+		}
+	}
 }

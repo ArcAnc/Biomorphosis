@@ -29,24 +29,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ModelBlockRenderer.class)
 public abstract class AnimatedTerrainModelBlockRendererMixin
 {
-    @Inject(method = "tesselateBlock(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V",
-            at = @At("HEAD"),
-		    require = 1)
-    private void biomorphosis$setBlockContext(BlockAndTintGetter level,
-                                              BakedModel model,
-                                              BlockState state,
-                                              BlockPos pos,
-                                              PoseStack poseStack,
-                                              VertexConsumer consumer,
-                                              boolean cull,
-                                              RandomSource random,
-                                              long modelSeed,
-                                              int overlay,
-                                              ModelData data,
-                                              RenderType layer,
-                                              CallbackInfo ci)
-    {
-        if (consumer instanceof AnimatedBlockVertexConsumer animated)
-            animated.biomorphosis$setBlockSeed(BlockAnimationSeed.from(pos));
-    }
+	@Inject(method = "tesselateBlock(Lnet/minecraft/world/level/BlockAndTintGetter;Lnet/minecraft/client/resources/model/BakedModel;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/core/BlockPos;Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;ZLnet/minecraft/util/RandomSource;JILnet/neoforged/neoforge/client/model/data/ModelData;Lnet/minecraft/client/renderer/RenderType;)V",
+			at = @At("HEAD"),
+			require = 1)
+	private void biomorphosis$setBlockContext(BlockAndTintGetter level,
+											  BakedModel model,
+											  BlockState state,
+											  BlockPos pos,
+											  PoseStack poseStack,
+											  VertexConsumer consumer,
+											  boolean cull,
+											  RandomSource random,
+											  long modelSeed,
+											  int overlay,
+											  ModelData data,
+											  RenderType layer,
+											  CallbackInfo ci)
+	{
+		if (consumer instanceof AnimatedBlockVertexConsumer animated)
+			animated.biomorphosis$setBlockSeed(BlockAnimationSeed.from(pos));
+	}
 }

@@ -74,191 +74,192 @@ public class RenderHelper
 		graphics.drawString(mc().font, Integer.toString(ticks), x + 10, y, 0, false);
 	}
 
-    public static Minecraft mc()
-    {
-        return Minecraft.getInstance();
-    }
+	public static Minecraft mc()
+	{
+		return Minecraft.getInstance();
+	}
 
-    public static LocalPlayer clientPlayer()
-    {
-        return mc().player;
-    }
+	public static LocalPlayer clientPlayer()
+	{
+		return mc().player;
+	}
 
-    public static TextureAtlas textureMap()
-    {
-        return mc().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-    }
+	public static TextureAtlas textureMap()
+	{
+		return mc().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+	}
 
-    public static TextureAtlasSprite getTexture(ResourceLocation location)
-    {
-        return textureMap().getSprite(location);
-    }
+	public static TextureAtlasSprite getTexture(ResourceLocation location)
+	{
+		return textureMap().getSprite(location);
+	}
 
-    public static ItemRenderer renderItem()
-    {
-        return mc().getItemRenderer();
-    }
+	public static ItemRenderer renderItem()
+	{
+		return mc().getItemRenderer();
+	}
 
-    public static void openGuideScreen()
-    {
-        Minecraft.getInstance().setScreen(new GuideScreen());
-    }
-	
+	public static void openGuideScreen()
+	{
+		Minecraft.getInstance().setScreen(new GuideScreen());
+	}
+
 	public static void openGenomeScreen(Player player, LivingEntity entity)
 	{
 		Minecraft.getInstance().setScreen(new GenomeScreen(player, entity));
 	}
 
-    public static ItemStack getStackAtCurrentTime(IngredientWithSize ingredient)
-    {
-        return getStackAtCurrentTime(ingredient.
-		        getItems().toList());
-    }
+	public static ItemStack getStackAtCurrentTime(IngredientWithSize ingredient)
+	{
+		return getStackAtCurrentTime(ingredient.
+				getItems().toList());
+	}
 
-    public static ItemStack getStackAtCurrentTime(SizedIngredient ingredient)
-    {
-        return getStackAtCurrentTime(Arrays.stream(ingredient.getItems()).toList());
-    }
+	public static ItemStack getStackAtCurrentTime(SizedIngredient ingredient)
+	{
+		return getStackAtCurrentTime(Arrays.stream(ingredient.getItems()).toList());
+	}
 
-    public static ItemStack getStackAtCurrentTime(Ingredient ingredient)
-    {
-        return getStackAtCurrentTime(List.of(ingredient.getItems()));
-    }
+	public static ItemStack getStackAtCurrentTime(Ingredient ingredient)
+	{
+		return getStackAtCurrentTime(List.of(ingredient.getItems()));
+	}
 
-    public static ItemStack getStackAtCurrentTime(List<ItemStack> items)
-    {
+	public static ItemStack getStackAtCurrentTime(List<ItemStack> items)
+	{
 		if (items.isEmpty())
 			return ItemStack.EMPTY;
-        int perm = (int)(Util.getMillis() / 1000 % items.size());
-        return items.get(perm);
-    }
+		int perm = (int)(Util.getMillis() / 1000 % items.size());
+		return items.get(perm);
+	}
 
 	public static String formatChance(float chance)
 	{
 		return String.format("%.1f%%", chance * 100);
 	}
 
-    public static int animateArrow (int ticks)
-    {
-        return (int) (Util.getMillis() / ticks % 22);
-    }
+	public static int animateArrow (int ticks)
+	{
+		return (int) (Util.getMillis() / ticks % 22);
+	}
 
-    public static void blit(
-            GuiGraphics guiGraphics,
-            ResourceLocation atlasLocation,
-            float x,
-            float y,
-            float uOffset,
-            float vOffset,
-            float width,
-            float height,
+	public static void blit(
+			GuiGraphics guiGraphics,
+			ResourceLocation atlasLocation,
+			float x,
+			float y,
+			float uOffset,
+			float vOffset,
+			float width,
+			float height,
 			float blitOffset,
-            float uWidth,
-            float vHeight,
-            int textureWidth,
-            int textureHeight
-    )
-    {
-        RenderHelper.blit(guiGraphics, atlasLocation, x, y, uOffset, vOffset, width, height, blitOffset, uWidth, vHeight, textureWidth, textureHeight,-1);
-    }
+			float uWidth,
+			float vHeight,
+			int textureWidth,
+			int textureHeight
+	)
+	{
+		RenderHelper.blit(guiGraphics, atlasLocation, x, y, uOffset, vOffset, width, height, blitOffset, uWidth, vHeight, textureWidth, textureHeight,-1);
+	}
 
-    public static void blit(
-            GuiGraphics guiGraphics,
-            ResourceLocation atlasLocation,
-            float x,
-            float y,
-            float uOffset,
-            float vOffset,
-            float width,
-            float height,
+	public static void blit(
+			GuiGraphics guiGraphics,
+			ResourceLocation atlasLocation,
+			float x,
+			float y,
+			float uOffset,
+			float vOffset,
+			float width,
+			float height,
 			float blitOffset,
-            float uWidth,
-            float vHeight,
-            int textureWidth,
-            int textureHeight,
-            int color
-    ) {
-        RenderHelper.blit(
-                guiGraphics,
-                atlasLocation,
-                x,
-                x + width,
-                y,
-                y + height,
+			float uWidth,
+			float vHeight,
+			int textureWidth,
+			int textureHeight,
+			int color
+	)
+	{
+		RenderHelper.blit(
+				guiGraphics,
+				atlasLocation,
+				x,
+				x + width,
+				y,
+				y + height,
 				blitOffset,
-                uOffset / (float)textureWidth,
-                (uOffset + uWidth) / (float)textureWidth,
-                vOffset / (float)textureHeight,
-                (vOffset + vHeight) / (float)textureHeight,
-                color
-        );
-    }
+				uOffset / (float)textureWidth,
+				(uOffset + uWidth) / (float)textureWidth,
+				vOffset / (float)textureHeight,
+				(vOffset + vHeight) / (float)textureHeight,
+				color
+		);
+	}
 
-    public static void blit (GuiGraphics guiGraphics,
-                             ResourceLocation atlasLocation,
-                             float x1,
-                             float x2,
-                             float y1,
-                             float y2,
+	public static void blit (GuiGraphics guiGraphics,
+							 ResourceLocation atlasLocation,
+							 float x1,
+							 float x2,
+							 float y1,
+							 float y2,
 							 float blitOffset,
-                             float minU,
-                             float maxU,
-                             float minV,
-                             float maxV,
-                             int color)
-    {
-	    RenderSystem.setShaderTexture(0, atlasLocation);
-	    RenderSystem.setShader(GameRenderer ::getPositionTexColorShader);
-	    RenderSystem.enableBlend();
-	    Matrix4f matrix4f = guiGraphics.pose().last().pose();
+							 float minU,
+							 float maxU,
+							 float minV,
+							 float maxV,
+							 int color)
+	{
+		RenderSystem.setShaderTexture(0, atlasLocation);
+		RenderSystem.setShader(GameRenderer ::getPositionTexColorShader);
+		RenderSystem.enableBlend();
+		Matrix4f matrix4f = guiGraphics.pose().last().pose();
 		float red = MathHelper.ColorHelper.redFloat(color);
 		float green = MathHelper.ColorHelper.greenFloat(color);
 		float blue = MathHelper.ColorHelper.blueFloat(color);
 		float alpha = MathHelper.ColorHelper.alphaFloat(color);
-		
-	    BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-	    bufferbuilder.addVertex(matrix4f, x1, y1, blitOffset).
-					    setUv(minU, minV).
-			            setColor(red, green, blue, alpha);
-	    bufferbuilder.addVertex(matrix4f, x1, y2, blitOffset).
-					    setUv(minU, maxV).
-			            setColor(red, green, blue, alpha);
-	    bufferbuilder.addVertex(matrix4f, x2, y2, blitOffset).
-					    setUv(maxU, maxV).
-			            setColor(red, green, blue, alpha);
-	    bufferbuilder.addVertex(matrix4f, x2, y1, blitOffset).
-					    setUv(maxU, minV).
-			            setColor(red, green, blue, alpha);
-	    BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
-	    RenderSystem.disableBlend();
-    }
-	
+
+		BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+		bufferbuilder.addVertex(matrix4f, x1, y1, blitOffset).
+						setUv(minU, minV).
+						setColor(red, green, blue, alpha);
+		bufferbuilder.addVertex(matrix4f, x1, y2, blitOffset).
+						setUv(minU, maxV).
+						setColor(red, green, blue, alpha);
+		bufferbuilder.addVertex(matrix4f, x2, y2, blitOffset).
+						setUv(maxU, maxV).
+						setColor(red, green, blue, alpha);
+		bufferbuilder.addVertex(matrix4f, x2, y1, blitOffset).
+						setUv(maxU, minV).
+						setColor(red, green, blue, alpha);
+		BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+		RenderSystem.disableBlend();
+	}
+
 	public static class Gui
 	{
 		private static final int BASE_WIDTH = 427;
 		private static final int BASE_HEIGHT = 240;
-		
+
 		public static int scaledWidthCoord(Screen screen, int localWidth)
 		{
 			return (int) ((float)localWidth * screen.getMinecraft().getWindow().getGuiScaledWidth() / BASE_WIDTH);
 		}
-		
+
 		public static int scaledHeightCoord(Screen screen, int localWidth)
 		{
 			return (int) ((float)localWidth * screen.getMinecraft().getWindow().getGuiScaledHeight() / BASE_HEIGHT);
 		}
-		
+
 		public static int getScreenWidth(Screen screen, float percent)
 		{
 			return (int) (screen.width * percent);
 		}
-		
+
 		public static int getScreenHeight(Screen screen, float percent)
 		{
 			return (int) (screen.height * percent);
 		}
 	}
-	
+
 	public static class GenomeRenderer
 	{
 		private static final int RENDER_GENE_AMOUNT_PER_INSTANCE = 5;
@@ -272,7 +273,7 @@ public class RenderHelper
 		registrar.model(GENE_MODEL).
 				texture("0", GENE_TEXTURE);
 	}
-		
+
 		public static void renderGeneInGui(GeneInstance gene, GuiGraphics guiGraphics, Rect2d bounds)
 		{
 			Minecraft mc = mc();
@@ -286,7 +287,7 @@ public class RenderHelper
 					value();
 			if (definition == null)
 				return;
-			
+
 			GeneDefinition.RarityData data = definition.rarityData().
 					get(gene.rarity());
 			if (data == null)
@@ -294,7 +295,7 @@ public class RenderHelper
 			PBakedModel model = GENE_MODEL.getModel();
 			if (model == null)
 				return;
-			
+
 			PoseStack poseStack = guiGraphics.pose();
 			float time = (Util.getMillis() % 10000) / 1000f;
 			float rotation = time * 360f * 0.15f;
@@ -308,7 +309,7 @@ public class RenderHelper
 				poseStack.translate(x, y, 200);
 				poseStack.scale(geneSize, geneSize, geneSize);
 				poseStack.mulPose(Axis.XP.rotationDegrees(rotation + q * 36));
-				
+
 				guiGraphics.drawManaged(() -> model.instantDraw(
 						poseStack,
 						GENE_MODEL,
@@ -329,7 +330,7 @@ public class RenderHelper
 			}
 		}
 	}
-	
+
 	public record Rect2d(double x, double y, double width, double height)
 	{
 	}

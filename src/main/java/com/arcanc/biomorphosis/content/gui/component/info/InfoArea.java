@@ -19,23 +19,23 @@ import java.util.List;
 
 public abstract class InfoArea
 {
-    public static final ResourceLocation TANK = Database.rl("textures/gui/elements/fluid.png");
-    public static final ResourceLocation PROGRESS = Database.rl("textures/gui/elements/progress.png");
+	public static final ResourceLocation TANK = Database.rl("textures/gui/elements/fluid.png");
+	public static final ResourceLocation PROGRESS = Database.rl("textures/gui/elements/progress.png");
 
-    protected final Rect2i area;
+	protected final Rect2i area;
 
-    protected InfoArea(Rect2i area)
-    {
-        this.area = area;
-    }
+	protected InfoArea(Rect2i area)
+	{
+		this.area = area;
+	}
 
-    public final void fillTooltip(int mouseX, int mouseY, List<Component> tooltip)
-    {
-        if(this.area.contains(mouseX, mouseY))
-            fillTooltipOverArea(mouseX, mouseY, tooltip);
-    }
+	public final void fillTooltip(int mouseX, int mouseY, List<Component> tooltip)
+	{
+		if (this.area.contains(mouseX, mouseY))
+			fillTooltipOverArea(mouseX, mouseY, tooltip);
+	}
 
-    protected abstract void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip);
+	protected abstract void fillTooltipOverArea(int mouseX, int mouseY, List<Component> tooltip);
 
-    public abstract void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick);
+	public abstract void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick);
 }

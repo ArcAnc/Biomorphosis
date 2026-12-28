@@ -30,37 +30,37 @@ import java.util.function.Function;
 
 public final class AnimatedTerrainModelLoader implements IGeometryLoader<AnimatedTerrainModelLoader.Geometry>
 {
-    public static void register(ModelEvent.RegisterGeometryLoaders event)
-    {
-        event.register(Database.rl("animated_terrain"), new AnimatedTerrainModelLoader());
-    }
+	public static void register(ModelEvent.RegisterGeometryLoaders event)
+	{
+		event.register(Database.rl("animated_terrain"), new AnimatedTerrainModelLoader());
+	}
 
-    @Override
-    public Geometry read(JsonObject json, JsonDeserializationContext context)
-    {
-        return new Geometry(ElementsModel.Loader.INSTANCE.read(json, context));
-    }
+	@Override
+	public Geometry read(JsonObject json, JsonDeserializationContext context)
+	{
+		return new Geometry(ElementsModel.Loader.INSTANCE.read(json, context));
+	}
 
-    public record Geometry(ElementsModel elements) implements IUnbakedGeometry<Geometry>
-    {
-        @Override
-        public BakedModel bake(IGeometryBakingContext context,
-                               ModelBaker baker,
-                               Function<Material, TextureAtlasSprite> sprites,
-                               ModelState state,
-                               ItemOverrides overrides)
-        {
-            Function<Material, TextureAtlasSprite> sheets = material ->
-            {
-                TextureAtlasSprite sprite = sprites.apply(material);
-                SpriteContents contents = sprite.contents();
-                if (contents.metadata().getSection(AnimationMetadataSection.SERIALIZER).isPresent())
-                    throw new IllegalArgumentException("Animated terrain requires a static sheet without animation mcmeta: " + material.texture());
-                if (contents.width() % 4 != 0 || contents.height() % 4 != 0)
-                    throw new IllegalArgumentException("Animated terrain requires a 4 by 4 sheet grid: " + material.texture());
-                return sprite;
-            };
-            return new AnimatedTerrainBakedModel(elements.bake(context, baker, sheets, state, overrides));
-        }
-    }
+	public record Geometry(ElementsModel elements) implements IUnbakedGeometry<Geometry>
+	{
+		@Override
+		public BakedModel bake(IGeometryBakingContext context,
+							   ModelBaker baker,
+							   Function<Material, TextureAtlasSprite> sprites,
+							   ModelState state,
+							   ItemOverrides overrides)
+		{
+			Function<Material, TextureAtlasSprite> sheets = material ->
+			{
+				TextureAtlasSprite sprite = sprites.apply(material);
+				SpriteContents contents = sprite.contents();
+				if (contents.metadata().getSection(AnimationMetadataSection.SERIALIZER).isPresent())
+					throw new IllegalArgumentException("Animated terrain requires a static sheet without animation mcmeta: " + material.texture());
+				if (contents.width() % 4 != 0 || contents.height() % 4 != 0)
+					throw new IllegalArgumentException("Animated terrain requires a 4 by 4 sheet grid: " + material.texture());
+				return sprite;
+			};
+			return new AnimatedTerrainBakedModel(elements.bake(context, baker, sheets, state, overrides));
+		}
+	}
 }

@@ -47,7 +47,7 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 {
 	public static final MapCodec<BioSqueezerBlock> CODEC = simpleCodec(BioSqueezerBlock :: new);
 	public static final EnumProperty<Direction> HORIZONTAL_FACING = BlockHelper.BlockProperties.HORIZONTAL_FACING;
-	
+
 	private static final VoxelShape SHAPE = Shapes.or(
 			Shapes.box(0, 0, 0, 1, 0.0625, 1),
 			Shapes.box(0.125, 0.0625, 0.125, 0.875, 0.375, 0.875),
@@ -75,9 +75,9 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 			Shapes.box(0.25, 0.375, 0.25, 0.75, 0.4375, 0.375),
 			Shapes.box(0.625, 0.375, 0.375, 0.75, 0.4375, 0.625),
 			Shapes.box(0.25, 0.375, 0.375, 0.375, 0.4375, 0.625));
-	
+
 	private final Map<Direction, VoxelShape> BY_DIRECTION;// = new EnumMap<>(Direction.class);
-	
+
 	public BioSqueezerBlock(Properties blockProps)
 	{
 		super(Registration.BETypeReg.BE_SQUEEZER, blockProps);
@@ -87,37 +87,34 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 		BY_DIRECTION.put(Direction.WEST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.WEST));
 		BY_DIRECTION.put(Direction.EAST, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.EAST));*/
 	}
-	
+
 	@Override
 	protected ItemInteractionResult useItemOn(ItemStack stack,
-	                                                   BlockState state,
-	                                                   Level level,
-	                                                   BlockPos pos,
-	                                                   Player player,
-	                                                   InteractionHand hand,
-	                                                   BlockHitResult hitResult)
+													   BlockState state,
+													   Level level,
+													   BlockPos pos,
+													   Player player,
+													   InteractionHand hand,
+													   BlockHitResult hitResult)
 	{
 		if (FluidHelper.isFluidHandler(stack))
-		{
 			if (level.isClientSide())
 				return ItemInteractionResult.SUCCESS;
 			else
 				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
 						ItemInteractionResult.CONSUME :
 						ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
 	}
-	
+
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state,
-	                                                    Level level,
-	                                                    BlockPos pos,
-	                                                    Player player,
-	                                                    BlockHitResult hitResult)
+														Level level,
+														BlockPos pos,
+														Player player,
+														BlockHitResult hitResult)
 	{
 		if (player.isShiftKeyDown())
-		{
 			if (ItemHelper.isItemHandler(level, pos))
 				if (level.isClientSide())
 					return InteractionResult.SUCCESS;
@@ -128,10 +125,9 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 							orElse(ItemStack.EMPTY));
 					return InteractionResult.CONSUME;
 				}
-		}
 		return super.useWithoutItem(state, level, pos, player, hitResult);
 	}
-	
+
 	@Override
 	protected BlockState getInitDefaultState()
 	{
@@ -140,41 +136,41 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 			state = state.setValue(HORIZONTAL_FACING, Direction.NORTH);
 		return state;
 	}
-	
+
 	@Override
 	public BlockState getStateForPlacement(BlockPlaceContext context)
 	{
 		Direction dir = context.getHorizontalDirection();
 		return super.getStateForPlacement(context).setValue(HORIZONTAL_FACING, dir.getOpposite());
 	}
-	
+
 	@Override
 	protected BlockState mirror(BlockState state, Mirror mirror)
 	{
 		return state.rotate(mirror.getRotation(state.getValue(HORIZONTAL_FACING)));
 	}
-	
+
 	@Override
 	protected BlockState rotate(BlockState state, Rotation rotation)
 	{
 		return BlockHelper.nextHorizontalDirection(state);
 	}
-	
+
 	@Override
 	protected VoxelShape getShape(BlockState state,
-	                                       BlockGetter level,
-	                                       BlockPos pos,
-	                                       CollisionContext context)
+										   BlockGetter level,
+										   BlockPos pos,
+										   CollisionContext context)
 	{
 		return BY_DIRECTION.get(state.getValue(HORIZONTAL_FACING));
 	}
-	
+
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
 	{
 		builder.add(HORIZONTAL_FACING);
 	}
-	
+
 	@Override
 	protected RenderShape getRenderShape(BlockState state)
 	{
@@ -186,16 +182,15 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 	{
 		return CODEC;
 	}
-	
+
 	@Override
 	protected void onRemove(BlockState state,
-	                        Level level,
-	                        BlockPos pos,
-	                        BlockState newState,
-	                        boolean movedByPiston)
+							Level level,
+							BlockPos pos,
+							BlockState newState,
+							boolean movedByPiston)
 	{
 		if (!state.is(newState.getBlock()))
-		{
 			BlockHelper.castTileEntity(level, pos, BioSqueezer.class).
 					map(squeezer -> BioSqueezer.getItemHandler(squeezer, null)).
 					ifPresentOrElse(storage ->
@@ -206,6 +201,5 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 						level.updateNeighbourForOutputSignal(pos, this);
 					},
 					() -> super.onRemove(state, level, pos, newState, movedByPiston));
-		}
 	}
 }

@@ -52,7 +52,8 @@ final class SquadFormationPlan
 		this.facing = facing;
 	}
 
-	@Nullable BlockPos target(ServerLevel level, Mob member, Vec3 destination)
+	@Nullable
+	BlockPos target(ServerLevel level, Mob member, Vec3 destination)
 	{
 		if (this.kind == SquadOrders.Kind.FREE)
 			return null;

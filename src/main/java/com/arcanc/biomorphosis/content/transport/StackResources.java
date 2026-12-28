@@ -26,6 +26,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.ItemAbility;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
@@ -121,7 +122,7 @@ public final class StackResources
 		@Override
 		public Optional<TransportResource> withComponents(DataComponentPatch patch)
 		{
-			var copy = stack();
+			ItemStack copy = stack();
 			try
 			{
 				copy.applyComponentsAndValidate(patch);
@@ -144,8 +145,8 @@ public final class StackResources
 		{
 			if (!location.isAvailable(level))
 				return 0;
-			var position = location.position();
-			var entity = new ItemEntity(level, position.x, position.y, position.z, stack());
+			Vec3 position = location.position();
+			ItemEntity entity = new ItemEntity(level, position.x, position.y, position.z, stack());
 			entity.setDefaultPickUpDelay();
 			return level.addFreshEntity(entity) ? amount() : 0;
 		}
@@ -228,7 +229,7 @@ public final class StackResources
 		@Override
 		public Optional<TransportResource> withComponents(DataComponentPatch patch)
 		{
-			var copy = stack();
+			FluidStack copy = stack();
 			try
 			{
 				copy.applyComponents(patch);

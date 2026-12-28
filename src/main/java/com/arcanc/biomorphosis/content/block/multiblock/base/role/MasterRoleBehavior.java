@@ -18,36 +18,36 @@ import java.util.Optional;
 
 public class MasterRoleBehavior implements IMultiblockRoleBehavior
 {
-    private final BioMultiblockPart part;
+	private final BioMultiblockPart part;
 
-    public MasterRoleBehavior(BioMultiblockPart part)
-    {
-        this.part = part;
-    }
+	public MasterRoleBehavior(BioMultiblockPart part)
+	{
+		this.part = part;
+	}
 
-    @Override
-    public boolean isMaster()
-    {
-        return true;
-    }
+	@Override
+	public boolean isMaster()
+	{
+		return true;
+	}
 
-    @Override
-    public Optional<BlockPos> getMasterPos()
-    {
-        return Optional.of(this.part.getBlockPos());
-    }
+	@Override
+	public Optional<BlockPos> getMasterPos()
+	{
+		return Optional.of(this.part.getBlockPos());
+	}
 
-    @Override
-    public Optional<BlockPos> getLocalPos()
-    {
-        return Optional.of(BlockPos.ZERO);
-    }
+	@Override
+	public Optional<BlockPos> getLocalPos()
+	{
+		return Optional.of(BlockPos.ZERO);
+	}
 
-    @Override
-    public <T, C> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context)
-    {
-        if (this.part.getLevel() == null)
-            return null;
-        return this.part.getLevel().getCapability(capability, this.part.getBlockPos(), this.part.getBlockState(), this.part, context);
-    }
+	@Override
+	public <T, C> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context)
+	{
+		if (this.part.getLevel() == null)
+			return null;
+		return this.part.getLevel().getCapability(capability, this.part.getBlockPos(), this.part.getBlockState(), this.part, context);
+	}
 }

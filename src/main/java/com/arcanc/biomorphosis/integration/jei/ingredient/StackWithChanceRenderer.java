@@ -31,18 +31,18 @@ public class StackWithChanceRenderer implements IIngredientRenderer<StackWithCha
 		this.setTooltipItem = setTooltipItem;
 	}
 
-    @Override
-    public void render(GuiGraphics guiGraphics, StackWithChance ingredient)
-    {
-        ItemStack stack = ingredient.stack();
-        if (stack.isEmpty())
-            return;
-        Minecraft mc = RenderHelper.mc();
-        guiGraphics.renderItem(stack, 0,0);
-        guiGraphics.renderItemDecorations(mc.font, stack, 0,0);
+	@Override
+	public void render(GuiGraphics guiGraphics, StackWithChance ingredient)
+	{
+		ItemStack stack = ingredient.stack();
+		if (stack.isEmpty())
+			return;
+		Minecraft mc = RenderHelper.mc();
+		guiGraphics.renderItem(stack, 0,0);
+		guiGraphics.renderItemDecorations(mc.font, stack, 0,0);
 
-        guiGraphics.drawString(mc.font, RenderHelper.formatChance(ingredient.chance()), 0, 20, -1, false);
-    }
+		guiGraphics.drawString(mc.font, RenderHelper.formatChance(ingredient.chance()), 0, 20, -1, false);
+	}
 
 	@Override
 	public List<Component> getTooltip(StackWithChance ingredient, TooltipFlag tooltipFlag)

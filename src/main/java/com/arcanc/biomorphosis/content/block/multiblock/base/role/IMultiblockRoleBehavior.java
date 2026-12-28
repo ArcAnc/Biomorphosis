@@ -20,29 +20,29 @@ import java.util.Optional;
 
 public interface IMultiblockRoleBehavior
 {
-    boolean isMaster();
+	boolean isMaster();
 
-    Optional<BlockPos> getMasterPos();
+	Optional<BlockPos> getMasterPos();
 
-    Optional<BlockPos> getLocalPos();
+	Optional<BlockPos> getLocalPos();
 
-    <T, C extends @Nullable Object> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context);
+	<T, C extends @Nullable Object> @Nullable T getCapability(BlockCapability<T, C> capability, @Nullable C context);
 
-    static CompoundTag save(IMultiblockRoleBehavior behavior)
-    {
-        CompoundTag tag = new CompoundTag();
-        tag.putBoolean("is_master", behavior.isMaster());
-        behavior.getMasterPos().ifPresent(pos -> TagHelper.writeBlockPos(pos, tag, "master_pos"));
-        return tag;
-    }
+	static CompoundTag save(IMultiblockRoleBehavior behavior)
+	{
+		CompoundTag tag = new CompoundTag();
+		tag.putBoolean("is_master", behavior.isMaster());
+		behavior.getMasterPos().ifPresent(pos -> TagHelper.writeBlockPos(pos, tag, "master_pos"));
+		return tag;
+	}
 
-    static IMultiblockRoleBehavior load(CompoundTag tag, BioMultiblockPart part)
-    {
-        boolean isMaster = tag.getBoolean("is_master");
-        if (isMaster)
-            return new MasterRoleBehavior(part);
-        else
-            return new SlaveRoleBehavior(part).setMasterPos(TagHelper.readBlockPos(tag, "master_pos"));
-    }
+	static IMultiblockRoleBehavior load(CompoundTag tag, BioMultiblockPart part)
+	{
+		boolean isMaster = tag.getBoolean("is_master");
+		if (isMaster)
+			return new MasterRoleBehavior(part);
+		else
+			return new SlaveRoleBehavior(part).setMasterPos(TagHelper.readBlockPos(tag, "master_pos"));
+	}
 
 }

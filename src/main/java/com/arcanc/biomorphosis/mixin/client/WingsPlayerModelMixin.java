@@ -23,7 +23,7 @@ public class WingsPlayerModelMixin
 {
 	@Inject(method = "setupAnim", at = @At("TAIL"))
 	private void biomorphosis$applyFlightHeadPose(LivingEntity entity, float limbSwing, float limbSwingAmount,
-	                                              float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo callback)
+												  float ageInTicks, float netHeadYaw, float headPitch, CallbackInfo callback)
 	{
 		if ((Object) this instanceof PlayerModel<?> model && entity instanceof Player player)
 			WingsClient.applyFlightHeadPose(player, model, ageInTicks, headPitch);

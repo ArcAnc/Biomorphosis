@@ -14,25 +14,25 @@ import net.neoforged.neoforge.fluids.FluidStack;
 
 public class CrusherRecipeInput extends BioBaseInput
 {
-    private final ItemStack stack;
+	private final ItemStack stack;
 
-    public CrusherRecipeInput(ItemStack stack, FluidStack biomass, FluidStack acid, FluidStack adrenaline)
-    {
-        super(biomass, acid, adrenaline);
-        this.stack = stack;
-    }
+	public CrusherRecipeInput(ItemStack stack, FluidStack biomass, FluidStack acid, FluidStack adrenaline)
+	{
+		super(biomass, acid, adrenaline);
+		this.stack = stack;
+	}
 
-    @Override
-    public ItemStack getItem(int index)
-    {
-        if (index != 0)
-            throw new IllegalArgumentException("No item for index " + index);
-        return this.stack;
-    }
+	@Override
+	public ItemStack getItem(int index)
+	{
+		if (index != 0)
+			throw new IllegalArgumentException("No item for index " + index);
+		return this.stack;
+	}
 
-    @Override
-    public int size()
-    {
-        return 1;
-    }
+	@Override
+	public int size()
+	{
+		return 1;
+	}
 }

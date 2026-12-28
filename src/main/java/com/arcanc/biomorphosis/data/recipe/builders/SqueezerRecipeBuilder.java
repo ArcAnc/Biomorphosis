@@ -22,35 +22,35 @@ public class SqueezerRecipeBuilder extends BioBaseRecipeBuilder<SqueezerRecipeBu
 {
 	private IngredientWithSize input;
 	private FluidStack result;
-	
+
 	public static SqueezerRecipeBuilder newBuilder(BioBaseRecipe.ResourcesInfo info)
 	{
 		return new SqueezerRecipeBuilder(info);
 	}
-	
+
 	private SqueezerRecipeBuilder(BioBaseRecipe.ResourcesInfo info)
 	{
 		super(info);
 	}
-	
+
 	@Override
 	protected SqueezerRecipe getRecipe()
 	{
 		return new SqueezerRecipe(this.group, this.input, this.info, this.result);
 	}
-	
+
 	public SqueezerRecipeBuilder setInput(IngredientWithSize input)
 	{
 		this.input = input;
 		return this;
 	}
-	
+
 	public SqueezerRecipeBuilder setResult(FluidStack result)
 	{
 		this.result = result;
 		return this;
 	}
-	
+
 	@Override
 	public Item getResult()
 	{

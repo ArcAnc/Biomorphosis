@@ -16,35 +16,35 @@ import java.util.EnumSet;
 
 public class MoveToLureGoal extends Goal
 {
-    private final Queen mob;
-    private final double speed;
+	private final Queen mob;
+	private final double speed;
 
-    public MoveToLureGoal(Queen mob, double speedModifier)
-    {
-        this.mob = mob;
-        this.speed = speedModifier;
-        this.setFlags(EnumSet.of(Flag.MOVE));
-    }
+	public MoveToLureGoal(Queen mob, double speedModifier)
+	{
+		this.mob = mob;
+		this.speed = speedModifier;
+		this.setFlags(EnumSet.of(Flag.MOVE));
+	}
 
-    @Override
-    public boolean canUse()
-    {
-        return this.mob.getLurePos() != null;
-    }
+	@Override
+	public boolean canUse()
+	{
+		return this.mob.getLurePos() != null;
+	}
 
-    @Override
-    public void start()
-    {
-        if (this.mob.getLurePos() != null)
-            if (!this.mob.isFindLure())
-                this.mob.getNavigation().moveTo(this.mob.getLurePos().getX(), this.mob.getLurePos().getY(), this.mob.getLurePos().getZ(), this.speed);
-            else
-                this.mob.getNavigation().moveTo(this.mob.getSpawnPos().getX(), this.mob.getSpawnPos().getY(), this.mob.getSpawnPos().getZ(), this.speed * 1.2f);
-    }
+	@Override
+	public void start()
+	{
+		if (this.mob.getLurePos() != null)
+			if (!this.mob.isFindLure())
+				this.mob.getNavigation().moveTo(this.mob.getLurePos().getX(), this.mob.getLurePos().getY(), this.mob.getLurePos().getZ(), this.speed);
+			else
+				this.mob.getNavigation().moveTo(this.mob.getSpawnPos().getX(), this.mob.getSpawnPos().getY(), this.mob.getSpawnPos().getZ(), this.speed * 1.2f);
+	}
 
-    @Override
-    public void tick()
-    {
-        start();
-    }
+	@Override
+	public void tick()
+	{
+		start();
+	}
 }

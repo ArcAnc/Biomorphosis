@@ -14,5 +14,5 @@ import net.minecraft.server.level.ServerPlayer;
 
 public interface IScreenMessageReceiver
 {
-    void receiveMessage(ServerPlayer player, CompoundTag tag);
+	void receiveMessage(ServerPlayer player, CompoundTag tag);
 }

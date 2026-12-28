@@ -32,61 +32,61 @@ import java.util.List;
 public class SqueezerRecipe extends BioBaseRecipe<SqueezerRecipeInput>
 {
 	public static final List<SqueezerRecipe> RECIPES = new ArrayList<>();
-	
+
 	private final IngredientWithSize input;
 	private final FluidStack result;
-	
+
 	public SqueezerRecipe(String id, IngredientWithSize input, ResourcesInfo resources, FluidStack result)
 	{
 		super(id, resources);
 		this.input = input;
 		this.result = result;
 	}
-	
+
 	@Override
 	public boolean matches(SqueezerRecipeInput input, Level level)
 	{
 		ItemStack inputItem = input.getItem(0);
 		return this.input.test(inputItem) && this.input.amount() <= inputItem.getCount() && super.matches(input, level);
 	}
-	
+
 	public IngredientWithSize input()
 	{
 		return input;
 	}
-	
+
 	public FluidStack result()
 	{
 		return result;
 	}
-	
+
 	@Override
 	public ItemStack getResultItem(HolderLookup.Provider registries)
 	{
 		return ItemStack.EMPTY;
 	}
-	
+
 	@Override
 	public ItemStack assemble(SqueezerRecipeInput input, HolderLookup.Provider registries)
 	{
 		return ItemStack.EMPTY;
 	}
-	
+
 	@Override
 	public RecipeSerializer<SqueezerRecipe> getSerializer()
 	{
 		return Registration.RecipeReg.SQUEEZER_RECIPE.getSerializer().get();
 	}
-	
+
 	@Override
 	public RecipeType<SqueezerRecipe> getType()
 	{
 		return Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().get();
 	}
-	
+
 	public static class SqueezerRecipeSerializer implements RecipeSerializer<SqueezerRecipe>
 	{
-		
+
 		public static final MapCodec<SqueezerRecipe> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.
 				group(
 						Codec.STRING.fieldOf("id").forGetter(SqueezerRecipe :: getGroup),
@@ -94,7 +94,7 @@ public class SqueezerRecipe extends BioBaseRecipe<SqueezerRecipeInput>
 						ResourcesInfo.CODEC.fieldOf("resources").forGetter(SqueezerRecipe :: getResources),
 						FluidStack.OPTIONAL_CODEC.fieldOf("result").forGetter(SqueezerRecipe :: result)).
 						apply(instance, SqueezerRecipe :: new));
-		
+
 		public static final StreamCodec<RegistryFriendlyByteBuf, SqueezerRecipe> STREAM_CODEC = StreamCodec.composite(
 				ByteBufCodecs.STRING_UTF8,
 				SqueezerRecipe :: getGroup,
@@ -105,13 +105,13 @@ public class SqueezerRecipe extends BioBaseRecipe<SqueezerRecipeInput>
 				FluidStack.OPTIONAL_STREAM_CODEC,
 				SqueezerRecipe :: result,
 				SqueezerRecipe :: new);
-		
+
 		@Override
 		public MapCodec<SqueezerRecipe> codec()
 		{
 			return CODEC;
 		}
-		
+
 		@Override
 		public StreamCodec<RegistryFriendlyByteBuf, SqueezerRecipe> streamCodec()
 		{

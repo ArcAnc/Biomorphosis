@@ -45,7 +45,7 @@ import java.util.Map;
 public class SwarmVillage
 {
 	private static final KeysData VILLAGE = new KeysData("village");
-	
+
 	public static void structures(BootstrapContext<Structure> context)
 	{
 		HolderGetter<Biome> biomes = context.lookup(Registries.BIOME);
@@ -78,7 +78,7 @@ public class SwarmVillage
 	public static void structureSets(BootstrapContext<StructureSet> context)
 	{
 		HolderGetter<Structure> structures = context.lookup(Registries.STRUCTURE);
-		
+
 		context.register (VILLAGE.structureSet(),
 				new StructureSet (structures.getOrThrow (VILLAGE.structure()),
 						new RandomSpreadStructurePlacement (16, 4, RandomSpreadType.LINEAR, 65295359)));
@@ -88,13 +88,13 @@ public class SwarmVillage
 	{
 		HolderGetter<StructureTemplatePool> pools = context.lookup(Registries.TEMPLATE_POOL);
 		Holder<StructureTemplatePool> empty = pools.getOrThrow(Pools.EMPTY);
-		
+
 		context.register (VILLAGE.pools().getPoolKey(CellType.CENTER),
 				new StructureTemplatePool (
 				empty,
 				ImmutableList.of (
 					Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/center/start")), 1))));
-		
+
 		context.register (VILLAGE.pools().getPoolKey(CellType.ROAD),
 				new StructureTemplatePool(
 						empty,
@@ -114,7 +114,7 @@ public class SwarmVillage
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/house/5")), 80),
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/house/6")), 100)
 								/*Pair.of(SwarmLegacySinglePoolElement.terrainMatching(Database.rl("village/road/to_spire")), 1)*/)));
-		
+
 		/*context.register(VILLAGE.pools().getPoolKey(CellType.SPIRE),
 				new StructureTemplatePool(
 						empty,
@@ -129,17 +129,17 @@ public class SwarmVillage
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/spire/7")), 1),
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/spire/8")), 1),
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/spire/9")), 1))));*/
-		
+
 		context.register(VILLAGE.pools().getPoolKey(CellType.WORKER), new StructureTemplatePool(
 						empty,
 						ImmutableList.of(
 								Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/mobs/worker")), 1))));
-		
+
 		context.register(VILLAGE.pools().getPoolKey(CellType.GUARD), new StructureTemplatePool(
 				empty,
 				ImmutableList.of(
 						Pair.of(SwarmLegacySinglePoolElement.rigid(Database.rl("village/mobs/guard")), 1))));
-		
+
 		/*context.register(VILLAGE.pools().floor(), new StructureTemplatePool(
 						empty,
 						ImmutableList.of(
@@ -151,7 +151,7 @@ public class SwarmVillage
 						ImmutableList.of(),
 									StructureTemplatePool.Projection.RIGID));*/
 	}
-	
+
 	private record KeysData(ResourceKey<Structure> structure, ResourceKey<StructureSet> structureSet, SwarmVillagePools pools)
 	{
 		public KeysData(String name)
@@ -166,7 +166,7 @@ public class SwarmVillage
 	private static class SwarmVillagePools
 	{
 		private final Map<CellType, ResourceKey<StructureTemplatePool>> poolsData = new EnumMap<>(CellType.class);
-		
+
 		private SwarmVillagePools(String name)
 		{
 			this.poolsData.put(CellType.CENTER, ResourceKey.create(Registries.TEMPLATE_POOL, Database.rl(name).withSuffix("/start")));
@@ -176,18 +176,18 @@ public class SwarmVillage
 			this.poolsData.put(CellType.GUARD, ResourceKey.create(Registries.TEMPLATE_POOL, Database.rl(name).withSuffix("/guard")));
 			this.poolsData.put(CellType.HOUSE, ResourceKey.create(Registries.TEMPLATE_POOL, Database.rl(name).withSuffix("/house")));
 		}
-		
+
 		private ResourceKey<StructureTemplatePool> getPoolKey(CellType type)
 		{
 			return this.poolsData.getOrDefault(type, BioWorldGenProvider.EMPTY_POOL);
 		}
-		
+
 		private @Nullable StructureTemplatePool getPool(Registry<StructureTemplatePool> registry, CellType type)
 		{
 			return registry.getOptional(this.getPoolKey(type)).orElse(null);
 		}
 	}
-	
+
 	private enum CellType
 	{
 		EMPTY,

@@ -33,50 +33,50 @@ public class AbstractPalladin extends PathfinderMob
 {
 	public static final int MAX_AGGRO_RADIUS = 16;
 	public static final int MAX_AGGRO_RADIUS_SQR = MAX_AGGRO_RADIUS * MAX_AGGRO_RADIUS;
-	
+
 	@Nullable
 	private BlockPos guardPos;
-	
+
 	protected AbstractPalladin(EntityType<? extends PathfinderMob> type, Level level)
 	{
 		super(type, level);
 	}
-	
+
 	@SuppressWarnings("deprecation")
 	@Override
 	public @Nullable SpawnGroupData finalizeSpawn(ServerLevelAccessor level,
-	                                              DifficultyInstance difficulty,
-	                                              MobSpawnType spawnType,
-	                                              @Nullable SpawnGroupData spawnGroupData)
+												  DifficultyInstance difficulty,
+												  MobSpawnType spawnType,
+												  @Nullable SpawnGroupData spawnGroupData)
 	{
 		SpawnGroupData data = super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
-		
+
 		if (this.guardPos == null)
 			this.guardPos = this.blockPosition();
-		
+
 		return data;
 	}
-	
+
 	public BlockPos getGuardPos()
 	{
 		return this.guardPos != null ? this.guardPos : this.blockPosition();
 	}
-	
+
 	public boolean isOutAggroRadius()
 	{
 		return this.distanceToSqr(Vec3.atCenterOf(getGuardPos())) > MAX_AGGRO_RADIUS_SQR;
 	}
-	
+
 	public boolean isNotOnGuardPos()
 	{
 		return this.distanceToSqr(Vec3.atBottomCenterOf(getGuardPos())) > 2;
 	}
-	
+
 	protected void addOffersFromItemListings(MerchantOffers givenMerchantOffers, VillagerTrades.ItemListing[] newTrades, int maxNumbers)
 	{
 		ArrayList<VillagerTrades.ItemListing> arraylist = Lists.newArrayList(newTrades);
 		int i = 0;
-		
+
 		while (i < maxNumbers && !arraylist.isEmpty())
 		{
 			MerchantOffer merchantoffer = arraylist.remove(this.random.nextInt(arraylist.size())).getOffer(this, this.random);
@@ -87,7 +87,7 @@ public class AbstractPalladin extends PathfinderMob
 			}
 		}
 	}
-	
+
 	protected void rewardTradeXp(MerchantOffer offer)
 	{
 		if (!offer.shouldRewardExp())
@@ -95,50 +95,50 @@ public class AbstractPalladin extends PathfinderMob
 		int i = 3 + this.random.nextInt(4);
 		this.level().addFreshEntity(new ExperienceOrb(this.level(), this.getX(), this.getY() + 0.5, this.getZ(), i));
 	}
-	
+
 	@Override
 	public void addAdditionalSaveData(CompoundTag compound)
 	{
 		super.addAdditionalSaveData(compound);
-		
+
 		if (this.guardPos == null)
 			return;
 		TagHelper.writeBlockPos(this.guardPos, compound, "guard_pos");
 	}
-	
+
 	@Override
 	public void readAdditionalSaveData(CompoundTag compound)
 	{
 		super.readAdditionalSaveData(compound);
-		
+
 		if (compound.contains("guard_pos"))
 			this.guardPos = TagHelper.readBlockPos(compound, "guard_pos");
 	}
-	
+
 	@Override
 	public boolean removeWhenFarAway(double distanceToClosestPlayer)
 	{
 		return false;
 	}
-	
+
 	@Override
 	public boolean isPersistenceRequired()
 	{
 		return true;
 	}
-	
+
 	@Override
 	protected SoundEvent getAmbientSound()
 	{
 		return Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getIdleSound().get();
 	}
-	
+
 	@Override
 	protected SoundEvent getDeathSound()
 	{
 		return Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getDeathSound().get();
 	}
-	
+
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{

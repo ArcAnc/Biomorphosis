@@ -134,14 +134,14 @@ public class AbstractRecipeComponent extends AbstractPageComponent
 		graphics.drawWordWrap(RenderHelper.mc().font, Component.literal(label), getX(), getY(), getWidth(), Color.black.getRGB());
 	}
 
-    @Override
-    protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
-    {
+	@Override
+	protected void updateWidgetNarration(NarrationElementOutput narrationElementOutput)
+	{
 
-    }
+	}
 
-    public static final class RecipeCache
-    {
+	public static final class RecipeCache
+	{
 		private static final Map<Connection, Map<ResourceLocation, Recipe<?>>> CACHED_RECIPES = new WeakHashMap<>();
 
 		public static void storeRecipe(Connection connection, ResourceLocation id, Recipe<?> recipe)
@@ -166,18 +166,18 @@ public class AbstractRecipeComponent extends AbstractPageComponent
 		}
 	}
 
-    public static final class RecipeRenderCache
-    {
-        private final static Map<RecipeType<?>, RecipeRenderer> CACHED_RENDERERS = new HashMap<>();
+	public static final class RecipeRenderCache
+	{
+		private final static Map<RecipeType<?>, RecipeRenderer> CACHED_RENDERERS = new HashMap<>();
 
-        public static void addNewRenderer(RecipeType<?> type, RecipeRenderer renderer)
-        {
-            CACHED_RENDERERS.putIfAbsent(type, renderer);
-        }
+		public static void addNewRenderer(RecipeType<?> type, RecipeRenderer renderer)
+		{
+			CACHED_RENDERERS.putIfAbsent(type, renderer);
+		}
 
-        public static Optional<RecipeRenderer> getRenderer(RecipeType<?> type)
-        {
-            return Optional.ofNullable(CACHED_RENDERERS.get(type));
-        }
-    }
+		public static Optional<RecipeRenderer> getRenderer(RecipeType<?> type)
+		{
+			return Optional.ofNullable(CACHED_RENDERERS.get(type));
+		}
+	}
 }

@@ -20,47 +20,45 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 public enum BlockInfoProvider implements IBlockComponentProvider,
-                                         IServerDataProvider<BlockAccessor>
+										 IServerDataProvider<BlockAccessor>
 {
-    INSTANCE;
+	INSTANCE;
 
-    @Override
-    public void appendTooltip(ITooltip tooltip,
-                              BlockAccessor blockAccessor,
-                              IPluginConfig iPluginConfig)
-    {
-        CompoundTag data = blockAccessor.getServerData();
-        if (data.contains("fluid_amount"))
-        {
-            /*IElementHelper elementHelper = IElementHelper.get();
-            IElement icon = elementHelper.item(new ItemStack(Registration.BlockReg.FLUID_STORAGE.get()), 0.5f).size(new Vec2(10, 10)).translate(new Vec2(0, -1));
-            icon.message(null)
-            tooltip.add(icon);
-            tooltip.append(Component.translatable(Database.JadeInfo.Translations.FLUID_AMOUNT, data.getString("fluid"), data.getInt("fluid_amount"), data.getInt("max_fluid")));
-        */
-            tooltip.add(Component.translatable(Database.Integration.JadeInfo.Translations.FLUID_AMOUNT, data.getString("fluid"), data.getInt("fluid_amount"), data.getInt("max_fluid")));
-        }
-    }
+	@Override
+	public void appendTooltip(ITooltip tooltip,
+							  BlockAccessor blockAccessor,
+							  IPluginConfig iPluginConfig)
+	{
+		CompoundTag data = blockAccessor.getServerData();
+		if (data.contains("fluid_amount"))
+			/*IElementHelper elementHelper = IElementHelper.get();
+			IElement icon = elementHelper.item(new ItemStack(Registration.BlockReg.FLUID_STORAGE.get()), 0.5f).size(new Vec2(10, 10)).translate(new Vec2(0, -1));
+			icon.message(null)
+			tooltip.add(icon);
+			tooltip.append(Component.translatable(Database.JadeInfo.Translations.FLUID_AMOUNT, data.getString("fluid"), data.getInt("fluid_amount"), data.getInt("max_fluid")));
+		*/
+			tooltip.add(Component.translatable(Database.Integration.JadeInfo.Translations.FLUID_AMOUNT, data.getString("fluid"), data.getInt("fluid_amount"), data.getInt("max_fluid")));
+	}
 
-    @Override
-    public ResourceLocation getUid()
-    {
-        return Database.Integration.JadeInfo.IDs.FLUID_RENDERER;
-    }
+	@Override
+	public ResourceLocation getUid()
+	{
+		return Database.Integration.JadeInfo.IDs.FLUID_RENDERER;
+	}
 
-    @Override
-    public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor)
-    {
-        /*BioFluidStorage block = (BioFluidStorage) blockAccessor.getBlockEntity();
-        compoundTag.putInt("fluid_amount", 10);
-        compoundTag.putInt("max_fluid", 999);
-        compoundTag.putString("fluid", "Water");
-        */
-    }
+	@Override
+	public void appendServerData(CompoundTag compoundTag, BlockAccessor blockAccessor)
+	{
+		/*BioFluidStorage block = (BioFluidStorage) blockAccessor.getBlockEntity();
+		compoundTag.putInt("fluid_amount", 10);
+		compoundTag.putInt("max_fluid", 999);
+		compoundTag.putString("fluid", "Water");
+		*/
+	}
 
-    @Override
-    public int getDefaultPriority()
-    {
-        return 20;
-    }
+	@Override
+	public int getDefaultPriority()
+	{
+		return 20;
+	}
 }

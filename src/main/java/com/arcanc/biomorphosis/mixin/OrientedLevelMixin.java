@@ -27,52 +27,52 @@ import java.util.function.Consumer;
 @Mixin(Level.class)
 public abstract class OrientedLevelMixin implements IOrientedQueryBounds
 {
-    @Unique private double biomorphosis$orientedReach;
+	@Unique private double biomorphosis$orientedReach;
 
-    @Override
-    public double biomorphosis$orientedReach()
-    {
+	@Override
+	public double biomorphosis$orientedReach()
+	{
 		return this.biomorphosis$orientedReach;
 	}
 
-    @Override
-    public void biomorphosis$includeOrientedReach(double reach)
-    {
-        this.biomorphosis$orientedReach = Math.max(this.biomorphosis$orientedReach, reach);
-    }
+	@Override
+	public void biomorphosis$includeOrientedReach(double reach)
+	{
+		this.biomorphosis$orientedReach = Math.max(this.biomorphosis$orientedReach, reach);
+	}
 
-    @WrapOperation(method = "getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/entity/LevelEntityGetter;get(Lnet/minecraft/world/phys/AABB;Ljava/util/function/Consumer;)V"), require = 1)
-    private void biomorphosis$sections(LevelEntityGetter<Entity> getter,
-                                       AABB area,
-                                       Consumer<Entity> consumer,
-                                       Operation<Void> original)
-    {
-        if (this.biomorphosis$orientedReach == 0)
+	@WrapOperation(method = "getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/entity/LevelEntityGetter;get(Lnet/minecraft/world/phys/AABB;Ljava/util/function/Consumer;)V"), require = 1)
+	private void biomorphosis$sections(LevelEntityGetter<Entity> getter,
+									   AABB area,
+									   Consumer<Entity> consumer,
+									   Operation<Void> original)
+	{
+		if (this.biomorphosis$orientedReach == 0)
 			original.call(getter, area, consumer);
-        else
+		else
 			original.call(getter, area.inflate(this.biomorphosis$orientedReach), (Consumer<Entity>) entity ->
 			{
-            if (entity.getBoundingBox().intersects(area))
+			if (entity.getBoundingBox().intersects(area))
 				consumer.accept(entity);
 			});
-    }
+	}
 
-    @WrapOperation(method = "getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;Ljava/util/List;I)V", at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/world/level/entity/LevelEntityGetter;get(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)V"), require = 1)
-    private <T extends Entity> void biomorphosis$typedSections(LevelEntityGetter<Entity> getter,
-                                                               EntityTypeTest<Entity, T> type,
-                                                               AABB area,
-                                                               AbortableIterationConsumer<T> consumer,
-                                                               Operation<Void> original)
-    {
-        if (biomorphosis$orientedReach == 0)
+	@WrapOperation(method = "getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;Ljava/util/List;I)V", at = @At(value = "INVOKE",
+			target = "Lnet/minecraft/world/level/entity/LevelEntityGetter;get(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Lnet/minecraft/util/AbortableIterationConsumer;)V"), require = 1)
+	private <T extends Entity> void biomorphosis$typedSections(LevelEntityGetter<Entity> getter,
+															   EntityTypeTest<Entity, T> type,
+															   AABB area,
+															   AbortableIterationConsumer<T> consumer,
+															   Operation<Void> original)
+	{
+		if (biomorphosis$orientedReach == 0)
 			original.call(getter, type, area, consumer);
-        else
+		else
 			original.call(getter, type, area.inflate(biomorphosis$orientedReach),
 					(AbortableIterationConsumer<T>) entity ->
-                entity.getBoundingBox().intersects(area) ?
-		                consumer.accept(entity) :
-		                AbortableIterationConsumer.Continuation.CONTINUE);
-    }
+				entity.getBoundingBox().intersects(area) ?
+						consumer.accept(entity) :
+						AbortableIterationConsumer.Continuation.CONTINUE);
+	}
 }

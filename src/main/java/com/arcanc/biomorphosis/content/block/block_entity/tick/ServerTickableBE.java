@@ -17,15 +17,15 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 
 public interface ServerTickableBE extends TickableBase
 {
-    void tickServer();
+	void tickServer();
 
-    static <T extends BlockEntity> BlockEntityTicker<T> makeTicker()
-    {
-        return (level, pos, state, blockEntity) ->
-        {
-            ServerTickableBE tickable = (ServerTickableBE) blockEntity;
-            if (tickable.canTickAny())
-                tickable.tickServer();
-        };
-    }
+	static <T extends BlockEntity> BlockEntityTicker<T> makeTicker()
+	{
+		return (level, pos, state, blockEntity) ->
+		{
+			ServerTickableBE tickable = (ServerTickableBE) blockEntity;
+			if (tickable.canTickAny())
+				tickable.tickServer();
+		};
+	}
 }

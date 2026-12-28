@@ -75,6 +75,28 @@ public final class InteractionEngine
 		}
 	}
 
+	/** Prepare one explicitly enabled physical contact without recording an ongoing encounter. */
+	public static Optional<InteractionExecutionPlan> impact(ServerLevel level, InteractionContact contact, double speed)
+	{
+		InteractionCatalog catalog = InteractionCatalog.get(level);
+		for (InteractionCatalog.Entry entry : catalog.candidates(contact, MAX_RECIPES_PER_CONTACT, VesselWall.OPEN))
+		{
+			InteractionReaction reaction = entry.reaction();
+			InteractionReaction.ImpactRule rule = reaction.impact().orElse(null);
+			if (rule == null || speed < rule.minimumSpeed())
+				continue;
+			for (Map<String, InteractionParticipant> roles : bind(reaction, contact.participants()))
+			{
+				if (!reaction.conditions().stream().allMatch(condition -> condition.test(contact, roles, 0)))
+					continue;
+				InteractionExecutionPlan plan = new InteractionExecutionPlan(level, contact, roles, reaction.result(), reaction.routing());
+				if (reaction.effects().getFirst().plan(plan))
+					return Optional.of(plan);
+			}
+		}
+		return Optional.empty();
+	}
+
 	public Set<Pair> process(ServerLevel level, List<InteractionContact> samples, Host host)
 	{
 		return process(InteractionCatalog.get(level), level, samples, host);
@@ -88,31 +110,35 @@ public final class InteractionEngine
 			this.tracks.clear();
 			this.lastCatalog = catalog;
 		}
-		var previous = new LinkedHashMap<>(this.tracks);
+		LinkedHashMap<InteractionEngine.Encounter, InteractionEngine.Track> previous = new LinkedHashMap<>(this.tracks);
 		this.tracks.clear();
 		List<Pending> pending = new ArrayList<>();
 		Set<Pair> matched = new HashSet<>();
 		for (int index = 0; index < Math.min(MAX_SAMPLES, samples.size()); index++)
 		{
-			var contact = samples.get(index);
-			var candidates = contact.participants().stream().sorted(ACTOR_ORDER).toList();
-			var wall = contact.exchange().external() ? host.wall(contact.space()) : VesselWall.CLOSED;
-			for (var entry : catalog.candidates(contact, MAX_RECIPES_PER_CONTACT, wall))
+			InteractionContact contact = samples.get(index);
+			List<InteractionParticipant> candidates = contact.participants().stream().sorted(ACTOR_ORDER).toList();
+			VesselWall wall = contact.exchange().external() ? host.wall(contact.space()) : VesselWall.CLOSED;
+			for (InteractionCatalog.Entry entry : catalog.candidates(contact, MAX_RECIPES_PER_CONTACT, wall))
 			{
+				InteractionReaction.ImpactRule rule = entry.reaction().impact().orElse(null);
+				if (rule != null && (rule.only() || rule.vesselContact() &&
+						contact.medium() != com.arcanc.biomorphosis.content.transport.TransportRegistries.PERISTALTIC.get()))
+					continue;
 				if (this.tracks.size() >= MAX_TRACKED)
 					break;
-				for (var binding : bind(entry.reaction(), candidates))
+				for (Map<String, InteractionParticipant> binding : bind(entry.reaction(), candidates))
 				{
 					if (this.tracks.size() >= MAX_TRACKED)
 						break;
 					if (!entry.permitsBinding(wall, contact.space(), binding))
 						continue;
-					var encounter = new Encounter(entry.id(), contact.space(), binding.values().stream().sorted(ACTOR_ORDER).
+					InteractionEngine.Encounter encounter = new Encounter(entry.id(), contact.space(), binding.values().stream().sorted(ACTOR_ORDER).
 							map(InteractionParticipant :: key).toList());
 					if (this.tracks.containsKey(encounter))
 						continue;
-					var prior = previous.remove(encounter);
-					var track = new Track(entry, contact, binding, prior == null ? time : prior.start(), prior == null ? -1 : prior.lastApplied());
+					InteractionEngine.Track prior = previous.remove(encounter);
+					InteractionEngine.Track track = new Track(entry, contact, binding, prior == null ? time : prior.start(), prior == null ? -1 : prior.lastApplied());
 					this.tracks.put(encounter, track);
 					long elapsed = time - track.start();
 					if (!entry.reaction().conditions().stream().allMatch(condition -> condition.test(contact, binding, elapsed)))
@@ -129,10 +155,10 @@ public final class InteractionEngine
 		previous.forEach((key, track) ->
 		{
 			long duration = time - track.start();
-			var reaction = track.entry().reaction();
+			InteractionReaction reaction = track.entry().reaction();
 			if (!reaction.trigger().fires(new InteractionTrigger.Timing(duration, track.lastApplied(), false, true)))
 				return;
-			var wall = track.contact().exchange().external() ? host.wall(key.space()) : VesselWall.CLOSED;
+			VesselWall wall = track.contact().exchange().external() ? host.wall(key.space()) : VesselWall.CLOSED;
 			if (track.entry().permitted(wall) && track.entry().permitsBinding(wall, key.space(), track.roles()) &&
 					reaction.conditions().stream().allMatch(condition -> condition.test(track.contact(), track.roles(), duration)))
 				pending.add(new Pending(key, track, true));
@@ -142,16 +168,16 @@ public final class InteractionEngine
 				thenComparing((first, second) -> compareRoles(first.key().roles(), second.key().roles())));
 		Set<Key> changed = new HashSet<>();
 		int attempts = 0;
-		for (var candidate : pending)
+		for (InteractionEngine.Pending candidate : pending)
 		{
-			var track = candidate.track();
+			InteractionEngine.Track track = candidate.track();
 			if (attempts >= MAX_COMMITS)
 				break;
 			if (track.roles().values().stream().anyMatch(actor -> changed.contains(actor.key()) || !host.valid(actor)))
 				continue;
 			attempts++;
-			var reaction = track.entry().reaction();
-			var plan = new InteractionExecutionPlan(level, track.contact(), track.roles(), reaction.result(), reaction.routing());
+			InteractionReaction reaction = track.entry().reaction();
+			InteractionExecutionPlan plan = new InteractionExecutionPlan(level, track.contact(), track.roles(), reaction.result(), reaction.routing());
 			try
 			{
 				if (!reaction.effects().stream().allMatch(effect -> effect.plan(plan)))
@@ -165,7 +191,7 @@ public final class InteractionEngine
 					continue;
 				if (reaction.trigger() instanceof InteractionBehaviors.Accumulated trigger && host instanceof ExposureHost storage)
 				{
-					var id = track.roles().get(trigger.participant()).key().id();
+					UUID id = track.roles().get(trigger.participant()).key().id();
 					if (storage.current(id).flatMap(cargo -> cargo.exposure(track.entry().id())).isPresent())
 						storage.recordExposure(id, new TransportCargo.Exposure(track.entry().id(), 0, time));
 				}
@@ -188,8 +214,8 @@ public final class InteractionEngine
 	{
 		if (!(host instanceof ExposureHost storage) || !track.roles().values().stream().allMatch(host :: valid))
 			return 0;
-		var id = track.roles().get(trigger.participant()).key().id();
-		var sample = storage.current(id).filter(cargo -> !cargo.returning()).
+		UUID id = track.roles().get(trigger.participant()).key().id();
+		Optional<TransportCargo.Exposure> sample = storage.current(id).filter(cargo -> !cargo.returning()).
 				flatMap(cargo -> cargo.sampleExposure(track.entry().id(), time, trigger.ticks(), trigger.decay()));
 		if (sample.isEmpty())
 			return 0;
@@ -199,7 +225,7 @@ public final class InteractionEngine
 
 	private static void matchedPairs(Map<String, InteractionParticipant> binding, Set<Pair> matched)
 	{
-		var ids = binding.values().stream().filter(InteractionParticipant.Cargo.class :: isInstance).
+		List<UUID> ids = binding.values().stream().filter(InteractionParticipant.Cargo.class :: isInstance).
 				map(actor -> actor.key().id()).toList();
 		for (int first = 0; first < ids.size(); first++)
 			for (int second = first + 1; second < ids.size(); second++)
@@ -232,7 +258,7 @@ public final class InteractionEngine
 			matches.add(Map.copyOf(binding));
 			return;
 		}
-		var role = roles.get(index);
+		InteractionReaction.Role role = roles.get(index);
 		for (int candidate = 0; candidate < actors.size() && budget.remaining > 0 && matches.size() < MAX_BINDINGS; candidate++)
 		{
 			budget.remaining--;
@@ -248,7 +274,7 @@ public final class InteractionEngine
 
 	public static InteractionExecutionPlan mergePlan(ServerLevel level, InteractionContact contact, InteractionParticipant.Cargo first, InteractionParticipant.Cargo second)
 	{
-		var plan = new InteractionExecutionPlan(level, contact, Map.of(), InteractionRouting.Target.DEFAULT, InteractionBehaviors.DominantFlow.INSTANCE);
+		InteractionExecutionPlan plan = new InteractionExecutionPlan(level, contact, Map.of(), InteractionRouting.Target.DEFAULT, InteractionBehaviors.DominantFlow.INSTANCE);
 		plan.merge(first, second);
 		return plan;
 	}
