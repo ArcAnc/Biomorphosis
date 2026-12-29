@@ -26,6 +26,8 @@ import net.neoforged.neoforge.items.IItemHandler;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Consumer;
 
 public record SpleenInventory(ServerLevel level, TrophicNodeObject node) implements IItemHandler, IFluidHandler
 {
@@ -40,6 +42,32 @@ public record SpleenInventory(ServerLevel level, TrophicNodeObject node) impleme
 	{
 		return this.node.induction().isPresent() && WorldObjectManager.get(this.level).find(this.node.id()).
 				filter(snapshot -> snapshot.object() == this.node).isPresent();
+	}
+
+	private static boolean belongs(WorldObjectManager objects, UUID id, TransportCargo cargo)
+	{
+		return objects.find(id).filter(snapshot -> snapshot.object() instanceof TrophicNodeObject node &&
+				node.induction().isPresent() && cargo.origin().owner().filter(node.owner() :: equals).isPresent()).isPresent();
+	}
+
+	/** A physical slot is shared by the two transport ledgers. */
+	public static boolean canStore(ServerLevel level, UUID node, int slot, TransportCargo cargo)
+	{
+		return belongs(WorldObjectManager.get(level), node, cargo) &&
+				PeristalticNetwork.get(level).spleens().available(node, slot, cargo.id()) &&
+				BallisticNetwork.get(level).spleens().available(node, slot, cargo.id());
+	}
+
+	/** The node and the transport ledger can come from different saves after a crash. */
+	public static void reconcile(ServerLevel level, CargoRecovery storage, Consumer<UUID> release)
+	{
+		if (storage.size() == 0)
+			return;
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		if (objects.writable())
+			for (CargoRecovery.Entry entry : storage.save())
+				if (!belongs(objects, entry.node(), entry.cargo()))
+					release.accept(entry.node());
 	}
 
 	public void collect(boolean ballisticFirst)

@@ -57,9 +57,14 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	@Override
 	public Optional<TransportCargo> start(ServerLevel level, TransportCargo cargo, Launch launch)
 	{
+		return start(level, cargo, launch, null);
+	}
+
+	Optional<TransportCargo> start(ServerLevel level, TransportCargo cargo, Launch launch, @Nullable PathChecks checks)
+	{
 		if (cargo.movement().isPresent())
 			return Optional.empty();
-		return begin(level, cargo, launch).map(flight ->
+		return begin(level, cargo, launch, checks).map(flight ->
 		{
 			if (!cargo.position().equals(cargo.origin().position()) || launcher(cargo) == null)
 				return BallisticNetwork.rewrite(cargo, cargo.resource(), launch.recipient(), Optional.of(flight));
@@ -80,6 +85,11 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 
 	@Override
 	public Optional<Flight> begin(ServerLevel level, TransportCargo cargo, Launch launch)
+	{
+		return begin(level, cargo, launch, null);
+	}
+
+	private Optional<Flight> begin(ServerLevel level, TransportCargo cargo, Launch launch, @Nullable PathChecks checks)
 	{
 		if (launch.recipient().isEmpty())
 		{
@@ -102,7 +112,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		return ShellProfile.get(level, id).
 				filter(profile -> cargo.resource().volume(TransportDefinitions.get(level)) <= profile.capacity()).
 				flatMap(profile -> trajectory(level, cargo.position().position(), endpoint.block().pos(), launch.direction().y > 0,
-						cargo.position().equals(cargo.origin().position()) ? launcher(cargo) : null).
+						cargo.position().equals(cargo.origin().position()) ? launcher(cargo) : null, checks).
 						map(velocity -> new Flight(velocity, Optional.of(id), profile, profile.strength(), 0)));
 	}
 
@@ -121,6 +131,12 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 
 	static Optional<Vec3> trajectory(ServerLevel level, Vec3 from, BlockPos receiver, boolean high, @Nullable BlockPos launcher)
 	{
+		return trajectory(level, from, receiver, high, launcher, null);
+	}
+
+	private static Optional<Vec3> trajectory(ServerLevel level, Vec3 from, BlockPos receiver, boolean high,
+											 @Nullable BlockPos launcher, @Nullable PathChecks checks)
+	{
 		Vec3 delta = BallisticSweep.receiverRim(receiver).subtract(from);
 		if ((launcher == null ? delta.lengthSqr() : launcher.distSqr(receiver)) > MAX_RANGE * MAX_RANGE)
 			return Optional.empty();
@@ -138,24 +154,59 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 			Vec3 landing = velocity.add(0, -GRAVITY * (ticks - 1), 0);
 			if (velocity.lengthSqr() > MAX_SPEED * MAX_SPEED || landing.lengthSqr() > MAX_SPEED * MAX_SPEED || landing.y >= 0)
 				continue;
-			if (clear(level, start, velocity, ticks, launcher))
+			if (clear(level, start, velocity, ticks, launcher, checks))
 				return Optional.of(velocity);
 		}
 		return Optional.empty();
 	}
 
-	private static boolean clear(ServerLevel level, Vec3 from, Vec3 velocity, int ticks, @Nullable BlockPos launcher)
+	private static boolean blocked(ServerLevel level, Vec3 from, Vec3 to, @Nullable BlockPos launcher)
+	{
+		Optional<BallisticSweep> sweep = BallisticSweep.scan(level, from, to, false, launcher);
+		return sweep.isEmpty() || sweep.get().hit().isPresent();
+	}
+
+	private static boolean clear(ServerLevel level, Vec3 from, Vec3 velocity, int ticks,
+								 @Nullable BlockPos launcher, @Nullable PathChecks checks)
 	{
 		for (int step = 0; step < ticks; step++)
 		{
 			Vec3 to = from.add(velocity);
-			Optional<BallisticSweep> sweep = BallisticSweep.scan(level, from, to, false, step == 0 ? launcher : null);
-			if (sweep.isEmpty() || sweep.get().hit().isPresent())
+			BlockPos ignored = step == 0 ? launcher : null;
+			if (blocked(level, from, to, ignored))
+			{
+				if (checks != null)
+					checks.rejected.add(new Segment(from, to, ignored));
 				return false;
+			}
 			from = to;
 			velocity = velocity.add(0, -GRAVITY, 0);
 		}
+		if (checks != null)
+			checks.ticks = ticks;
 		return true;
+	}
+
+	private record Segment(Vec3 from, Vec3 to, @Nullable BlockPos ignored)
+	{
+	}
+
+	/** One blocked segment per preferred arc suffices to rule it out again at launch. */
+	static final class PathChecks
+	{
+		private final List<Segment> rejected = new ArrayList<>();
+		private int ticks;
+
+		boolean valid(ServerLevel level, TransportCargo cargo)
+		{
+			if (this.ticks == 0)
+				return cargo.recipient().isEmpty();
+			for (Segment segment : this.rejected)
+				if (!blocked(level, segment.from(), segment.to(), segment.ignored()))
+					return false;
+			return cargo.movement().orElse(null) instanceof Flight flight &&
+					clear(level, cargo.position().position(), flight.velocity(), this.ticks, launcher(cargo), null);
+		}
 	}
 
 	@Override
@@ -188,9 +239,16 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		if (scan.isEmpty() || !cargo.position().isAvailable(level))
 			return new Motion(new Step<>(flight, List.of(from), false), Optional.empty(), Optional.empty(), List.of());
 		BallisticSweep sweep = scan.get();
-		Optional<BallisticSweep.Hit> hit = sweep.hit();
 		Optional<BallisticSweep.Capture> capture = sweep.capture().filter(candidate -> flight.velocity().y <= 0 &&
 				BallisticNetwork.get(level).canCatch(candidate.pos(), cargo));
+		Motion bypass = capture.isPresent() ? motion(from, to, flight, sweep, Optional.empty(), null) : null;
+		return motion(from, to, flight, sweep, capture, bypass);
+	}
+
+	private Motion motion(Vec3 from, Vec3 to, Flight flight, BallisticSweep sweep, Optional<BallisticSweep.Capture> capture,
+						  @Nullable Motion bypass)
+	{
+		Optional<BallisticSweep.Hit> hit = sweep.hit();
 		double stop = capture.map(BallisticSweep.Capture :: time).orElseGet(() -> hit.map(BallisticSweep.Hit :: time).orElse(1d));
 		Vec3 end = from.lerp(to, Math.max(0, stop - (capture.isEmpty() && hit.isPresent() ? 1e-5 : 0)));
 		Vec3 velocity = nextVelocity(flight.velocity());
@@ -209,7 +267,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 			integrity = Math.max(0, integrity - 0.2 * (1 - flight.profile().resistance()));
 		BallisticMedium.Flight state = new Flight(velocity, flight.shell(), flight.profile(), integrity, Math.min(MAX_AGE, flight.age() + 1));
 		return new Motion(new Step<>(state, List.of(from, end), capture.isPresent() || resting || state.age() == MAX_AGE),
-				capture, hit.filter(impact -> capture.isEmpty()), List.copyOf(touched));
+				capture, hit.filter(impact -> capture.isEmpty()), List.copyOf(touched), bypass);
 	}
 
 	static Vec3 bounce(Vec3 velocity, Vec3 normal, double elasticity)
@@ -229,8 +287,13 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	}
 
 	record Motion(Step<Flight> step, Optional<BallisticSweep.Capture> capture, Optional<BallisticSweep.Hit> hit,
-				  List<BallisticSweep.Touch> touches)
+				  List<BallisticSweep.Touch> touches, @Nullable Motion bypass)
 	{
+		Motion(Step<Flight> step, Optional<BallisticSweep.Capture> capture, Optional<BallisticSweep.Hit> hit,
+			   List<BallisticSweep.Touch> touches)
+		{
+			this(step, capture, hit, touches, null);
+		}
 	}
 
 	public record FlightContact(TransportLocation position, InteractionParticipant participant) implements Contact

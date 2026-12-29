@@ -40,6 +40,18 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		this.network = network;
 	}
 
+	boolean deferred(UUID id)
+	{
+		return this.engine.deferred(id);
+	}
+
+	@Override
+	public boolean removed(UUID id)
+	{
+		TransportCargo cargo = this.network.data.cargoes.get(id);
+		return cargo == null || cargo.movement().isEmpty();
+	}
+
 	void process(List<InteractionContact> samples)
 	{
 		this.engine.process(this.network.level, samples, this);
@@ -113,10 +125,14 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 	public boolean valid(InteractionParticipant participant)
 	{
 		if (participant instanceof InteractionParticipant.Cargo view)
-			return current(view.key().id()).filter(cargo -> cargo.resource() == view.cargo().resource()).
+			return current(view.key().id()).filter(cargo -> cargo.resource() == view.cargo().resource() &&
+					cargo.movement().equals(view.cargo().movement()) && cargo.position().equals(view.cargo().position()) &&
+					cargo.recipient().equals(view.cargo().recipient())).
 					filter(cargo -> ((Flight)cargo.movement().orElseThrow()).exposed()).isPresent();
 		if (participant instanceof InteractionParticipant.ShellView shell)
-			return current(shell.id()).filter(cargo -> ((Flight)cargo.movement().orElseThrow()).integrity() == shell.integrity()).isPresent();
+			return current(shell.id()).filter(cargo -> cargo.movement().orElse(null) instanceof Flight flight &&
+					flight.integrity() == shell.integrity() && flight.shell().filter(shell.profile() :: equals).isPresent() &&
+					flight.velocity().equals(shell.velocity())).isPresent();
 		return participant.present(this.network.level);
 	}
 
@@ -192,7 +208,10 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 	private boolean commit(InteractionExecutionPlan plan, Optional<TransportCargo> impactCargo)
 	{
 		TransportLocation location = plan.contact().location();
-		if (!location.isAvailable(this.network.level))
+		if (plan.level() != this.network.level || !this.network.level.getServer().isSameThread() ||
+				!this.network.data.writable || !location.isAvailable(this.network.level) ||
+				plan.roles().values().stream().anyMatch(actor -> !(actor instanceof InteractionParticipant.Cargo view &&
+						impactCargo.orElse(null) == view.cargo()) && !valid(actor)))
 			return false;
 		Map<UUID, Optional<TransportCargo>> changes = new LinkedHashMap<>();
 		for (InteractionExecutionPlan.Change change : plan.changes().values())
@@ -239,7 +258,9 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		}
 		long deleted = changes.values().stream().filter(Optional :: isEmpty).count();
 		long spawned = products.stream().filter(cargo -> cargo.movement().isPresent()).count();
-		if (this.network.data.resources() + products.size() - deleted > BallisticData.MAX_RESOURCES ||
+		if (products.stream().anyMatch(product -> this.network.data.cargoes.containsKey(product.id())) ||
+				products.stream().map(TransportCargo :: id).distinct().count() != products.size() ||
+				this.network.data.resources() + products.size() - deleted > BallisticData.MAX_RESOURCES ||
 				this.network.flights() + spawned - deleted > BallisticNetwork.MAX_FLIGHTS ||
 				!this.network.admitsProducts(products, changes))
 			return false;

@@ -58,7 +58,6 @@ import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action
 public final class PeristalticNetwork
 {
 	private static final ResourceLocation HEATING = Database.rl("heat");
-	private static final int SHIPMENT_BUDGET = 256;
 	static final int DEFAULT_SHIPMENT_LIMIT = 4;
 	private static final int FLOW_VIEW_DISTANCE = 96;
 	private static final double EPSILON = 1e-8;
@@ -71,11 +70,9 @@ public final class PeristalticNetwork
 	private final PeristalticData data;
 	private final ReceptorPlanner receptors;
 	private final PeristalticReactions reactions;
-	private final ArrayDeque<UUID> moving = new ArrayDeque<>();
-	private final ArrayDeque<UUID> returning = new ArrayDeque<>();
+	private final ShipmentQueues movement;
 	private final Map<UUID, Set<UUID>> byReceptor = new HashMap<>();
 	private final Map<UUID, Set<UUID>> routesByVessel = new HashMap<>();
-	private final Map<UUID, Set<UUID>> byVessel = new HashMap<>();
 	private final Map<TransportEndpoint, Set<UUID>> inbound = new HashMap<>();
 	private record Stimulus(double factor, long until)
 	{
@@ -88,6 +85,7 @@ public final class PeristalticNetwork
 	private long powerTick = Long.MIN_VALUE;
 	private long lastTick = Long.MIN_VALUE;
 	private final Map<UUID, Long> waitingSince = new HashMap<>();
+	private final Map<UUID, VesselTopology.RouteProgress> pendingRoutes = new HashMap<>();
 	private int claimBudget;
 
 	private final Map<UUID, SpleenInventory> organs = new LinkedHashMap<>();
@@ -95,24 +93,29 @@ public final class PeristalticNetwork
 	private PeristalticNetwork(ServerLevel level)
 	{
 		this.level = level;
-		this.topology = new VesselTopology(level);
 		this.data = PeristalticData.get(level);
+		this.movement = new ShipmentQueues(this.data.shipments);
+		this.topology = new VesselTopology(level, this.movement);
 		WorldObjectManager objects = WorldObjectManager.get(level);
+		SpleenInventory.reconcile(level, this.data.spleens, this :: releaseSpleen);
 		for (WorldObjectSnapshot snapshot : objects.ofType(VesselTypeReg.TROPHIC_NODE.get()))
 			track((TrophicNodeObject)snapshot.object());
 		objects.observe(change ->
 		{
-			if (change.after().isPresent() && change.after().get().object() instanceof TrophicNodeObject node && node.induction().isPresent())
-				track(node);
-			else if (change.before().isPresent() && this.organs.remove(change.before().get().id()) != null)
+			TrophicNodeObject next = change.after().isPresent() && change.after().get().object() instanceof TrophicNodeObject node &&
+					node.induction().isPresent() ? node : null;
+			if (change.before().isPresent() && change.before().get().object() instanceof TrophicNodeObject previous &&
+					(next == null || !previous.owner().equals(next.owner())) && this.organs.remove(previous.id()) != null)
 			{
 				UUID id = change.before().get().id();
 				releaseSpleen(id);
 				BallisticNetwork.get(level).releaseSpleen(id);
 			}
+			if (next != null)
+				track(next);
 		});
 		this.receptors = new ReceptorPlanner(level, this.topology, this, this.data);
-		this.reactions = new PeristalticReactions(level, this.topology, this);
+		this.reactions = new PeristalticReactions(level, this.topology, this, this.receptors);
 		for (PeristalticData.Shipment shipment : this.data.shipments.values())
 			index(shipment);
 	}
@@ -229,7 +232,8 @@ public final class PeristalticNetwork
 	public boolean storeInSpleen(UUID node, int slot, TransportCargo cargo)
 	{
 		PeristalticData.Shipment shipment = this.data.shipments.get(cargo.id());
-		if (shipment == null || shipment.cargo() != cargo || !this.data.spleens.store(node, slot, cargo))
+		if (shipment == null || shipment.cargo() != cargo || !SpleenInventory.canStore(this.level, node, slot, cargo) ||
+				!this.data.spleens.store(node, slot, cargo))
 			return false;
 		remove(shipment);
 		return true;
@@ -244,10 +248,11 @@ public final class PeristalticNetwork
 	public boolean recover(UUID id, TransportEndpoint endpoint)
 	{
 		PeristalticData.Shipment shipment = this.data.shipments.get(id);
-		if (!this.data.writable() || shipment == null || shipment.cargo().movement().isPresent() || !endpoint.available(this.level))
+		if (shipment == null)
 			return false;
 		TransportResource resource = shipment.cargo().resource();
-		Optional<TransportResource> remainder = endpoint.insert(this.level, resource, EXECUTE);
+		Optional<TransportResource> remainder = this.data.spleens.transfer(shipment.cargo(), () ->
+				endpoint.available(this.level) ? endpoint.insert(this.level, resource, EXECUTE) : Optional.of(resource));
 		if (remainder.isPresent() && remainder.get().amount() == resource.amount())
 			return false;
 		if (remainder.isEmpty())
@@ -261,7 +266,7 @@ public final class PeristalticNetwork
 	{
 		if (this.topology.edge(vessel) == null)
 			return 15;
-		return Math.clamp(this.byVessel.getOrDefault(vessel, Set.of()).size(), 1, 15);
+		return Math.clamp(this.movement.inLumen(vessel).size(), 1, 15);
 	}
 
 	public boolean stimulate(UUID vessel, double factor)
@@ -280,6 +285,7 @@ public final class PeristalticNetwork
 		if (this.lastTick == time || !this.data.writable() || !WorldObjectManager.get(this.level).writable())
 			return;
 		this.lastTick = time;
+		beginPowerTick(time);
 		for (int i = 0; i < 64 && !this.stimuli.isEmpty() && this.stimuli.firstEntry().getValue().until() <= time; i++)
 			this.stimuli.pollFirstEntry();
 		this.topology.update();
@@ -287,41 +293,25 @@ public final class PeristalticNetwork
 			for (SpleenInventory organ : this.organs.values())
 				organ.collect(time % 40 == 0);
 		this.claimBudget = 32;
-		int returned = tickQueue(this.returning, SHIPMENT_BUDGET);
-		tickQueue(this.moving, Math.max(SHIPMENT_BUDGET / 4, SHIPMENT_BUDGET - returned));
+		this.movement.tick(this :: move);
 		this.receptors.tick(time);
 		this.reactions.tick();
 		sendFlowSamples();
 	}
 
-	private int tickQueue(ArrayDeque<UUID> queue, int budget)
-	{
-		int count = Math.min(budget, queue.size());
-		List<PeristalticData.Shipment> batch = new ArrayList<>(count);
-		for (int i = 0; i < count; i++)
-		{
-			PeristalticData.Shipment shipment = this.data.shipments.get(queue.removeFirst());
-			if (shipment != null)
-				batch.add(shipment);
-		}
-		batch.sort(Comparator.comparingInt((PeristalticData.Shipment shipment) -> shipment.cargo().priority()).reversed());
-		for (PeristalticData.Shipment shipment : batch)
-		{
-			move(shipment);
-			PeristalticData.Shipment after = this.data.shipments.get(shipment.cargo().id());
-			if (after != null && after.cargo().movement().isPresent())
-				(after.cargo().returning() ? this.returning : this.moving).addLast(after.cargo().id());
-		}
-		return count;
-	}
-
 	ReceptorStatus send(UUID id, BlockTransportEndpoint source, Optional<BlockTransportEndpoint> destination, ResourcePredicate predicate,
 						int limit, int priority, int shipmentLimit)
 	{
+		if (!this.data.writable())
+			return ReceptorStatus.READ_ONLY;
 		if (this.data.resources() >= PeristalticData.MAX_SHIPMENTS)
 			return ReceptorStatus.NETWORK_LIMIT;
-		if (this.byReceptor.getOrDefault(id, Set.of()).size() >= shipmentLimit)
+		Set<UUID> active = this.byReceptor.getOrDefault(id, Set.of());
+		if (active.size() >= shipmentLimit)
 			return ReceptorStatus.LIMIT;
+		for (UUID shipment : active)
+			if (this.data.shipments.get(shipment).cargo().returning())
+				return ReceptorStatus.WAITING;
 		if (limit <= 0 || !canConnect(source))
 			return ReceptorStatus.SOURCE;
 		if (destination.filter(target -> source.sameFace(target) || !canConnect(target)).isPresent())
@@ -352,11 +342,12 @@ public final class PeristalticNetwork
 		}
 
 		Optional<UUID> owner = this.receptors.receptor(id).map(ReceptorObject :: owner);
+		TransportDomain domain = TransportDomainResolver.resolve(this.level, source.block().pos(), owner);
 		Optional<TransportResource> actual = source.extract(this.level, predicate, quantity, EXECUTE);
 		if (actual.isEmpty())
 			return ReceptorStatus.EMPTY;
 
-		TransportCargo.Origin origin = new TransportCargo.Origin(source.connection(), Optional.of(source), owner);
+		TransportCargo.Origin origin = new TransportCargo.Origin(source.connection(), Optional.of(source), owner, domain);
 		Optional<TransportEndpoint> recipient = destination.map(target -> (TransportEndpoint)target);
 		TransportCargo created = TransportCargo.create(actual.get(), origin, recipient, priority);
 		long expires = destination.isEmpty() ? this.level.getGameTime() + FREE_LIFETIME : 0;
@@ -368,13 +359,14 @@ public final class PeristalticNetwork
 		// Take custody of the EXECUTE result before rechecking the actual resource.
 		try
 		{
-			Optional<PeristalticNetwork.Admission> admission = predicate.test(created.resource()) ? prepare(legs.get(), created.resource()) : Optional.<Admission>empty();
+			TransportResource extracted = created.resource();
+			Optional<Admission> admission = extracted.amount() <= quantity && offered.sameVariant(extracted) && predicate.test(extracted) ?
+					prepare(legs.get(), extracted) : Optional.empty();
 			if (admission.isPresent())
 			{
 				Admission admitted = admission.get();
 				replace(shipment, copy(created, created.resource(), admitted.position, false, Optional.of(admitted.state)));
 				admitted.commit();
-				this.moving.addLast(created.id());
 				return ReceptorStatus.SENT;
 			}
 		}
@@ -382,6 +374,15 @@ public final class PeristalticNetwork
 		{
 			Database.LOGGER.error("Could not admit peristaltic cargo {} for controller {}", created.id(), id, exception);
 		}
+		Optional<TransportResource> remainder = this.data.spleens.transfer(created, () ->
+				source.returnResource(this.level, created.resource(), EXECUTE));
+		if (remainder.isEmpty())
+		{
+			remove(shipment);
+			this.receptors.retry(id, ReceptorStatus.WAITING);
+			return ReceptorStatus.WAITING;
+		}
+		replace(shipment, copy(created, remainder.get(), created.position(), true, Optional.empty()));
 		pause(shipment);
 		return ReceptorStatus.PAUSED;
 	}
@@ -441,6 +442,8 @@ public final class PeristalticNetwork
 	private void move(PeristalticData.Shipment shipment)
 	{
 		TransportCargo cargo = shipment.cargo();
+		if (!cargo.returning() && this.reactions.deferred(cargo.id()))
+			return;
 		if (!(cargo.movement().orElse(null) instanceof PeristalticMedium.State state))
 			return;
 		PeristalticMedium.Leg leg = state.leg();
@@ -465,15 +468,22 @@ public final class PeristalticNetwork
 			strand(shipment);
 			return;
 		}
-		TransportLocation onVessel = new TransportLocation(this.level.dimension(), edge.point(state.leg(), state.distance()));
-		boolean aligned = onVessel.position().distanceToSqr(cargo.position().position()) <= EPSILON * EPSILON;
 		PeristalticNetwork.Power power = power(edge);
-		if (power == null)
+		if (power == null || cargo.returning() && power.remaining <= EPSILON)
 			return;
+		Vec3 point = edge.point(leg, state.distance());
+		boolean aligned = point.distanceToSqr(cargo.position().position()) <= EPSILON * EPSILON;
 		if (aligned)
 			this.reactions.observe(cargo, edge, state, 0);
 		if (power.remaining <= EPSILON)
 			return;
+		VesselTopology.RouteProgress pending = this.pendingRoutes.get(cargo.id());
+		if (pending != null)
+		{
+			if (pending.active())
+				return;
+			this.pendingRoutes.remove(cargo.id());
+		}
 		if (shipment.awaitingReceiver())
 		{
 			resolveProductReceiver(shipment, state, edge);
@@ -487,6 +497,7 @@ public final class PeristalticNetwork
 		}
 		if (!aligned)
 		{
+			TransportLocation onVessel = new TransportLocation(this.level.dimension(), point);
 			if (approach(shipment, onVessel, edge.vessel().tissue(), power))
 				replace(shipment, copy(cargo, cargo.resource(), onVessel, cargo.returning(), cargo.movement()));
 			return;
@@ -499,16 +510,17 @@ public final class PeristalticNetwork
 			return;
 		if (!cargo.returning())
 		{
-			OptionalDouble rejected = this.receptors.rejection(leg, edge.vessel(), length, state.distance(), step.state().distance(), cargo.resource());
-			if (rejected.isPresent())
+			ReceptorPlanner.PassageCheck passage = this.receptors.passage(cargo, leg, edge.vessel(), state.distance(), step.state().distance());
+			if (passage.pending() || passage.rejected().isPresent())
 			{
-				double distance = rejected.getAsDouble();
+				double distance = passage.rejected().orElse(state.distance());
 				power.remaining += movementCost(edge, cargo.resource()) * (step.state().distance() - distance);
+				if (passage.pending())
+					return;
 				TransportLocation at = new TransportLocation(this.level.dimension(), edge.point(leg, distance));
 				PeristalticMedium.State stopped = state.at(state.cursor(), distance);
-				replace(shipment, copy(cargo, cargo.resource(), at, true, Optional.of(stopped)));
+				beginReturn(shipment, copy(cargo, cargo.resource(), at, true, Optional.of(stopped)), ReceptorStatus.BLOCKED);
 				observeFlow(edge, state, distance, at.position(), cargo.resource());
-				pause(shipment);
 				return;
 			}
 		}
@@ -571,7 +583,7 @@ public final class PeristalticNetwork
 	private void resolveProductReceiver(PeristalticData.Shipment shipment, PeristalticMedium.State state, VesselTopology.Edge edge)
 	{
 		TransportCargo cargo = shipment.cargo();
-		PeristalticReactions.ProductDestination selection = this.reactions.productDestination(cargo, edge, Map.of());
+		PeristalticReactions.ProductDestination selection = this.reactions.productDestination(cargo.id(), cargo, edge, Map.of());
 		if (selection.pending())
 			return;
 		ReceptorPlanner.TargetChoice target = selection.target().orElse(null);
@@ -580,8 +592,6 @@ public final class PeristalticNetwork
 			replace(shipment.resolvedReceiver(), cargo);
 			return;
 		}
-		if (target.legs().size() >= VesselTopology.MAX_ROUTE_EDGES)
-			return;
 		PeristalticMedium.Leg leg = state.leg();
 		boolean forward = selection.forward();
 		double distance = forward == leg.forward() ? state.distance() : edge.vessel().path().length() - state.distance();
@@ -642,6 +652,8 @@ public final class PeristalticNetwork
 			return;
 		}
 		PeristalticMedium.Leg leg = state.legs().get(cursor);
+		if (this.movement.suspended(leg.vessel()))
+			return;
 		VesselTopology.Edge next = this.topology.edge(leg.vessel());
 		if (!this.topology.exists(leg) || next == null && this.topology.isLoaded(leg.vessel()))
 		{
@@ -687,11 +699,11 @@ public final class PeristalticNetwork
 						  Set<VesselTopology.Directed> visited, boolean atEnd)
 	{
 		if (this.claimBudget <= 0)
-			return atEnd && waiting(shipment);
+			return atEnd;
 		this.claimBudget--;
 		ReceptorPlanner.ReceiverSearch search = this.receptors.claim(shipment.cargo(), edge, state.leg(), visited);
 		if (search.pending())
-			return atEnd && waiting(shipment);
+			return atEnd;
 		this.waitingSince.remove(shipment.cargo().id());
 		ReceptorPlanner.TargetChoice choice = search.target().orElse(null);
 		if (choice == null || !extend(shipment, state, choice.legs(), Optional.of(choice.endpoint())))
@@ -715,7 +727,9 @@ public final class PeristalticNetwork
 			return false;
 		VesselTopology.End terminal = this.topology.terminal(endpoint).orElse(null);
 		VesselTopology.Component component = this.topology.component(edge);
-		if (component == null || terminal == null)
+		if (component == null)
+			return true;
+		if (terminal == null)
 			return waiting(shipment);
 		VesselTopology.Vertex from = edge.at(state.leg().forward());
 		Set<VesselTopology.Directed> blocked = visited(state);
@@ -723,7 +737,12 @@ public final class PeristalticNetwork
 		Set<VesselTopology.Directed> exclusions = Set.copyOf(blocked);
 		Optional<List<PeristalticMedium.Leg>> path = this.topology.route(from, terminal, exclusions);
 		if (path.isEmpty() && this.topology.routePending(from, terminal, exclusions))
-			return waiting(shipment);
+		{
+			VesselTopology.RouteProgress pending = component.pending(from, terminal, exclusions);
+			if (pending != null)
+				this.pendingRoutes.put(cargo.id(), pending);
+			return true;
+		}
 		this.waitingSince.remove(cargo.id());
 		return path.isPresent() && extend(shipment, state, path.get(), cargo.recipient());
 	}
@@ -832,51 +851,44 @@ public final class PeristalticNetwork
 		Optional<TransportEndpoint> target = cargo.returning() ? cargo.origin().endpoint() : cargo.recipient();
 		VesselTopology.End end = new VesselTopology.End(state.leg().vessel(), state.leg().forward() != cargo.returning());
 		Optional<TransportResource> remainder = Optional.of(cargo.resource());
+		ReceptorStatus reason = ReceptorStatus.DESTINATION;
 		if (target.orElse(null) instanceof BlockTransportEndpoint endpoint &&
 				this.topology.terminal(endpoint).filter(end :: equals).isPresent())
+		{
+			if (!cargo.returning() && endpoint.available(this.level))
+				reason = ReceptorStatus.FULL;
 			remainder = cargo.returning() ? endpoint.returnResource(this.level, cargo.resource(), EXECUTE) :
 					endpoint.insert(this.level, cargo.resource(), EXECUTE);
+		}
 		if (remainder.isEmpty())
 		{
-			if (!cargo.returning())
+			if (cargo.returning())
+				shipment.receptor().ifPresent(this.receptors :: returned);
+			else
 				shipment.receptor().ifPresent(this.receptors :: delivered);
 			remove(shipment);
 		}
-		else
+		else if (cargo.returning())
 		{
-			TransportCargo remaining = copy(cargo, remainder.get(), cargo.position(), true,
-					cargo.returning() ? Optional.empty() : cargo.movement());
-			replace(shipment, remaining);
-			if (cargo.returning())
-				pause(shipment);
-			else if (!incompatibleRecipient(cargo))
-				shipment.receptor().ifPresent(this.receptors :: retry);
-		}
-	}
-
-	void returnUnreacted(PeristalticData.Shipment shipment)
-	{
-		returnCargo(shipment);
-		if (!incompatibleRecipient(shipment.cargo()))
+			replace(shipment, copy(cargo, remainder.get(), cargo.position(), true, Optional.empty()));
 			pause(shipment);
-	}
-
-	private static boolean incompatibleRecipient(TransportCargo cargo)
-	{
-		return cargo.recipient().filter(endpoint -> !endpoint.resourceTypes().contains(cargo.resource().type())).isPresent();
+		}
+		else
+			beginReturn(shipment, copy(cargo, remainder.get(), cargo.position(), true, cargo.movement()), reason);
 	}
 
 	void beginReturn(PeristalticData.Shipment shipment)
 	{
-		this.waitingSince.remove(shipment.cargo().id());
-		returnCargo(shipment);
-		shipment.receptor().ifPresent(this.receptors :: retry);
+		TransportCargo cargo = shipment.cargo();
+		beginReturn(shipment, copy(cargo, cargo.resource(), cargo.position(), true, cargo.movement()), ReceptorStatus.WAITING);
 	}
 
-	private void returnCargo(PeristalticData.Shipment shipment)
+	private void beginReturn(PeristalticData.Shipment shipment, TransportCargo returning, ReceptorStatus reason)
 	{
-		TransportCargo cargo = shipment.cargo();
-		replace(shipment, copy(cargo, cargo.resource(), cargo.position(), true, cargo.movement()));
+		if (shipment.cargo().returning() || this.data.shipments.get(returning.id()) != shipment)
+			return;
+		replace(shipment, returning);
+		shipment.receptor().ifPresent(id -> this.receptors.retry(id, reason));
 	}
 
 	private void strand(PeristalticData.Shipment shipment)
@@ -891,15 +903,19 @@ public final class PeristalticNetwork
 		shipment.receptor().ifPresent(this.receptors :: pause);
 	}
 
-	private @Nullable Power power(VesselTopology.Edge edge)
+	private void beginPowerTick(long tick)
 	{
-		long tick = this.level.getGameTime();
 		if (this.powerTick != tick)
 		{
 			this.power.clear();
 			this.credited.clear();
 			this.powerTick = tick;
 		}
+	}
+
+	private @Nullable Power power(VesselTopology.Edge edge)
+	{
+		beginPowerTick(this.level.getGameTime());
 		VesselTopology.Component component = this.topology.component(edge);
 		if (component == null)
 			return null;
@@ -1023,21 +1039,12 @@ public final class PeristalticNetwork
 
 	Set<UUID> inLumen(UUID vessel)
 	{
-		return this.byVessel.getOrDefault(vessel, Set.of());
+		return this.movement.inLumen(vessel);
 	}
 
 	Optional<PeristalticData.Shipment> shipment(UUID id)
 	{
 		return Optional.ofNullable(this.data.shipments.get(id));
-	}
-
-	ReceptorPlanner.ReceiverSearch reactionReceiver(TransportCargo cargo, VesselTopology.Edge edge, Leg leg)
-	{
-		VesselTopology.Component component = this.topology.component(edge);
-		if (component == null || this.receptors.blocked(component, cargo.resource()).contains(new VesselTopology.Directed(leg)))
-			return ReceptorPlanner.ReceiverSearch.NONE;
-		return this.receptors.claim(cargo, edge, leg, Set.of(new VesselTopology.Directed(leg.vessel(), true),
-				new VesselTopology.Directed(leg.vessel(), false)));
 	}
 
 	Optional<List<Leg>> reactionRoute(VesselTopology.Edge edge, Leg leg, BlockTransportEndpoint destination, TransportResource resource)
@@ -1105,10 +1112,11 @@ public final class PeristalticNetwork
 
 		// Check the whole product batch before a pickup can remove anything from the world.
 		double demand = 0;
+		Set<UUID> ids = new HashSet<>();
 		for (PeristalticData.Shipment product : products)
 		{
 			TransportCargo cargo = product.cargo();
-			if (this.data.shipments.containsKey(cargo.id()))
+			if (!ids.add(cargo.id()) || this.data.shipments.containsKey(cargo.id()))
 				return false;
 			if (cargo.movement().isPresent())
 				demand += admissionDemand(edge, cargo.resource());
@@ -1162,13 +1170,12 @@ public final class PeristalticNetwork
 	private void index(PeristalticData.Shipment shipment)
 	{
 		TransportCargo cargo = shipment.cargo();
-		shipment.receptor().ifPresent(id -> this.byReceptor.computeIfAbsent(id, key -> new LinkedHashSet<>()).add(cargo.id()));
 		if (cargo.movement().orElse(null) instanceof PeristalticMedium.State state)
 		{
+			indexReceptor(shipment, true);
 			inboundRecipient(cargo).ifPresent(endpoint -> this.inbound.computeIfAbsent(endpoint, unused -> new LinkedHashSet<>()).add(cargo.id()));
-			this.byVessel.computeIfAbsent(state.leg().vessel(), unused -> new LinkedHashSet<>()).add(cargo.id());
+			this.movement.add(cargo, state);
 			indexRoute(state, cargo.id(), true);
-			(cargo.returning() ? this.returning : this.moving).addLast(cargo.id());
 		}
 	}
 
@@ -1185,16 +1192,9 @@ public final class PeristalticNetwork
 				});
 	}
 
-	private void removeIndex(PeristalticMedium.State state, UUID id)
-	{
-		Set<UUID> ids = this.byVessel.get(state.leg().vessel());
-		ids.remove(id);
-		if (ids.isEmpty())
-			this.byVessel.remove(state.leg().vessel());
-	}
-
 	private void replace(PeristalticData.Shipment old, TransportCargo cargo)
 	{
+		this.pendingRoutes.remove(cargo.id());
 		TransportMedium.State previousState = old.cargo().movement().orElse(null);
 		TransportMedium.State nextState = cargo.movement().orElse(null);
 		if (!(previousState instanceof PeristalticMedium.State before && nextState instanceof PeristalticMedium.State after &&
@@ -1205,11 +1205,17 @@ public final class PeristalticNetwork
 			if (nextState instanceof PeristalticMedium.State state)
 				indexRoute(state, cargo.id(), true);
 		}
-		if (previousState instanceof PeristalticMedium.State state &&
-				(!(nextState instanceof PeristalticMedium.State next) || !state.leg().vessel().equals(next.leg().vessel())))
-			removeIndex(state, cargo.id());
-		if (nextState instanceof PeristalticMedium.State state)
-			this.byVessel.computeIfAbsent(state.leg().vessel(), unused -> new LinkedHashSet<>()).add(cargo.id());
+		if (old.cargo().movement().isPresent() != cargo.movement().isPresent())
+			indexReceptor(old, cargo.movement().isPresent());
+		if (cargo.movement().isEmpty() || cargo.returning() != old.cargo().returning() ||
+				!old.cargo().recipient().equals(cargo.recipient()) || old.cargo().resource() != cargo.resource() ||
+				previousState instanceof PeristalticMedium.State previous && nextState instanceof PeristalticMedium.State next &&
+						!previous.leg().equals(next.leg()))
+		{
+			this.receptors.forget(cargo.id());
+			this.waitingSince.remove(cargo.id());
+		}
+		this.movement.replace(old.cargo(), cargo);
 		Optional<TransportEndpoint> before = inboundRecipient(old.cargo());
 		Optional<TransportEndpoint> after = inboundRecipient(cargo);
 		if (!before.equals(after))
@@ -1225,19 +1231,33 @@ public final class PeristalticNetwork
 	{
 		this.waitingSince.remove(shipment.cargo().id());
 		TransportCargo cargo = shipment.cargo();
+		this.pendingRoutes.remove(cargo.id());
+		this.receptors.forget(cargo.id());
 		removeInbound(cargo);
 		if (cargo.movement().orElse(null) instanceof PeristalticMedium.State state)
 		{
-			removeIndex(state, cargo.id());
+			this.movement.remove(cargo.id(), state);
 			indexRoute(state, cargo.id(), false);
 		}
 		this.data.shipments.remove(cargo.id());
-		shipment.receptor().ifPresent(receptor -> this.byReceptor.computeIfPresent(receptor, (id, ids) ->
-		{
-			ids.remove(cargo.id());
-			return ids.isEmpty() ? null : ids;
-		}));
+		indexReceptor(shipment, false);
 		this.data.setDirty();
+	}
+
+	private void indexReceptor(PeristalticData.Shipment shipment, boolean add)
+	{
+		if (shipment.receptor().isEmpty())
+			return;
+		UUID receptor = shipment.receptor().get();
+		UUID id = shipment.cargo().id();
+		if (add)
+			this.byReceptor.computeIfAbsent(receptor, key -> new LinkedHashSet<>()).add(id);
+		else
+			this.byReceptor.computeIfPresent(receptor, (key, ids) ->
+			{
+				ids.remove(id);
+				return ids.isEmpty() ? null : ids;
+			});
 	}
 
 	private static Optional<TransportEndpoint> inboundRecipient(TransportCargo cargo)

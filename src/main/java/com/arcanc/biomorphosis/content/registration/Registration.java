@@ -23,6 +23,7 @@ public final class Registration
 	{
 		GlobalLootModifiersReg.init(bus);
 		WorldObjectTypes.register(bus);
+		TransportProfileReg.init(bus);
 		DataAttachmentsReg.init(bus);
 		DataComponentsReg.init(bus);
 		ArmorMaterialReg.init(bus);
@@ -44,18 +45,17 @@ public final class Registration
 		AbilityReg.init(bus);
 		MenuTypeReg.init(bus);
 		ParticleReg.init(bus);
+		TransportReg.init(bus);
+		VesselTypeReg.init(bus);
 		CreativeTabReg.init(bus);
 		OrganicArmorReg.init(bus);
-		VesselTypeReg.init(bus);
 		StructureTypeReg.init(bus);
 		PalladinOrderReg.init(bus);
 		ReceptorTypes.register(bus);
-		TransportProfileReg.init(bus);
-		AttachmentTypes.register(bus);
 		InteractionTypeReg.init(bus);
+		AttachmentTypes.register(bus);
 		StructurePieceTypeReg.init(bus);
 		StructureProcessorReg.init(bus);
-		TransportReg.init(bus);
 	}
 
 	static <T> void makeRegistry(RegistryBuilder<T> registryBuilder, ResourceKey<? extends Registry<T>> key)

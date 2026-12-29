@@ -33,17 +33,19 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.WeakHashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.SIMULATE;
 
@@ -52,6 +54,8 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 {
 	private static final int WORK_BUDGET = 24;
 	private static final int CANDIDATE_BUDGET = 12;
+	private static final int SEARCH_LIMIT = 1024;
+	private static final int SEARCH_TIMEOUT = 1200;
 	private static final int PASSAGE_LIMIT = 64;
 	static final int SERVO_SHIPMENT_LIMIT = 10;
 	private final ServerLevel level;
@@ -62,18 +66,11 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	private final Map<UUID, ReceptorObject> requests = new HashMap<>();
 	private final Map<UUID, Map<UUID, ReceptorObject>> requestsByVessel = new HashMap<>();
 	private final Map<UUID, NavigableMap<Double, Map<UUID, Restriction>>> byVessel = new HashMap<>();
-	private record SearchKey(UUID requester, VesselTopology.Vertex from)
-	{
-	}
-
-	private record SearchProgress(List<ReceptorObject> candidates, TransportResource resource, int offset)
-	{
-	}
-
 	private final LinkedHashMap<SearchKey, SearchProgress> searches = new LinkedHashMap<>();
-	private final Map<VesselTopology.Component, List<ReceptorObject>> componentRequests = new WeakHashMap<>();
+	private final Map<VesselTopology.Component, Candidates> componentRequests = new WeakHashMap<>();
 	private final Map<VesselTopology.Component, List<Restriction>> componentRestrictions = new WeakHashMap<>();
 	private final LinkedHashSet<UUID> work = new LinkedHashSet<>();
+	private final Map<UUID, PassageCursor> passages = new HashMap<>();
 	private final Map<UUID, Long> next = new HashMap<>();
 	private final Map<UUID, Long> served = new HashMap<>();
 	private final Map<UUID, Rotation> rotations = new HashMap<>();
@@ -83,6 +80,62 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	private final Map<UUID, Integer> sourceCursor = new HashMap<>();
 	private final Map<UUID, ReceptorStatus> outcomes = new HashMap<>();
 	private long serviceSequence;
+
+	private enum SearchKind
+	{
+		OFFER, CLAIM, FORWARD_PRODUCT, REVERSE_PRODUCT;
+
+		boolean product()
+		{
+			return this == FORWARD_PRODUCT || this == REVERSE_PRODUCT;
+		}
+	}
+
+	private record SearchKey(UUID requester, SearchKind kind)
+	{
+	}
+
+	/** New searches follow service order. An unfinished pass keeps its own stable ordering. */
+	private static final class Candidates
+	{
+		private final List<ReceptorObject> ordered;
+		private @Nullable List<ReceptorObject> snapshot;
+
+		private Candidates(List<ReceptorObject> ordered)
+		{
+			this.ordered = ordered;
+		}
+
+		private List<ReceptorObject> snapshot()
+		{
+			if (this.snapshot == null)
+				this.snapshot = List.copyOf(this.ordered);
+			return this.snapshot;
+		}
+
+		private void served(ReceptorObject object)
+		{
+			if (!this.ordered.remove(object))
+				return;
+			int index = this.ordered.size();
+			while (index > 0 && this.ordered.get(index - 1).configuration().settings().priority() < object.configuration().settings().priority())
+				index--;
+			this.ordered.add(index, object);
+			this.snapshot = null;
+		}
+	}
+
+	private record SearchProgress(VesselTopology.Vertex from, Candidates group, List<ReceptorObject> order, TransportResource resource,
+								  @Nullable BlockTransportEndpoint source, Set<VesselTopology.Directed> visited,
+								  int offset, int unresolved, long updated)
+	{
+		boolean matches(Candidates current, TransportResource offered, @Nullable BlockTransportEndpoint endpoint,
+						Set<VesselTopology.Directed> excluded)
+		{
+			return this.group == current && this.resource.amount() == offered.amount() && this.resource.sameVariant(offered) &&
+					Objects.equals(this.source, endpoint) && this.visited.equals(excluded);
+		}
+	}
 
 	ReceptorPlanner(ServerLevel level, VesselTopology topology, PeristalticNetwork network, PeristalticData data)
 	{
@@ -115,6 +168,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	{
 		UUID id = object.id();
 		UUID parent = object.anchor().object();
+		forget(id);
 		this.offers.remove(id);
 		if (this.requests.remove(id) != null)
 			this.requestsByVessel.computeIfPresent(parent, (key, mounted) ->
@@ -147,8 +201,20 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		invalidate(object.anchor().object());
 	}
 
+	void forget(UUID requester)
+	{
+		this.passages.remove(requester);
+		if (this.searches.isEmpty())
+			return;
+		this.searches.remove(new SearchKey(requester, SearchKind.OFFER));
+		this.searches.remove(new SearchKey(requester, SearchKind.CLAIM));
+		finishProducts(requester);
+	}
+
 	private void invalidate(UUID vessel)
 	{
+		if (!this.passages.isEmpty())
+			this.passages.values().removeIf(cursor -> cursor.leg().vessel().equals(vessel));
 		VesselTopology.Component component = this.topology.indexedComponent(vessel);
 		if (component != null)
 		{
@@ -186,12 +252,21 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			this.data.setDirty();
 	}
 
-	void retry(UUID id)
+	void retry(UUID id, ReceptorStatus reason)
 	{
 		if (!this.offers.containsKey(id) && !this.requests.containsKey(id))
 			return;
+		this.outcomes.put(id, reason);
 		int delay = this.retryDelay.merge(id, 20, (previous, initial) -> Math.min(400, previous * 2));
 		this.next.merge(id, this.level.getGameTime() + delay, Math :: max);
+	}
+
+	/** A long return may have consumed the entire delay before the source accepted it. */
+	void returned(UUID id)
+	{
+		Integer delay = this.retryDelay.get(id);
+		if (delay != null)
+			this.next.merge(id, this.level.getGameTime() + delay, Math :: max);
 	}
 
 	void delivered(UUID id)
@@ -199,8 +274,22 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		this.retryDelay.remove(id);
 	}
 
+	private boolean expiredSearch(long time)
+	{
+		return !this.searches.isEmpty() && time - this.searches.firstEntry().getValue().updated() > SEARCH_TIMEOUT;
+	}
+
+	void expireSearches(long time)
+	{
+		// Allow one work rotation beyond the longest servo interval before idle cleanup.
+		long cutoff = time - Math.ceilDiv(this.work.size(), WORK_BUDGET);
+		for (int index = 0; index < WORK_BUDGET && expiredSearch(cutoff); index++)
+			this.searches.pollFirstEntry();
+	}
+
 	void tick(long time)
 	{
+		expireSearches(time);
 		List<UUID> due = new ArrayList<>();
 		int count = Math.min(WORK_BUDGET, this.work.size());
 		for (int index = 0; index < count; index++)
@@ -233,7 +322,10 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 						status = request;
 				}
 			}
-			this.outcomes.put(id, status);
+			if (status == ReceptorStatus.FULL || status == ReceptorStatus.DESTINATION)
+				retry(id, status);
+			else
+				this.outcomes.put(id, status);
 		}
 	}
 
@@ -324,20 +416,35 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			return offerVariant(object, component, source, target, predicate, limit, shipmentLimit);
 
 		BlockTransportEndpoint.VariantPage page = source.variantPage(this.level, predicate, limit, this.pages.getOrDefault(object.id(), 0));
-		this.pages.put(object.id(), page.next());
 		List<TransportResource> variants = page.variants();
-		if (variants.isEmpty())
-			return ReceptorStatus.NO_MATCH;
 		UUID id = object.id();
+		SearchKey key = new SearchKey(id, SearchKind.OFFER);
+		if (variants.isEmpty())
+		{
+			this.searches.remove(key);
+			this.pages.put(id, page.next());
+			return ReceptorStatus.NO_MATCH;
+		}
+		SearchProgress pending = this.searches.get(key);
+		int resume = -1;
+		if (pending != null)
+			for (int i = 0; i < variants.size(); i++)
+				if (pending.resource().sameVariant(variants.get(i)))
+				{
+					resume = i;
+					break;
+				}
 		ReceptorPlanner.Rotation rotation = this.probes.getOrDefault(id, this.rotations.get(id));
-		int first = rotation == null ? 0 : rotation.next(variants);
+		int first = resume >= 0 ? resume : rotation == null ? 0 : rotation.next(variants);
 		boolean random = mode == ReceptorSettings.Extraction.RANDOM;
 		List<TransportResource> candidates = random ? new ArrayList<>(variants) : variants;
 		ReceptorStatus result = ReceptorStatus.NO_MATCH;
 		int attempts = Math.min(8, variants.size());
 		for (int attempt = 0; attempt < attempts; attempt++)
 		{
-			int index = random ? this.level.random.nextInt(candidates.size()) : (first + attempt) % variants.size();
+			int index = (first + attempt) % variants.size();
+			if (random && (attempt != 0 || resume < 0))
+				index = this.level.random.nextInt(candidates.size());
 			TransportResource selected = random ? candidates.remove(index) : candidates.get(index);
 			ResourcePredicates.AllOf exact = new ResourcePredicates.AllOf(List.of(predicate, new ResourcePredicates.Sample(selected)));
 			result = offerVariant(object, component, source, target, exact, limit, shipmentLimit);
@@ -351,6 +458,8 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			if (!random)
 				this.probes.put(id, new Rotation(selected, index));
 		}
+		if (!this.searches.containsKey(key))
+			this.pages.put(id, page.next());
 		return result;
 	}
 
@@ -374,8 +483,11 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		{
 			Optional<TransportResource> preview = source.extract(this.level, predicate, limit, SIMULATE);
 			if (preview.isEmpty())
+			{
+				this.searches.remove(new SearchKey(object.id(), SearchKind.OFFER));
 				return ReceptorStatus.NO_MATCH;
-			ReceptorPlanner.ReceiverSearch search = choose(object.id(), component, source, this.topology.terminal(source).orElseThrow(), preview.get(), Set.of(), false);
+			}
+			ReceptorPlanner.ReceiverSearch search = choose(new SearchKey(object.id(), SearchKind.OFFER), component, source, this.topology.terminal(source).orElseThrow(), preview.get(), Set.of(), false);
 			if (search.pending())
 				return ReceptorStatus.SEARCHING;
 			Optional<ReceptorPlanner.TargetChoice> choice = search.target();
@@ -468,14 +580,9 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		ReceptorObject object = this.requests.get(id);
 		if (object != null)
 		{
-			List<ReceptorObject> list = this.componentRequests.get(component(object));
-			if (list != null && list.remove(object))
-			{
-				int index = list.size();
-				while (index > 0 && list.get(index - 1).configuration().settings().priority() < object.configuration().settings().priority())
-					index--;
-				list.add(index, object);
-			}
+			Candidates candidates = this.componentRequests.get(component(object));
+			if (candidates != null)
+				candidates.served(object);
 		}
 		this.outcomes.put(id, ReceptorStatus.SENT);
 	}
@@ -512,25 +619,50 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	ReceiverSearch claim(TransportCargo cargo, VesselTopology.Edge edge, Leg leg, Set<VesselTopology.Directed> visited)
 	{
 		VesselTopology.Component component = this.topology.component(edge);
-		BlockTransportEndpoint source = cargo.origin().endpoint().filter(BlockTransportEndpoint.class :: isInstance).map(BlockTransportEndpoint.class :: cast).orElse(null);
 		if (component == null)
-			return ReceiverSearch.NONE;
-		return choose(cargo.id(), component, source, edge.at(leg.forward()), cargo.resource(), visited, true);
+			return new ReceiverSearch(Optional.empty(), true);
+		return choose(new SearchKey(cargo.id(), SearchKind.CLAIM), component, source(cargo), edge.at(leg.forward()), cargo.resource(), visited, true);
 	}
 
-	private ReceiverSearch choose(UUID requester, VesselTopology.Component component, @Nullable BlockTransportEndpoint source,
+	ReceiverSearch product(UUID requester, TransportCargo cargo, VesselTopology.Edge edge, Leg leg)
+	{
+		VesselTopology.Component component = this.topology.component(edge);
+		if (component == null)
+			return new ReceiverSearch(Optional.empty(), true);
+		if (blocked(component, cargo.resource()).contains(new VesselTopology.Directed(leg)))
+			return ReceiverSearch.NONE;
+		SearchKind kind = leg.forward() ? SearchKind.FORWARD_PRODUCT : SearchKind.REVERSE_PRODUCT;
+		return choose(new SearchKey(requester, kind), component, source(cargo), edge.at(leg.forward()), cargo.resource(),
+				Set.of(new VesselTopology.Directed(leg.vessel(), true), new VesselTopology.Directed(leg.vessel(), false)), true);
+	}
+
+	void finishProducts(UUID requester)
+	{
+		this.searches.remove(new SearchKey(requester, SearchKind.FORWARD_PRODUCT));
+		this.searches.remove(new SearchKey(requester, SearchKind.REVERSE_PRODUCT));
+	}
+
+	@Nullable
+	private static BlockTransportEndpoint source(TransportCargo cargo)
+	{
+		return cargo.origin().endpoint().filter(BlockTransportEndpoint.class :: isInstance).
+				map(BlockTransportEndpoint.class :: cast).orElse(null);
+	}
+
+	private ReceiverSearch choose(SearchKey key, VesselTopology.Component component, @Nullable BlockTransportEndpoint source,
 										  VesselTopology.Vertex from, TransportResource resource, Set<VesselTopology.Directed> visited,
 										  boolean whole)
 	{
+		Candidates group = this.componentRequests.computeIfAbsent(component, this :: requestsIn);
+		SearchProgress progress = this.searches.remove(key);
+		if (progress != null && (!progress.from().equals(from) || !progress.matches(group, resource, source, visited)))
+			progress = null;
+		List<ReceptorObject> candidates = progress == null ? group.ordered : progress.order();
+		int offset = progress == null ? 0 : progress.offset();
+		int unresolved = progress == null ? -1 : progress.unresolved();
+		int end = Math.min(candidates.size(), offset + CANDIDATE_BUDGET);
 		TargetChoice best = null;
-		int checked = 0;
-		boolean pending = false;
-		List<ReceptorObject> candidates = this.componentRequests.computeIfAbsent(component, this :: requestsIn);
-		ReceptorPlanner.SearchKey key = new SearchKey(requester, from);
-		ReceptorPlanner.SearchProgress progress = this.searches.remove(key);
-		int offset = progress != null && progress.candidates() == candidates && progress.resource().sameVariant(resource) ?
-				progress.offset() : 0;
-		for (int index = offset; index < candidates.size(); index++)
+		for (int index = offset; index < end; index++)
 		{
 			ReceptorObject receptor = candidates.get(index);
 			if (this.data.pausedReceptors.contains(receptor.id()))
@@ -541,15 +673,6 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 					!settings.sources().isEmpty() && (source == null || !settings.sources().contains(source)) || !belongs(endpoint, component) ||
 					!endpoint.resourceTypes().contains(resource.type()) || !settings.matches(this.level, resource))
 				continue;
-			if (checked++ >= CANDIDATE_BUDGET)
-			{
-				if (best != null || pending)
-					break;
-				if (this.searches.size() >= 1024)
-					this.searches.pollFirstEntry();
-				this.searches.put(key, new SearchProgress(candidates, resource, index));
-				return new ReceiverSearch(Optional.empty(), true);
-			}
 			int room = Math.min(capacity(endpoint, resource), demand(receptor, endpoint, predicate(receptor)));
 			if (room <= 0 || whole && room < resource.amount())
 				continue;
@@ -560,16 +683,36 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			Optional<List<PeristalticMedium.Leg>> route = this.topology.route(from, terminal, exclusions);
 			if (route.isEmpty())
 			{
-				pending |= this.topology.routePending(from, terminal, exclusions);
+				if (unresolved < 0 && this.topology.routePending(from, terminal, exclusions))
+					unresolved = index;
 				continue;
 			}
+			if (key.kind().product() && route.get().size() >= VesselTopology.MAX_ROUTE_EDGES)
+				continue;
 			ReceptorPlanner.TargetChoice candidate = new TargetChoice(receptor, endpoint, route.get(), room, length(route.get()));
 			if (best == null || compare(candidate, best) < 0)
 				best = candidate;
 		}
-		if (pending && best == null && offset > 0)
-			this.searches.put(key, progress);
-		return new ReceiverSearch(Optional.ofNullable(best), pending && best == null);
+		if (best != null)
+			return new ReceiverSearch(Optional.of(best), false);
+		boolean complete = end == candidates.size() && unresolved < 0;
+		// Keep an exhausted multi-page direction until the opposite direction finishes too.
+		if (complete && (!key.kind().product() || progress == null))
+			return ReceiverSearch.NONE;
+
+		// Finish scanning later candidates even when an earlier path is still being built.
+		boolean restart = !complete && end == candidates.size();
+		long now = this.level.getGameTime();
+		if (this.searches.size() >= SEARCH_LIMIT)
+		{
+			// Keep active passes even if more requesters arrive than there are slots.
+			if (!expiredSearch(now))
+				return new ReceiverSearch(Optional.empty(), true);
+			this.searches.pollFirstEntry();
+		}
+		this.searches.put(key, new SearchProgress(from, group, progress == null ? group.snapshot() : candidates, resource,
+				source, Set.copyOf(visited), restart ? unresolved : end, restart ? -1 : unresolved, now));
+		return complete ? ReceiverSearch.NONE : new ReceiverSearch(Optional.empty(), true);
 	}
 
 	private int compare(TargetChoice first, TargetChoice second)
@@ -584,14 +727,14 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		return fairness == 0 ? Double.compare(first.cost, second.cost) : fairness;
 	}
 
-	private List<ReceptorObject> requestsIn(VesselTopology.Component component)
+	private Candidates requestsIn(VesselTopology.Component component)
 	{
 		List<ReceptorObject> mounted = new ArrayList<>();
 		for (UUID vessel : component.edges)
 			mounted.addAll(this.requestsByVessel.getOrDefault(vessel, Map.of()).values());
 		mounted.sort(Comparator.comparingInt((ReceptorObject object) -> object.configuration().settings().priority()).
 				reversed().thenComparing(ReceptorObject :: id));
-		return mounted;
+		return new Candidates(mounted);
 	}
 
 	private double length(List<Leg> route)
@@ -637,21 +780,48 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		return result;
 	}
 
-	OptionalDouble rejection(Leg leg, VesselObject vessel, double length, double from, double to, TransportResource resource)
+	record PassageCheck(boolean pending, OptionalDouble rejected)
 	{
-		NavigableMap<Double, Map<UUID, ReceptorPlanner.Restriction>> indexed = this.byVessel.get(leg.vessel());
+		private static final PassageCheck CLEAR = new PassageCheck(false, OptionalDouble.empty());
+		private static final PassageCheck PENDING = new PassageCheck(true, OptionalDouble.empty());
+	}
+
+	private record PassageCursor(Leg leg, VesselObject vessel, double from, double to, TransportResource resource,
+								 Iterator<Restriction> remaining)
+	{
+	}
+
+	PassageCheck passage(TransportCargo cargo, Leg leg, VesselObject vessel, double from, double to)
+	{
+		PassageCursor cursor = this.passages.remove(cargo.id());
+		NavigableMap<Double, Map<UUID, Restriction>> indexed = this.byVessel.get(leg.vessel());
 		if (indexed == null || from >= to)
-			return OptionalDouble.empty();
-		NavigableMap<Double, Map<UUID, Restriction>> section = leg.forward() ?
-				indexed.subMap(from, from == 0, to, true) :
-				indexed.subMap(length - to, true, length - from, from == 0).descendingMap();
-		int checked = 0;
-		for (Map.Entry<Double, Map<UUID, ReceptorPlanner.Restriction>> slice : section.entrySet())
-			for (ReceptorPlanner.Restriction restriction : slice.getValue().values())
-				if (restriction.object.anchor().geometryVersion() == vessel.geometryVersion() &&
-						(++checked > PASSAGE_LIMIT || !restriction.passage.allows(this.level, resource, leg.forward())))
-					return OptionalDouble.of(leg.forward() ? slice.getKey() : length - slice.getKey());
-		return OptionalDouble.empty();
+			return PassageCheck.CLEAR;
+		double length = vessel.path().length();
+		if (cursor == null || !cursor.leg().equals(leg) || cursor.vessel() != vessel || cursor.from() != from ||
+				cursor.to() != to || cursor.resource() != cargo.resource())
+		{
+			NavigableMap<Double, Map<UUID, Restriction>> section = leg.forward() ?
+					indexed.subMap(from, from == 0, to, true) :
+					indexed.subMap(length - to, true, length - from, from == 0).descendingMap();
+			if (section.isEmpty())
+				return PassageCheck.CLEAR;
+			Iterator<Restriction> remaining = section.values().stream().flatMap(slice -> slice.values().stream()).iterator();
+			cursor = new PassageCursor(leg, vessel, from, to, cargo.resource(), remaining);
+		}
+		for (int checked = 0; cursor.remaining().hasNext(); checked++)
+		{
+			if (checked == PASSAGE_LIMIT)
+			{
+				this.passages.put(cargo.id(), cursor);
+				return PassageCheck.PENDING;
+			}
+			Restriction restriction = cursor.remaining().next();
+			Attachments.Along anchor = restriction.object.anchor();
+			if (anchor.geometryVersion() == vessel.geometryVersion() && !restriction.passage.allows(this.level, cargo.resource(), leg.forward()))
+				return new PassageCheck(false, OptionalDouble.of(leg.forward() ? anchor.distance() : length - anchor.distance()));
+		}
+		return PassageCheck.CLEAR;
 	}
 
 	record ReceiverSearch(Optional<TargetChoice> target, boolean pending)

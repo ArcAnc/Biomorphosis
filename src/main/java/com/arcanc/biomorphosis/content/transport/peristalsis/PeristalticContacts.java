@@ -64,6 +64,8 @@ final class PeristalticContacts
 	private final ServerLevel level;
 	private final WorldObjectManager objects;
 	private final PeristalticNetwork network;
+	private final ArrayDeque<Work> backlog = new ArrayDeque<>();
+	private final Set<UUID> held = new HashSet<>();
 	private final Map<UUID, Sweep> sweeps = new LinkedHashMap<>();
 
 	PeristalticContacts(ServerLevel level, PeristalticNetwork network)
@@ -112,26 +114,42 @@ final class PeristalticContacts
 		return new Sweep(cargo.id(), edge, from, from + (forward ? travelled : -travelled), forward);
 	}
 
-	Batch collect(InteractionCatalog catalog)
+	boolean deferred(UUID id)
 	{
+		return this.held.contains(id) || this.backlog.size() + this.sweeps.size() >= PeristalticData.MAX_SHIPMENTS;
+	}
+
+	Batch collect(InteractionCatalog catalog, int capacity, int collisionBudget, VesselTopology topology)
+	{
+		int limit = Math.min(MAX_SAMPLES, capacity);
 		Map<UUID, NavigableMap<Double, List<Sweep>>> lumens = new HashMap<>();
 		Map<SampleKey, InteractionContact> samples = new LinkedHashMap<>();
 		Map<InteractionEngine.Pair, Collision> collisions = new LinkedHashMap<>();
 		Set<InteractionEngine.Pair> checked = new HashSet<>();
-		int pairChecks = 0;
-		for (PeristalticContacts.Sweep sweep : this.sweeps.values())
+		for (Sweep sweep : this.sweeps.values())
 		{
+			NavigableMap<Double, List<Sweep>> lumen = lumens.computeIfAbsent(sweep.edge().vessel().id(), ignored -> lumen(sweep.edge()));
+			List<Sweep> nearby = neighbors(sweep, lumen);
+			this.backlog.addLast(new Work(sweep, nearby, checked));
+		}
+		this.sweeps.clear();
+		int pairChecks = 0;
+		while (!this.backlog.isEmpty() && samples.size() < limit)
+		{
+			Work work = this.backlog.getFirst();
+			Sweep sweep = work.sweep;
 			TransportCargo first = current(sweep.id(), sweep.edge());
-			if (first == null)
-				continue;
-			NavigableMap<Double, List<PeristalticContacts.Sweep>> lumen = lumens.computeIfAbsent(sweep.edge().vessel().id(), ignored -> lumen(sweep.edge()));
-			List<PeristalticContacts.Sweep> neighbors = neighbors(sweep, lumen);
-			for (PeristalticContacts.Sweep neighbor : neighbors)
+			if (first == null || !topology.isLoaded(sweep.edge().vessel().id()) ||
+					!topology.exists(new PeristalticMedium.Leg(sweep.edge().vessel().id(), sweep.edge().vessel().topologyVersion(), true)))
 			{
-				if (pairChecks >= MAX_PAIR_CHECKS)
-					break;
+				this.backlog.removeFirst();
+				continue;
+			}
+			while (work.pairs.hasNext() && pairChecks < MAX_PAIR_CHECKS && samples.size() < limit && collisions.size() < collisionBudget)
+			{
+				Sweep neighbor = work.pairs.next();
 				InteractionEngine.Pair pair = new InteractionEngine.Pair(sweep.id(), neighbor.id());
-				if (!checked.add(pair))
+				if (!work.checked.add(pair))
 					continue;
 				pairChecks++;
 				TransportCargo second = current(neighbor.id(), sweep.edge());
@@ -146,7 +164,7 @@ final class PeristalticContacts
 				ArrayList<InteractionParticipant> participants = new ArrayList<InteractionParticipant>();
 				participants.add(actor(first, sweep, distance));
 				participants.add(actor(second, neighbor, distance));
-				for (PeristalticContacts.Sweep extra : neighbors)
+				for (PeristalticContacts.Sweep extra : work.nearby)
 				{
 					if (participants.size() >= 8)
 						break;
@@ -162,18 +180,29 @@ final class PeristalticContacts
 					collisions.put(pair, new Collision(contact, (InteractionParticipant.Cargo)participants.get(0),
 							(InteractionParticipant.Cargo)participants.get(1)));
 			}
+			if (work.pairs.hasNext())
+				break;
 			// Poll the enclosing tissue even for a stationary cargo. Sample the swept path for local world contacts.
 			int steps = Math.clamp((int)Math.ceil(Math.abs(sweep.to() - sweep.from()) / 0.12), 0, 9);
-			for (int step = 0; step <= steps && samples.size() < MAX_SAMPLES; step++)
+			while (work.step <= steps && samples.size() < limit)
 			{
-				double distance = sweep.at(steps == 0 ? 0 : step / (double)steps);
+				double distance = sweep.at(steps == 0 ? 0 : work.step / (double)steps);
+				work.step++;
 				ArrayList<InteractionParticipant> participants = new ArrayList<InteractionParticipant>();
 				participants.add(actor(first, sweep, distance));
 				add(samples, sample(catalog, sweep.edge(), distance, participants));
 			}
+			if (work.step > steps)
+				this.backlog.removeFirst();
 		}
-		this.sweeps.clear();
-		return new Batch(List.copyOf(samples.values()), Map.copyOf(collisions));
+		this.held.clear();
+		for (Work work : this.backlog)
+		{
+			this.held.add(work.sweep.id());
+			for (Sweep neighbor : work.nearby)
+				this.held.add(neighbor.id());
+		}
+		return new Batch(List.copyOf(samples.values()), collisions);
 	}
 
 	private static void add(Map<SampleKey, InteractionContact> samples, InteractionContact contact)
@@ -413,6 +442,23 @@ final class PeristalticContacts
 			profile = Optional.ofNullable(ReceptorTypes.MODES.getKey(receptor.configuration().mode()));
 		return new InteractionParticipant.ObjectView(object.id(), snapshot.revision(), object.type(), profile, tags,
 				object instanceof WorldObject.Damageable);
+	}
+
+	private static final class Work
+	{
+		private final Sweep sweep;
+		private final List<Sweep> nearby;
+		private final Iterator<Sweep> pairs;
+		private final Set<InteractionEngine.Pair> checked;
+		private int step;
+
+		private Work(Sweep sweep, List<Sweep> nearby, Set<InteractionEngine.Pair> checked)
+		{
+			this.sweep = sweep;
+			this.nearby = nearby;
+			this.pairs = nearby.iterator();
+			this.checked = checked;
+		}
 	}
 
 	record Batch(List<InteractionContact> samples, Map<InteractionEngine.Pair, Collision> collisions)

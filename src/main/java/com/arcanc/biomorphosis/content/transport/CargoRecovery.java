@@ -33,7 +33,8 @@ public final class CargoRecovery
 	private final SavedData data;
 	private final BooleanSupplier writable;
 	private final Map<UUID, Map<Integer, TransportCargo>> contents = new HashMap<>();
-	private int size;
+	private final Set<UUID> stored = new HashSet<>();
+	private final Set<UUID> transferring = new HashSet<>();
 
 	public CargoRecovery(SavedData data, BooleanSupplier writable)
 	{
@@ -57,27 +58,35 @@ public final class CargoRecovery
 		return this.byOwner.getOrDefault(owner, List.of());
 	}
 
+	public boolean contains(UUID id)
+	{
+		return this.stored.contains(id);
+	}
+
 	public int size()
 	{
-		return this.size;
+		return this.stored.size();
 	}
 
 	public void load(List<Entry> entries, Set<UUID> existing)
 	{
-		HashSet<UUID> ids = new HashSet<>(existing);
-		for (CargoRecovery.Entry entry : entries)
+		Set<UUID> ids = new HashSet<>();
+		Map<UUID, Map<Integer, TransportCargo>> loaded = new HashMap<>();
+		for (Entry entry : entries)
 		{
 			TransportCargo cargo = entry.cargo();
-			if (cargo.movement().isPresent() || cargo.origin().owner().isEmpty() || !ids.add(cargo.id()) ||
-					this.contents.computeIfAbsent(entry.node(), ignored -> new HashMap<>()).putIfAbsent(entry.slot(), cargo) != null)
+			if (!eligible(entry.slot(), cargo) || existing.contains(cargo.id()) || this.stored.contains(cargo.id()) ||
+					get(entry.node(), entry.slot()) != null || !ids.add(cargo.id()) ||
+					loaded.computeIfAbsent(entry.node(), ignored -> new HashMap<>()).putIfAbsent(entry.slot(), cargo) != null)
 				throw new IllegalArgumentException("Invalid stored cargo " + cargo.id());
-			this.size++;
 		}
+		loaded.forEach((node, slots) -> this.contents.computeIfAbsent(node, ignored -> new HashMap<>()).putAll(slots));
+		this.stored.addAll(ids);
 	}
 
 	public List<Entry> save()
 	{
-		ArrayList<CargoRecovery.Entry> entries = new ArrayList<Entry>(this.size);
+		ArrayList<CargoRecovery.Entry> entries = new ArrayList<Entry>(size());
 		this.contents.forEach((node, slots) -> slots.forEach((slot, cargo) -> entries.add(new Entry(node, slot, cargo))));
 		return entries;
 	}
@@ -88,13 +97,41 @@ public final class CargoRecovery
 		return slots == null ? null : slots.get(slot);
 	}
 
+	/** A read-only ledger cannot prove that an apparently empty shared slot is free. */
+	public boolean available(UUID node, int slot, UUID id)
+	{
+		return this.writable.getAsBoolean() && slot >= 0 && slot < SLOTS && get(node, slot) == null &&
+				!this.transferring.contains(id) && !this.stored.contains(id);
+	}
+
+	private static boolean eligible(int slot, TransportCargo cargo)
+	{
+		return slot >= 0 && slot < SLOTS && cargo.movement().isEmpty() && cargo.origin().owner().isPresent() &&
+				(cargo.resource() instanceof StackResources.Item || cargo.resource() instanceof StackResources.Fluid);
+	}
+
+	/** A capability can call back into either recovery path before reporting its remainder. */
+	public Optional<TransportResource> transfer(TransportCargo cargo, Supplier<Optional<TransportResource>> insert)
+	{
+		if (!this.writable.getAsBoolean() || cargo.movement().isPresent() || this.stored.contains(cargo.id()) ||
+				!this.transferring.add(cargo.id()))
+			return Optional.of(cargo.resource());
+		try
+		{
+			return insert.get();
+		}
+		finally
+		{
+			this.transferring.remove(cargo.id());
+		}
+	}
+
 	public boolean store(UUID node, int slot, TransportCargo cargo)
 	{
-		if (!this.writable.getAsBoolean() || cargo.movement().isPresent() || cargo.origin().owner().isEmpty() ||
-				slot < 0 || slot >= SLOTS || get(node, slot) != null)
+		if (!eligible(slot, cargo) || !available(node, slot, cargo.id()))
 			return false;
+		this.stored.add(cargo.id());
 		this.contents.computeIfAbsent(node, ignored -> new HashMap<>()).put(slot, cargo);
-		this.size++;
 		this.data.setDirty();
 		return true;
 	}
@@ -113,7 +150,7 @@ public final class CargoRecovery
 			else
 			{
 				slots.remove(slot);
-				this.size--;
+				this.stored.remove(cargo.id());
 				if (slots.isEmpty())
 					this.contents.remove(node);
 			}
@@ -129,7 +166,8 @@ public final class CargoRecovery
 		Map<Integer, TransportCargo> slots = this.contents.remove(node);
 		if (slots == null)
 			return List.of();
-		this.size -= slots.size();
+		for (TransportCargo cargo : slots.values())
+			this.stored.remove(cargo.id());
 		this.data.setDirty();
 		return List.copyOf(slots.values());
 	}

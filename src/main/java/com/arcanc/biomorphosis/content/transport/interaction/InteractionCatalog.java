@@ -21,18 +21,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
-import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
@@ -147,33 +147,53 @@ public final class InteractionCatalog
 		return this.wallGroups;
 	}
 
-	@Unmodifiable
-	List<Entry> candidates(InteractionContact contact, int limit, VesselWall wall)
+	/** Merge disjoint, priority-sorted indexes without restarting a truncated scan. */
+	Candidates candidates(InteractionContact contact)
 	{
-		Map<InteractionParticipant.Type, Integer> counts = new HashMap<>();
-		for (InteractionParticipant participant : contact.participants())
-			counts.merge(participant.key().type(), 1, Integer :: sum);
-		LinkedHashSet<Entry> candidates = new LinkedHashSet<>();
-		for (InteractionParticipant.Type type : counts.keySet())
-			collect(this.byType.getOrDefault(type, List.of()), contact, counts, candidates, limit, wall);
+		Candidates result = new Candidates();
+		Set<ResourceLocation> variants = new HashSet<>();
 		for (InteractionParticipant actor : contact.participants())
+		{
+			result.counts.merge(actor.key().type(), 1, Integer :: sum);
 			if (actor instanceof InteractionParticipant.Cargo cargo)
-				collect(this.byVariant.getOrDefault(cargo.cargo().resource().variant(), List.of()), contact, counts, candidates, limit, wall);
-		return candidates.stream().sorted(ORDER).limit(limit).toList();
+				variants.add(cargo.cargo().resource().variant());
+		}
+		for (InteractionParticipant.Type type : result.counts.keySet())
+			result.add(this.byType.getOrDefault(type, List.of()));
+		for (ResourceLocation variant : variants)
+			result.add(this.byVariant.getOrDefault(variant, List.of()));
+		return result;
 	}
 
-	private static void collect(List<Entry> entries, InteractionContact contact, Map<InteractionParticipant.Type, Integer> counts,
-								LinkedHashSet<Entry> candidates, int limit, VesselWall wall)
+	static final class Candidates
 	{
-		int added = 0;
-		for (int i = 0; i < Math.min(entries.size(), limit * 8) && added < limit; i++)
+		private final Map<InteractionParticipant.Type, Integer> counts = new HashMap<>();
+		private final PriorityQueue<Source> sources = new PriorityQueue<>(Comparator.comparing(Source :: entry, ORDER));
+
+		private void add(List<Entry> entries)
 		{
-			InteractionCatalog.Entry entry = entries.get(i);
-			if (entry.permitted(wall) && !candidates.contains(entry) && contact.exchange().permits(entry.id()) && entry.fits(counts, contact))
-			{
-				candidates.add(entry);
-				added++;
-			}
+			Iterator<Entry> iterator = entries.iterator();
+			if (iterator.hasNext())
+				this.sources.add(new Source(iterator.next(), iterator));
+		}
+
+		boolean hasNext()
+		{
+			return !this.sources.isEmpty();
+		}
+
+		@Nullable Entry next(InteractionContact contact, VesselWall wall)
+		{
+			Source source = this.sources.remove();
+			Iterator<Entry> rest = source.rest();
+			if (rest.hasNext())
+				this.sources.add(new Source(rest.next(), rest));
+			Entry entry = source.entry();
+			return entry.permitted(wall) && contact.exchange().permits(entry.id()) && entry.fits(this.counts, contact) ? entry : null;
+		}
+
+		private record Source(Entry entry, Iterator<Entry> rest)
+		{
 		}
 	}
 

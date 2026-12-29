@@ -9,8 +9,10 @@
 
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
+import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.Codec;
@@ -20,10 +22,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -41,12 +45,23 @@ final class BallisticData extends SavedData
 			Waiting.CODEC.sizeLimitedListOf(MAX_SAVED).optionalFieldOf("waiting", List.of()).forGetter(Contents :: waiting)).
 			apply(instance, Contents :: new));
 
-	final Map<BlockPos, Organ> organs = new LinkedHashMap<>();
+	private final Map<BlockPos, Organ> byPosition = new LinkedHashMap<>();
+	final Map<BlockPos, Organ> organs = Collections.unmodifiableMap(this.byPosition);
+	private final List<LinkedHashSet<BlockPos>> phases = new ArrayList<>(BallisticNetwork.ORGAN_INTERVAL);
+	private int occupiedBuffers;
 	final Map<UUID, TransportCargo> cargoes = new LinkedHashMap<>();
 	final Map<UUID, Long> waiting = new LinkedHashMap<>();
+	private final Set<UUID> portalArrivals = new HashSet<>();
+	private int arrivalTick;
 	private CompoundTag original = new CompoundTag();
 	boolean writable = true;
 	final CargoRecovery spleens = new CargoRecovery(this, () -> this.writable);
+
+	BallisticData()
+	{
+		for (int i = 0; i < BallisticNetwork.ORGAN_INTERVAL; i++)
+			this.phases.add(new LinkedHashSet<>());
+	}
 
 	static BallisticData get(ServerLevel level)
 	{
@@ -58,14 +73,19 @@ final class BallisticData extends SavedData
 		BallisticData data = new BallisticData();
 		try
 		{
-			if (tag.contains("format") && tag.getInt("format") != 1)
+			if (tag.contains("format") && (!tag.contains("format", Tag.TAG_INT) || tag.getInt("format") != 1))
 				throw new IllegalArgumentException("Unsupported ballistic save format");
 			BallisticData.Contents contents = CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
-			for (BallisticData.Organ organ : contents.organs())
-				if (data.organs.putIfAbsent(organ.pos(), organ) != null)
+			for (Organ organ : contents.organs())
+			{
+				if (data.organs.containsKey(organ.pos()))
 					throw new IllegalArgumentException("Duplicate ballistic organ at " + organ.pos());
+				data.index(organ);
+			}
 			for (TransportCargo cargo : contents.cargoes())
-				if (data.cargoes.putIfAbsent(cargo.id(), cargo) != null)
+				if (cargo.movement().isPresent() && !(cargo.movement().get() instanceof BallisticMedium.Flight))
+					throw new IllegalArgumentException("Invalid ballistic cargo " + cargo.id());
+				else if (data.cargoes.putIfAbsent(cargo.id(), cargo) != null)
 					throw new IllegalArgumentException("Duplicate ballistic cargo " + cargo.id());
 			for (BallisticData.Waiting entry : contents.waiting())
 			{
@@ -80,6 +100,7 @@ final class BallisticData extends SavedData
 		}
 		catch (RuntimeException error)
 		{
+			data = new BallisticData();
 			data.original = tag.copy();
 			data.writable = false;
 			Database.LOGGER.error("Cannot load {}. Ballistic transport is read-only.", NAME, error);
@@ -87,17 +108,105 @@ final class BallisticData extends SavedData
 		return data;
 	}
 
+	int flights()
+	{
+		return (int)this.cargoes.values().stream().filter(cargo -> cargo.movement().isPresent() &&
+				!this.waiting.containsKey(cargo.id())).count();
+	}
+
+	void beginTick(int tick)
+	{
+		if (this.arrivalTick != tick)
+		{
+			this.portalArrivals.clear();
+			this.arrivalTick = tick;
+		}
+	}
+
+	boolean arrived(UUID id, int tick)
+	{
+		return this.arrivalTick == tick && this.portalArrivals.contains(id);
+	}
+
+	/** Called on the server thread after both portal positions have been checked. */
+	boolean transferTo(BallisticData target, TransportCargo cargo, TransportLocation exit, int tick)
+	{
+		UUID id = cargo.id();
+		if (!this.writable || !target.writable || this.cargoes.get(id) != cargo || this.waiting.containsKey(id) ||
+				arrived(id, tick) || !(cargo.movement().orElse(null) instanceof BallisticMedium.Flight flight) ||
+				!flight.profile().portal() || flight.integrity() <= 0 || flight.age() >= BallisticMedium.MAX_AGE ||
+				cargo.position().dimension().equals(exit.dimension()) || target.cargoes.containsKey(id) || target.spleens.contains(id) ||
+				target.resources() >= MAX_RESOURCES || target.flights() >= BallisticNetwork.MAX_FLIGHTS)
+			return false;
+		TransportCargo moved = cargo.revise(cargo.resource(), Optional.empty(), exit, cargo.returning(), cargo.movement());
+		this.cargoes.remove(id);
+		target.cargoes.put(id, moved);
+		target.beginTick(tick);
+		target.portalArrivals.add(id);
+		target.setDirty();
+		setDirty();
+		return true;
+	}
+
 	int resources()
 	{
-		int count = this.cargoes.size() + this.spleens.size();
-		for (BallisticData.Organ organ : this.organs.values())
+		return this.cargoes.size() + this.spleens.size() + this.occupiedBuffers;
+	}
+
+	private LinkedHashSet<BlockPos> phase(long hash)
+	{
+		return this.phases.get(Math.floorMod(hash, BallisticNetwork.ORGAN_INTERVAL));
+	}
+
+	private void index(Organ organ)
+	{
+		Organ previous = this.byPosition.put(organ.pos(), organ);
+		if (previous == null)
+			phase(organ.pos().hashCode()).add(organ.pos());
+		else
+			this.occupiedBuffers -= previous.buffers();
+		this.occupiedBuffers += organ.buffers();
+	}
+
+	void put(Organ organ)
+	{
+		if (organ.empty())
+			removeOrgan(organ.pos());
+		else
 		{
-			if (organ.items().isPresent())
-				count++;
-			if (organ.fluid().isPresent())
-				count++;
+			index(organ);
+			setDirty();
 		}
-		return count;
+	}
+
+	@Nullable
+	Organ removeOrgan(BlockPos pos)
+	{
+		Organ removed = this.byPosition.remove(pos);
+		if (removed != null)
+		{
+			phase(pos.hashCode()).remove(pos);
+			this.occupiedBuffers -= removed.buffers();
+			setDirty();
+		}
+		return removed;
+	}
+
+	/** Take a bounded snapshot before capabilities can add or remove organs. */
+	List<BlockPos> serviceBatch(long time)
+	{
+		LinkedHashSet<BlockPos> due = phase(time);
+		if (due.isEmpty())
+			return List.of();
+		int count = Math.min(due.size(), BallisticNetwork.ORGAN_CHECKS_PER_TICK);
+		List<BlockPos> batch = new ArrayList<>(count);
+		for (int index = 0; index < count; index++)
+		{
+			BlockPos pos = due.removeFirst();
+			due.addLast(pos);
+			batch.add(pos);
+		}
+		return batch;
 	}
 
 	@Override
@@ -130,6 +239,9 @@ final class BallisticData extends SavedData
 
 		public Organ
 		{
+			if (items.filter(resource -> resource.type() != TransportReg.ITEM.get()).isPresent() ||
+					fluid.filter(resource -> resource.type() != TransportReg.FLUID.get()).isPresent())
+				throw new IllegalArgumentException("Wrong ballistic buffer resource type");
 			if (velocity.isPresent() && (receiver.isPresent() || !BallisticMedium.validVelocity(velocity.get())))
 				throw new IllegalArgumentException("Invalid manual launch settings");
 		}
@@ -170,6 +282,11 @@ final class BallisticData extends SavedData
 		{
 			return new Organ(this.pos, this.receiver, this.profile, this.high, this.storedSugar, this.items, this.fluid,
 					this.fluidNext, this.velocity, settings);
+		}
+
+		private int buffers()
+		{
+			return (this.items.isPresent() ? 1 : 0) + (this.fluid.isPresent() ? 1 : 0);
 		}
 
 		boolean empty()

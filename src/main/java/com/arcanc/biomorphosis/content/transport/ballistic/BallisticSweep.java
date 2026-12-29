@@ -17,6 +17,7 @@ import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
 import com.arcanc.biomorphosis.util.geometry.Geometries;
+import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import com.arcanc.biomorphosis.util.geometry.ObjectGeometry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -174,7 +175,7 @@ public final class BallisticSweep
 		{
 			Vec3 point = from.lerp(to, (double)i / steps);
 			BlockPos pos = BlockPos.containing(point);
-			if (level.hasChunkAt(pos) && level.getBlockState(pos).is(Blocks.NETHER_PORTAL))
+			if (LoadedBlockShapes.state(level, pos).filter(state -> state.is(Blocks.NETHER_PORTAL)).isPresent())
 				return Optional.of(point);
 		}
 		return Optional.empty();

@@ -26,8 +26,11 @@ import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
+import com.arcanc.biomorphosis.content.transport.TransportDomain;
+import com.arcanc.biomorphosis.content.transport.TransportLoad;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
+import com.arcanc.biomorphosis.content.transport.ballistic.TransferFixture;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionEngine;
@@ -92,6 +95,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -101,7 +105,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -110,6 +117,812 @@ import java.util.UUID;
 @PrefixGameTestTemplate(false)
 public final class TopologyGameTests
 {
+	/** Independent ledger so the rest of the test batch cannot consume this movement budget. */
+	private static final class Traffic
+	{
+		private final PeristalticData ledger = new PeristalticData();
+		private final ShipmentQueues queues = new ShipmentQueues(this.ledger.shipments);
+		private final TransportLocation at;
+		private final StackResources.Item resource = new StackResources.Item(new ItemStack(Items.COAL));
+		private long sequence;
+
+		private Traffic(GameTestHelper test)
+		{
+			this.at = new TransportLocation(test.getLevel().dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
+		}
+
+		private void add(UUID vessel, Optional<UUID> owner, int count, int priority)
+		{
+			TransportCargo.Origin origin = new TransportCargo.Origin(this.at, Optional.empty(), owner);
+			PeristalticMedium.State state = new PeristalticMedium.State(List.of(new PeristalticMedium.Leg(vessel, 1, true)), 0, 1);
+			for (int index = 0; index < count; index++)
+			{
+				UUID id = new UUID(2, this.sequence++);
+				TransportCargo cargo = new TransportCargo(id, this.resource, origin, Optional.empty(), this.at, priority, false, List.of(), Optional.of(state));
+				this.ledger.shipments.put(id, new PeristalticData.Shipment(Optional.empty(), cargo, 4800));
+				this.queues.add(cargo, state);
+			}
+		}
+
+		private void remove(TransportCargo cargo)
+		{
+			this.queues.remove(cargo.id(), (PeristalticMedium.State)cargo.movement().orElseThrow());
+			this.ledger.shipments.remove(cargo.id());
+		}
+
+		private List<TransportCargo> tick(GameTestHelper test)
+		{
+			List<TransportCargo> visits = new ArrayList<>();
+			this.queues.tick(shipment -> visits.add(shipment.cargo()));
+			test.assertTrue(visits.size() == 256 && visits.stream().map(TransportCargo :: id).distinct().count() == 256,
+					"Lost slots or duplicate service");
+			return visits;
+		}
+	}
+
+	@GameTest(template = "vessel")
+	public static void competingSpleens(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos pos = test.absolutePos(new BlockPos(2, 2, 3));
+		FakePlayer owner = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "SpleenTester"));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		PeristalticData data = PeristalticData.get(level);
+		SpleenInventory first = induce(test, owner, pos);
+		SpleenInventory second = induce(test, owner, pos.east(4));
+		TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), first.node().center()),
+				Optional.empty(), Optional.of(owner.getUUID()), new TransportDomain(Database.rl("recovery"), UUID.randomUUID()));
+		TransportCargo cargo = TransportCargo.create(new StackResources.Item(new ItemStack(Items.EMERALD, 7)), origin, Optional.empty(), 2);
+		data.shipments.put(cargo.id(), new PeristalticData.Shipment(Optional.empty(), cargo, 0));
+		test.runAfterDelay(1, () ->
+		{
+			first.collect(false);
+			second.collect(false);
+			test.assertTrue(first.occupied() + second.occupied() == 1 && network.cargo(cargo.id()).isEmpty() &&
+					!data.spleens.store(second.node().id(), 1, cargo), "Two recovery slots claimed the same cargo");
+			SpleenInventory filled = first.occupied() == 1 ? first : second;
+			TrophicNodeObject node = filled.node();
+			test.assertTrue(filled.extractItem(0, 3, false).getCount() == 3, "Partial withdrawal failed");
+			RegistryAccess registry = level.registryAccess();
+			PeristalticData loaded = PeristalticData.load(data.save(new CompoundTag(), registry), registry);
+			TransportCargo restored = loaded.spleens.get(node.id(), 0);
+			test.assertTrue(restored.id().equals(cargo.id()) && restored.origin().equals(origin) && restored.resource().amount() == 4,
+					"Lost recovery provenance across reload");
+			WorldObjectManager objects = WorldObjectManager.get(level);
+			TrophicNodeObject normal = new TrophicNodeObject(node.id(), node.owner(), node.center(), node.attachment(), node.profile(),
+					node.tissue(), node.integrity(), node.geometryVersion());
+			objects.replace(normal, objects.find(node.id()).orElseThrow().revision()).orElseThrow();
+			test.assertTrue(!filled.valid() && filled.extractItem(0, 4, false).isEmpty() && data.spleens.get(node.id(), 0) == null &&
+					network.cargo(cargo.id()).orElseThrow().resource().amount() == 4, "Induction change lost or duplicated contents");
+			List<TransportCargo> orphaned = new ArrayList<>();
+			SpleenInventory.reconcile(level, loaded.spleens, id -> orphaned.addAll(loaded.spleens.release(id)));
+			test.assertTrue(orphaned.size() == 1 && orphaned.getFirst().origin().equals(origin) &&
+					loaded.spleens.get(node.id(), 0) == null, "Orphaned slot survived reconciliation");
+			data.shipments.remove(cargo.id());
+			test.succeed();
+		});
+	}
+
+	@GameTest(template = "vessel")
+	public static void shipmentSaveProtection(GameTestHelper test)
+	{
+		RegistryAccess registry = test.getLevel().registryAccess();
+		Traffic traffic = new Traffic(test);
+		traffic.add(UUID.randomUUID(), Optional.of(UUID.randomUUID()), 1, 5);
+		PeristalticData data = traffic.ledger;
+		TransportCargo cargo = data.shipments.values().iterator().next().cargo();
+		UUID receptor = UUID.randomUUID();
+		data.pausedReceptors.add(receptor);
+		data.shipments.put(cargo.id(), new PeristalticData.Shipment(Optional.of(receptor), cargo, 4800, true, true,
+				new PeristalticData.Heat(4, 18, 1)));
+		CompoundTag valid = data.save(new CompoundTag(), registry);
+		CompoundTag legacy = valid.copy();
+		legacy.remove("format");
+		PeristalticData loaded = PeristalticData.load(legacy, registry);
+		test.assertTrue(loaded.writable() && loaded.pausedReceptors.contains(receptor) && loaded.shipments.get(cargo.id()).awaitingReceiver() &&
+				loaded.save(new CompoundTag(), registry).equals(valid), "Pending receiver or heat changed across reload");
+		for (CompoundTag damaged : TransferFixture.damaged(valid, "shipments"))
+		{
+			PeristalticData rejected = PeristalticData.load(damaged, registry);
+			test.assertTrue(!rejected.writable() && rejected.resources() == 0 && rejected.save(new CompoundTag(), registry).equals(damaged),
+					"Damaged shipment ledger exposed partial records or changed on save");
+		}
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void extractionChanges(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockPos pos = start.east(7);
+		level.setBlockAndUpdate(pos, Blocks.LAPIS_BLOCK.defaultBlockState());
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		test.runAfterDelay(5, () ->
+		{
+			for (boolean liquid : new boolean[] {false, true})
+				for (TransferFixture.Change change : TransferFixture.Change.values())
+					try (TransferFixture handler = new TransferFixture(level, pos, liquid, change,
+							change == TransferFixture.Change.COMPONENTS ? 2 : 0))
+					{
+						BlockTransportEndpoint source = handler.endpoint(Direction.UP);
+						UUID id = UUID.randomUUID();
+						ReceptorStatus result = network.send(id, source, Optional.empty(), ResourcePredicates.Any.INSTANCE, 8, 0, 1);
+						List<TransportCargo> cargoes = PeristalticData.get(level).shipments.values().stream().
+								filter(shipment -> shipment.receptor().filter(id :: equals).isPresent()).map(PeristalticData.Shipment :: cargo).toList();
+						if (change == TransferFixture.Change.DISAPPEAR)
+						{
+							test.assertTrue(result == ReceptorStatus.EMPTY && cargoes.isEmpty() && handler.balance() == 8, "Vanished capability debited");
+							continue;
+						}
+						test.assertTrue(cargoes.size() == 1, "Expected one actual extraction for " + change + ": " + result);
+						TransportCargo cargo = cargoes.getFirst();
+						test.assertTrue(cargo.resource().sameVariant(handler.actual()) && cargo.origin().endpoint().orElseThrow().equals(source) &&
+								cargo.resource().amount() + handler.balance() == 8, "Lost variant, provenance or quantity");
+						if (change == TransferFixture.Change.SHORT)
+						{
+							test.assertTrue(result == ReceptorStatus.SENT && cargo.movement().isPresent() && cargo.resource().amount() == 3 &&
+									network.inLumen(vessel.id()).contains(cargo.id()), "Simulated quantity entered vessel");
+							continue;
+						}
+						test.assertTrue(result == ReceptorStatus.PAUSED && cargo.movement().isEmpty(), "Wrong variant entered vessel");
+						handler.checkRecovery(test, cargo, source, network :: recover, network :: cargo);
+					}
+			test.succeed();
+		});
+	}
+
+	@GameTest(template = "vessel")
+	public static void independentNetworks(GameTestHelper test)
+	{
+		Traffic traffic = new Traffic(test);
+		UUID busy = new UUID(0, 1);
+		UUID small = new UUID(0, 2);
+		Optional<UUID> owner = Optional.of(new UUID(1, 1));
+		traffic.queues.assigned(busy, 1);
+		traffic.queues.assigned(small, 2);
+		traffic.add(busy, owner, 1792, 1000);
+		traffic.add(small, owner, 1, -1000);
+		for (int tick = 0; tick < 12; tick++)
+		{
+			List<TransportCargo> visits = traffic.tick(test);
+			test.assertTrue(visits.stream().filter(cargo -> cargo.priority() < 0).count() == 1, "Small network starved");
+		}
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void movementDomains(GameTestHelper test)
+	{
+		Traffic traffic = new Traffic(test);
+		UUID first = new UUID(0, 1);
+		UUID second = new UUID(0, 2);
+		Optional<UUID> owner = Optional.of(new UUID(1, 1));
+		Optional<UUID> other = Optional.of(new UUID(1, 2));
+		traffic.queues.assigned(first, 1);
+		traffic.queues.assigned(second, 2);
+		traffic.add(first, owner, 512, 0);
+		traffic.add(first, other, 256, 0);
+		traffic.add(first, Optional.empty(), 256, 0);
+		traffic.add(second, owner, 512, 1);
+		for (int tick = 0; tick < 6; tick++)
+		{
+			List<TransportCargo> visits = traffic.tick(test);
+			List<TransportCargo> shared = visits.stream().filter(cargo -> cargo.priority() == 0).toList();
+			test.assertTrue(shared.size() == 128, "Owner count changed the network share");
+			for (TransportDomain domain : List.of(TransportDomain.forOwner(owner), TransportDomain.forOwner(other), TransportDomain.NEUTRAL))
+			{
+				long count = shared.stream().filter(cargo -> cargo.origin().domain().equals(domain)).count();
+				test.assertTrue(count == 42 || count == 43, "Unequal domain share");
+			}
+		}
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void movementPriority(GameTestHelper test)
+	{
+		Traffic traffic = new Traffic(test);
+		UUID vessel = new UUID(0, 1);
+		traffic.queues.assigned(vessel, 1);
+		traffic.add(vessel, Optional.empty(), 512, -1000);
+		Set<UUID> waiting = new HashSet<>(traffic.ledger.shipments.keySet());
+		traffic.add(vessel, Optional.empty(), 512, 1000);
+		for (int tick = 0; tick < 8; tick++)
+		{
+			List<TransportCargo> visits = traffic.tick(test);
+			if (tick == 0)
+				test.assertTrue(visits.getFirst().priority() == 1000, "Priority ignored outside FIFO prefix");
+			int replacements = 0;
+			for (TransportCargo cargo : visits)
+				if (cargo.priority() < 0)
+					waiting.remove(cargo.id());
+				else
+				{
+					traffic.remove(cargo);
+					replacements++;
+				}
+			test.assertTrue(replacements == 192, "Wrong priority share during sustained load");
+			traffic.add(vessel, Optional.empty(), replacements, 1000);
+		}
+		test.assertTrue(waiting.isEmpty(), "Low priority cargo starved under continuous arrivals");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void firstAccessToPower(GameTestHelper test)
+	{
+		Traffic traffic = new Traffic(test);
+		UUID vessel = new UUID(0, 1);
+		traffic.queues.assigned(vessel, 1);
+		traffic.add(vessel, Optional.empty(), 1, -1000);
+		traffic.add(vessel, Optional.empty(), 255, 1000);
+		// Only the first selected cargo could advance if a single move exhausted the component.
+		for (int tick = 0; tick < 8; tick++)
+		{
+			List<TransportCargo> visits = traffic.tick(test);
+			test.assertTrue(visits.getFirst().priority() == (tick % 4 == 3 ? -1000 : 1000), "First access did not rotate");
+			for (TransportCargo cargo : visits)
+				if (cargo.priority() > 0)
+					traffic.remove(cargo);
+			traffic.add(vessel, Optional.empty(), 255, 1000);
+		}
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel", batch = "load_peristalsis", timeoutTicks = 300)
+	public static void shipmentLoad(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		for (int x = 0; x <= 7; x++)
+			level.setBlockAndUpdate(start.east(x), Blocks.STONE.defaultBlockState());
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start, Direction.UP, new Vec3(0.5, 1, 0.5)),
+				new Attachments.Surface(start.east(7), Direction.UP, new Vec3(0.5, 1, 0.5)));
+		VesselObject vessel = VesselConstruction.planVessel(level, UUID.randomUUID(), UUID.randomUUID(),
+				VesselProfiles.DEFAULT, anchors, pos -> true).orElseThrow();
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		objects.add(vessel).orElseThrow();
+		VesselTopology graph = new VesselTopology(level);
+		ReceptorPlanner planner = new ReceptorPlanner(level, graph, PeristalticNetwork.get(level), new PeristalticData());
+		List<UUID> mounted = new ArrayList<>();
+		TransportLoad.run(test, "A", 260, step ->
+		{
+			int index = Math.max(0, step - 20);
+			int receivers = List.of(4, 12, 24, 64).get(index / 60);
+			int networks = List.of(1, 4, 16).get(index / 20 % 3);
+			int eighths = List.of(0, 4, 6, 7).get(index / 5 % 4);
+			int count = List.of(64, 256, 512, 1024, 2048).get(index % 5);
+			if (step == 0 || step > 20 && index % 60 == 0)
+			{
+				unmount(objects, mounted);
+				for (int i = 0; i < receivers; i++)
+				{
+					UUID id = new UUID(vessel.id().getMostSignificantBits(), i);
+					ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.of(destination), Optional.empty(),
+							List.of(), i == receivers - 1 ? 8 : 1, 20, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of());
+					ReceptorObject receiver = ReceptorObject.mount(id, vessel.owner(),
+							new Attachments.Along(vessel.id(), 1, 0, vessel.geometryVersion()), vessel.along(1, 0).orElseThrow(),
+							vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings));
+					objects.add(receiver).orElseThrow();
+					mounted.add(id);
+				}
+			}
+			graph.update();
+			VesselTopology.Edge edge = graph.edge(vessel.id());
+			if (edge != null)
+				graph.component(edge);
+			if (step < 20)
+				return;
+			test.assertTrue(edge != null && graph.component(edge) != null, "Receiver graph unavailable at " + step);
+			checkRouteCache(test, graph, vessel.id(), index);
+			Traffic traffic = new Traffic(test);
+			int active = count - count * eighths / 8;
+			for (int group = 0; group < networks; group++)
+			{
+				UUID ready = new UUID(TransportLoad.SEED, group);
+				UUID sleeping = new UUID(-TransportLoad.SEED, group);
+				traffic.queues.assigned(ready, group + 1);
+				traffic.queues.assigned(sleeping, group + 1);
+				traffic.queues.availability(sleeping, false);
+				traffic.add(ready, Optional.empty(), (active + group) / networks, 0);
+			}
+			for (int group = 0; group < networks; group++)
+				traffic.add(new UUID(-TransportLoad.SEED, group), Optional.empty(), (count - active + group) / networks, 0);
+			int[] seen = new int[count];
+			int visits = 0;
+			int wait = 0;
+			for (int tick = 1; tick <= 24; tick++)
+			{
+				List<TransportCargo> batch = new ArrayList<>();
+				traffic.queues.tick(shipment -> batch.add(shipment.cargo()));
+				test.assertTrue(batch.size() == Math.min(active, 256), "Lost movement slot");
+				for (TransportCargo cargo : batch)
+				{
+					int id = (int)cargo.id().getLeastSignificantBits();
+					test.assertTrue(id < active && seen[id] != tick, "Suspended or duplicate movement");
+					wait = Math.max(wait, tick - seen[id]);
+					seen[id] = tick;
+				}
+				visits += batch.size();
+			}
+			test.assertTrue(Arrays.stream(seen).filter(value -> value > 0).count() == active && traffic.ledger.resources() == count &&
+					traffic.ledger.shipments.values().stream().mapToInt(entry -> entry.cargo().resource().amount()).sum() == count,
+					"Shipment starvation or imbalance");
+			TransportCargo first = traffic.ledger.shipments.values().iterator().next().cargo();
+			TransportCargo sample = first.revise(first.resource().withAmount(4), Optional.empty(), first.position(), false, Optional.empty());
+			PeristalticMedium.Leg leg = new PeristalticMedium.Leg(vessel.id(), vessel.topologyVersion(), true);
+			ReceptorPlanner.ReceiverSearch search = planner.claim(sample, edge, leg, Set.of());
+			int retries = 0;
+			while (search.pending() && retries < 8)
+			{
+				graph.update();
+				search = planner.claim(sample, edge, leg, Set.of());
+				retries++;
+			}
+			test.assertTrue(search.target().orElseThrow().receptor().id().equals(mounted.getLast()) &&
+					retries == (receivers - 1) / 12, "Skipped receiver or repeated page");
+			Database.LOGGER.info("LoadA cargo={} unloadedEighths={} networks={} receivers={} active={} visits={} maxWait={} retries={} resources={}",
+					count, eighths, networks, receivers, active, visits, wait, retries, traffic.ledger.resources());
+			if (step == 259)
+			{
+				unmount(objects, mounted);
+				objects.remove(vessel.id(), objects.find(vessel.id()).orElseThrow().revision());
+			}
+		});
+	}
+
+	private static void checkRouteCache(GameTestHelper test, VesselTopology graph, UUID vessel, int index)
+	{
+		VesselTopology.End start = new VesselTopology.End(vessel, false);
+		VesselTopology.End end = new VesselTopology.End(vessel, true);
+		// Distinct exclusion sets create distinct keys without changing the one-edge path.
+		for (int i = index * 3; i < index * 3 + 3; i++)
+		{
+			Set<VesselTopology.Directed> excluded = Set.of(new VesselTopology.Directed(new UUID(TransportLoad.SEED, i), true));
+			test.assertTrue(graph.route(start, end, excluded).isEmpty() && graph.route(start, end, excluded).isEmpty() &&
+					graph.routePending(start, end, excluded), "Duplicate route request skipped pending state");
+		}
+		if (index != 239)
+			return;
+		graph.update();
+		int hits = 0;
+		for (int i = 0; i < 720; i++)
+		{
+			Set<VesselTopology.Directed> excluded = Set.of(new VesselTopology.Directed(new UUID(TransportLoad.SEED, i), true));
+			if (graph.routeStatus(start, end, excluded) == VesselTopology.RouteStatus.FOUND)
+				hits++;
+		}
+		test.assertTrue(hits == 512, "Route cache size changed " + hits);
+		Database.LOGGER.info("LoadA routeKeys=720 cached={}", hits);
+	}
+
+	private static void unmount(WorldObjectManager objects, List<UUID> mounted)
+	{
+		for (UUID id : mounted)
+			objects.remove(id, objects.find(id).orElseThrow().revision());
+		mounted.clear();
+	}
+
+	@GameTest(template = "vessel")
+	public static void shipmentBudget(GameTestHelper test)
+	{
+		PeristalticData ledger = new PeristalticData();
+		ShipmentQueues queues = new ShipmentQueues(ledger.shipments);
+		UUID loaded = UUID.randomUUID();
+		UUID unloaded = UUID.randomUUID();
+		TransportLocation at = new TransportLocation(test.getLevel().dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
+		TransportCargo.Origin origin = new TransportCargo.Origin(at, Optional.empty());
+		StackResources.Item resource = new StackResources.Item(new ItemStack(Items.COAL));
+		Set<UUID> active = new HashSet<>();
+		for (int index = 0; index < 2048; index++)
+		{
+			UUID id = new UUID(1, index);
+			UUID vessel = index < 256 ? loaded : unloaded;
+			PeristalticMedium.State state = new PeristalticMedium.State(List.of(new PeristalticMedium.Leg(vessel, 1, true)), 0, 1);
+			TransportCargo cargo = new TransportCargo(id, resource, origin, Optional.empty(), at, 0, index % 2 == 0, List.of(), Optional.of(state));
+			ledger.shipments.put(id, new PeristalticData.Shipment(Optional.empty(), cargo, 4800));
+			queues.add(cargo, state);
+			if (vessel.equals(loaded))
+				active.add(id);
+		}
+		queues.availability(unloaded, false);
+		queues.availability(unloaded, false);
+		List<UUID> visits = new ArrayList<>();
+		for (int tick = 0; tick < 3; tick++)
+		{
+			visits.clear();
+			queues.tick(shipment -> visits.add(shipment.cargo().id()));
+			test.assertTrue(visits.size() == 256 && active.equals(Set.copyOf(visits)), "Unloaded cargo consumed movement budget");
+		}
+		test.assertTrue(queues.inLumen(unloaded).size() == 1792 && ledger.resources() == 2048, "Suspension changed custody");
+		queues.availability(unloaded, true);
+		queues.availability(unloaded, true);
+		Set<UUID> serviced = new HashSet<>();
+		for (int tick = 0; tick < 16; tick++)
+		{
+			visits.clear();
+			queues.tick(shipment -> visits.add(shipment.cargo().id()));
+			test.assertTrue(visits.size() == 256 && Set.copyOf(visits).size() == 256 &&
+					visits.stream().filter(id -> ledger.shipments.get(id).cargo().returning()).count() == 192,
+					"Shared budget or return preference violated");
+			serviced.addAll(visits);
+		}
+		test.assertTrue(serviced.equals(ledger.shipments.keySet()), "Missed cargo after duplicate load");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void suspendedReturn(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		PeristalticData ledger = new PeristalticData();
+		ShipmentQueues queues = new ShipmentQueues(ledger.shipments);
+		VesselTopology graph = new VesselTopology(level, queues);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		BlockPos center = test.absolutePos(new BlockPos(3, 2, 3));
+		BlockPos start = new BlockPos((center.getX() & ~15) + 14, center.getY(), center.getZ());
+		BlockPos end = start.east(4);
+		Attachments.Surface first = new Attachments.Surface(start, Direction.UP, new Vec3(0.5, 1, 0.5));
+		Attachments.Surface last = new Attachments.Surface(end, Direction.UP, first.localPoint());
+		VesselObject vessel = edge(VesselProfiles.vessel(level, VesselProfiles.DEFAULT).orElseThrow(), Vec3.atCenterOf(start), first, last, 4);
+		WorldObjectSnapshot snapshot = objects.add(vessel).orElseThrow();
+		graph.update();
+		UUID id = UUID.randomUUID();
+		TransportLocation at = new TransportLocation(level.dimension(), vessel.path().position(2));
+		PeristalticMedium.State state = new PeristalticMedium.State(List.of(new PeristalticMedium.Leg(vessel.id(), vessel.topologyVersion(), true)), 0, 2);
+		ItemStack stack = new ItemStack(Items.DIAMOND, 3);
+		stack.set(DataComponents.CUSTOM_NAME, Component.literal("Waiting"));
+		TransportCargo cargo = new TransportCargo(id, new StackResources.Item(stack), new TransportCargo.Origin(at, Optional.empty()),
+				Optional.empty(), at, 3, true, List.of(), Optional.of(state),
+				List.of(new TransportCargo.Exposure(Database.rl("thermal/freeze"), 3, level.getGameTime())));
+		PeristalticData.Shipment shipment = new PeristalticData.Shipment(Optional.of(UUID.randomUUID()), cargo, 4800);
+		ledger.shipments.put(id, shipment);
+		queues.add(cargo, state);
+		List<PeristalticData.Shipment> visits = new ArrayList<>();
+		queues.tick(visits :: add);
+		test.assertTrue(visits.size() == 1, "Return not active");
+		visits.clear();
+		graph.chunkChanged(ChunkPos.asLong(start), false);
+		graph.chunkChanged(ChunkPos.asLong(end), false);
+		graph.update();
+		CompoundTag saved = ledger.save(new CompoundTag(), level.registryAccess());
+		PeristalticData restored = PeristalticData.load(saved, level.registryAccess());
+		test.assertTrue(restored.writable() && restored.save(new CompoundTag(), level.registryAccess()).equals(saved),
+				"Suspended return lost movement, components or exposure");
+		queues.tick(visits :: add);
+		graph.chunkChanged(ChunkPos.asLong(end), true);
+		graph.chunkChanged(ChunkPos.asLong(end), true);
+		graph.update();
+		queues.tick(visits :: add);
+		test.assertTrue(visits.isEmpty() && queues.inLumen(vessel.id()).contains(id), "Partial load resumed return");
+		graph.chunkChanged(ChunkPos.asLong(start), true);
+		graph.update();
+		graph.chunkChanged(ChunkPos.asLong(start), true);
+		graph.update();
+		queues.tick(visits :: add);
+		test.assertTrue(visits.size() == 1 && visits.getFirst() == shipment && graph.exists(state.leg()), "Return duplicated or changed");
+		visits.clear();
+		graph.chunkChanged(ChunkPos.asLong(end), false);
+		graph.update();
+		objects.remove(vessel.id(), snapshot.revision());
+		graph.update();
+		queues.tick(visits :: add);
+		test.assertTrue(visits.size() == 1 && !graph.exists(state.leg()), "Destroyed vessel left a stranded wait");
+		queues.remove(id, state);
+		queues.tick(visits :: add);
+		test.assertTrue(visits.size() == 1 && queues.inLumen(vessel.id()).isEmpty(), "Removed cargo was requeued");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel", batch = "suspended_transport")
+	public static void destroyedDuringReturn(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		long chunk = ChunkPos.asLong(start);
+		test.runAfterDelay(5, () ->
+		{
+			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(0)), Optional.empty());
+			UUID id = network.enqueueFree(vessel.id(), 0, true, new StackResources.Item(new ItemStack(Items.DIAMOND, 3)), origin, 0).orElseThrow();
+			test.runAfterDelay(9, () ->
+			{
+				network.beginReturn(network.shipment(id).orElseThrow());
+				TransportCargo before = network.cargo(id).orElseThrow();
+				PeristalticNetwork.chunkChanged(level, chunk, false);
+				test.runAfterDelay(3, () ->
+				{
+					PeristalticNetwork.chunkChanged(level, chunk, true);
+					PeristalticNetwork.chunkChanged(level, chunk, true);
+					test.assertTrue(network.cargo(id).orElseThrow() == before, "Suspended return advanced");
+				});
+				test.runAfterDelay(6, () ->
+				{
+					TransportCargo resumed = network.cargo(id).orElseThrow();
+					test.assertTrue(resumed.returning() && !resumed.position().equals(before.position()), "Return did not resume");
+					PeristalticNetwork.chunkChanged(level, chunk, false);
+				});
+				test.runAfterDelay(8, () -> objects.remove(vessel.id(), objects.find(vessel.id()).orElseThrow().revision()));
+				test.runAfterDelay(10, () ->
+				{
+					PeristalticNetwork.chunkChanged(level, chunk, true);
+					test.assertTrue(network.heldCargo().stream().filter(cargo -> cargo.id().equals(id) &&
+							cargo.resource() == before.resource()).count() == 1 && network.inLumen(vessel.id()).isEmpty(),
+							"Destroyed waiting vessel did not retain exactly one cargo");
+					test.succeed();
+				});
+			});
+		});
+	}
+
+	@GameTest(template = "vessel", batch = "load_interactions", timeoutTicks = 160)
+	public static void interactionLoad(GameTestHelper test)
+	{
+		InteractionLoad load = new InteractionLoad(test);
+		TransportLoad.run(test, "B", 128, load :: tick);
+	}
+
+	private static final class InteractionLoad implements InteractionEngine.ExposureHost
+	{
+		private static final int PAIRS = 320;
+		private static final int COLD = 32;
+		private final GameTestHelper test;
+		private final ServerLevel level;
+		private final BlockPos ice;
+		private final TransportCargo.Origin origin;
+		private final List<UUID> water = new ArrayList<>();
+		private final List<UUID> fuel = new ArrayList<>();
+		private PeristalticData data = new PeristalticData();
+		private InteractionEngine engine = new InteractionEngine();
+		private int torches;
+		private int frozen;
+		private int committed;
+		private int wave;
+		private long identifier;
+
+		private InteractionLoad(GameTestHelper test)
+		{
+			this.test = test;
+			this.level = test.getLevel();
+			this.ice = test.absolutePos(new BlockPos(3, 2, 3));
+			this.level.setBlock(this.ice, Blocks.PACKED_ICE.defaultBlockState(), 2);
+			this.origin = new TransportCargo.Origin(new TransportLocation(this.level.dimension(), Vec3.atCenterOf(this.ice.above())), Optional.empty());
+		}
+
+		private TransportCargo add(TransportResource resource)
+		{
+			UUID id = new UUID(TransportLoad.SEED, this.identifier++);
+			TransportCargo cargo = new TransportCargo(id, resource, this.origin, Optional.empty(), this.origin.position(), 0, false,
+					List.of(), Optional.empty());
+			this.data.shipments.put(id, new PeristalticData.Shipment(Optional.empty(), cargo, 4800));
+			return cargo;
+		}
+
+		private InteractionContact contact(TransportCargo cargo, InteractionParticipant partner)
+		{
+			return new InteractionContact(cargo.id(), this.origin.position(), TransportReg.PERISTALTIC.get(), Vec3.ZERO,
+					new InteractionContact.Environment(this.level.getGameTime(), false, false, 0, false),
+					List.of(new InteractionParticipant.Cargo(cargo, new Vec3(1, 0, 0), 1), partner), VesselProfiles.Exchange.STANDARD);
+		}
+
+		private void tick(int step)
+		{
+			int tick = step % 16;
+			List<InteractionContact> samples = new ArrayList<>();
+			if (tick == 0)
+			{
+				this.wave++;
+				this.water.clear();
+				this.fuel.clear();
+				for (int index = 0; index < COLD; index++)
+					this.water.add(add(new StackResources.Fluid(new FluidStack(Fluids.WATER, 1000))).id());
+			}
+			for (UUID id : this.water)
+				current(id).ifPresent(cargo -> samples.add(contact(cargo, new InteractionParticipant.BlockView(this.ice, Blocks.PACKED_ICE.defaultBlockState()))));
+			if (tick == 0)
+				for (int index = 0; index < PAIRS; index++)
+				{
+					TransportCargo coal = add(new StackResources.Item(new ItemStack(Items.COAL)));
+					TransportCargo stick = add(new StackResources.Item(new ItemStack(Items.STICK)));
+					this.fuel.add(coal.id());
+					samples.add(contact(coal, new InteractionParticipant.Cargo(stick, new Vec3(-1, 0, 0), 1)));
+				}
+			this.committed = 0;
+			this.engine.process(this.level, samples, this);
+			long deferred = this.fuel.stream().filter(this.engine :: deferred).count();
+			this.test.assertTrue(this.committed <= 64 && (tick != 0 || deferred == PAIRS - 64), "Lost deferred contact or exceeded commit budget");
+			this.test.assertTrue(this.torches == (this.wave - 1) * PAIRS * 4 + Math.min(PAIRS, (tick + 1) * 64) * 4 &&
+					this.frozen == (this.wave - (tick < 9 ? 1 : 0)) * COLD, "Incorrect conversion timing");
+			if (tick == 5)
+				reloadExposure();
+			if (tick == 15)
+				this.test.assertTrue(this.data.shipments.isEmpty() && this.engine.capacity() == 2048 && deferred == 0, "Unfinished wave");
+			Database.LOGGER.info("LoadB step={} samples={} deferred={} searches={} commits={} remaining={} torches={} ice={}",
+					step, samples.size(), deferred, 2048 - this.engine.capacity(), this.committed, this.data.resources(), this.torches, this.frozen);
+		}
+
+		private void reloadExposure()
+		{
+			RegistryAccess registry = this.level.registryAccess();
+			this.data = PeristalticData.load(this.data.save(new CompoundTag(), registry), registry);
+			this.engine = new InteractionEngine();
+			verifyExposure(this.data);
+			if (this.wave != 1)
+				return;
+			// Keep a single isolated mid-contact snapshot across GameTest server restarts.
+			SavedData.Factory<PeristalticData> factory = new SavedData.Factory<>(PeristalticData :: new, PeristalticData :: load);
+			PeristalticData saved = this.level.getDataStorage().computeIfAbsent(factory, "biomorphosis_gametest_freezing");
+			this.test.assertTrue(saved.writable(), "Unreadable exposure checkpoint");
+			if (!saved.shipments.isEmpty())
+			{
+				verifyExposure(saved);
+				Database.LOGGER.info("LoadB restored {} interrupted exposures from the previous server run", saved.resources());
+			}
+			saved.shipments.clear();
+			saved.shipments.putAll(this.data.shipments);
+			saved.setDirty();
+		}
+
+		private void verifyExposure(PeristalticData snapshot)
+		{
+			this.test.assertTrue(snapshot.writable() && snapshot.resources() == COLD, "Incomplete contact snapshot");
+			ResourceLocation freeze = Database.rl("thermal/freeze");
+			for (UUID id : this.water)
+			{
+				TransportCargo cargo = snapshot.shipments.get(id).cargo();
+				TransportCargo.Exposure sample = cargo.exposure(freeze).orElseThrow();
+				this.test.assertTrue(cargo.resource() instanceof StackResources.Fluid fluid && fluid.stack().is(Fluids.WATER) &&
+						fluid.amount() == 1000 && sample.stored() == 6 && cargo.sampleExposure(freeze, sample.tick(), 10, 0.25).isEmpty() &&
+						cargo.sampleExposure(freeze, sample.tick() + 1, 10, 0.25).orElseThrow().stored() == 7,
+						"Lost or duplicated exposure during reload");
+			}
+		}
+
+		@Override
+		public boolean valid(InteractionParticipant participant)
+		{
+			return participant instanceof InteractionParticipant.Cargo cargo ?
+					this.data.shipments.containsKey(cargo.cargo().id()) : participant.present(this.level);
+		}
+
+		@Override
+		public Optional<TransportCargo> current(UUID id)
+		{
+			return Optional.ofNullable(this.data.shipments.get(id)).map(PeristalticData.Shipment :: cargo);
+		}
+
+		@Override
+		public void recordExposure(UUID id, TransportCargo.Exposure exposure)
+		{
+			this.data.shipments.computeIfPresent(id, (key, shipment) -> shipment.withCargo(shipment.cargo().withExposure(exposure)));
+		}
+
+		@Override
+		public boolean commit(InteractionExecutionPlan plan)
+		{
+			this.test.assertTrue(plan.applyAction() && !plan.applyAction(), "Repeated reaction");
+			if (plan.changes().size() == 2)
+			{
+				this.test.assertTrue(plan.products().size() == 1 && plan.products().getFirst().resource() instanceof StackResources.Item product &&
+						product.stack().is(Items.TORCH) && product.amount() == 4 &&
+						plan.changes().values().stream().allMatch(change -> change.remaining().isEmpty()), "Torch imbalance");
+				this.torches += 4;
+			}
+			else
+			{
+				this.test.assertTrue(plan.changes().size() == 1 && plan.products().isEmpty() &&
+						plan.changes().values().iterator().next().remaining().orElseThrow() instanceof StackResources.Item item &&
+						item.stack().is(Items.ICE) && item.amount() == 1, "Ice imbalance");
+				this.frozen++;
+			}
+			for (InteractionParticipant.Key key : plan.changes().keySet())
+				this.test.assertTrue(this.data.shipments.remove(key.id()) != null, "Duplicate consumption");
+			this.committed++;
+			return true;
+		}
+	}
+
+	@GameTest(template = "vessel")
+	public static void deferredTorchContacts(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		TransportLocation at = new TransportLocation(level.dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
+		TransportCargo.Origin origin = new TransportCargo.Origin(at, Optional.empty());
+		List<InteractionContact> samples = new ArrayList<>();
+		for (int i = 0; i < 257; i++)
+		{
+			TransportCargo coal = TransportCargo.create(new StackResources.Item(new ItemStack(Items.COAL)), origin, Optional.empty(), 0);
+			TransportCargo stick = TransportCargo.create(new StackResources.Item(new ItemStack(Items.STICK)), origin, Optional.empty(), 0);
+			samples.add(new InteractionContact(coal.id(), at, TransportReg.PERISTALTIC.get(), Vec3.ZERO,
+					new InteractionContact.Environment(level.getGameTime(), false, false, 0, false),
+					List.of(new InteractionParticipant.Cargo(coal, new Vec3(1, 0, 0), 1),
+							new InteractionParticipant.Cargo(stick, new Vec3(-1, 0, 0), 1)), VesselProfiles.Exchange.STANDARD));
+		}
+		List<InteractionEngine.Pair> applied = new ArrayList<>();
+		InteractionEngine.Host host = new InteractionEngine.Host()
+		{
+			@Override
+			public boolean valid(InteractionParticipant participant)
+			{
+				return true;
+			}
+
+			@Override
+			public boolean commit(InteractionExecutionPlan plan)
+			{
+				test.assertTrue(plan.changes().size() == 2 && plan.products().size() == 1 &&
+						plan.products().getFirst().resource().amount() == 4, "Incomplete torch draft");
+				test.assertTrue(plan.applyAction() && !plan.applyAction(), "Draft applied twice");
+				InteractionEngine.Pair pair = new InteractionEngine.Pair(plan.roles().get("fuel").key().id(), plan.roles().get("handle").key().id());
+				applied.add(pair);
+				return true;
+			}
+		};
+		InteractionEngine engine = new InteractionEngine();
+		test.assertTrue(engine.process(level, samples, host).size() == 256 && applied.size() == 64 &&
+				engine.deferred(samples.getLast().space()), "Sample or commit budget");
+		for (int pass = 0; pass < 4; pass++)
+			engine.process(level, List.of(), host);
+		test.assertTrue(applied.size() == samples.size(), "Lost deferred reaction");
+		engine.process(level, List.of(samples.getFirst()), host);
+		test.assertTrue(applied.size() == samples.size(), "Observation gap restarted contact");
+
+		InteractionContact first = samples.getFirst();
+		List<InteractionParticipant> actors = new ArrayList<>();
+		actors.add(first.participants().getFirst());
+		for (int index = 1; index <= 5; index++)
+			actors.add(samples.get(index).participants().getLast());
+		InteractionContact crowded = new InteractionContact(UUID.randomUUID(), at, first.medium(), first.axis(),
+				first.environment(), actors, first.exchange());
+		test.assertTrue(engine.process(level, List.of(crowded), host).size() == 4 &&
+				engine.process(level, List.of(), host).size() == 1, "Binding continuation");
+		engine.process(level, List.of(crowded), host);
+		engine.process(level, List.of(), host);
+		test.assertTrue(applied.stream().distinct().count() == applied.size(), "Repeated starting reaction");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void opposingTorchCargo(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		VesselObject vessel = poweredVessel(test, test.absolutePos(new BlockPos(2, 1, 4)));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		test.runAfterDelay(5, () ->
+		{
+			TransportLocation at = new TransportLocation(level.dimension(), vessel.path().position(3));
+			TransportCargo.Origin origin = new TransportCargo.Origin(at, Optional.empty());
+			UUID coal = network.enqueueFree(vessel.id(), 3, true, new StackResources.Item(new ItemStack(Items.COAL)), origin, 0).orElseThrow();
+			UUID stick = network.enqueueFree(vessel.id(), 3.1, false, new StackResources.Item(new ItemStack(Items.STICK)), origin, 0).orElseThrow();
+			TransportCargo cargo = network.cargo(coal).orElseThrow();
+			InteractionParticipant.Cargo actor = new InteractionParticipant.Cargo(cargo, Vec3.ZERO, 1);
+			InteractionContact contact = new InteractionContact(vessel.id(), at, TransportReg.PERISTALTIC.get(), Vec3.ZERO,
+					new InteractionContact.Environment(level.getGameTime(), false, false, 0, false), List.of(actor), VesselProfiles.Exchange.STANDARD);
+			InteractionExecutionPlan plan = InteractionEngine.mergePlan(level, contact, actor, actor);
+			plan.act(() ->
+			{
+				throw new AssertionError("World action before capacity check");
+			});
+			VesselTopology.Edge edge = new VesselTopology.Edge(vessel, new VesselTopology.End(vessel.id(), false), new VesselTopology.End(vessel.id(), true));
+			test.assertTrue(!network.commitReaction(edge, plan, Map.of(), Collections.nCopies(
+					PeristalticData.MAX_SHIPMENTS, network.shipment(coal).orElseThrow())) && network.cargo(coal).orElseThrow() == cargo,
+					"Overfull reaction changed cargo");
+			test.runAfterDelay(3, () ->
+			{
+				test.assertTrue(network.cargo(coal).isEmpty() && network.cargo(stick).isEmpty() &&
+						network.inLumen(vessel.id()).stream().flatMap(id -> network.cargo(id).stream()).
+								anyMatch(product -> product.resource() instanceof StackResources.Item item &&
+										item.stack().is(Items.TORCH) && item.amount() == 4), "Conflict displaced torch recipe");
+				test.succeed();
+			});
+		});
+	}
+
 	/** Run longer than two lava damage intervals, including the small acid portions used by automatic transport. */
 	@GameTest(template = "vessel")
 	public static void safeFluidContacts(GameTestHelper test)
@@ -162,7 +975,8 @@ public final class TopologyGameTests
 	{
 		ServerLevel level = test.getLevel();
 		WorldObjectManager objects = WorldObjectManager.get(level);
-		VesselTopology graph = new VesselTopology(level);
+		Traffic traffic = new Traffic(test);
+		VesselTopology graph = new VesselTopology(level, traffic.queues);
 		BlockPos start = test.absolutePos(new BlockPos(1, 2, 3));
 		Vec3 center = Vec3.atCenterOf(start);
 		VesselProfiles.Vessel tissue = VesselProfiles.vessel(level, VesselProfiles.DEFAULT).orElseThrow();
@@ -188,21 +1002,30 @@ public final class TopologyGameTests
 		graph.route(other, end);
 		graph.update();
 		graph.route(other, end);
+		VesselTopology.RouteProgress progress = graph.component(graph.edge(separate.id())).pending(other, end, Set.of());
+		test.assertTrue(progress != null && progress.active(), "Missing pending route");
 		graph.update();
+		test.assertTrue(progress != null && !progress.active(), "Completed route kept shipment waiting");
 		List<PeristalticMedium.Leg> isolated = graph.route(other, end).orElseThrow();
 		test.assertTrue(graph.route(other, other).filter(List :: isEmpty).isPresent(), "Lost zero-length terminal route");
 		test.assertTrue(graph.component(graph.edge(left.id())) != graph.component(graph.edge(right.id())), "Premature merge");
+		traffic.add(left.id(), Optional.empty(), 512, -1);
+		traffic.add(right.id(), Optional.empty(), 512, 1);
+		test.assertTrue(traffic.tick(test).stream().filter(cargo -> cargo.priority() > 0).count() == 128, "Independent networks shared one queue");
 		VesselObject bridge = edge(tissue, center, new Attachments.Port(a, 1, 1, 0), new Attachments.Port(b, 1, 1, 0), 2);
 		VesselObject alternate = edge(tissue, center, new Attachments.Port(a, 2, 1, 0), new Attachments.Port(b, 2, 1, 0), 3);
 		WorldObjectSnapshot initial = objects.add(bridge).orElseThrow();
 		WorldObjectSnapshot extra = objects.add(alternate).orElseThrow();
 		graph.update();
+		test.assertTrue(graph.indexedComponent(left.id()) == null && graph.indexedComponent(right.id()) == null,
+				"Unvisited vertices retained retired components");
 		test.assertTrue(graph.route(other, end).orElseThrow() == isolated, "Unrelated cache discarded");
 		graph.route(from, to);
 		graph.update();
 		graph.route(from, to);
 		graph.update();
 		test.assertTrue(graph.route(from, to).orElseThrow().get(1).vessel().equals(bridge.id()), "Shortest route missing");
+		test.assertTrue(traffic.tick(test).stream().filter(cargo -> cargo.priority() > 0).count() >= 192, "Merged network kept separate queues");
 		VesselObject longer = new VesselObject(bridge.id(), bridge.owner(), bridge.profile(), tissue,
 				new VesselPath(List.of(center, center.add(5, 0, 0)), tissue.radius()), bridge.anchors(), List.of(), tissue.integrity(), 1, 2, Optional.empty(), bridge.wall());
 		WorldObjectSnapshot updated = objects.replace(longer, initial.revision()).orElseThrow();
@@ -220,6 +1043,9 @@ public final class TopologyGameTests
 		graph.route(from, to);
 		graph.update();
 		test.assertTrue(graph.component(graph.edge(left.id())) != graph.component(graph.edge(right.id())), "No split");
+		test.assertTrue(traffic.tick(test).stream().filter(cargo -> cargo.priority() > 0).count() == 128, "Split network kept a shared queue");
+		for (PeristalticData.Shipment shipment : List.copyOf(traffic.ledger.shipments.values()))
+			traffic.remove(shipment.cargo());
 		long chunk = ChunkPos.asLong(start);
 		graph.chunkChanged(chunk, false);
 		graph.update();
@@ -540,6 +1366,124 @@ public final class TopologyGameTests
 	}
 
 	@GameTest(template = "vessel")
+	public static void receiverPages(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint destination = barrel(test, start.east(7));
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		VesselTopology graph = new VesselTopology(level);
+		ReceptorPlanner planner = new ReceptorPlanner(level, graph, PeristalticNetwork.get(level), new PeristalticData());
+		graph.update();
+		VesselTopology.Edge edge = graph.edge(vessel.id());
+		graph.component(edge);
+		graph.update();
+		long prefix = vessel.id().getMostSignificantBits();
+		for (int i = 0; i < 65; i++)
+		{
+			ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.of(destination), Optional.empty(),
+					List.of(), i == 12 ? 8 : 1, 20, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of());
+			ReceptorObject receiver = ReceptorObject.mount(new UUID(prefix, i), vessel.owner(),
+					new Attachments.Along(vessel.id(), 1, 0, vessel.geometryVersion()), vessel.along(1, 0).orElseThrow(),
+					vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.RETRIEVER.get(), settings));
+			if (i < 13)
+				objects.add(receiver).orElseThrow();
+			planner.restrict(receiver, (world, resource, forward) -> true);
+		}
+		TransportLocation at = new TransportLocation(level.dimension(), vessel.path().position(1));
+		TransportCargo cargo = TransportCargo.create(new StackResources.Item(new ItemStack(Items.DIAMOND, 4)),
+				new TransportCargo.Origin(at, Optional.empty()), Optional.empty(), 0);
+		PeristalticMedium.Leg leg = new PeristalticMedium.Leg(vessel.id(), vessel.topologyVersion(), true);
+		test.assertTrue(planner.passage(cargo, leg, vessel, 0, 2).pending(), "Exceeded passage budget");
+		ReceptorPlanner.PassageCheck check = planner.passage(cargo, leg, vessel, 0, 2);
+		test.assertTrue(!check.pending() && check.rejected().isEmpty(), "Allowed passage rejected after budget exhaustion");
+		test.assertTrue(planner.claim(cargo, edge, leg, Set.of()).pending(), "Skipped candidate budget");
+		planner.served(new UUID(prefix, 0));
+		UUID last = new UUID(prefix, 12);
+		test.assertTrue(planner.claim(cargo, edge, leg, Set.of()).target().orElseThrow().receptor().id().equals(last),
+				"Service order change skipped the thirteenth receiver");
+		planner.served(last);
+		test.assertTrue(planner.claim(cargo, edge, leg, Set.of()).pending(), "Expected another page");
+		TransportCargo smaller = cargo.revise(cargo.resource().withAmount(1), Optional.empty(), at, false, Optional.empty());
+		test.assertTrue(!planner.claim(smaller, edge, leg, Set.of()).target().orElseThrow().receptor().id().equals(last),
+				"Amount change continued an obsolete search");
+		test.assertTrue(planner.claim(cargo, edge, leg, Set.of()).pending(), "Expected pending removal");
+		PeristalticMedium.Leg reverse = new PeristalticMedium.Leg(vessel.id(), vessel.topologyVersion(), false);
+		UUID collector = UUID.randomUUID();
+		test.assertTrue(planner.product(collector, cargo, edge, reverse).pending(), "Missing product page");
+		TransportCargo draft = TransportCargo.create(cargo.resource(), cargo.origin(), Optional.empty(), 0);
+		test.assertTrue(planner.product(collector, draft, edge, reverse).pending(), "Missing deferred route");
+		graph.update();
+		test.assertTrue(!planner.product(collector, draft, edge, reverse).pending() &&
+				!planner.product(collector, draft, edge, reverse).pending(), "Completed direction restarted during opposite search");
+		planner.expireSearches(level.getGameTime() + 1200);
+		test.assertTrue(!planner.product(collector, draft, edge, reverse).pending(), "Active search expired too early");
+		planner.expireSearches(level.getGameTime() + 2400);
+		test.assertTrue(planner.product(collector, draft, edge, reverse).pending(), "Abandoned product search retained its page");
+		planner.finishProducts(collector);
+		test.assertTrue(planner.product(collector, cargo, edge, reverse).pending(), "New product reused an exhausted search");
+		planner.forget(collector);
+		objects.remove(last, objects.find(last).orElseThrow().revision());
+		ReceptorPlanner.ReceiverSearch result = planner.claim(cargo, edge, leg, Set.of());
+		test.assertTrue(!result.pending() && result.target().isEmpty(), "Removed receiver remained eligible");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void temporaryReturns(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint source = barrel(test, start.east(7));
+		Container storage = (Container)level.getBlockEntity(start.east(7));
+		storage.setItem(0, new ItemStack(Items.DIAMOND));
+		ReceptorSettings settings = new ReceptorSettings(Optional.of(source), Optional.empty(), Optional.empty(), List.of(),
+				1, 2, 0, 0, ReceptorSettings.Direction.BOTH, false, List.of());
+		ReceptorObject servo = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
+				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.SERVO.get(), settings));
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		test.runAfterDelay(5, () -> WorldObjectManager.get(level).add(servo).orElseThrow());
+		double distance = vessel.path().length() - 1.2;
+		ReceptorSettings directional = new ReceptorSettings(Optional.empty(), Optional.empty(), Optional.empty(), List.of(),
+				4, 20, 0, 0, ReceptorSettings.Direction.FORWARD, false, List.of());
+		ReceptorObject filter = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+				new Attachments.Along(vessel.id(), distance, 0, vessel.geometryVersion()), vessel.along(distance, 0).orElseThrow(),
+				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.FILTER.get(), directional));
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		test.startSequence().
+				thenWaitUntil(() -> test.assertTrue(network.inLumen(vessel.id()).size() == 1, "Missing outbound shipment")).
+				thenExecute(() -> objects.add(filter).orElseThrow()).
+				thenExecuteAfter(17, () ->
+				{
+					test.assertTrue(storage.countItem(Items.DIAMOND) == 1 && network.inLumen(vessel.id()).isEmpty() &&
+							!PeristalticData.get(level).pausedReceptors.contains(servo.id()), "Filter caused a permanent pause or immediate resend");
+					objects.remove(filter.id(), objects.find(filter.id()).orElseThrow().revision());
+				}).
+				thenWaitUntil(() -> test.assertTrue(network.inLumen(vessel.id()).size() == 1, "No retry after filter removal")).
+				thenExecute(() ->
+				{
+					UUID id = network.inLumen(vessel.id()).iterator().next();
+					for (int slot = 0; slot < storage.getContainerSize(); slot++)
+						storage.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+					PeristalticData.Shipment shipment = network.shipment(id).orElseThrow();
+					network.beginReturn(shipment);
+					network.beginReturn(shipment);
+					test.runAfterDelay(18, () ->
+					{
+						TransportCargo held = network.shipment(id).orElseThrow().cargo();
+						test.assertTrue(held.movement().isEmpty() && held.resource().amount() == 1 &&
+								PeristalticData.get(level).pausedReceptors.contains(servo.id()) && network.inLumen(vessel.id()).isEmpty() &&
+								network.inspect(servo, 1).active() == 0, "Refused return lost cargo or retained active indices");
+						objects.remove(servo.id(), objects.find(servo.id()).orElseThrow().revision());
+						test.succeed();
+					});
+				});
+	}
+
+	@GameTest(template = "vessel")
 	public static void receptorDiagnostics(GameTestHelper test)
 	{
 		ServerLevel level = test.getLevel();
@@ -755,6 +1699,89 @@ public final class TopologyGameTests
 		});
 	}
 
+	@GameTest(template = "vessel", timeoutTicks = 180)
+	public static void partialDeliveryReservations(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint source = barrel(test, start.east(7));
+		BlockTransportEndpoint destination = barrel(test, start.south(3));
+		BlockTransportEndpoint side = BlockTransportEndpoint.items(destination.block(), Direction.DOWN);
+		VesselObject branch = addBranch(level, vessel, start);
+		Container input = (Container)level.getBlockEntity(start.east(7));
+		Container output = (Container)level.getBlockEntity(start.south(3));
+		input.setItem(0, new ItemStack(Items.DIAMOND, 4));
+		StackResources.Item diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND, 4));
+		ResourcePredicates.Sample sample = new ResourcePredicates.Sample(diamonds);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		test.runAfterDelay(5, () -> network.route(source, destination, diamonds));
+		test.runAfterDelay(8, () ->
+		{
+			test.assertTrue(network.send(UUID.randomUUID(), source, Optional.of(destination), sample, 4, 0, 1) == ReceptorStatus.SENT,
+					"Could not dispatch reserved shipment");
+			test.assertTrue(network.inbound(destination, sample, 8) == 4 && network.capacity(side, diamonds) == 0,
+					"Missing or duplicate reservation across faces");
+			for (int slot = 1; slot < output.getContainerSize(); slot++)
+				output.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+			output.setItem(0, new ItemStack(Items.DIAMOND, 62));
+		});
+		test.succeedWhen(() ->
+		{
+			test.assertTrue(input.countItem(Items.DIAMOND) == 2 && output.countItem(Items.DIAMOND) == 64,
+					"Expected only the rejected portion back");
+			test.assertTrue(network.inbound(destination, sample, 8) == 0 && network.inLumen(vessel.id()).isEmpty() &&
+					network.inLumen(branch.id()).isEmpty(), "Stale shipment after partial delivery");
+			output.setItem(0, ItemStack.EMPTY);
+			test.assertTrue(network.capacity(side, diamonds) == 4, "Other face remained reserved after return");
+		});
+	}
+
+	@GameTest(template = "vessel")
+	public static void directionalRouteCache(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
+		VesselObject vessel = poweredVessel(test, start);
+		BlockTransportEndpoint source = barrel(test, start.east(7));
+		BlockTransportEndpoint destination = barrel(test, start.south(3));
+		addBranch(level, vessel, start);
+		WorldObjectManager objects = WorldObjectManager.get(level);
+		PeristalticNetwork network = PeristalticNetwork.get(level);
+		StackResources.Item diamonds = new StackResources.Item(new ItemStack(Items.DIAMOND));
+		ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.empty(), Optional.empty(), List.of(),
+				4, 20, 0, 0, ReceptorSettings.Direction.FORWARD, false, List.of());
+		ReceptorObject filter = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
+				new Attachments.Along(vessel.id(), 2, 0, vessel.geometryVersion()), vessel.along(2, 0).orElseThrow(),
+				vessel.path().radius(), new ReceptorConfiguration(ReceptorTypes.FILTER.get(), settings));
+		test.runAfterDelay(5, () -> network.route(source, destination, diamonds));
+		test.runAfterDelay(8, () ->
+		{
+			test.assertTrue(network.route(source, destination, diamonds).isPresent(), "Initial route missing");
+			objects.add(filter).orElseThrow();
+			network.route(source, destination, diamonds);
+			network.route(destination, source, diamonds);
+		});
+		test.runAfterDelay(12, () ->
+		{
+			test.assertTrue(network.route(source, destination, diamonds).isEmpty() &&
+					network.route(destination, source, diamonds).isPresent(), "Filter reused the wrong direction");
+			objects.remove(filter.id(), objects.find(filter.id()).orElseThrow().revision());
+			test.assertTrue(network.route(source, destination, diamonds).isPresent(), "Unrestricted route invalidated");
+			test.succeed();
+		});
+	}
+
+	private static VesselObject addBranch(ServerLevel level, VesselObject vessel, BlockPos start)
+	{
+		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.SOUTH, new Vec3(0.5, 0.15, 15.0 / 16)),
+				new Attachments.Surface(start.south(3), Direction.UP, new Vec3(0.5, 1, 0.5)));
+		VesselObject branch = VesselConstruction.planVessel(level, UUID.randomUUID(), vessel.owner(), VesselProfiles.DEFAULT,
+				anchors, pos -> true).orElseThrow();
+		WorldObjectManager.get(level).add(branch).orElseThrow();
+		return branch;
+	}
+
 	@GameTest(template = "vessel")
 	public static void pickupPrefersRetriever(GameTestHelper test)
 	{
@@ -763,11 +1790,7 @@ public final class TopologyGameTests
 		VesselObject vessel = poweredVessel(test, start);
 		BlockTransportEndpoint destination = barrel(test, start.east(7));
 		BlockTransportEndpoint other = barrel(test, start.south(3));
-		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.SOUTH, new Vec3(0.5, 0.15, 15.0 / 16)),
-				new Attachments.Surface(start.south(3), Direction.UP, new Vec3(0.5, 1, 0.5)));
-		VesselObject branch = VesselConstruction.planVessel(level, UUID.randomUUID(), vessel.owner(), VesselProfiles.DEFAULT,
-				anchors, pos -> true).orElseThrow();
-		WorldObjectManager.get(level).add(branch).orElseThrow();
+		VesselObject branch = addBranch(level, vessel, start);
 		StackResources.Item slime = new StackResources.Item(Items.SLIME_BALL.getDefaultInstance());
 		collectTo(test, vessel, destination, 1, slime);
 		collectTo(test, branch, other, 64, new StackResources.Item(Items.DIAMOND.getDefaultInstance()));
@@ -1049,7 +2072,7 @@ public final class TopologyGameTests
 		});
 	}
 
-	@GameTest(template = "vessel")
+	@GameTest(template = "vessel", batch = "load_interactions")
 	public static void coldAcrossBlocks(GameTestHelper test)
 	{
 		ServerLevel level = test.getLevel();
@@ -1108,6 +2131,7 @@ public final class TopologyGameTests
 				Optional.empty(), Optional.of(other.getUUID())), Optional.empty(), 0);
 		ledger.shipments.put(stranger.id(), new PeristalticData.Shipment(Optional.empty(), stranger, 0));
 		SpleenInventory organ = induce(test, owner, pos);
+		test.assertTrue(!network.storeInSpleen(organ.node().id(), 0, stranger), "Foreign owner bypassed collection checks");
 		test.runAfterDelay(42, () ->
 		{
 			test.assertTrue(organ.occupied() == 1 && !organ.accessible(other) && network.cargo(stranger.id()).isPresent(),
@@ -1174,7 +2198,7 @@ public final class TopologyGameTests
 		});
 	}
 
-	@GameTest(template = "vessel")
+	@GameTest(template = "vessel", batch = "load_interactions")
 	public static void heatAcrossBlocks(GameTestHelper test)
 	{
 		ServerLevel level = test.getLevel();

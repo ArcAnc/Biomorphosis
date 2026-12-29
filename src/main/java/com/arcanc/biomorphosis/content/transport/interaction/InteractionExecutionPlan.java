@@ -41,6 +41,7 @@ public final class InteractionExecutionPlan
 	private static final int MAX_PRODUCTS = 32;
 	private static final int MAX_EXTERNAL = 32;
 	private final ServerLevel level;
+	private boolean attempted;
 	private @Nullable List<ItemEntity> drops;
 	private @Nullable BooleanSupplier action;
 	private @Nullable Deflection deflection;
@@ -215,6 +216,9 @@ public final class InteractionExecutionPlan
 	/** Called after validating storage and immediately before writing the prepared cargo changes. */
 	public boolean applyAction()
 	{
+		if (this.attempted || !this.level.getServer().isSameThread())
+			return false;
+		this.attempted = true;
 		if (this.action != null)
 			return withDropPoint(this.action);
 		if (this.cut != null)

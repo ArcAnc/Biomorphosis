@@ -43,19 +43,35 @@ final class VesselTopology
 	private final Map<UUID, VesselObject> vessels = new HashMap<>();
 	private final Map<UUID, Set<Long>> vesselChunks = new HashMap<>();
 	private final Map<Long, Set<UUID>> byChunk = new HashMap<>();
+	private final Set<UUID> verified = new HashSet<>();
 	private final Set<Long> unloaded = new HashSet<>();
 	private final LinkedHashSet<Long> loading = new LinkedHashSet<>();
 	private final Map<Face, Set<End>> byFace = new HashMap<>();
 	private final Map<UUID, Edge> edges = new HashMap<>();
 	private final Map<Vertex, Map<UUID, Edge>> adjacency = new HashMap<>();
-	private final Map<Vertex, Component> components = new HashMap<>();
+	private final Map<Vertex, Membership> components = new HashMap<>();
 	private final LinkedHashSet<Vertex> componentRequests = new LinkedHashSet<>();
 	private final LinkedHashSet<Component> building = new LinkedHashSet<>();
 	private final LinkedHashSet<Component> routing = new LinkedHashSet<>();
 	private long sequence;
+	private final @Nullable Listener listener;
+
+	interface Listener
+	{
+		void availability(UUID vessel, boolean ready);
+
+		/** Positive component sequence, or zero when the edge leaves the graph. */
+		void assigned(UUID vessel, long component);
+	}
 
 	VesselTopology(ServerLevel level)
 	{
+		this(level, null);
+	}
+
+	VesselTopology(ServerLevel level, @Nullable Listener listener)
+	{
+		this.listener = listener;
 		this.level = level;
 		this.objects = WorldObjectManager.get(level);
 		for (WorldObjectSnapshot snapshot : this.objects.ofType(VesselTypeReg.VESSEL.get()))
@@ -102,12 +118,15 @@ final class VesselTopology
 		if (affected == null)
 			return;
 		if (load)
-			this.loading.add(chunk);
+		{
+			if (this.unloaded.contains(chunk))
+				this.loading.add(chunk);
+		}
 		else
 		{
 			this.loading.remove(chunk);
-			this.unloaded.add(chunk);
-			affected.forEach(this :: queue);
+			if (this.unloaded.add(chunk))
+				affected.forEach(this :: queue);
 		}
 	}
 
@@ -122,10 +141,13 @@ final class VesselTopology
 	{
 		if (!this.changes.add(id))
 			return;
+		this.verified.remove(id);
+		if (this.listener != null)
+			this.listener.availability(id, false);
 		VesselTopology.Edge edge = this.edges.get(id);
 		if (edge != null)
 		{
-			VesselTopology.Component component = this.components.get(edge.first);
+			VesselTopology.Component component = indexed(edge.first);
 			if (component != null)
 				component.pending.add(id);
 		}
@@ -133,6 +155,7 @@ final class VesselTopology
 
 	void update()
 	{
+		this.verified.clear();
 		int checks = Math.min(32, this.loading.size());
 		for (int index = 0; index < checks; index++)
 		{
@@ -151,18 +174,35 @@ final class VesselTopology
 		updateRoutes();
 	}
 
+	/** Vertices share one reference so retirement can release the graph without walking it. */
+	private static final class Membership
+	{
+		private @Nullable Component component;
+
+		Membership(Component component)
+		{
+			this.component = component;
+		}
+	}
+
+	private @Nullable Component indexed(Vertex vertex)
+	{
+		Membership membership = this.components.get(vertex);
+		return membership == null ? null : membership.component;
+	}
+
 	private void invalidate(Vertex vertex)
 	{
-		VesselTopology.Component component = this.components.remove(vertex);
-		if (component != null)
-			retire(component);
+		Membership membership = this.components.remove(vertex);
+		if (membership != null && membership.component != null)
+			retire(membership.component);
 	}
 
 	private void retire(Component component)
 	{
-		component.retired = true;
+		component.membership.component = null;
 		component.routes.clear();
-		component.searches.clear();
+		component.cancelSearches();
 		this.building.remove(component);
 		this.routing.remove(component);
 	}
@@ -187,28 +227,32 @@ final class VesselTopology
 
 		Edge old = this.edges.get(id);
 		Edge replacement = null;
-		if (now != null && loaded(now))
+		boolean ready = now == null || loaded(now);
+		// Missing and invalid edges must reach normal validation instead of waiting forever.
+		if (this.listener != null)
+			this.listener.availability(id, ready);
+		if (now != null && ready)
 		{
 			Vertex first = vertex(now, false);
 			Vertex last = vertex(now, true);
 			if (first != null && last != null)
 				replacement = new Edge(now, first, last);
 		}
-		Component component = old == null ? null : this.components.get(old.first);
+		Component component = old == null ? null : indexed(old.first);
 		if (component != null)
 			component.pending.remove(id);
 		if (Objects.equals(old, replacement))
 			return;
 		boolean retained = old != null && replacement != null && old.first.equals(replacement.first) &&
 				old.last.equals(replacement.last) && old.vessel.topologyVersion() == replacement.vessel.topologyVersion();
-		if (retained && component != null && !component.retired)
+		if (retained && component != null)
 		{
 			if (component.edges.contains(id))
 				component.maintenance += maintenance(replacement) - maintenance(old);
 			if (old.vessel.path().length() != replacement.vessel.path().length())
 			{
 				component.routes.clear();
-				component.searches.clear();
+				component.cancelSearches();
 				this.routing.remove(component);
 			}
 		}
@@ -219,6 +263,8 @@ final class VesselTopology
 			removeEdge(old.first, id);
 			removeEdge(old.last, id);
 			this.edges.remove(id);
+			if (this.listener != null)
+				this.listener.assigned(id, 0);
 		}
 		if (replacement != null)
 		{
@@ -307,10 +353,14 @@ final class VesselTopology
 
 	private boolean loaded(VesselObject vessel)
 	{
+		boolean ready = true;
 		for (long chunk : this.vesselChunks.get(vessel.id()))
 			if (this.unloaded.contains(chunk) || !chunkReady(chunk))
-				return false;
-		return true;
+			{
+				this.unloaded.add(chunk);
+				ready = false;
+			}
+		return ready;
 	}
 
 	private boolean chunkReady(long chunk)
@@ -363,6 +413,9 @@ final class VesselTopology
 
 	boolean exists(Leg leg)
 	{
+		VesselObject current = this.vessels.get(leg.vessel());
+		if (current != null && !this.changes.contains(leg.vessel()))
+			return current.topologyVersion() == leg.topologyVersion();
 		return this.objects.find(leg.vessel()).map(WorldObjectSnapshot :: object).
 				filter(VesselObject.class :: isInstance).map(VesselObject.class :: cast).
 				filter(vessel -> vessel.topologyVersion() == leg.topologyVersion()).isPresent();
@@ -371,14 +424,25 @@ final class VesselTopology
 	boolean isLoaded(UUID id)
 	{
 		VesselObject vessel = this.vessels.get(id);
-		return !this.changes.contains(id) && vessel != null && loaded(vessel);
+		if (vessel == null || this.changes.contains(id))
+			return false;
+		if (this.verified.contains(id))
+			return true;
+		if (loaded(vessel))
+		{
+			this.verified.add(id);
+			return true;
+		}
+		if (this.edges.containsKey(id))
+			queue(id);
+		return false;
 	}
 
 	@Nullable
 	Component indexedComponent(UUID id)
 	{
 		VesselTopology.Edge edge = this.edges.get(id);
-		return edge == null ? null : this.components.get(edge.first);
+		return edge == null ? null : indexed(edge.first);
 	}
 
 	@Nullable
@@ -395,8 +459,8 @@ final class VesselTopology
 
 	private @Nullable Component component(Vertex vertex)
 	{
-		Component component = this.components.get(vertex);
-		if ((component == null || component.retired) && this.adjacency.containsKey(vertex))
+		Component component = indexed(vertex);
+		if (component == null && this.adjacency.containsKey(vertex))
 			this.componentRequests.add(vertex);
 		return component != null && component.ready() ? component : null;
 	}
@@ -423,11 +487,11 @@ final class VesselTopology
 			if (!this.componentRequests.isEmpty() && (this.building.isEmpty() || budget % 4 == 0))
 			{
 				Vertex next = this.componentRequests.removeFirst();
-				VesselTopology.Component owner = this.components.get(next);
-				if (owner != null && !owner.retired || !this.adjacency.containsKey(next))
+				VesselTopology.Component owner = indexed(next);
+				if (owner != null || !this.adjacency.containsKey(next))
 					continue;
 				VesselTopology.Component component = new Component(++this.sequence);
-				this.components.put(next, component);
+				this.components.put(next, component.membership);
 				component.open.add(next);
 				this.building.add(component);
 				continue;
@@ -436,7 +500,7 @@ final class VesselTopology
 				break;
 			VesselTopology.Component component = this.building.removeFirst();
 			visit(component);
-			if (!component.retired && !component.complete)
+			if (component.membership.component != null && !component.complete)
 				this.building.add(component);
 		}
 	}
@@ -453,13 +517,14 @@ final class VesselTopology
 			UUID id = edge.vessel.id();
 			if (this.changes.contains(id))
 				component.pending.add(id);
-			component.account(id, maintenance(edge));
+			if (component.account(id, maintenance(edge)) && this.listener != null)
+				this.listener.assigned(id, component.sequence);
 			Vertex other = edge.other(current);
-			VesselTopology.Component owner = this.components.get(other);
+			VesselTopology.Component owner = indexed(other);
 			if (owner == component)
 				continue;
 			// Concurrent floods met. Only the older one continues across the shared graph.
-			if (owner != null && !owner.retired)
+			if (owner != null)
 			{
 				if (owner.sequence < component.sequence)
 				{
@@ -468,7 +533,7 @@ final class VesselTopology
 				}
 				retire(owner);
 			}
-			this.components.put(other, component);
+			this.components.put(other, component.membership);
 			component.open.add(other);
 		}
 		component.complete = component.open.isEmpty();
@@ -538,6 +603,7 @@ final class VesselTopology
 			VesselTopology.RouteSearch search = component.searches.pollFirstEntry().getValue();
 			if (search.step())
 			{
+				search.progress.active = false;
 				component.routes.put(search.key, search.result());
 				if (component.routes.size() > MAX_SEARCHES)
 					component.routes.pollFirstEntry();
@@ -607,7 +673,7 @@ final class VesselTopology
 		private final Set<UUID> pending = new HashSet<>();
 		private final LinkedHashMap<RouteKey, Optional<List<Leg>>> routes = new LinkedHashMap<>(16, 0.75f, true);
 		private final LinkedHashMap<RouteKey, RouteSearch> searches = new LinkedHashMap<>();
-		private boolean retired;
+		private final Membership membership = new Membership(this);
 		private boolean complete;
 
 		Component(long sequence)
@@ -615,13 +681,14 @@ final class VesselTopology
 			this.sequence = sequence;
 		}
 
-		void account(UUID id, double cost)
+		boolean account(UUID id, double cost)
 		{
 			if (!this.edges.add(id))
-				return;
+				return false;
 			this.maintenance += cost;
 			if (this.representative == null || id.compareTo(this.representative) < 0)
 				this.representative = id;
+			return true;
 		}
 
 		double generation(double power, Set<BlockPos> credited, java.util.function.Predicate<BlockPos> active)
@@ -638,9 +705,22 @@ final class VesselTopology
 			return generated;
 		}
 
+		@Nullable RouteProgress pending(Vertex from, End to, Set<Directed> blocked)
+		{
+			RouteSearch search = this.searches.get(new RouteKey(from, to, blocked));
+			return search == null ? null : search.progress;
+		}
+
+		private void cancelSearches()
+		{
+			for (RouteSearch search : this.searches.values())
+				search.progress.active = false;
+			this.searches.clear();
+		}
+
 		boolean ready()
 		{
-			return this.complete && !this.retired && this.pending.isEmpty();
+			return this.complete && this.membership.component != null && this.pending.isEmpty();
 		}
 	}
 
@@ -656,8 +736,20 @@ final class VesselTopology
 	{
 	}
 
+	/** A sleeping shipment must not retain a retired graph or its search frontier. */
+	static final class RouteProgress
+	{
+		private boolean active = true;
+
+		boolean active()
+		{
+			return this.active;
+		}
+	}
+
 	private final class RouteSearch
 	{
+		private final RouteProgress progress = new RouteProgress();
 		private final RouteKey key;
 		private final Map<Vertex, Double> distances = new HashMap<>();
 		private final Map<Vertex, Parent> parents = new HashMap<>();

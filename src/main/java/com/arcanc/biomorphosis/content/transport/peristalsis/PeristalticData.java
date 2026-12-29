@@ -18,6 +18,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 
@@ -41,6 +42,7 @@ final class PeristalticData extends SavedData
 
 	final Map<UUID, Shipment> shipments = new LinkedHashMap<>();
 	final Set<UUID> pausedReceptors = new HashSet<>();
+	private CompoundTag original = new CompoundTag();
 	private boolean writable = true;
 	final CargoRecovery spleens = new CargoRecovery(this, () -> this.writable);
 
@@ -54,9 +56,15 @@ final class PeristalticData extends SavedData
 		PeristalticData data = new PeristalticData();
 		try
 		{
+			if (tag.contains("format") && (!tag.contains("format", Tag.TAG_INT) || tag.getInt("format") != 1))
+				throw new IllegalArgumentException("Unsupported peristaltic save format");
 			Contents contents = CODEC.parse(registries.createSerializationContext(NbtOps.INSTANCE), tag).getOrThrow();
 			for (Shipment shipment : contents.shipments)
-				if (data.shipments.putIfAbsent(shipment.cargo.id(), shipment) != null)
+				if (shipment.cargo().movement().isPresent() && !(shipment.cargo().movement().get() instanceof PeristalticMedium.State) ||
+						shipment.awaitingReceiver() && (!shipment.reactionProduct() || shipment.cargo().returning() ||
+								shipment.cargo().movement().isEmpty() || shipment.cargo().recipient().isPresent()))
+					throw new IllegalArgumentException("Invalid shipment " + shipment.cargo().id());
+				else if (data.shipments.putIfAbsent(shipment.cargo.id(), shipment) != null)
 					throw new IllegalArgumentException("Duplicate cargo " + shipment.cargo.id());
 			data.pausedReceptors.addAll(contents.paused);
 			data.spleens.load(contents.spleens(), data.shipments.keySet());
@@ -67,6 +75,8 @@ final class PeristalticData extends SavedData
 		catch (RuntimeException exception)
 		{
 			Database.LOGGER.error("Cannot load {}. Peristaltic transport is read-only.", Database.Transport.PERISTALTIC_DATA, exception);
+			data = new PeristalticData();
+			data.original = tag.copy();
 			data.writable = false;
 			return data;
 		}
@@ -85,8 +95,12 @@ final class PeristalticData extends SavedData
 	@Override
 	public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries)
 	{
-		return (CompoundTag)CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
+		if (!this.writable)
+			return this.original.copy();
+		CompoundTag encoded = (CompoundTag)CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE),
 				new Contents(List.copyOf(this.shipments.values()), List.copyOf(this.pausedReceptors), this.spleens.save())).getOrThrow();
+		encoded.putInt("format", 1);
+		return encoded;
 	}
 
 	/** Heat is evaluated lazily. Repeated samples in a tick contribute only the strongest source. */

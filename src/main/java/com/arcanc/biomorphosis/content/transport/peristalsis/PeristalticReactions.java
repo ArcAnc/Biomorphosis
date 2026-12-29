@@ -39,15 +39,19 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	private final ServerLevel level;
 	private final VesselTopology topology;
 	private final PeristalticNetwork network;
+	private final ReceptorPlanner receptors;
 	private final PeristalticContacts contacts;
 	private final WorldObjectManager objects;
+	private final Map<InteractionEngine.Pair, PeristalticContacts.Collision> waiting = new LinkedHashMap<>();
+	private final Set<UUID> held = new HashSet<>();
 	private final InteractionEngine engine = new InteractionEngine();
 
-	PeristalticReactions(ServerLevel level, VesselTopology topology, PeristalticNetwork network)
+	PeristalticReactions(ServerLevel level, VesselTopology topology, PeristalticNetwork network, ReceptorPlanner receptors)
 	{
 		this.level = level;
 		this.topology = topology;
 		this.network = network;
+		this.receptors = receptors;
 		this.contacts = new PeristalticContacts(level, network);
 		this.objects = WorldObjectManager.get(level);
 	}
@@ -62,19 +66,46 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		return this.contacts.probe(cargo, edge, before, travelled, limit);
 	}
 
+	boolean deferred(UUID id)
+	{
+		return this.held.contains(id) || this.contacts.deferred(id) || this.engine.deferred(id);
+	}
+
+	@Override
+	public boolean complete(UUID id)
+	{
+		return !this.contacts.deferred(id);
+	}
+
 	void tick()
 	{
 		InteractionCatalog catalog = InteractionCatalog.get(this.level);
-		PeristalticContacts.Batch batch = this.contacts.collect(catalog);
+		PeristalticContacts.Batch batch = this.contacts.collect(catalog, this.engine.capacity(),
+				Math.min(COLLISION_BUDGET, PeristalticData.MAX_SHIPMENTS - this.waiting.size()), this.topology);
+		this.waiting.putAll(batch.collisions());
 		Set<InteractionEngine.Pair> matched = this.engine.process(catalog, this.level, batch.samples(), this);
-		List<Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision>> pairs = batch.collisions().entrySet().stream().
-				sorted(Map.Entry.comparingByKey(Comparator.comparing(InteractionEngine.Pair :: first).thenComparing(InteractionEngine.Pair :: second))).
-				limit(COLLISION_BUDGET).toList();
-		for (Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision> entry : pairs)
+		this.held.clear();
+		int resolved = 0;
+		Iterator<Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision>> iterator = this.waiting.entrySet().iterator();
+		while (iterator.hasNext())
 		{
+			Map.Entry<InteractionEngine.Pair, PeristalticContacts.Collision> entry = iterator.next();
+			InteractionEngine.Pair pair = entry.getKey();
 			PeristalticContacts.Collision collision = entry.getValue();
-			if (!matched.contains(entry.getKey()) && valid(collision.first()) && valid(collision.second()))
+			if (matched.contains(pair) || !collision.contact().location().isAvailable(this.level) ||
+					!valid(collision.first()) || !valid(collision.second()))
+				iterator.remove();
+			else if (resolved < COLLISION_BUDGET && !this.engine.deferred(pair.first()) && !this.engine.deferred(pair.second()))
+			{
+				iterator.remove();
+				resolved++;
 				conflict(collision);
+			}
+			else
+			{
+				this.held.add(pair.first());
+				this.held.add(pair.second());
+			}
 		}
 	}
 
@@ -90,7 +121,7 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		InteractionExecutionPlan merge = InteractionEngine.mergePlan(this.level, collision.contact(), first, second);
 		if (!merge.changes().isEmpty() && commit(merge))
 			return;
-		this.network.shipment(second.cargo().id()).ifPresent(this.network :: returnUnreacted);
+		this.network.shipment(second.cargo().id()).ifPresent(this.network :: beginReturn);
 	}
 
 	private boolean precedes(TransportCargo first, TransportCargo second)
@@ -107,7 +138,7 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	@Override
 	public Optional<TransportCargo> current(UUID id)
 	{
-		return this.network.cargo(id).filter(cargo -> cargo.movement().isPresent());
+		return this.network.cargo(id).filter(cargo -> !cargo.returning() && cargo.movement().isPresent());
 	}
 
 	@Override
@@ -128,7 +159,10 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	{
 		if (participant instanceof InteractionParticipant.Cargo cargo)
 			return this.network.cargo(cargo.cargo().id()).filter(current -> !current.returning() &&
-					current.movement().isPresent() && equivalent(current.resource(), cargo.cargo().resource())).isPresent();
+					current.movement().equals(cargo.cargo().movement()) && current.recipient().equals(cargo.cargo().recipient()) &&
+					current.position().equals(cargo.cargo().position()) && current.movement().orElse(null) instanceof State state &&
+					this.topology.isLoaded(state.leg().vessel()) && this.topology.exists(state.leg()) &&
+					equivalent(current.resource(), cargo.cargo().resource())).isPresent();
 		return participant.present(this.level);
 	}
 
@@ -140,7 +174,8 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 	@Override
 	public boolean commit(InteractionExecutionPlan plan)
 	{
-		if (!this.level.getServer().isSameThread() || !plan.contact().location().isAvailable(this.level))
+		if (plan.level() != this.level || !this.level.getServer().isSameThread() || !plan.contact().location().isAvailable(this.level) ||
+				!plan.roles().values().stream().allMatch(this :: valid))
 			return false;
 		VesselTopology.Edge edge = this.topology.edge(plan.contact().space());
 		if (edge == null || !this.topology.isLoaded(edge.vessel().id()) ||
@@ -317,7 +352,10 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		}
 		else if (direction.isEmpty())
 		{
-			PeristalticReactions.ProductDestination destination = productDestination(cargo, edge, assigned);
+			// A collection draft is recreated until its world resource can be claimed.
+			UUID requester = product.kind() == InteractionExecutionPlan.ProductKind.COLLECTION &&
+					product.origin().orElse(null) instanceof InteractionParticipant.Cargo owner ? owner.cargo().id() : cargo.id();
+			PeristalticReactions.ProductDestination destination = productDestination(requester, cargo, edge, assigned);
 			awaitingReceiver = destination.pending();
 			if (destination.target().isPresent())
 			{
@@ -372,21 +410,24 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		return true;
 	}
 
-	ProductDestination productDestination(TransportCargo cargo, VesselTopology.Edge edge, Map<BlockTransportEndpoint, Integer> assigned)
+	ProductDestination productDestination(UUID requester, TransportCargo cargo, VesselTopology.Edge edge, Map<BlockTransportEndpoint, Integer> assigned)
 	{
-		ReceptorPlanner.ReceiverSearch forward = receiver(cargo, edge, true, assigned);
-		ReceptorPlanner.ReceiverSearch backward = receiver(cargo, edge, false, assigned);
+		ReceptorPlanner.ReceiverSearch forward = receiver(requester, cargo, edge, true, assigned);
+		ReceptorPlanner.ReceiverSearch backward = receiver(requester, cargo, edge, false, assigned);
 		boolean chooseBack = forward.target().isEmpty() ||
 				backward.target().isPresent() && compare(backward.target().get(), forward.target().get()) < 0;
 		Optional<ReceptorPlanner.TargetChoice> choice = chooseBack ? backward.target() : forward.target();
-		return new ProductDestination(choice, !chooseBack, choice.isEmpty() && (forward.pending() || backward.pending()));
+		boolean pending = choice.isEmpty() && (forward.pending() || backward.pending());
+		if (!pending)
+			this.receptors.finishProducts(requester);
+		return new ProductDestination(choice, !chooseBack, pending);
 	}
 
-	private ReceptorPlanner.ReceiverSearch receiver(TransportCargo cargo, VesselTopology.Edge edge, boolean forward,
+	private ReceptorPlanner.ReceiverSearch receiver(UUID requester, TransportCargo cargo, VesselTopology.Edge edge, boolean forward,
 													Map<BlockTransportEndpoint, Integer> assigned)
 	{
 		PeristalticMedium.Leg leg = new Leg(edge.vessel().id(), edge.vessel().topologyVersion(), forward);
-		ReceptorPlanner.ReceiverSearch search = this.network.reactionReceiver(cargo, edge, leg);
+		ReceptorPlanner.ReceiverSearch search = this.receptors.product(requester, cargo, edge, leg);
 		if (search.target().filter(choice -> assigned.containsKey(choice.endpoint())).isPresent())
 			return new ReceptorPlanner.ReceiverSearch(Optional.empty(), true);
 		return search;
