@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.effect;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import net.minecraft.core.BlockPos;
@@ -69,6 +69,6 @@ public class InfestationEffect extends MobEffect
 			return;
 
 		BlockPos pos = livingEntity.blockPosition();
-		Registration.EntityReg.MOB_LARVA.getEntityHolder().get().spawn(level, pos, MobSpawnType.MOB_SUMMONED);
+		EntityReg.MOB_LARVA.getEntityHolder().get().spawn(level, pos, MobSpawnType.MOB_SUMMONED);
 	}
 }

@@ -13,7 +13,9 @@ package com.arcanc.biomorphosis.data;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorType;
 import com.arcanc.biomorphosis.content.organic_armor.IOrganicArmorEffect;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorFluidEffect;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.OrganicArmorReg;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
 import com.arcanc.biomorphosis.util.Database;
 import com.google.common.base.Preconditions;
@@ -37,10 +39,10 @@ public class BioOrganicArmorProvider extends BioRegistryData
 	protected void addContent()
 	{
 		addType("organic", "organic", List.of(
-				new OrganicArmorType.PieceParams(Registration.ItemReg.LIFELESS_HELMET.getId(), Database.rl("organic_armor/helmet"), EquipmentSlot.HEAD, 2, 200),
-				new OrganicArmorType.PieceParams(Registration.ItemReg.LIFELESS_CHESTPLATE.getId(), Database.rl("organic_armor/chest"), EquipmentSlot.CHEST, 6, 200),
-				new OrganicArmorType.PieceParams(Registration.ItemReg.LIFELESS_LEGGINGS.getId(), Database.rl("organic_armor/pants"), EquipmentSlot.LEGS, 4, 200),
-				new OrganicArmorType.PieceParams(Registration.ItemReg.LIFELESS_BOOTS.getId(), Database.rl("organic_armor/boots"), EquipmentSlot.FEET, 2, 200)));
+				new OrganicArmorType.PieceParams(ItemReg.LIFELESS_HELMET.getId(), Database.rl("organic_armor/helmet"), EquipmentSlot.HEAD, 2, 200),
+				new OrganicArmorType.PieceParams(ItemReg.LIFELESS_CHESTPLATE.getId(), Database.rl("organic_armor/chest"), EquipmentSlot.CHEST, 6, 200),
+				new OrganicArmorType.PieceParams(ItemReg.LIFELESS_LEGGINGS.getId(), Database.rl("organic_armor/pants"), EquipmentSlot.LEGS, 4, 200),
+				new OrganicArmorType.PieceParams(ItemReg.LIFELESS_BOOTS.getId(), Database.rl("organic_armor/boots"), EquipmentSlot.FEET, 2, 200)));
 
 		addDefaultEffects("organic");
 	}
@@ -58,9 +60,9 @@ public class BioOrganicArmorProvider extends BioRegistryData
 	private void addDefaultEffects(String typeId)
 	{
 		ResourceLocation organicArmor = Database.rl(typeId);
-		addEffect(typeId + "_acid", Database.rl("acid"), Registration.FluidReg.ACID.type().getId(), organicArmor);
-		addEffect(typeId + "_adrenaline", Database.rl("adrenaline"), Registration.FluidReg.ADRENALINE.type().getId(), organicArmor);
-		addEffect(typeId + "_biomass", Database.rl("biomass"), Registration.FluidReg.BIOMASS.type().getId(), organicArmor);
+		addEffect(typeId + "_acid", Database.rl("acid"), FluidReg.ACID.type().getId(), organicArmor);
+		addEffect(typeId + "_adrenaline", Database.rl("adrenaline"), FluidReg.ADRENALINE.type().getId(), organicArmor);
+		addEffect(typeId + "_biomass", Database.rl("biomass"), FluidReg.BIOMASS.type().getId(), organicArmor);
 	}
 
 	private void addEffect(String id, ResourceLocation effect, ResourceLocation fluidType, ResourceLocation organicArmor)
@@ -79,10 +81,10 @@ public class BioOrganicArmorProvider extends BioRegistryData
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
-		registrySetBuilder.add(Registration.OrganicArmorReg.TYPE_KEY, context ->
+		registrySetBuilder.add(OrganicArmorReg.TYPE_KEY, context ->
 				this.armorDataMap.forEach((location, type) ->
 						context.register(getTypeKey(location), type)));
-		registrySetBuilder.add(Registration.OrganicArmorReg.EFFECT_DATA_KEY, context ->
+		registrySetBuilder.add(OrganicArmorReg.EFFECT_DATA_KEY, context ->
 				this.armorEffectDataMap.forEach((location, effect) ->
 						context.register(getEffectDataKey(location), effect)));
 	}
@@ -90,13 +92,13 @@ public class BioOrganicArmorProvider extends BioRegistryData
 	private ResourceKey<OrganicArmorType> getTypeKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.OrganicArmorReg.TYPE_KEY, location);
+		return getResourceKey(OrganicArmorReg.TYPE_KEY, location);
 	}
 
 	private ResourceKey<IOrganicArmorEffect> getEffectKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.OrganicArmorReg.EFFECT_KEY, location);
+		return getResourceKey(OrganicArmorReg.EFFECT_KEY, location);
 	}
 
 	private ResourceKey<FluidType> getFluidTypeKey(ResourceLocation location)
@@ -108,6 +110,6 @@ public class BioOrganicArmorProvider extends BioRegistryData
 	private ResourceKey<OrganicArmorFluidEffect> getEffectDataKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.OrganicArmorReg.EFFECT_DATA_KEY, location);
+		return getResourceKey(OrganicArmorReg.EFFECT_DATA_KEY, location);
 	}
 }

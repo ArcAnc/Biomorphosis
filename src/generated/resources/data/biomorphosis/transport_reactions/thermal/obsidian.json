@@ -1,0 +1,47 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "host",
+      "tag": "biomorphosis:cooling"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:change_block",
+      "amount": 1000,
+      "state": {
+        "Name": "minecraft:obsidian"
+      },
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "type": "biomorphosis:world_fluid",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:lava"
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "host",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

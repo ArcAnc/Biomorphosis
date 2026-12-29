@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.network.packets;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -32,7 +32,7 @@ public record C2SOpenOrganicArmorInventory() implements IPacket
 		context.enqueueWork(() ->
 		{
 			player.resetLastActionTime();
-			player.openMenu(Registration.MenuTypeReg.ORGANIC_ARMOR_INVENTORY.provide(player), byteBuf -> byteBuf.writeBlockPos(BlockPos.ZERO));
+			player.openMenu(MenuTypeReg.ORGANIC_ARMOR_INVENTORY.provide(player), byteBuf -> byteBuf.writeBlockPos(BlockPos.ZERO));
 		});
 	}
 

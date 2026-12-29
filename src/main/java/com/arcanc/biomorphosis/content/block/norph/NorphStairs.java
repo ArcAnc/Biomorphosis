@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.norph;
 
 import com.arcanc.biomorphosis.content.block.BioStairBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -43,7 +43,7 @@ public class NorphStairs extends BioStairBlock
 	{
 		super.onRemove(state, level, pos, newState, movedByPiston);
 		if (!level.isClientSide())
-			level.setBlockAndUpdate(pos, Registration.BlockReg.NORPHED_DIRT_STAIR_1.get().withPropertiesOf(state));
+			level.setBlockAndUpdate(pos, BlockReg.NORPHED_DIRT_STAIR_1.get().withPropertiesOf(state));
 	}
 
 	@Override
@@ -60,7 +60,7 @@ public class NorphStairs extends BioStairBlock
 	{
 		if (!level.isAreaLoaded(pos, 1))
 			return;
-		NorphOverlay.NorphSpreadConfig config = Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig();
+		NorphOverlay.NorphSpreadConfig config = BlockReg.NORPH_OVERLAY.get().getSpreaderConfig();
 
 		if (config.getSourcePos(level, pos) == null)
 		{
@@ -79,7 +79,7 @@ public class NorphStairs extends BioStairBlock
 				};
 
 		BlockPos testPos = poses[random.nextInt(poses.length)];
-		if (Registration.BlockReg.NORPH_OVERLAY.get().getSpreaderConfig().getSourcePos(level, testPos) == null)
+		if (BlockReg.NORPH_OVERLAY.get().getSpreaderConfig().getSourcePos(level, testPos) == null)
 			return;
 
 		BlockState testState = level.getBlockState(testPos);
@@ -88,7 +88,7 @@ public class NorphStairs extends BioStairBlock
 				!testState.is(BioBlockTags.NORPH) &&
 				!testState.is(BioBlockTags.NORPH_AVOID))
 		{
-			level.setBlock(testPos, Registration.BlockReg.NORPH.get().defaultBlockState(), Block.UPDATE_ALL);
+			level.setBlock(testPos, BlockReg.NORPH.get().defaultBlockState(), Block.UPDATE_ALL);
 			level.blockUpdated(pos, Blocks.AIR);
 			state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
 		}

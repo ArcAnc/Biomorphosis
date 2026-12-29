@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.trades;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrder;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrders;
 import com.google.common.collect.ImmutableMap;
@@ -42,12 +42,12 @@ public class Trades
 						new VillagerTrades.EmeraldForItems(Items.BEETROOT, 15, 999, 2),
 						new VillagerTrades.EmeraldForItems(Blocks.PUMPKIN, 6, 999, 10),
 						new VillagerTrades.EmeraldForItems(Blocks.MELON, 4, 999, 20),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.QUEENS_BRAIN, 1, 5, 25, 15),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.ANTENNAS, 2, 999, 25, 3),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.GUARD_ARMOR_PIECE, 4, 999, 25, 3),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.SWARMLING_HEAD, 1, 999, 25, 3),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.ZIRIS_WING, 2, 999, 25, 3),
-						new VillagerTrades.EmeraldForItems(Registration.ItemReg.INFESTOR_STING, 1, 999, 25, 3)
+						new VillagerTrades.EmeraldForItems(ItemReg.QUEENS_BRAIN, 1, 5, 25, 15),
+						new VillagerTrades.EmeraldForItems(ItemReg.ANTENNAS, 2, 999, 25, 3),
+						new VillagerTrades.EmeraldForItems(ItemReg.GUARD_ARMOR_PIECE, 4, 999, 25, 3),
+						new VillagerTrades.EmeraldForItems(ItemReg.SWARMLING_HEAD, 1, 999, 25, 3),
+						new VillagerTrades.EmeraldForItems(ItemReg.ZIRIS_WING, 2, 999, 25, 3),
+						new VillagerTrades.EmeraldForItems(ItemReg.INFESTOR_STING, 1, 999, 25, 3)
 				}).
 				put(PalladinTraderType.BLACKSMITH, new VillagerTrades.ItemListing[]
 				{

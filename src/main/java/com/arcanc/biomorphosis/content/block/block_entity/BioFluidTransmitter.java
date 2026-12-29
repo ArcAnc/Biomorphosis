@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block.block_entity;
 
 import com.arcanc.biomorphosis.content.block.BioFluidTransmitterBlock;
 import com.arcanc.biomorphosis.content.block.BlockInterfaces;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
@@ -43,7 +43,7 @@ public class BioFluidTransmitter extends BioBaseBlockEntity implements BlockInte
 
 	public BioFluidTransmitter(BlockPos pos, BlockState state)
 	{
-		super(Registration.BETypeReg.BE_FLUID_TRANSMITTER.get(), pos, state);
+		super(BETypeReg.BE_FLUID_TRANSMITTER.get(), pos, state);
 	}
 
 	@Override

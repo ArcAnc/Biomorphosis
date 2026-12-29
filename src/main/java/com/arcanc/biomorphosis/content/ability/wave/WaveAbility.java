@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.ability.wave;
 import com.arcanc.biomorphosis.content.ability.Ability;
 import com.arcanc.biomorphosis.content.ability.AbilityCastAnimations;
 import com.arcanc.biomorphosis.content.ability.IAbilityType;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
@@ -50,7 +50,7 @@ public final class WaveAbility extends Ability
 	@Override
 	public Optional<SoundEvent> getCastSound()
 	{
-		return Optional.of(Registration.SoundReg.WAVE_CAST.get());
+		return Optional.of(SoundReg.WAVE_CAST.get());
 	}
 
 	@Override

@@ -13,10 +13,15 @@ import com.arcanc.biomorphosis.content.block.BioFluidTransmitterBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.BioFluidTransmitter;
 import com.arcanc.biomorphosis.content.block.norph.source.NorphSourceBlock;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselPreview;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
+import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
+import com.arcanc.biomorphosis.content.transport.ballistic.ShellProfile;
+import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorConfiguration;
@@ -39,6 +44,7 @@ import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -68,10 +74,47 @@ import java.util.UUID;
 public final class VesselGameTests
 {
 	@GameTest(template = "vessel")
+	public static void transportProfileRegistries(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		ResourceLocation standard = VesselProfiles.DEFAULT;
+		test.assertTrue(VesselProfiles.vessel(level, standard).orElseThrow().speed() == 0.2 &&
+				VesselProfiles.node(level, standard).orElseThrow().ports() == 8 &&
+				VesselProfiles.peristalsis(level).equals(new VesselProfiles.Peristalsis(20, 0.25)), "Missing built-in network profiles");
+		test.assertTrue(ShellProfile.get(level, ShellProfile.STANDARD).orElseThrow().capacity() == 8 &&
+				ShellProfile.get(level, Database.rl("phase")).orElseThrow().portal() &&
+				ShellProfile.get(level, Database.rl("demolition")).orElseThrow().permeable() &&
+				ShellProfile.get(level, Database.rl("permeable")).orElseThrow().permeable(), "Missing shell profiles");
+		test.assertTrue(InteractionCatalog.get(level).wallGroups().contains(Database.rl("farming")), "Missing wall group");
+		ResourceLocation custom = ResourceLocation.fromNamespaceAndPath("testpack", "compact");
+		test.assertTrue(VesselProfiles.node(level, custom).orElseThrow().ports() == 3 &&
+				ShellProfile.get(level, custom).orElseThrow().capacity() == 2, "Custom profiles not loaded");
+		TransportDefinitions definitions = TransportDefinitions.get(level);
+		StackResources.Item clock = new StackResources.Item(Items.CLOCK.getDefaultInstance());
+		test.assertTrue(definitions.unitVolume(clock) == 0.5 && definitions.mass(clock, Optional.of(custom)) == 3.25,
+				"Custom resource volume or mass ignored");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
+	public static void nodeInductionDatapack(GameTestHelper test)
+	{
+		ServerLevel level = test.getLevel();
+		ResourceLocation file = Database.rl("node_inductions/spleen.json");
+		test.assertTrue(level.getServer().getResourceManager().getResource(file).isPresent(), "Missing induction at " + file);
+		NodeInduction rule = level.registryAccess().registryOrThrow(NodeInduction.KEY).getOptional(NodeInduction.SPLEEN).orElseThrow();
+		test.assertTrue(rule.result().equals(NodeInduction.SPLEEN) && rule.ingredient().test(Items.CHEST.getDefaultInstance()),
+				"Missing chest induction for the spleen");
+		test.assertTrue(NodeInduction.matches(level.registryAccess(), Items.CHEST.getDefaultInstance()) &&
+				!NodeInduction.matches(level.registryAccess(), Items.STONE.getDefaultInstance()), "Incorrect induction ingredient");
+		test.succeed();
+	}
+
+	@GameTest(template = "vessel")
 	public static void manipulatorModeCycle(GameTestHelper test)
 	{
 		FakePlayer player = new FakePlayer(test.getLevel(), new GameProfile(UUID.randomUUID(), "ModeTester"));
-		ItemStack wrench = new ItemStack(Registration.ItemReg.WRENCH.get());
+		ItemStack wrench = new ItemStack(ItemReg.WRENCH.get());
 		player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
 		test.assertTrue(VesselTool.Mode.CODEC.parse(NbtOps.INSTANCE, StringTag.valueOf("recovery")).getOrThrow() ==
 				VesselTool.Mode.NORMAL, "Legacy recovery mode failed to load");
@@ -93,8 +136,8 @@ public final class VesselGameTests
 		for (int offset = 0; offset <= 5; offset++)
 			level.setBlockAndUpdate(start.east(offset), Blocks.STONE.defaultBlockState());
 		FakePlayer player = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "VesselBuilder"));
-		ItemStack wrench = new ItemStack(Registration.ItemReg.WRENCH.get());
-		wrench.set(Registration.DataComponentsReg.VESSEL_TOOL_MODE, VesselTool.Mode.VESSEL);
+		ItemStack wrench = new ItemStack(ItemReg.WRENCH.get());
+		wrench.set(DataComponentsReg.VESSEL_TOOL_MODE, VesselTool.Mode.VESSEL);
 		player.setItemInHand(InteractionHand.MAIN_HAND, wrench);
 		Vec3 point = Vec3.atBottomCenterOf(start.above());
 		player.moveTo(point.x, point.y, point.z, 0, 90);
@@ -155,7 +198,7 @@ public final class VesselGameTests
 		Vec3 tip = new Vec3(1.5 / 16, 9.0 / 16, 3.0 / 16);
 		for (Direction facing : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST))
 		{
-			BlockState state = Registration.BlockReg.NORPH_SOURCE.get().defaultBlockState().setValue(NorphSourceBlock.HORIZONTAL_FACING, facing);
+			BlockState state = BlockReg.NORPH_SOURCE.get().defaultBlockState().setValue(NorphSourceBlock.HORIZONTAL_FACING, facing);
 			VoxelShape shape = state.getShape(test.getLevel(), pos);
 			AABB bounds = shape.bounds();
 			test.assertTrue(bounds.minY == 0 && bounds.maxY == 14.0 / 16, "Source extends outside its visible height");
@@ -171,12 +214,12 @@ public final class VesselGameTests
 	@GameTest(template = "vessel")
 	public static void manipulatorModes(GameTestHelper test)
 	{
-		ItemStack stack = Registration.ItemReg.WRENCH.get().getDefaultInstance();
+		ItemStack stack = ItemReg.WRENCH.get().getDefaultInstance();
 		test.assertTrue(VesselTool.mode(stack) == VesselTool.Mode.NORMAL, "Missing default mode");
 		HashSet<Integer> colors = new HashSet<Integer>();
 		for (VesselTool.Mode mode : VesselTool.Mode.values())
 		{
-			stack.set(Registration.DataComponentsReg.VESSEL_TOOL_MODE, mode);
+			stack.set(DataComponentsReg.VESSEL_TOOL_MODE, mode);
 			test.assertTrue(VesselTool.mode(stack.copy()) == mode && colors.add(mode.color()) && mode.color() >>> 24 == 255,
 					"Manipulator mode must have a distinct opaque indicator");
 		}
@@ -186,8 +229,8 @@ public final class VesselGameTests
 	private static Attachments.Surface transmitter(GameTestHelper test, BlockPos start)
 	{
 		ServerLevel level = test.getLevel();
-		level.setBlockAndUpdate(start, Registration.BlockReg.NORPH.get().defaultBlockState());
-		level.setBlockAndUpdate(start.above(), Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
+		level.setBlockAndUpdate(start, BlockReg.NORPH.get().defaultBlockState());
+		level.setBlockAndUpdate(start.above(), BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 				setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
 		test.runAfterDelay(2, () -> PeristalticNetwork.get(level).powerAt(start.above()));
 		return new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5));

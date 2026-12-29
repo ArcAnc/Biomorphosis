@@ -1,0 +1,45 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:environment",
+      "daylight": true,
+      "min_light": 14
+    },
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "target",
+      "tag": "biomorphosis:photosensitive"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:stimulate",
+      "power": 1.25,
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10,
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 10
+  }
+}

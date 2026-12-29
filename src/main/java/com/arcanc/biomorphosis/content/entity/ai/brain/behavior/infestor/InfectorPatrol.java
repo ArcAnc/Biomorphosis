@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor;
 
 import com.arcanc.biomorphosis.content.entity.Infestor;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -34,8 +34,8 @@ public class InfectorPatrol extends Behavior<Infestor>
 		super(Map.of(
 				MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
 				MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.INFESTOR_HOME_POS.get(), MemoryStatus.VALUE_PRESENT
+				AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_ABSENT,
+				AIReg.INFESTOR_HOME_POS.get(), MemoryStatus.VALUE_PRESENT
 		), 40);
 		this.radius = radius;
 		this.speedModifier = speedModifier;
@@ -50,7 +50,7 @@ public class InfectorPatrol extends Behavior<Infestor>
 	@Override
 	protected void start(ServerLevel level, Infestor entity, long gameTime)
 	{
-		Optional<BlockPos> home = entity.getBrain().getMemory(Registration.AIReg.INFESTOR_HOME_POS.get());
+		Optional<BlockPos> home = entity.getBrain().getMemory(AIReg.INFESTOR_HOME_POS.get());
 		if (home.isEmpty())
 			return;
 

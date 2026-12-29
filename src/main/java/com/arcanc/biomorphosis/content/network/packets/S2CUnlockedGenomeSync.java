@@ -14,7 +14,8 @@ import com.arcanc.biomorphosis.content.event.OverlayRenderHandler;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -53,15 +54,15 @@ public record S2CUnlockedGenomeSync(UnlockedGenome unlockedGenome, List<GeneInst
 			Player player = context.player();
 			if (!(player instanceof LocalPlayer localPlayer))
 				return;
-			localPlayer.setData(Registration.DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome());
+			localPlayer.setData(DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome());
 
 
 			if (!this.newGenes.isEmpty())
 				this.newGenes.forEach(geneInstance ->
 					{
 						GeneDefinition definition = level.registryAccess().
-								lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY).
-								getOrThrow(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, geneInstance.id())).
+								lookupOrThrow(GenomeReg.DEFINITION_KEY).
+								getOrThrow(ResourceKey.create(GenomeReg.DEFINITION_KEY, geneInstance.id())).
 								value();
 						if (definition == null)
 							return;

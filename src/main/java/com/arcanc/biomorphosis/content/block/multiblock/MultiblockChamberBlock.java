@@ -10,12 +10,12 @@
 package com.arcanc.biomorphosis.content.block.multiblock;
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPartBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 
 public class MultiblockChamberBlock extends StaticMultiblockPartBlock<MultiblockChamber>
 {
 	public MultiblockChamberBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER, props);
+		super(BETypeReg.BE_MULTIBLOCK_CHAMBER, props);
 	}
 }

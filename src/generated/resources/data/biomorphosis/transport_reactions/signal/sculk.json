@@ -1,0 +1,39 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:peristaltic"
+    },
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "target",
+      "tag": "biomorphosis:audible"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:vibration",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

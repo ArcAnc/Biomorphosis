@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.item;
 
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.mojang.serialization.Codec;
@@ -159,7 +159,7 @@ public class FluidCapsuleItem extends BioBaseItem
 
 	public static CapsuleContainer getContainer(ItemStack stack)
 	{
-		return stack.getOrDefault(Registration.DataComponentsReg.FLUID_CAPSULE.get(), CapsuleContainer.EMPTY);
+		return stack.getOrDefault(DataComponentsReg.FLUID_CAPSULE.get(), CapsuleContainer.EMPTY);
 	}
 
 	public static int getCapacity(ItemStack stack)
@@ -171,9 +171,9 @@ public class FluidCapsuleItem extends BioBaseItem
 	{
 		int capacity = getCapacity(stack);
 		if (fluid.isEmpty() && capacity == DEFAULT_CAPACITY)
-			stack.remove(Registration.DataComponentsReg.FLUID_CAPSULE.get());
+			stack.remove(DataComponentsReg.FLUID_CAPSULE.get());
 		else
-			stack.set(Registration.DataComponentsReg.FLUID_CAPSULE.get(), new CapsuleContainer(fluid, capacity));
+			stack.set(DataComponentsReg.FLUID_CAPSULE.get(), new CapsuleContainer(fluid, capacity));
 	}
 
 	public static boolean tryFillFromBlockHandler(ItemStack stack, Level level, BlockPos pos, Direction direction)

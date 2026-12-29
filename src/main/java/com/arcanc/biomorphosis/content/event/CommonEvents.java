@@ -30,15 +30,15 @@ import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
 import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.mutations.GenomeHandler;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticCommands;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
-import com.arcanc.biomorphosis.content.transport.ballistic.ShellProfile;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionExecutionPlan;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticEvents;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.worldgen.biome.OverworldRegion;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSurfaceRuleData;
@@ -59,6 +59,7 @@ import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.fluids.capability.wrappers.FluidBucketWrapper;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -77,7 +78,12 @@ public class CommonEvents
 		InfestationHandler.register(modEventBus);
 		CommonAbilitiesHandler.register(modEventBus);
 		ChestMenu.registerEvents();
-		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> SquadOrders.clear(event.getServer()));
+		NeoForge.EVENT_BUS.addListener((ServerAboutToStartEvent event) -> InteractionCatalog.initialize(event.getServer()));
+		NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) ->
+		{
+			InteractionCatalog.clear(event.getServer());
+			SquadOrders.clear(event.getServer());
+		});
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: validateSwarmSpawn);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, CommonEvents :: removeDeadSwarmMember);
 		NeoForge.EVENT_BUS.addListener(CommonEvents :: preventChrysalisBlockBreak);
@@ -151,7 +157,7 @@ public class CommonEvents
 	@SuppressWarnings("unchecked")
 	private static void registerEntityAttributes(final EntityAttributeCreationEvent event)
 	{
-		Registration.EntityReg.ENTITY_TYPES.getEntries().stream().
+		EntityReg.ENTITY_TYPES.getEntries().stream().
 				map(DeferredHolder::get).
 				filter(entityType -> LivingEntity.class.isAssignableFrom(entityType.getBaseClass())).
 				map(entityType -> (BioEntityType<LivingEntity>)entityType).
@@ -164,29 +170,29 @@ public class CommonEvents
 
 	private static void registerCapabilitiesEvent(final RegisterCapabilitiesEvent event)
 	{
-		Registration.ItemReg.ITEMS.getEntries().stream().filter(item -> item.get() instanceof BioBucketItem).
+		ItemReg.ITEMS.getEntries().stream().filter(item -> item.get() instanceof BioBucketItem).
 				map(DeferredHolder :: get).
 				forEach(item -> event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidBucketWrapper(stack), item));
 
 		BioBallisticOrganBlockEntity.registerCapabilities(event);
 
-		event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidCapsuleItem.CapsuleFluidHandler(stack), Registration.ItemReg.FLUID_CAPSULE.get());
+		event.registerItem(Capabilities.FluidHandler.ITEM, (stack, ctx) -> new FluidCapsuleItem.CapsuleFluidHandler(stack), ItemReg.FLUID_CAPSULE.get());
 
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_FLUID_STORAGE.get(), BioFluidStorage :: getHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), MultiblockFluidStorage :: getHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_CRUSHER.get(), BioCrusher :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_CRUSHER.get(), BioCrusher :: getItemHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_SQUEEZER.get(), BioSqueezer :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_SQUEEZER.get(), BioSqueezer :: getItemHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_STOMACH.get(), BioStomach :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_STOMACH.get(), BioStomach :: getItemHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_CATCHER.get(), BioCatcher :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_FORGE.get(), BioForge :: getItemHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_FORGE.get(), BioForge :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), MultiblockChamber :: getItemHandler);
-		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, Registration.BETypeReg.BE_CHEST.get(), BioChest :: getItemHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_TURRET.get(), MultiblockTurret :: getFluidHandler);
-		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, Registration.BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), MultiblockChrysalis :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_FLUID_STORAGE.get(), BioFluidStorage :: getHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), MultiblockFluidStorage :: getHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_CRUSHER.get(), BioCrusher :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_CRUSHER.get(), BioCrusher :: getItemHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_SQUEEZER.get(), BioSqueezer :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_SQUEEZER.get(), BioSqueezer :: getItemHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_STOMACH.get(), BioStomach :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_STOMACH.get(), BioStomach :: getItemHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_CATCHER.get(), BioCatcher :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_FORGE.get(), BioForge :: getItemHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_FORGE.get(), BioForge :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), MultiblockChamber :: getItemHandler);
+		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, BETypeReg.BE_CHEST.get(), BioChest :: getItemHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_MULTIBLOCK_TURRET.get(), MultiblockTurret :: getFluidHandler);
+		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), MultiblockChrysalis :: getFluidHandler);
 	}
 
 	private static void registerCommands()
@@ -200,10 +206,7 @@ public class CommonEvents
 	private static void registerReloadListeners()
 	{
 		NeoForge.EVENT_BUS.addListener(TransportDefinitions :: addReloadListener);
-		NeoForge.EVENT_BUS.addListener(InteractionCatalog :: addReloadListener);
 		NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, InteractionExecutionPlan :: positionDrop);
-		NeoForge.EVENT_BUS.addListener(VesselProfiles :: addReloadListener);
 		NeoForge.EVENT_BUS.addListener(VesselTool :: updatePreviews);
-		NeoForge.EVENT_BUS.addListener(ShellProfile :: addReloadListener);
 	}
 }

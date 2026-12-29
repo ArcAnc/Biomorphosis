@@ -12,7 +12,9 @@ package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.entity.ai.brain.InfestorBrain;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
 import com.arcanc.pulselib.content.animatable.PAnimationManager;
@@ -106,7 +108,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 												  MobSpawnType spawnType,
 												  @Nullable SpawnGroupData spawnGroupData)
 	{
-		this.getBrain().setMemory(Registration.AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
+		this.getBrain().setMemory(AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
 		return super.finalizeSpawn(level, difficulty, spawnType, spawnGroupData);
 	}
 
@@ -115,7 +117,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 		if (!isValidInfestationTarget(this, target))
 			return;
 
-		target.addEffect(new MobEffectInstance(Registration.EffectReg.INFESTATION, -1, 0, false, true, true));
+		target.addEffect(new MobEffectInstance(EffectReg.INFESTATION, -1, 0, false, true, true));
 		if (target instanceof Mob mob && mob.getTarget() == this)
 			mob.setTarget(null);
 	}
@@ -124,7 +126,7 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	{
 		if (!SwarmTargeting.isValidSwarmEnemy(infestor, target))
 			return false;
-		if (target.hasEffect(Registration.EffectReg.INFESTATION))
+		if (target.hasEffect(EffectReg.INFESTATION))
 			return false;
 		if (target instanceof Drowned)
 			return false;
@@ -135,8 +137,8 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 
 	private void ensureHomeMemory()
 	{
-		if (this.getBrain().getMemory(Registration.AIReg.INFESTOR_HOME_POS.get()).isEmpty())
-			this.getBrain().setMemory(Registration.AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
+		if (this.getBrain().getMemory(AIReg.INFESTOR_HOME_POS.get()).isEmpty())
+			this.getBrain().setMemory(AIReg.INFESTOR_HOME_POS.get(), this.blockPosition());
 	}
 
 	@Override
@@ -166,19 +168,19 @@ public class Infestor extends Monster implements PAnimatable<Infestor>
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_INFESTOR.getSounds().getDeathSound().get();
+		return EntityReg.MOB_INFESTOR.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_INFESTOR.getSounds().getHurtSound().get();
+		return EntityReg.MOB_INFESTOR.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_INFESTOR.getSounds().getIdleSound().get();
+		return EntityReg.MOB_INFESTOR.getSounds().getIdleSound().get();
 	}
 
 	@Override

@@ -13,7 +13,9 @@ import com.arcanc.biomorphosis.content.block.LureCampfireBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.tick.ServerTickableBE;
 import com.arcanc.biomorphosis.content.entity.Queen;
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
@@ -49,7 +51,7 @@ public class LureCampfireBE extends BioBaseBlockEntity implements ServerTickable
 
 	public LureCampfireBE(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_LURE_CAMPFIRE.get(), pos, blockState);
+		super(BETypeReg.BE_LURE_CAMPFIRE.get(), pos, blockState);
 	}
 
 	public UsingResult addMeat(ItemStack stack, Player player)
@@ -113,7 +115,7 @@ public class LureCampfireBE extends BioBaseBlockEntity implements ServerTickable
 
 		for (int q = 0; q < 4; q++)
 		{
-			QueenGuard guard = new QueenGuard(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), level);
+			QueenGuard guard = new QueenGuard(EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), level);
 			guard.moveTo(surfacePos.getBottomCenter());
 			guard.setQueen(queen);
 			level.addFreshEntity(guard);
@@ -189,7 +191,7 @@ public class LureCampfireBE extends BioBaseBlockEntity implements ServerTickable
 		@Override
 		public boolean isItemValid(int slot, ItemStack stack)
 		{
-			return stack.is(Registration.BlockReg.FLESH.asItem());
+			return stack.is(BlockReg.FLESH.asItem());
 		}
 
 		@Override

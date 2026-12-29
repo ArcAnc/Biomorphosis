@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -38,12 +39,12 @@ public final class ResourcePredicates
 	{
 		INSTANCE;
 
-		static final MapCodec<Any> CODEC = MapCodec.unit(INSTANCE);
+		public static final MapCodec<Any> CODEC = MapCodec.unit(INSTANCE);
 
 		@Override
 		public Type<Any> type()
 		{
-			return TransportRegistries.ANY.get();
+			return TransportReg.ANY.get();
 		}
 
 		@Override
@@ -55,13 +56,13 @@ public final class ResourcePredicates
 
 	public record ResourceType(TransportResourceType<?> resourceType) implements ResourcePredicate
 	{
-		static final MapCodec<ResourceType> CODEC = Codec.lazyInitialized(() -> TransportRegistries.RESOURCES.byNameCodec()).
+		public static final MapCodec<ResourceType> CODEC = Codec.lazyInitialized(TransportReg.RESOURCES :: byNameCodec).
 				xmap(ResourceType :: new, ResourceType :: resourceType).fieldOf("resource_type");
 
 		@Override
 		public Type<ResourceType> type()
 		{
-			return TransportRegistries.RESOURCE_TYPE.get();
+			return TransportReg.RESOURCE_TYPE.get();
 		}
 
 		@Override
@@ -73,46 +74,46 @@ public final class ResourcePredicates
 
 	public record ItemMatch(Holder<Item> item) implements ResourcePredicate
 	{
-		static final MapCodec<ItemMatch> CODEC = ItemStack.ITEM_NON_AIR_CODEC.xmap(ItemMatch :: new, ItemMatch :: item).fieldOf("item");
+		public static final MapCodec<ItemMatch> CODEC = ItemStack.ITEM_NON_AIR_CODEC.xmap(ItemMatch :: new, ItemMatch :: item).fieldOf("item");
 
 		@Override
 		public Type<ItemMatch> type()
 		{
-			return TransportRegistries.ITEM_MATCH.get();
+			return TransportReg.ITEM_MATCH.get();
 		}
 
 		@Override
 		public boolean test(TransportResource resource)
 		{
-			return resource.type() == TransportRegistries.ITEM.get() && this.item.is(resource.variant());
+			return resource.type() == TransportReg.ITEM.get() && this.item.is(resource.variant());
 		}
 	}
 
 	public record FluidMatch(Holder<Fluid> fluid) implements ResourcePredicate
 	{
-		static final MapCodec<FluidMatch> CODEC = FluidStack.FLUID_NON_EMPTY_CODEC.xmap(FluidMatch :: new, FluidMatch :: fluid).fieldOf("fluid");
+		public static final MapCodec<FluidMatch> CODEC = FluidStack.FLUID_NON_EMPTY_CODEC.xmap(FluidMatch :: new, FluidMatch :: fluid).fieldOf("fluid");
 
 		@Override
 		public Type<FluidMatch> type()
 		{
-			return TransportRegistries.FLUID_MATCH.get();
+			return TransportReg.FLUID_MATCH.get();
 		}
 
 		@Override
 		public boolean test(TransportResource resource)
 		{
-			return resource.type() == TransportRegistries.FLUID.get() && this.fluid.is(resource.variant());
+			return resource.type() == TransportReg.FLUID.get() && this.fluid.is(resource.variant());
 		}
 	}
 
 	public record Tag(ResourceLocation tag) implements ResourcePredicate
 	{
-		static final MapCodec<Tag> CODEC = ResourceLocation.CODEC.xmap(Tag :: new, Tag :: tag).fieldOf("tag");
+		public static final MapCodec<Tag> CODEC = ResourceLocation.CODEC.xmap(Tag :: new, Tag :: tag).fieldOf("tag");
 
 		@Override
 		public Type<Tag> type()
 		{
-			return TransportRegistries.TAG.get();
+			return TransportReg.TAG.get();
 		}
 
 		@Override
@@ -124,7 +125,7 @@ public final class ResourcePredicates
 
 	public record Amount(int min, int max) implements ResourcePredicate
 	{
-		static final MapCodec<Amount> CODEC = RecordCodecBuilder.<Amount>mapCodec(instance -> instance.group(
+		public static final MapCodec<Amount> CODEC = RecordCodecBuilder.<Amount>mapCodec(instance -> instance.group(
 				ExtraCodecs.POSITIVE_INT.optionalFieldOf("min", 1).forGetter(Amount :: min),
 				ExtraCodecs.POSITIVE_INT.optionalFieldOf("max", Integer.MAX_VALUE).forGetter(Amount :: max)).
 				apply(instance, Amount :: new)).validate(value -> value.min <= value.max ?
@@ -133,7 +134,7 @@ public final class ResourcePredicates
 		@Override
 		public Type<Amount> type()
 		{
-			return TransportRegistries.AMOUNT.get();
+			return TransportReg.AMOUNT.get();
 		}
 
 		@Override
@@ -145,7 +146,7 @@ public final class ResourcePredicates
 
 	public record Components(DataComponentPredicate components) implements ResourcePredicate
 	{
-		static final MapCodec<Components> CODEC = DataComponentPredicate.CODEC.validate(predicate ->
+		public static final MapCodec<Components> CODEC = DataComponentPredicate.CODEC.validate(predicate ->
 				predicate.asPatch().size() <= 32 ? DataResult.success(predicate) :
 						DataResult.error(() -> "More than 32 expected data components")).
 				xmap(Components :: new, Components :: components).fieldOf("components");
@@ -153,7 +154,7 @@ public final class ResourcePredicates
 		@Override
 		public Type<Components> type()
 		{
-			return TransportRegistries.COMPONENTS.get();
+			return TransportReg.COMPONENTS.get();
 		}
 
 		@Override
@@ -165,12 +166,12 @@ public final class ResourcePredicates
 
 	public record Sample(TransportResource sample) implements ResourcePredicate
 	{
-		static final MapCodec<Sample> CODEC = TransportResource.CODEC.xmap(Sample :: new, Sample :: sample).fieldOf("sample");
+		public static final MapCodec<Sample> CODEC = TransportResource.CODEC.xmap(Sample :: new, Sample :: sample).fieldOf("sample");
 
 		@Override
 		public Type<Sample> type()
 		{
-			return TransportRegistries.SAMPLE.get();
+			return TransportReg.SAMPLE.get();
 		}
 
 		@Override
@@ -182,7 +183,7 @@ public final class ResourcePredicates
 
 	public record AllOf(List<ResourcePredicate> predicates) implements ResourcePredicate
 	{
-		static final MapCodec<AllOf> CODEC = CHILDREN.xmap(AllOf :: new, AllOf :: predicates).fieldOf("predicates");
+		public static final MapCodec<AllOf> CODEC = CHILDREN.xmap(AllOf :: new, AllOf :: predicates).fieldOf("predicates");
 
 		public AllOf
 		{
@@ -192,7 +193,7 @@ public final class ResourcePredicates
 		@Override
 		public Type<AllOf> type()
 		{
-			return TransportRegistries.ALL_OF.get();
+			return TransportReg.ALL_OF.get();
 		}
 
 		@Override
@@ -204,7 +205,7 @@ public final class ResourcePredicates
 
 	public record AnyOf(List<ResourcePredicate> predicates) implements ResourcePredicate
 	{
-		static final MapCodec<AnyOf> CODEC = CHILDREN.xmap(AnyOf :: new, AnyOf :: predicates).fieldOf("predicates");
+		public static final MapCodec<AnyOf> CODEC = CHILDREN.xmap(AnyOf :: new, AnyOf :: predicates).fieldOf("predicates");
 
 		public AnyOf
 		{
@@ -214,7 +215,7 @@ public final class ResourcePredicates
 		@Override
 		public Type<AnyOf> type()
 		{
-			return TransportRegistries.ANY_OF.get();
+			return TransportReg.ANY_OF.get();
 		}
 
 		@Override
@@ -226,12 +227,12 @@ public final class ResourcePredicates
 
 	public record Not(ResourcePredicate predicate) implements ResourcePredicate
 	{
-		static final MapCodec<Not> CODEC = ResourcePredicate.CODEC.xmap(Not :: new, Not :: predicate).fieldOf("predicate");
+		public static final MapCodec<Not> CODEC = ResourcePredicate.CODEC.xmap(Not :: new, Not :: predicate).fieldOf("predicate");
 
 		@Override
 		public Type<Not> type()
 		{
-			return TransportRegistries.NOT.get();
+			return TransportReg.NOT.get();
 		}
 
 		@Override

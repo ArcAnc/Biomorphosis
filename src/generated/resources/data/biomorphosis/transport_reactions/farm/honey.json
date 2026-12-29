@@ -1,0 +1,27 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:collect_honey",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:glass_bottle"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:beehives"
+      }
+    }
+  ],
+  "priority": 10
+}

@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.mixin.client;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -32,7 +33,7 @@ public abstract class EffectRenderingInventoryScreenMixin
 	{
 		EffectRenderingInventoryScreen<?> screen = (EffectRenderingInventoryScreen<?>)(Object)this;
 		AbstractContainerScreenAccessor containerScreen = (AbstractContainerScreenAccessor)this;
-		int stackCount = RenderHelper.clientPlayer().getData(Registration.DataAttachmentsReg.ACID_STACKS).stacks().size();
+		int stackCount = RenderHelper.clientPlayer().getData(DataAttachmentsReg.ACID_STACKS).stacks().size();
 		if (stackCount == 0 || !screen.canSeeEffects())
 			return;
 
@@ -56,7 +57,7 @@ public abstract class EffectRenderingInventoryScreenMixin
 
 		for (MobEffectInstance effect : effects)
 		{
-			if (effect.getEffect().value() == Registration.EffectReg.ACID.get())
+			if (effect.getEffect().value() == EffectReg.ACID.get())
 			{
 				int iconX = effectPanelX + (expanded ? 6 : 7);
 				String stacks = Integer.toString(stackCount);

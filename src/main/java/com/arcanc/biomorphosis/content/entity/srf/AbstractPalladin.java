@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.srf;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import com.google.common.collect.Lists;
 import net.minecraft.core.BlockPos;
@@ -130,18 +130,18 @@ public class AbstractPalladin extends PathfinderMob
 	@Override
 	protected SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getIdleSound().get();
+		return EntityReg.MOB_BASE_CAPTAIN.getSounds().getIdleSound().get();
 	}
 
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getDeathSound().get();
+		return EntityReg.MOB_BASE_CAPTAIN.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_BASE_CAPTAIN.getSounds().getHurtSound().get();
+		return EntityReg.MOB_BASE_CAPTAIN.getSounds().getHurtSound().get();
 	}
 }

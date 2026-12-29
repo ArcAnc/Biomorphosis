@@ -11,7 +11,9 @@ package com.arcanc.biomorphosis.content.block.block_entity;
 
 
 import com.arcanc.biomorphosis.content.block.BlockInterfaces;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
 import com.arcanc.biomorphosis.util.inventory.item.ItemStackHolder;
@@ -55,7 +57,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 
 	public BioChest(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_CHEST.get(), pos, blockState);
+		super(BETypeReg.BE_CHEST.get(), pos, blockState);
 		setSideMode(BasicSidedStorage.RelativeFace.UP, BasicSidedStorage.FaceMode.ALL);
 
 		this.itemHandler = new ItemStackSidedStorage();
@@ -75,7 +77,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 			return;
 		this.open = true;
 		this.markDirty();
-		this.level.playSound(null, this.getBlockPos(), Registration.SoundReg.BLOCK_CHEST_OPEN.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+		this.level.playSound(null, this.getBlockPos(), SoundReg.BLOCK_CHEST_OPEN.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
 	}
 
 	public void close()
@@ -84,7 +86,7 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 			return;
 		this.open = false;
 		this.markDirty();
-		this.level.playSound(null, this.getBlockPos(), Registration.SoundReg.BLOCK_CHEST_CLOSE.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+		this.level.playSound(null, this.getBlockPos(), SoundReg.BLOCK_CHEST_CLOSE.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
 	}
 
 	@Override
@@ -180,9 +182,9 @@ public class BioChest extends BioSidedAccessBlockEntity implements PAnimatable<B
 	}
 
 	@Override
-	public Registration.MenuTypeReg.ArgContainer<? super BioChest, ?> getContainerType()
+	public MenuTypeReg.ArgContainer<? super BioChest, ?> getContainerType()
 	{
-		return Registration.MenuTypeReg.CHEST;
+		return MenuTypeReg.CHEST;
 	}
 
 	@Override

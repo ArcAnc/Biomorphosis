@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.entity.ai.brain.QueenBrain;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
@@ -72,7 +72,7 @@ public class Queen extends Monster implements PAnimatable<Queen>
 
 	public Queen (Level level, Vec3 position)
 	{
-		this(Registration.EntityReg.MOB_QUEEN.getEntityHolder().get(), level);
+		this(EntityReg.MOB_QUEEN.getEntityHolder().get(), level);
 		this.setPos(position);
 		this.spawnPos = BlockPos.containing(position);
 	}
@@ -389,19 +389,19 @@ public class Queen extends Monster implements PAnimatable<Queen>
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_QUEEN.getSounds().getIdleSound().get();
+		return EntityReg.MOB_QUEEN.getSounds().getIdleSound().get();
 	}
 
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_QUEEN.getSounds().getDeathSound().get();
+		return EntityReg.MOB_QUEEN.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_QUEEN.getSounds().getHurtSound().get();
+		return EntityReg.MOB_QUEEN.getSounds().getHurtSound().get();
 	}
 
 	@Override

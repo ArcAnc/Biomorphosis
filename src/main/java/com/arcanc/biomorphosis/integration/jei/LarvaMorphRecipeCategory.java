@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.integration.jei;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.LarvaMorphRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
@@ -36,7 +37,7 @@ import java.util.List;
 public final class LarvaMorphRecipeCategory implements IRecipeCategory<RecipeHolder<LarvaMorphRecipe>>
 {
 	public static final RecipeType<RecipeHolder<LarvaMorphRecipe>> RECIPE_TYPE =
-			RecipeType.createRecipeHolderType(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().getId());
+			RecipeType.createRecipeHolderType(RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().getId());
 	private static final int WIDTH = 152;
 	private static final int COLUMNS = 8;
 	private static final int SLOT_STEP = 19;
@@ -68,11 +69,11 @@ public final class LarvaMorphRecipeCategory implements IRecipeCategory<RecipeHol
 
 	public LarvaMorphRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.MULTIBLOCK_CHAMBER));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.MULTIBLOCK_CHAMBER));
 		this.arrow = guiHelper.createAnimatedRecipeArrow(200);
 		ClientLevel level = RenderHelper.mc().level;
 		int maxInputs = level == null ? 1 : level.getRecipeManager().
-				getAllRecipesFor(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get()).
+				getAllRecipesFor(RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get()).
 				stream().
 				filter(holder -> holder.value().isAvailable(level)).
 				mapToInt(holder -> holder.value().ingredients().size()).

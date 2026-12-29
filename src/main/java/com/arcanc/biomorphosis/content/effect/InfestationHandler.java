@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.effect;
 
 import com.arcanc.biomorphosis.content.entity.Infestor;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingChangeTargetEvent;
@@ -26,7 +26,7 @@ public class InfestationHandler
 	{
 		if (!(event.getNewAboutToBeSetTarget() instanceof Infestor))
 			return;
-		if (!event.getEntity().hasEffect(Registration.EffectReg.INFESTATION))
+		if (!event.getEntity().hasEffect(EffectReg.INFESTATION))
 			return;
 		event.setCanceled(true);
 	}

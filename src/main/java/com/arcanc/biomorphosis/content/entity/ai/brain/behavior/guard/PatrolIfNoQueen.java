@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard;
 
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
 import com.arcanc.biomorphosis.content.entity.ai.brain.GuardBrain;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -34,8 +34,8 @@ public class PatrolIfNoQueen extends Behavior<QueenGuard>
 		super(Map.of(
 				MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
 				MemoryModuleType.WALK_TARGET, MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get(), MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.QUEEN_GUARD_PATROL_POS.get(), MemoryStatus.VALUE_PRESENT
+				AIReg.QUEEN_GUARD_QUEEN_UUID.get(), MemoryStatus.VALUE_ABSENT,
+				AIReg.QUEEN_GUARD_PATROL_POS.get(), MemoryStatus.VALUE_PRESENT
 		), 60);
 		this.speedModifier = speedModifier;
 	}

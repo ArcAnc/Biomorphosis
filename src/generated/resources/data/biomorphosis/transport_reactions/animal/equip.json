@@ -1,0 +1,39 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "host",
+      "tag": "biomorphosis:outfitter"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:equip",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "c:armors"
+      }
+    },
+    {
+      "type": "biomorphosis:entity",
+      "name": "target"
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "host",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

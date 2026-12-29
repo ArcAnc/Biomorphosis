@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.book.biomorphosis;
 
 import com.arcanc.biomorphosis.content.book.api.source.IBookDataSource;
 import com.arcanc.biomorphosis.content.book.integration.RegistryBookDataSource;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BookDataReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +20,7 @@ public final class BiomorphosisBook
 {
 	public static final ResourceLocation ID = Database.rl("book");
 	public static final IBookDataSource SOURCE = new RegistryBookDataSource(ID, Component.translatableWithFallback("biomorphosis.book.wiki", "Biomorphosis Wiki"),
-			Registration.BookDataReg.CHAPTER_KEY, Registration.BookDataReg.PAGE_KEY);
+			BookDataReg.CHAPTER_KEY, BookDataReg.PAGE_KEY);
 
 	private BiomorphosisBook()
 	{

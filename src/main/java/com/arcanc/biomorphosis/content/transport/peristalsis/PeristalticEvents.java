@@ -9,9 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResourceType;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.brigadier.arguments.StringArgumentType;
@@ -112,9 +112,9 @@ public final class PeristalticEvents
 			return result(source, id, false);
 		GlobalPos block = GlobalPos.of(source.getLevel().dimension(), pos);
 		TransportResourceType<?> type = cargo.get().resource().type();
-		if (type == TransportRegistries.ITEM.get())
+		if (type == TransportReg.ITEM.get())
 			return result(source, id, network.recover(id, BlockTransportEndpoint.items(block, face)));
-		if (type == TransportRegistries.FLUID.get())
+		if (type == TransportReg.FLUID.get())
 			return result(source, id, network.recover(id, BlockTransportEndpoint.fluids(block, face)));
 		return result(source, id, false);
 	}

@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.organic_armor;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.OrganicArmorReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceKey;
@@ -23,8 +23,8 @@ public record OrganicArmorFluidEffect(
 		ResourceKey<OrganicArmorType> organicArmor)
 {
 	public static final Codec<OrganicArmorFluidEffect> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			ResourceKey.codec(Registration.OrganicArmorReg.EFFECT_KEY).fieldOf("effect").forGetter(OrganicArmorFluidEffect :: effect),
+			ResourceKey.codec(OrganicArmorReg.EFFECT_KEY).fieldOf("effect").forGetter(OrganicArmorFluidEffect :: effect),
 			ResourceKey.codec(NeoForgeRegistries.Keys.FLUID_TYPES).fieldOf("fluid_type").forGetter(OrganicArmorFluidEffect :: fluidType),
-			ResourceKey.codec(Registration.OrganicArmorReg.TYPE_KEY).fieldOf("organic_armor").forGetter(OrganicArmorFluidEffect :: organicArmor)
+			ResourceKey.codec(OrganicArmorReg.TYPE_KEY).fieldOf("organic_armor").forGetter(OrganicArmorFluidEffect :: organicArmor)
 	).apply(instance, OrganicArmorFluidEffect :: new));
 }

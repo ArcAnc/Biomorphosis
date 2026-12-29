@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block;
 
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioChest;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.state.BlockState;
@@ -22,7 +22,7 @@ public class BioChestBlock extends BioBaseEntityBlock<BioChest>
 
 	public BioChestBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_CHEST, props);
+		super(BETypeReg.BE_CHEST, props);
 	}
 
 	@Override

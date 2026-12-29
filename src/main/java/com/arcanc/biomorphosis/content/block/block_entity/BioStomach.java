@@ -11,7 +11,9 @@ package com.arcanc.biomorphosis.content.block.block_entity;
 
 import com.arcanc.biomorphosis.content.block.block_entity.tick.ServerTickableBE;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.BioBaseRecipe;
 import com.arcanc.biomorphosis.data.recipe.StomachRecipe;
 import com.arcanc.biomorphosis.data.recipe.input.StomachRecipeInput;
@@ -64,33 +66,33 @@ public class BioStomach extends BioSidedAccessBlockEntity implements PAnimatable
 
 	public BioStomach(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_STOMACH.get(), pos, blockState);
-		this.quickCheck = RecipeManager.createCheck(Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get());
+		super(BETypeReg.BE_STOMACH.get(), pos, blockState);
+		this.quickCheck = RecipeManager.createCheck(RecipeReg.STOMACH_RECIPE.getRecipeType().get());
 		setSideMode(BasicSidedStorage.RelativeFace.FRONT, BasicSidedStorage.FaceMode.INPUT).
 			setSideMode(BasicSidedStorage.RelativeFace.RIGHT, BasicSidedStorage.FaceMode.OUTPUT);
 
 		this.fluidHandler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(hold -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.BIOMASS.type().get())).
+								setValidator(stack -> stack.is(FluidReg.BIOMASS.type().get())).
 								setCapacity(10000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT).
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(holder -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ACID.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ACID.type().get())).
 								setCapacity(10000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT).
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(holder -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ADRENALINE.type().get())).
 								setCapacity(10000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT).
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(holder -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ACID.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ACID.type().get())).
 								setCapacity(10000).
 								build(),
 						BasicSidedStorage.FaceMode.OUTPUT);
@@ -220,7 +222,7 @@ public class BioStomach extends BioSidedAccessBlockEntity implements PAnimatable
 		int biomassWhole = (int) this.consumedFluidsData.biomassReminder;
 		if (biomassWhole > 0)
 		{
-			FluidStack extractedBiomass = this.fluidHandler.getHolderAt(BasicSidedStorage.FaceMode.INPUT, 0).orElseThrow().drain(new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassWhole), IFluidHandler.FluidAction.SIMULATE);
+			FluidStack extractedBiomass = this.fluidHandler.getHolderAt(BasicSidedStorage.FaceMode.INPUT, 0).orElseThrow().drain(new FluidStack(FluidReg.BIOMASS.still(), biomassWhole), IFluidHandler.FluidAction.SIMULATE);
 			if (extractedBiomass.getAmount() == biomassWhole)
 			{
 				this.consumedFluidsData.biomass += this.fluidHandler.getHolderAt(BasicSidedStorage.FaceMode.INPUT, 0).orElseThrow().drain(extractedBiomass, IFluidHandler.FluidAction.EXECUTE).getAmount();
@@ -236,7 +238,7 @@ public class BioStomach extends BioSidedAccessBlockEntity implements PAnimatable
 
 			if (wholeAcid > 0)
 			{
-				FluidStack extractedAcid = this.fluidHandler.extract(null, new FluidStack(Registration.FluidReg.ACID.still(), wholeAcid), true);
+				FluidStack extractedAcid = this.fluidHandler.extract(null, new FluidStack(FluidReg.ACID.still(), wholeAcid), true);
 				if (extractedAcid.getAmount() == wholeAcid)
 				{
 					this.consumedFluidsData.acid += this.fluidHandler.extract(null, extractedAcid, false).getAmount();
@@ -251,7 +253,7 @@ public class BioStomach extends BioSidedAccessBlockEntity implements PAnimatable
 
 			if (wholeAdrenaline > 0)
 			{
-				FluidStack extracted = this.fluidHandler.extract(null, new FluidStack(Registration.FluidReg.ADRENALINE.still(), wholeAdrenaline), true);
+				FluidStack extracted = this.fluidHandler.extract(null, new FluidStack(FluidReg.ADRENALINE.still(), wholeAdrenaline), true);
 				if (extracted.getAmount() == wholeAdrenaline)
 				{
 					this.consumedFluidsData.adrenaline += this.fluidHandler.extract(null, extracted, false).getAmount();

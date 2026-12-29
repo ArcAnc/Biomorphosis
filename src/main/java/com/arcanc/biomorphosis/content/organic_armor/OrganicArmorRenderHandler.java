@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.organic_armor;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.pulselib.api.registration.PAttachmentRegistrar;
@@ -57,14 +57,14 @@ public class OrganicArmorRenderHandler
 
 	public static void registerLifelessArmor(final PAttachmentRegistrar registrar)
 	{
-		registrar.registerLiving(Registration.ItemReg.LIFELESS_HELMET.get(),
+		registrar.registerLiving(ItemReg.LIFELESS_HELMET.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.HEAD),
 						List.of(PHumanoidBindings.head("head")),
 						PLivingMeshRenderResolvers.inherited(),
 						true));
-		registrar.registerLiving(Registration.ItemReg.LIFELESS_CHESTPLATE.get(),
+		registrar.registerLiving(ItemReg.LIFELESS_CHESTPLATE.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.CHEST),
@@ -75,7 +75,7 @@ public class OrganicArmorRenderHandler
 						PLivingMeshRenderResolvers.inherited(),
 						true));
 
-		registrar.registerLiving(Registration.ItemReg.LIFELESS_LEGGINGS.get(),
+		registrar.registerLiving(ItemReg.LIFELESS_LEGGINGS.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.LEGS),
@@ -85,7 +85,7 @@ public class OrganicArmorRenderHandler
 						PLivingMeshRenderResolvers.inherited(),
 						true));
 
-		registrar.registerLiving(Registration.ItemReg.LIFELESS_BOOTS.get(),
+		registrar.registerLiving(ItemReg.LIFELESS_BOOTS.get(),
 				new PLivingAttachmentDefinition(
 						LIFELESS_MODEL,
 						PLivingAttachmentSources.equipmentSlot(EquipmentSlot.FEET),

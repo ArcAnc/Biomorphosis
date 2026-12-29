@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.entity;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmSquads;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmUnit;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -42,7 +42,7 @@ public final class SwarmOwnership
 			army.release(previous, mob.getUUID());
 			SwarmSquads.removeFromExistingData(level, previous, mob.getUUID());
 		}
-		mob.setData(Registration.DataAttachmentsReg.SWARM_OWNER, owner);
+		mob.setData(DataAttachmentsReg.SWARM_OWNER, owner);
 		mob.setPersistenceRequired();
 		if (mob.isAddedToLevel())
 			army.track(mob, owner);
@@ -56,7 +56,7 @@ public final class SwarmOwnership
 
 	public static Optional<UUID> getStoredOwner(Entity entity)
 	{
-		return entity.getExistingData(Registration.DataAttachmentsReg.SWARM_OWNER);
+		return entity.getExistingData(DataAttachmentsReg.SWARM_OWNER);
 	}
 
 	public static boolean isOwnedBy(Entity entity, UUID owner)

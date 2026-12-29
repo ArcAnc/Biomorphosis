@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.data.loot;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -48,27 +49,27 @@ public class BioChestLoot implements LootTableSubProvider
 		output.accept(SWARM_VILLAGE, LootTable.lootTable().
 				withPool(LootPool.lootPool().
 						setRolls(UniformGenerator.between(1, 2)).
-								add(LootItem.lootTableItem(Registration.ItemReg.FLESH_PIECE).
+								add(LootItem.lootTableItem(ItemReg.FLESH_PIECE).
 										setWeight(4).
 										apply(SetItemCountFunction.setCount(UniformGenerator.between(1, 3)))).
-								add(LootItem.lootTableItem(Registration.BlockReg.FLESH).
+								add(LootItem.lootTableItem(BlockReg.FLESH).
 										setWeight(1).
 										apply(SetItemCountFunction.setCount(ConstantValue.exactly(1))))).
 				withPool(LootPool.lootPool().
 						setRolls(UniformGenerator.between(0, 1)).
-								add(LootItem.lootTableItem(Registration.ItemReg.ANTENNAS).
+								add(LootItem.lootTableItem(ItemReg.ANTENNAS).
 										setWeight(4).
 										apply(SetItemCountFunction.setCount(ConstantValue.exactly(1)))).
-								add(LootItem.lootTableItem(Registration.ItemReg.GUARD_ARMOR_PIECE).
+								add(LootItem.lootTableItem(ItemReg.GUARD_ARMOR_PIECE).
 										setWeight(1).
 										apply(SetItemCountFunction.setCount(UniformGenerator.between(0, 1)))).
-								add(LootItem.lootTableItem(Registration.ItemReg.INFESTOR_STING).
+								add(LootItem.lootTableItem(ItemReg.INFESTOR_STING).
 										setWeight(4).
 										apply(SetItemCountFunction.setCount(ConstantValue.exactly(1)))).
-								add(LootItem.lootTableItem(Registration.ItemReg.SWARMLING_HEAD).
+								add(LootItem.lootTableItem(ItemReg.SWARMLING_HEAD).
 										setWeight(4).
 										apply(SetItemCountFunction.setCount(ConstantValue.exactly(1)))).
-								add(LootItem.lootTableItem(Registration.ItemReg.ZIRIS_WING).
+								add(LootItem.lootTableItem(ItemReg.ZIRIS_WING).
 										setWeight(4).
 										apply(SetItemCountFunction.setCount(ConstantValue.exactly(1))))).
 				withPool(LootPool.lootPool().
@@ -94,10 +95,10 @@ public class BioChestLoot implements LootTableSubProvider
 				withPool(LootPool.lootPool().
 						setRolls(ConstantValue.exactly(1)).
 						add(EmptyLootItem.emptyItem().setWeight(396)).
-						add(LootItem.lootTableItem(Registration.ItemReg.LIFELESS_HELMET.get())).
-						add(LootItem.lootTableItem(Registration.ItemReg.LIFELESS_CHESTPLATE.get())).
-						add(LootItem.lootTableItem(Registration.ItemReg.LIFELESS_LEGGINGS.get())).
-						add(LootItem.lootTableItem(Registration.ItemReg.LIFELESS_BOOTS.get()))));
+						add(LootItem.lootTableItem(ItemReg.LIFELESS_HELMET.get())).
+						add(LootItem.lootTableItem(ItemReg.LIFELESS_CHESTPLATE.get())).
+						add(LootItem.lootTableItem(ItemReg.LIFELESS_LEGGINGS.get())).
+						add(LootItem.lootTableItem(ItemReg.LIFELESS_BOOTS.get()))));
 
 		output.accept(SRF, LootTable.lootTable().
 				withPool(LootPool.lootPool().

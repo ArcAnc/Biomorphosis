@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor;
 
 import com.arcanc.biomorphosis.content.ability.MobAbilityCaster;
 import com.arcanc.biomorphosis.content.entity.Infestor;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -33,7 +34,7 @@ public class InfectorStingTarget extends Behavior<Infestor>
 				MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_PRESENT,
 				MemoryModuleType.LOOK_TARGET, MemoryStatus.REGISTERED,
 				MemoryModuleType.WALK_TARGET, MemoryStatus.REGISTERED,
-				Registration.AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_PRESENT
+				AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_PRESENT
 		), 200);
 		this.speedModifier = speedModifier;
 	}
@@ -56,7 +57,7 @@ public class InfectorStingTarget extends Behavior<Infestor>
 
 		LivingEntity living = target.get();
 		owner.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(living, true));
-		if (MobAbilityCaster.of(owner).tryCast(owner, living, Registration.AbilityReg.SPIKE_BARRAGE.getId()))
+		if (MobAbilityCaster.of(owner).tryCast(owner, living, AbilityReg.SPIKE_BARRAGE.getId()))
 		{
 			owner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;

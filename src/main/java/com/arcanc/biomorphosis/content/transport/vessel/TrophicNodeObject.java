@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.transport.vessel;
 
 import com.arcanc.biomorphosis.content.gui.container_menu.SpleenMenu;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
@@ -71,7 +72,7 @@ public record TrophicNodeObject(UUID id, UUID owner, Vec3 center, Attachments.Su
 	@Override
 	public WorldObjectType<TrophicNodeObject> type()
 	{
-		return VesselTypes.TROPHIC_NODE.get();
+		return VesselTypeReg.TROPHIC_NODE.get();
 	}
 
 	@Override

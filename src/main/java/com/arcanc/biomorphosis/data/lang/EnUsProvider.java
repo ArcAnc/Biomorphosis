@@ -10,7 +10,13 @@
 package com.arcanc.biomorphosis.data.lang;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.ReceptorStatus;
 import com.arcanc.biomorphosis.util.Database;
 import com.google.common.base.Preconditions;
@@ -37,28 +43,28 @@ public class EnUsProvider extends LanguageProvider
 	protected void addTranslations()
 	{
 
-		this.addItem(Registration.ItemReg.FLESH_PIECE, "Piece Of Flesh");
-		this.addBlock(Registration.BlockReg.FLESH, "Flesh Block");
-		this.addItem(Registration.ItemReg.BOOK, "Guide");
-		this.addItem(Registration.ItemReg.QUEENS_BRAIN, "Queen's Brain");
-		this.addItem(Registration.ItemReg.ANTENNAS, "Antennas");
-		this.addItem(Registration.ItemReg.GUARD_ARMOR_PIECE, "Guard Armor Piece");
-		this.addItem(Registration.ItemReg.INFESTOR_STING, "Infestor Sting");
-		this.addItem(Registration.ItemReg.SWARMLING_HEAD, "Swarmling Head");
-		this.addItem(Registration.ItemReg.ZIRIS_WING, "Ziris Wing");
-		this.addItem(Registration.ItemReg.WRENCH, "Manipulator");
-		this.addItem(Registration.ItemReg.RECEPTOR_FILTER, "Receptor Filter");
-		this.addItem(Registration.ItemReg.SQUAD_COMMANDER, "Synaptic Relay");
-		this.addItem(Registration.ItemReg.FORGE_UPGRADE, "Gene Optimizer");
-		this.addItem(Registration.ItemReg.CAPSULE_RESIDUE, "Residual Fluid Capsule");
-		this.addItem(Registration.ItemReg.FLUID_CAPSULE, "Fluid Capsule");
-		this.addItem(Registration.ItemReg.INJECTOR, "Injector");
-		this.addItem(Registration.ItemReg.MEAT_MELON_SEEDS, "Meat Melon Seeds");
-		this.addItem(Registration.ItemReg.FLESH_HOE, "Flesh Hoe");
-		this.addItem(Registration.ItemReg.LIFELESS_BOOTS, "Lifeless Boots");
-		this.addItem(Registration.ItemReg.LIFELESS_CHESTPLATE, "Lifeless Chestplate");
-		this.addItem(Registration.ItemReg.LIFELESS_HELMET, "Lifeless Helmet");
-		this.addItem(Registration.ItemReg.LIFELESS_LEGGINGS, "Lifeless Leggings");
+		this.addItem(ItemReg.FLESH_PIECE, "Piece Of Flesh");
+		this.addBlock(BlockReg.FLESH, "Flesh Block");
+		this.addItem(ItemReg.BOOK, "Guide");
+		this.addItem(ItemReg.QUEENS_BRAIN, "Queen's Brain");
+		this.addItem(ItemReg.ANTENNAS, "Antennas");
+		this.addItem(ItemReg.GUARD_ARMOR_PIECE, "Guard Armor Piece");
+		this.addItem(ItemReg.INFESTOR_STING, "Infestor Sting");
+		this.addItem(ItemReg.SWARMLING_HEAD, "Swarmling Head");
+		this.addItem(ItemReg.ZIRIS_WING, "Ziris Wing");
+		this.addItem(ItemReg.WRENCH, "Manipulator");
+		this.addItem(ItemReg.RECEPTOR_FILTER, "Receptor Filter");
+		this.addItem(ItemReg.SQUAD_COMMANDER, "Synaptic Relay");
+		this.addItem(ItemReg.FORGE_UPGRADE, "Gene Optimizer");
+		this.addItem(ItemReg.CAPSULE_RESIDUE, "Residual Fluid Capsule");
+		this.addItem(ItemReg.FLUID_CAPSULE, "Fluid Capsule");
+		this.addItem(ItemReg.INJECTOR, "Injector");
+		this.addItem(ItemReg.MEAT_MELON_SEEDS, "Meat Melon Seeds");
+		this.addItem(ItemReg.FLESH_HOE, "Flesh Hoe");
+		this.addItem(ItemReg.LIFELESS_BOOTS, "Lifeless Boots");
+		this.addItem(ItemReg.LIFELESS_CHESTPLATE, "Lifeless Chestplate");
+		this.addItem(ItemReg.LIFELESS_HELMET, "Lifeless Helmet");
+		this.addItem(ItemReg.LIFELESS_LEGGINGS, "Lifeless Leggings");
 		this.add(Database.GUI.FluidCapsule.EMPTY, "Empty");
 		this.add(Database.GUI.FluidCapsule.AMOUNT, "%s / %s mB");
 
@@ -111,13 +117,13 @@ public class EnUsProvider extends LanguageProvider
 		this.add(Database.GUI.OrganicArmorInventory.NO_ARMOR, "No organic armor installed");
 		this.add(Database.GUI.OrganicArmorInventory.ARMOR, "Armor: %s");
 
-		this.addBlock(Registration.BlockReg.NORPH, "Norph");
-		this.addBlock(Registration.BlockReg.NORPH_OVERLAY, "Norph");
-		this.addBlock(Registration.BlockReg.NORPH_STAIRS, "Norph Stairs");
-		this.addBlock(Registration.BlockReg.NORPH_SOURCE, "Norph Source");
-		this.addBlock(Registration.BlockReg.FLUID_STORAGE, "Fluid Reservoir");
-		this.addBlock(Registration.BlockReg.BALLISTIC_LAUNCHER, "Ballistic Launcher");
-		this.addBlock(Registration.BlockReg.BALLISTIC_RECEIVER, "Ballistic Receiver");
+		this.addBlock(BlockReg.NORPH, "Norph");
+		this.addBlock(BlockReg.NORPH_OVERLAY, "Norph");
+		this.addBlock(BlockReg.NORPH_STAIRS, "Norph Stairs");
+		this.addBlock(BlockReg.NORPH_SOURCE, "Norph Source");
+		this.addBlock(BlockReg.FLUID_STORAGE, "Fluid Reservoir");
+		this.addBlock(BlockReg.BALLISTIC_LAUNCHER, "Ballistic Launcher");
+		this.addBlock(BlockReg.BALLISTIC_RECEIVER, "Ballistic Receiver");
 		this.add(Database.GUI.Construction.SPLEEN_TITLE, "Spleen");
 		this.add(Database.GUI.Construction.SPLEEN_BLOCKED, "Not enough room for a spleen");
 		this.add(Database.GUI.Construction.SPLEEN_OCCUPIED, "Empty the spleen first");
@@ -165,65 +171,65 @@ public class EnUsProvider extends LanguageProvider
 		this.add("biomorphosis.ballistics.profile_failed", "Cannot set shell profile %s. Check the profile and launcher settings.");
 		this.add("biomorphosis.ballistics.recovered", "Recovered ballistic cargo %s.");
 		this.add("biomorphosis.ballistics.recovery_failed", "Could not recover ballistic cargo %s.");
-		this.addBlock(Registration.BlockReg.FLUID_TRANSMITTER, "Peristaltic Transmitter");
-		this.addBlock(Registration.BlockReg.CRUSHER, "Crusher");
-		this.addBlock(Registration.BlockReg.SQUEEZER, "Squeezer");
-		this.addBlock(Registration.BlockReg.LURE_CAMPFIRE, "Lure Campfire");
-		this.addBlock(Registration.BlockReg.STOMACH, "Organic Reprocessor");
-		this.addBlock(Registration.BlockReg.CATCHER, "Biofluid Extractor");
-		this.addBlock(Registration.BlockReg.FORGE, "BioForge");
-		this.addBlock(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE, "Expandable Fluid Storage");
-		this.addBlock(Registration.BlockReg.MULTIBLOCK_MORPHER, "Morpher");
-		this.addBlock(Registration.BlockReg.MULTIBLOCK_CHAMBER, "Chamber");
-		this.addBlock(Registration.BlockReg.PROP_0, "Pile of Junk");
-		this.addBlock(Registration.BlockReg.PROP_1, "Pile of Junk");
-		this.addBlock(Registration.BlockReg.PROP_2, "Pile of Junk");
-		this.addBlock(Registration.BlockReg.GLOW_MOSS, "Glow Moss");
-		this.addBlock(Registration.BlockReg.MOSS, "Moss");
-		this.addBlock(Registration.BlockReg.HANGING_MOSS, "Hanging Moss");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_0, "Norphed Dirt");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_STAIR_0, "Norphed Dirt Stairs");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_SLAB_0, "Norphed Dirt Slab");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_1, "Norphed Dirt");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_STAIR_1, "Norphed Dirt Stairs");
-		this.addBlock(Registration.BlockReg.NORPHED_DIRT_SLAB_1, "Norphed Dirt Slab");
-		this.addBlock(Registration.BlockReg.INNER, "Inner");
-		this.addBlock(Registration.BlockReg.ROOF, "Roof");
-		this.addBlock(Registration.BlockReg.ROOF_STAIRS, "Roof Stairs");
-		this.addBlock(Registration.BlockReg.ROOF_SLAB, "Roof Slab");
-		this.addBlock(Registration.BlockReg.ROOF_DIRT, "Roof Dirt");
-		this.addBlock(Registration.BlockReg.TRAMPLED_DIRT, "Trampled Dirt");
-		this.addBlock(Registration.BlockReg.HIVE_DECO, "Hive");
-		this.addBlock(Registration.BlockReg.EGGS_DECO, "Eggs");
-		this.addBlock(Registration.BlockReg.CHEST, "Swarm Chest");
-		this.addBlock(Registration.BlockReg.MULTIBLOCK_TURRET, "Turret");
-		this.addBlock(Registration.BlockReg.MULTIBLOCK_CHRYSALIS, "Chrysalis");
-		this.addBlock(Registration.BlockReg.MEAT_MELON_BLOCK, "Meat Melon");
-		this.addBlock(Registration.BlockReg.MEAT_MELON_STEM,  "Meat Melon Stem");
-		this.addBlock(Registration.BlockReg.BIO_FARMLAND, "Norphed Farmland");
-		this.addBlock(Registration.BlockReg.NORPHED_STONE, "Norphed Stone");
-		this.addBlock(Registration.BlockReg.BIO_SHIT, "Shit");
-		this.addBlock(Registration.BlockReg.BIO_BUSH, "Bush");
+		this.addBlock(BlockReg.FLUID_TRANSMITTER, "Peristaltic Transmitter");
+		this.addBlock(BlockReg.CRUSHER, "Crusher");
+		this.addBlock(BlockReg.SQUEEZER, "Squeezer");
+		this.addBlock(BlockReg.LURE_CAMPFIRE, "Lure Campfire");
+		this.addBlock(BlockReg.STOMACH, "Organic Reprocessor");
+		this.addBlock(BlockReg.CATCHER, "Biofluid Extractor");
+		this.addBlock(BlockReg.FORGE, "BioForge");
+		this.addBlock(BlockReg.MULTIBLOCK_FLUID_STORAGE, "Expandable Fluid Storage");
+		this.addBlock(BlockReg.MULTIBLOCK_MORPHER, "Morpher");
+		this.addBlock(BlockReg.MULTIBLOCK_CHAMBER, "Chamber");
+		this.addBlock(BlockReg.PROP_0, "Pile of Junk");
+		this.addBlock(BlockReg.PROP_1, "Pile of Junk");
+		this.addBlock(BlockReg.PROP_2, "Pile of Junk");
+		this.addBlock(BlockReg.GLOW_MOSS, "Glow Moss");
+		this.addBlock(BlockReg.MOSS, "Moss");
+		this.addBlock(BlockReg.HANGING_MOSS, "Hanging Moss");
+		this.addBlock(BlockReg.NORPHED_DIRT_0, "Norphed Dirt");
+		this.addBlock(BlockReg.NORPHED_DIRT_STAIR_0, "Norphed Dirt Stairs");
+		this.addBlock(BlockReg.NORPHED_DIRT_SLAB_0, "Norphed Dirt Slab");
+		this.addBlock(BlockReg.NORPHED_DIRT_1, "Norphed Dirt");
+		this.addBlock(BlockReg.NORPHED_DIRT_STAIR_1, "Norphed Dirt Stairs");
+		this.addBlock(BlockReg.NORPHED_DIRT_SLAB_1, "Norphed Dirt Slab");
+		this.addBlock(BlockReg.INNER, "Inner");
+		this.addBlock(BlockReg.ROOF, "Roof");
+		this.addBlock(BlockReg.ROOF_STAIRS, "Roof Stairs");
+		this.addBlock(BlockReg.ROOF_SLAB, "Roof Slab");
+		this.addBlock(BlockReg.ROOF_DIRT, "Roof Dirt");
+		this.addBlock(BlockReg.TRAMPLED_DIRT, "Trampled Dirt");
+		this.addBlock(BlockReg.HIVE_DECO, "Hive");
+		this.addBlock(BlockReg.EGGS_DECO, "Eggs");
+		this.addBlock(BlockReg.CHEST, "Swarm Chest");
+		this.addBlock(BlockReg.MULTIBLOCK_TURRET, "Turret");
+		this.addBlock(BlockReg.MULTIBLOCK_CHRYSALIS, "Chrysalis");
+		this.addBlock(BlockReg.MEAT_MELON_BLOCK, "Meat Melon");
+		this.addBlock(BlockReg.MEAT_MELON_STEM,  "Meat Melon Stem");
+		this.addBlock(BlockReg.BIO_FARMLAND, "Norphed Farmland");
+		this.addBlock(BlockReg.NORPHED_STONE, "Norphed Stone");
+		this.addBlock(BlockReg.BIO_SHIT, "Shit");
+		this.addBlock(BlockReg.BIO_BUSH, "Bush");
 
-		this.addFluidDescription(Registration.FluidReg.BIOMASS, "Biomass");
-		this.addFluidDescription(Registration.FluidReg.ACID, "Acid");
-		this.addFluidDescription(Registration.FluidReg.ADRENALINE, "Adrenaline");
+		this.addFluidDescription(FluidReg.BIOMASS, "Biomass");
+		this.addFluidDescription(FluidReg.ACID, "Acid");
+		this.addFluidDescription(FluidReg.ADRENALINE, "Adrenaline");
 
-		this.addEntity(Registration.EntityReg.MOB_QUEEN, "Queen", Database.GUI.Sounds.QUEEN, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_QUEEN_GUARD, "Queen Guard", Database.GUI.Sounds.GUARD, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_KSIGG, "Ksigg", Database.GUI.Sounds.KSIGG, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_LARVA, "Larva", Database.GUI.Sounds.LARVA, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_ZIRIS, "Ziris", Database.GUI.Sounds.ZIRIS, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_INFESTOR, "Infestor", Database.GUI.Sounds.INFESTOR, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_SWARMLING, "Swarmling", Database.GUI.Sounds.SWARMLING, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_WORKER,"Worker", Database.GUI.Sounds.WORKER, "stridulates");
-		this.addEntity(Registration.EntityReg.MOB_MELON_MAW, "Melonmaw", Database.GUI.Sounds.MELONMAW, "screeches" );
-		this.addEntity(Registration.EntityReg.MOB_BASE_SOLDIER,"Soldier", Database.GUI.Sounds.SOLDIER, "yawns");
-		this.addEntity(Registration.EntityReg.MOB_BASE_SERGEANT,"Sergeant", Database.GUI.Sounds.SERGEANT, "yawns");
-		this.addEntity(Registration.EntityReg.MOB_BASE_CAPTAIN,"Captain", Database.GUI.Sounds.CAPTAIN, "yawns");
-		this.addEntity(Registration.EntityReg.MOB_BASE_BLACKSMITH,"Blacksmith", Database.GUI.Sounds.BLACKSMITH, "yawns");
-		this.addEntityType(Registration.EntityReg.PROJECTILE_TURRET.getEntityHolder(), "Turret Projectile");
-		this.addEntityType(Registration.EntityReg.PROJECTILE_ZIRIS.getEntityHolder(), "Ziris Acid Projectile");
+		this.addEntity(EntityReg.MOB_QUEEN, "Queen", Database.GUI.Sounds.QUEEN, "stridulates");
+		this.addEntity(EntityReg.MOB_QUEEN_GUARD, "Queen Guard", Database.GUI.Sounds.GUARD, "stridulates");
+		this.addEntity(EntityReg.MOB_KSIGG, "Ksigg", Database.GUI.Sounds.KSIGG, "stridulates");
+		this.addEntity(EntityReg.MOB_LARVA, "Larva", Database.GUI.Sounds.LARVA, "stridulates");
+		this.addEntity(EntityReg.MOB_ZIRIS, "Ziris", Database.GUI.Sounds.ZIRIS, "stridulates");
+		this.addEntity(EntityReg.MOB_INFESTOR, "Infestor", Database.GUI.Sounds.INFESTOR, "stridulates");
+		this.addEntity(EntityReg.MOB_SWARMLING, "Swarmling", Database.GUI.Sounds.SWARMLING, "stridulates");
+		this.addEntity(EntityReg.MOB_WORKER,"Worker", Database.GUI.Sounds.WORKER, "stridulates");
+		this.addEntity(EntityReg.MOB_MELON_MAW, "Melonmaw", Database.GUI.Sounds.MELONMAW, "screeches" );
+		this.addEntity(EntityReg.MOB_BASE_SOLDIER,"Soldier", Database.GUI.Sounds.SOLDIER, "yawns");
+		this.addEntity(EntityReg.MOB_BASE_SERGEANT,"Sergeant", Database.GUI.Sounds.SERGEANT, "yawns");
+		this.addEntity(EntityReg.MOB_BASE_CAPTAIN,"Captain", Database.GUI.Sounds.CAPTAIN, "yawns");
+		this.addEntity(EntityReg.MOB_BASE_BLACKSMITH,"Blacksmith", Database.GUI.Sounds.BLACKSMITH, "yawns");
+		this.addEntityType(EntityReg.PROJECTILE_TURRET.getEntityHolder(), "Turret Projectile");
+		this.addEntityType(EntityReg.PROJECTILE_ZIRIS.getEntityHolder(), "Ziris Acid Projectile");
 
 		//-----------------------------
 		// JADE
@@ -298,39 +304,39 @@ public class EnUsProvider extends LanguageProvider
 		this.add(Database.GUI.GuideBook.Pages.CHAMBER.textLangKey(), "Now... the Chamber. You cannot simply build it. Nothing of ours is built - it is grown. The Chamber is the heart of creation. Through it, the Swarm expands. Without it, you are nothing. To grow one, you'll need this: " + recipeForBook(RecipeType.CRAFTING, "_shaped", Database.rl("multiblock_morpher")) + "But remember, this will be the last thing you can obtain the human way. From now on - everything must be grown. Drop the required matter onto the Morpher, and it will take shape. Do not interrupt the process... It screams when disturbed. Curious what's needed? Good. You'll need: " + multiblock(Database.rl("chamber")));
 
 		this.add(Database.GUI.GuideBook.Pages.FARMING.titleLangKey(), "</block;biomorphosis:meat_melon/>Farming");
-		this.add(Database.GUI.GuideBook.Pages.FARMING.textLangKey(), "Farms... Farms are the nourishment of the Swarm. We do not care for beauty. Only efficiency matters. That is why we do not raise animals. Too wasteful. Too noisy. Too slow. We grow plants instead. In your world, a melon may serve this purpose... But first, it must be changed. Softened. Taught to become meat." + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/meat_melon_seeds_from_chamber")) + "But do not try to plant it in ordinary soil. It will not listen. It will not take root. You will need special soil - Norphed dirt. And to till it, you will need a Flesh Hoe. At first glance, it may seem unremarkable. But that is only because you are not yet truly part of the Swarm." + recipeForBook(RecipeType.CRAFTING, "_shaped", Database.rl("flesh_hoe")) + "To make the soil fertile, feed it biomass. Simply pour a bucket of it over the earth and let it seep in. One more thing, little one: till the soil from below. The roots must be invited upward. \n And remember... Do not allow too many melons to grow at once. A field that feeds the Swarm too well may begin to think it is the Swarm");
+		this.add(Database.GUI.GuideBook.Pages.FARMING.textLangKey(), "Farms... Farms are the nourishment of the Swarm. We do not care for beauty. Only efficiency matters. That is why we do not raise animals. Too wasteful. Too noisy. Too slow. We grow plants instead. In your world, a melon may serve this purpose... But first, it must be changed. Softened. Taught to become meat." + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/meat_melon_seeds_from_chamber")) + "But do not try to plant it in ordinary soil. It will not listen. It will not take root. You will need special soil - Norphed dirt. And to till it, you will need a Flesh Hoe. At first glance, it may seem unremarkable. But that is only because you are not yet truly part of the Swarm." + recipeForBook(RecipeType.CRAFTING, "_shaped", Database.rl("flesh_hoe")) + "To make the soil fertile, feed it biomass. Simply pour a bucket of it over the earth and let it seep in. One more thing, little one: till the soil from below. The roots must be invited upward. \n And remember... Do not allow too many melons to grow at once. A field that feeds the Swarm too well may begin to think it is the Swarm");
 
 		this.add(Database.GUI.GuideBook.Pages.STORAGES.titleLangKey(), "</block;biomorphosis:chest/>Storages");
-		this.add(Database.GUI.GuideBook.Pages.STORAGES.textLangKey(), "To grow within the Chamber, you'll need resources - flesh, fluids, essence. They must be stored, contained, like organs within a body. Use these to shape our vessels: " + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_storage_from_chamber")) + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/chest_from_chamber")) + "Each will serve as part of the Swarm's anatomy - one holds fluids, the other, matter");
+		this.add(Database.GUI.GuideBook.Pages.STORAGES.textLangKey(), "To grow within the Chamber, you'll need resources - flesh, fluids, essence. They must be stored, contained, like organs within a body. Use these to shape our vessels: " + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_storage_from_chamber")) + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/chest_from_chamber")) + "Each will serve as part of the Swarm's anatomy - one holds fluids, the other, matter");
 
 		this.add(Database.GUI.GuideBook.Pages.CRUSHER.titleLangKey(), "</block;biomorphosis:crusher/>Crusher");
-		this.add(Database.GUI.GuideBook.Pages.CRUSHER.textLangKey(), "You've learned to feed. Now, learn to break. The Crusher - it grinds, tears, reduces. From cold ore, it makes dust. From hard matter, it makes food for the Swarm " + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/crusher_from_chamber")) + "Simple, but vital. Every scream of stone becomes a whisper of progress");
+		this.add(Database.GUI.GuideBook.Pages.CRUSHER.textLangKey(), "You've learned to feed. Now, learn to break. The Crusher - it grinds, tears, reduces. From cold ore, it makes dust. From hard matter, it makes food for the Swarm " + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/crusher_from_chamber")) + "Simple, but vital. Every scream of stone becomes a whisper of progress");
 
 		this.add(Database.GUI.GuideBook.Pages.SQUEEZER.titleLangKey(), "</block;biomorphosis:squeezer/>Squeezer");
-		this.add(Database.GUI.GuideBook.Pages.SQUEEZER.textLangKey(), "Hunger gnaws at all of us, young one. If you wish to feed - you must learn to harvest. The only way to nourish the Swarm is to grow a Squeezer. It accepts any organic matter... and crushes it, crushes it, until nothing remains but rich, flowing biomass. As long as it drips - we live. As long as you feed it - the Swarm stays strong" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/squeezer_from_chamber")));
+		this.add(Database.GUI.GuideBook.Pages.SQUEEZER.textLangKey(), "Hunger gnaws at all of us, young one. If you wish to feed - you must learn to harvest. The only way to nourish the Swarm is to grow a Squeezer. It accepts any organic matter... and crushes it, crushes it, until nothing remains but rich, flowing biomass. As long as it drips - we live. As long as you feed it - the Swarm stays strong" + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/squeezer_from_chamber")));
 
 		this.add(Database.GUI.GuideBook.Pages.FORGE.titleLangKey(), "</block;biomorphosis:forge/>BioForge");
-		this.add(Database.GUI.GuideBook.Pages.FORGE.textLangKey(), "Even the Swarm needs heat. Our Forge burns without fire, consumes without flame. It melts ores, cooks flesh, and does so faster than your crude furnaces " + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/forge_from_chamber")) + "It needs no fuel - only biomass. Add acid or adrenaline, and the process quickens, pulsing like a heart in rage. And should you desire more - evolution awaits. Feed it this: </item;biomorphosis:forge_upgrade/>How to find it? Heh... The Swarm rewards those who dig deep enough");
+		this.add(Database.GUI.GuideBook.Pages.FORGE.textLangKey(), "Even the Swarm needs heat. Our Forge burns without fire, consumes without flame. It melts ores, cooks flesh, and does so faster than your crude furnaces " + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/forge_from_chamber")) + "It needs no fuel - only biomass. Add acid or adrenaline, and the process quickens, pulsing like a heart in rage. And should you desire more - evolution awaits. Feed it this: </item;biomorphosis:forge_upgrade/>How to find it? Heh... The Swarm rewards those who dig deep enough");
 
 		this.add(Database.GUI.GuideBook.Pages.STOMACH.titleLangKey(), "</block;biomorphosis:stomach/>Organic Reprocessor");
-		this.add(Database.GUI.GuideBook.Pages.STOMACH.textLangKey(), "To feed the Swarm, you must grow a Organic Reprocessor. It consumes meat, breaks it down, and births acid - pure life matter. Feed it flesh, and it will pulse. Feed it acid and adrenaline, and it will roar, devouring faster, stronger" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/stomach_from_chamber")) + "Everything that enters becomes part of us");
+		this.add(Database.GUI.GuideBook.Pages.STOMACH.textLangKey(), "To feed the Swarm, you must grow a Organic Reprocessor. It consumes meat, breaks it down, and births acid - pure life matter. Feed it flesh, and it will pulse. Feed it acid and adrenaline, and it will roar, devouring faster, stronger" + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/stomach_from_chamber")) + "Everything that enters becomes part of us");
 
 		this.add(Database.GUI.GuideBook.Pages.CATCHER.titleLangKey(), "</block;biomorphosis:catcher/>Biofluid Extractor");
-		this.add(Database.GUI.GuideBook.Pages.CATCHER.textLangKey(), "You've heard of acid, haven't you? Now you shall take it. Grow a Fluid Extractor, and lure the living close. When it bites, it drinks - drawing life from their veins. The process is... Exquisite. Painful for them, perhaps. But necessary. Be warned: some creatures are too strong to be captured by our devices. Those beasts resist the pull - you will not take them easily" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/catcher_from_chamber")));
+		this.add(Database.GUI.GuideBook.Pages.CATCHER.textLangKey(), "You've heard of acid, haven't you? Now you shall take it. Grow a Fluid Extractor, and lure the living close. When it bites, it drinks - drawing life from their veins. The process is... Exquisite. Painful for them, perhaps. But necessary. Be warned: some creatures are too strong to be captured by our devices. Those beasts resist the pull - you will not take them easily" + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/catcher_from_chamber")));
 
 		this.add(Database.GUI.GuideBook.Pages.MANIPULATOR.titleLangKey(), "</item;biomorphosis:wrench/>Manipulator");
-		this.add(Database.GUI.GuideBook.Pages.MANIPULATOR.textLangKey(), "Remember this, young one: without a proper tool, you are nothing but soft flesh. To shape, to repair, to open and to bind - you need the Manipulator. It is simple... yet irreplaceable. Fine tendrils, hardened claws, stiff cartilage - everything in it is crafted for precise, delicate work. Humans use a 'screwdriver' for such tasks. We possess something far more refined. The Manipulator is an extension of your will. Through it you build the Swarm... and keep it alive. But be aware: every block responds to touch in its own unique way. If you wish to learn how the Manipulator interacts with a specific structure - consult the guide page of that block" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/wrench_from_chamber")));
+		this.add(Database.GUI.GuideBook.Pages.MANIPULATOR.textLangKey(), "Remember this, young one: without a proper tool, you are nothing but soft flesh. To shape, to repair, to open and to bind - you need the Manipulator. It is simple... yet irreplaceable. Fine tendrils, hardened claws, stiff cartilage - everything in it is crafted for precise, delicate work. Humans use a 'screwdriver' for such tasks. We possess something far more refined. The Manipulator is an extension of your will. Through it you build the Swarm... and keep it alive. But be aware: every block responds to touch in its own unique way. If you wish to learn how the Manipulator interacts with a specific structure - consult the guide page of that block" + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/wrench_from_chamber")));
 
 		this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.titleLangKey(), "</block;biomorphosis:fluid_transmitter/>Peristaltic Transmitter");
 		this.add(Database.GUI.GuideBook.Pages.FLUID_TRANSMITTER.textLangKey(), "Grow a Peristaltic Transmitter next to Norph and attach a vessel to its exposed face. Use trophic nodes to join vessels. Connect one vessel end to each storage face on the same network. " +
-				recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_transmitter_from_chamber")) +
+				recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/fluid_transmitter_from_chamber")) +
 				"Switch the Manipulator to Receptor mode and use it on a vessel. Choose Servo to send resources from a storage face or Retriever to request them at a destination. Apply the settings. Use the Manipulator in Standard mode on a transmitter to toggle its power.");
 
 		this.add(Database.GUI.GuideBook.Pages.TURRET.titleLangKey(), "</block;biomorphosis:multiblock_turret/>Turret");
 		this.add(Database.GUI.GuideBook.Pages.TURRET.textLangKey(), "Before you stands a sentry outgrowth of the Swarm. A Turret. It is far from perfect... but it is vicious enough to drive unwanted guests away. It roots itself in the Norph, senses approaching intruders, and responds without hesitation. Not for hunting - for protection. Not for glory - for survival. Like many of our creations, it is not built - it is grown. Use the Morpher and provide the required tissues and substances. Without them, it will not take shape. Remember this: the Turret lives only as long as it is fed. Without a steady flow of the fluids it requires, its muscles stiffen and its vision fades. Feed it - and it will kill for you. To grow it you will need: " + multiblock(Database.rl("turret")));
 
 		this.add(Database.GUI.GuideBook.Pages.CHRYSALIS.titleLangKey(), "</block;biomorphosis:multiblock_chrysalis/>Chrysalis");
-		this.add(Database.GUI.GuideBook.Pages.CHRYSALIS.textLangKey(), "The Chrysalis... One of the simplest forms, and yet one of the most vital technologies of the Swarm. Within it, flesh remembers what it can become. It allows you to accept discovered genes into yourself - to mutate, to reshape, to rise beyond your previous form. To grow a Chrysalis, the Swarm requires the following tissues and substances:" + multiblock(Database.rl("chrysalis")) + "A natural question follows - where do the genes come from? The answer is simple: life always carries them... unwillingly. Take the Injector and extract them yourself. It does not matter who stands before you - a Villager, a beast, or any other living form. All of them carry something that can be torn out and repurposed. To grow an Injector, you will need:" + recipeForBook(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/injector_from_chamber")));
+		this.add(Database.GUI.GuideBook.Pages.CHRYSALIS.textLangKey(), "The Chrysalis... One of the simplest forms, and yet one of the most vital technologies of the Swarm. Within it, flesh remembers what it can become. It allows you to accept discovered genes into yourself - to mutate, to reshape, to rise beyond your previous form. To grow a Chrysalis, the Swarm requires the following tissues and substances:" + multiblock(Database.rl("chrysalis")) + "A natural question follows - where do the genes come from? The answer is simple: life always carries them... unwillingly. Take the Injector and extract them yourself. It does not matter who stands before you - a Villager, a beast, or any other living form. All of them carry something that can be torn out and repurposed. To grow an Injector, you will need:" + recipeForBook(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), Database.rl("chamber/injector_from_chamber")));
 
 		this.add(Database.GUI.GuideBook.Pages.ORGANIC_ARMOR.titleLangKey(), "</item;biomorphosis:lifeless_chestplate/>Organic Armor");
 		this.add(Database.GUI.GuideBook.Pages.ORGANIC_ARMOR.textLangKey(), "Flesh alone is soft, little one. To endure, you must give it a shell. Grow Lifeless Armor in the Chamber, wear each piece, then bring it to the Chrysalis. There, in the Armor tab, let the Chrysalis draw it beneath your skin. It will no longer hang from you like dead leather. It will become part of you. But living armor hungers. Each piece holds a small reservoir; feed it with a Fluid Capsule, and the fluid will teach the flesh how to answer danger. Acid punishes those who strike you with poison and sluggishness. Adrenaline makes your limbs faster. Biomass hardens the shell, turning blows and resisting the force that would throw you aside. Let it run dry, and the armor weakens. Feed it - and it will protect you as the Swarm protects its own");
@@ -346,7 +352,7 @@ public class EnUsProvider extends LanguageProvider
 				"Once the larva has all it needs, choose the ready recipe and press Start morph. If you change your mind before then, choose Return ingredients. " +
 				"Leave room for the new creature to emerge. If your control limit is full, make room in your ranks. The Swarm can wait.");
 
-		RecipeType<?> larvaMorph = Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get();
+		RecipeType<?> larvaMorph = RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get();
 		this.add(Database.GUI.GuideBook.Pages.LARVA_MORPHS.titleLangKey(), "</item;biomorphosis:flesh_piece/>Forms of the Swarm");
 		this.add(Database.GUI.GuideBook.Pages.LARVA_MORPHS.textLangKey(),
 				"Three forms, little one. All begin with flesh. Feed the larva what each shape demands." +
@@ -641,15 +647,15 @@ public class EnUsProvider extends LanguageProvider
 
 		//-----------------------------
 		//DAMAGE TYPES
-		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION.location()), "Player %s mutated too hard");
-		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.CAPSULE.location()), "%s was struck by a capsule");
-		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.ACID.location()), "%s dissolved in acid");
-		this.add(Database.GUI.DeathMessages.key(Registration.DamageTypeReg.INFESTATION.location()), "%s was consumed by infestation");
-		this.add(Registration.EffectReg.ACID.get().getDescriptionId(), "Acid");
-		this.add(Registration.EffectReg.INFESTATION.get().getDescriptionId(), "Infestation");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.IMPOSSIBLE_MUTATION.location()), "Player %s mutated too hard");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.CAPSULE.location()), "%s was struck by a capsule");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.ACID.location()), "%s dissolved in acid");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.INFESTATION.location()), "%s was consumed by infestation");
+		this.add(EffectReg.ACID.get().getDescriptionId(), "Acid");
+		this.add(EffectReg.INFESTATION.get().getDescriptionId(), "Infestation");
 	}
 
-	private void addFluidDescription(Registration.FluidReg.FluidEntry entry, String description)
+	private void addFluidDescription(FluidReg.FluidEntry entry, String description)
 	{
 		this.addItem(entry.bucket(), description + " Bucket");
 		this.add(entry.still().getId().toLanguageKey(), description);
@@ -658,7 +664,7 @@ public class EnUsProvider extends LanguageProvider
 		this.add(entry.type().get().getDescriptionId(), description);
 	}
 
-	private void addEntity(Registration.EntityReg.EntityEntry<?> entity, String description, Database.GUI.Sounds.EntitySoundSubtitle subtitle, String idleAction)
+	private void addEntity(EntityReg.EntityEntry<?> entity, String description, Database.GUI.Sounds.EntitySoundSubtitle subtitle, String idleAction)
 	{
 		this.addEntityType(entity.getEntityHolder(), description);
 		if (entity.getEggHolder() != null)

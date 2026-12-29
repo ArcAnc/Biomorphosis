@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.LureCampfireBE;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -43,7 +44,7 @@ public class LureCampfireBlock extends BioBaseEntityBlock<LureCampfireBE>
 
 	public LureCampfireBlock(Properties blockProps)
 	{
-		super(Registration.BETypeReg.BE_LURE_CAMPFIRE, blockProps);
+		super(BETypeReg.BE_LURE_CAMPFIRE, blockProps);
 	}
 
 	@Override
@@ -60,7 +61,7 @@ public class LureCampfireBlock extends BioBaseEntityBlock<LureCampfireBE>
 				{
 					if (!(level instanceof ServerLevel serverLevel))
 						return ItemInteractionResult.SUCCESS;
-					if (stack.is(Registration.BlockReg.FLESH.asItem()))
+					if (stack.is(BlockReg.FLESH.asItem()))
 					{
 						LureCampfireBE.UsingResult result = lureCampfireBE.addMeat(stack, player);
 						if (result.added())

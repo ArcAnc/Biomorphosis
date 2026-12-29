@@ -15,6 +15,8 @@ import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus;
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus.Face;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselFlow;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionBehaviors;
@@ -30,7 +32,6 @@ import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.SpleenInventory;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPathRemap;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
@@ -97,7 +98,7 @@ public final class PeristalticNetwork
 		this.topology = new VesselTopology(level);
 		this.data = PeristalticData.get(level);
 		WorldObjectManager objects = WorldObjectManager.get(level);
-		for (WorldObjectSnapshot snapshot : objects.ofType(VesselTypes.TROPHIC_NODE.get()))
+		for (WorldObjectSnapshot snapshot : objects.ofType(VesselTypeReg.TROPHIC_NODE.get()))
 			track((TrophicNodeObject)snapshot.object());
 		objects.observe(change ->
 		{
@@ -493,7 +494,7 @@ public final class PeristalticNetwork
 		if (!cargo.returning() && cargo.recipient().isEmpty() && (this.level.getGameTime() + cargo.id().hashCode()) % 5 == 0 &&
 				claim(shipment, state, edge, visited(state), false))
 			return;
-		TransportMedium.Step<PeristalticMedium.State> step = TransportRegistries.PERISTALTIC.get().advance(this.level, cargo, state);
+		TransportMedium.Step<PeristalticMedium.State> step = TransportReg.PERISTALTIC.get().advance(this.level, cargo, state);
 		if (step.state() == state)
 			return;
 		if (!cargo.returning())
@@ -527,7 +528,7 @@ public final class PeristalticNetwork
 		float to = (float)(leg.forward() ? next : length - next);
 		double volume = resource.volume(TransportDefinitions.get(this.level));
 		float strength = (float)(0.55 + 0.45 * Math.min(1, Math.sqrt(volume / 12)));
-		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
+		ResourceLocation type = TransportReg.RESOURCES.getKey(resource.type());
 		if (type != null)
 			this.flowSamples.add(new FlowSample(position, leg.vessel(), edge.vessel().geometryVersion(), new S2CVesselFlow.Appearance(type, resource.variant()),
 					new S2CVesselFlow.Motion(from, to, strength, (float)volume)));
@@ -1007,7 +1008,7 @@ public final class PeristalticNetwork
 		{
 			TransportResource resource = variants.get(i);
 			entries.add(new S2CVesselContents.Entry(resource.displayName(), amounts[i],
-					resource.type() == TransportRegistries.FLUID.get(), Optional.ofNullable(progress[i])));
+					resource.type() == TransportReg.FLUID.get(), Optional.ofNullable(progress[i])));
 		}
 		return new S2CVesselContents(this.level.dimension().location(), vessel, entries, omitted, conditions);
 	}
@@ -1359,8 +1360,8 @@ public final class PeristalticNetwork
 		{
 			if (endpoints.size() >= 64)
 				break;
-			this.receptors.endpoint(end, TransportRegistries.BLOCK_ITEM.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
-			this.receptors.endpoint(end, TransportRegistries.BLOCK_FLUID.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
+			this.receptors.endpoint(end, TransportReg.BLOCK_ITEM.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
+			this.receptors.endpoint(end, TransportReg.BLOCK_FLUID.get()).filter(endpoint -> endpoint.available(this.level)).ifPresent(endpoints :: add);
 		}
 		PeristalticNetwork.Power power = power(edge);
 		return new ReceptorNetwork(Optional.ofNullable(component.representative), power != null && power.generated > power.maintenance,

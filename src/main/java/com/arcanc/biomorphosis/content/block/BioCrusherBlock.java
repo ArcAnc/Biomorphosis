@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioCrusher;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
@@ -75,7 +75,7 @@ public class BioCrusherBlock extends BioNorphDependentBlock<BioCrusher>
 
 	public BioCrusherBlock(Properties blockProps)
 	{
-		super(Registration.BETypeReg.BE_CRUSHER, blockProps);
+		super(BETypeReg.BE_CRUSHER, blockProps);
 		BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
 		/*BY_DIRECTION.put(Direction.NORTH, SHAPE);
 		BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));

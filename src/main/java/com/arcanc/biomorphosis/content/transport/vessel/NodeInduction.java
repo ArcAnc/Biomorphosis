@@ -23,7 +23,7 @@ import java.util.Optional;
 
 public record NodeInduction(Ingredient ingredient, ResourceLocation result)
 {
-	public static final ResourceKey<Registry<NodeInduction>> KEY = ResourceKey.createRegistryKey(Database.rl("node_inductions"));
+	public static final ResourceKey<Registry<NodeInduction>> KEY = ResourceKey.createRegistryKey(Database.mineRl("node_inductions"));
 	public static final ResourceLocation SPLEEN = Database.rl("spleen");
 	public static final Codec<NodeInduction> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(NodeInduction :: ingredient),

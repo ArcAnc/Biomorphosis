@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.ability;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CUnlockedAbilities;
 import com.arcanc.biomorphosis.util.helper.AbilityHelper;
@@ -56,7 +56,7 @@ public final class AbilityAcquisitionHandler
 
 		if (!newlyUnlockedAbilities.isEmpty())
 		{
-			player.setData(Registration.DataAttachmentsReg.ABILITY_LOADOUT, updatedLoadout);
+			player.setData(DataAttachmentsReg.ABILITY_LOADOUT, updatedLoadout);
 			NetworkEngine.sendToPlayer(player, new S2CUnlockedAbilities(newlyUnlockedAbilities));
 		}
 	}

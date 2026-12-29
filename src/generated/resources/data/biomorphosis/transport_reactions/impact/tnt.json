@@ -1,0 +1,38 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:explode",
+      "power": 4.0,
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:tnt"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target"
+    },
+    {
+      "type": "biomorphosis:shell",
+      "name": "shell",
+      "predicate": {
+        "type": "biomorphosis:shell_property",
+        "profile": "biomorphosis:demolition"
+      }
+    }
+  ],
+  "priority": 75
+}

@@ -16,14 +16,17 @@ import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselWall;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
 import com.arcanc.biomorphosis.content.gui.container_menu.SpleenMenu;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
@@ -39,7 +42,6 @@ import com.arcanc.biomorphosis.content.transport.receptor.ReceptorSettings;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTool;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselConstruction;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.SpleenInventory;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
@@ -116,14 +118,14 @@ public final class TopologyGameTests
 		TransportLocation at = new TransportLocation(level.dimension(), Vec3.atCenterOf(test.absolutePos(new BlockPos(3, 2, 3))));
 		TransportCargo.Origin origin = new TransportCargo.Origin(at, Optional.empty());
 		ArrayList<InteractionContact> samples = new ArrayList<InteractionContact>();
-		for (FluidStack fluid : List.of(new FluidStack(Fluids.LAVA, 1000), new FluidStack(Registration.FluidReg.ACID.still(), 4),
-				new FluidStack(Registration.FluidReg.ACID.still(), 1000), new FluidStack(Registration.FluidReg.BIOMASS.still(), 1000),
-				new FluidStack(Registration.FluidReg.ADRENALINE.still(), 1000)))
+		for (FluidStack fluid : List.of(new FluidStack(Fluids.LAVA, 1000), new FluidStack(FluidReg.ACID.still(), 4),
+				new FluidStack(FluidReg.ACID.still(), 1000), new FluidStack(FluidReg.BIOMASS.still(), 1000),
+				new FluidStack(FluidReg.ADRENALINE.still(), 1000)))
 		{
 			TransportCargo cargo = TransportCargo.create(new StackResources.Fluid(fluid), origin, Optional.empty(), 0);
-			InteractionParticipant.ObjectView vessel = new InteractionParticipant.ObjectView(UUID.randomUUID(), 1, VesselTypes.VESSEL.get(),
+			InteractionParticipant.ObjectView vessel = new InteractionParticipant.ObjectView(UUID.randomUUID(), 1, VesselTypeReg.VESSEL.get(),
 					Optional.of(VesselProfiles.DEFAULT), Set.of(), true);
-			samples.add(new InteractionContact(vessel.id(), at, TransportRegistries.PERISTALTIC.get(), Vec3.ZERO,
+			samples.add(new InteractionContact(vessel.id(), at, TransportReg.PERISTALTIC.get(), Vec3.ZERO,
 					new InteractionContact.Environment(level.getGameTime(), false, false, 0, false),
 					List.of(new InteractionParticipant.Cargo(cargo, Vec3.ZERO, 1), vessel), VesselProfiles.Exchange.STANDARD));
 		}
@@ -247,8 +249,8 @@ public final class TopologyGameTests
 		ServerLevel level = test.getLevel();
 		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
 			level.setBlockAndUpdate(pos.immutable(), Blocks.STONE.defaultBlockState());
-		level.setBlockAndUpdate(start, Registration.BlockReg.NORPH.get().defaultBlockState());
-		level.setBlockAndUpdate(start.above(), Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
+		level.setBlockAndUpdate(start, BlockReg.NORPH.get().defaultBlockState());
+		level.setBlockAndUpdate(start.above(), BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 				setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
 		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(start.above(), Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
 				new Attachments.Surface(start.east(length), Direction.UP, new Vec3(0.5, 1, 0.5)));
@@ -295,7 +297,7 @@ public final class TopologyGameTests
 	@GameTest(template = "vessel")
 	public static void transmitterOrientation(GameTestHelper test)
 	{
-		BioFluidTransmitterBlock block = Registration.BlockReg.FLUID_TRANSMITTER.get();
+		BioFluidTransmitterBlock block = BlockReg.FLUID_TRANSMITTER.get();
 		BlockPos pos = test.absolutePos(new BlockPos(2, 2, 4));
 		for (Direction support : Direction.values())
 			for (Direction front : Direction.values())
@@ -344,8 +346,8 @@ public final class TopologyGameTests
 			level.setBlockAndUpdate(first.east(offset).below(), Blocks.STONE.defaultBlockState());
 		for (BlockPos pos : List.of(first, second, isolated))
 		{
-			level.setBlockAndUpdate(pos.below(), Registration.BlockReg.NORPH.get().defaultBlockState());
-			level.setBlockAndUpdate(pos, Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
+			level.setBlockAndUpdate(pos.below(), BlockReg.NORPH.get().defaultBlockState());
+			level.setBlockAndUpdate(pos, BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 					setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
 		}
 		List<Attachments.Surface> anchors = List.of(new Attachments.Surface(first, Direction.EAST, new Vec3(15.0 / 16, 0.15, 0.5)),
@@ -455,7 +457,7 @@ public final class TopologyGameTests
 		player.moveTo(eye.x, eye.y - player.getEyeHeight() + ReceptorObject.RADIUS * 1.5, eye.z, 0, 0);
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).isEmpty(),
 				"Closed receptor should not intercept the petal ray");
-		ItemStack wrench = new ItemStack(Registration.ItemReg.WRENCH.get());
+		ItemStack wrench = new ItemStack(ItemReg.WRENCH.get());
 		player.setItemInHand(InteractionHand.OFF_HAND, wrench);
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow().snapshot().id().equals(receptor.id()),
 				"Offhand manipulator missed an open petal");
@@ -469,7 +471,7 @@ public final class TopologyGameTests
 				"Test ray must intersect the receptor " + player.getViewVector(1) + " " + player.getEyePosition(1) + " " + center);
 		test.assertTrue(WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow().snapshot().equals(parent),
 				"Test ray must hit the wall before the receptor");
-		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Registration.ItemReg.WRENCH.get()));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ItemReg.WRENCH.get()));
 		WorldObjectRaycast.Hit hit = WorldObjectRaycast.pick(index, player, 1, snapshot -> true).orElseThrow();
 		test.assertTrue(hit.snapshot().id().equals(receptor.id()), "Manipulator selected the mounting vessel");
 		WorldObject.ObjectContext context = new WorldObject.ObjectContext(objects, level, hit.snapshot().revision());
@@ -614,7 +616,7 @@ public final class TopologyGameTests
 		level.setBlockAndUpdate(end, Blocks.BARREL.defaultBlockState());
 		Container barrel = (Container)level.getBlockEntity(end);
 		barrel.setItem(0, new ItemStack(Items.DIAMOND, 8));
-		BlockTransportEndpoint endpoint = new BlockTransportEndpoint(GlobalPos.of(level.dimension(), end), Direction.UP, TransportRegistries.BLOCK_ITEM.get());
+		BlockTransportEndpoint endpoint = new BlockTransportEndpoint(GlobalPos.of(level.dimension(), end), Direction.UP, TransportReg.BLOCK_ITEM.get());
 		ReceptorSettings settings = new ReceptorSettings(Optional.empty(), Optional.of(endpoint), Optional.empty(), List.of(),
 				4, 20, 0, target, ReceptorSettings.Direction.BOTH, false, List.of());
 		ReceptorObject receptor = ReceptorObject.mount(UUID.randomUUID(), vessel.owner(),
@@ -708,7 +710,7 @@ public final class TopologyGameTests
 			WorldObjectManager objects = WorldObjectManager.get(level);
 			WorldObjectSnapshot original = objects.find(vessel.id()).orElseThrow();
 			FakePlayer owner = new FakePlayer(level, new GameProfile(vessel.owner(), "WallTester"));
-			owner.setItemInHand(InteractionHand.MAIN_HAND, Registration.ItemReg.WRENCH.get().getDefaultInstance());
+			owner.setItemInHand(InteractionHand.MAIN_HAND, ItemReg.WRENCH.get().getDefaultInstance());
 			Vec3 at = vessel.path().position(3);
 			owner.moveTo(at.x, at.y + 1, at.z, 0, 90);
 			S2CVesselWall view = new S2CVesselWall(level.dimension().location(), vessel.id(), original.revision(), 3,
@@ -716,7 +718,7 @@ public final class TopologyGameTests
 			C2SVesselWall edit = new C2SVesselWall(view.dimension(), view.id(), view.revision(), view.distance(), wall);
 			FakePlayer stranger = new FakePlayer(level, new GameProfile(UUID.randomUUID(), "OtherPlayer"));
 			stranger.moveTo(at.x, at.y + 1, at.z, 0, 90);
-			stranger.setItemInHand(InteractionHand.MAIN_HAND, Registration.ItemReg.WRENCH.get().getDefaultInstance());
+			stranger.setItemInHand(InteractionHand.MAIN_HAND, ItemReg.WRENCH.get().getDefaultInstance());
 			test.assertTrue(!edit.apply(stranger), "Another player could configure the wall");
 			VesselWall missing = new VesselWall(VesselWall.Mode.SELECTIVE, Set.of(Database.rl("missing_wall_group")));
 			test.assertTrue(!new C2SVesselWall(view.dimension(), view.id(), view.revision(), 3, missing).apply(owner),
@@ -795,8 +797,8 @@ public final class TopologyGameTests
 	private static BlockTransportEndpoint tank(GameTestHelper test, BlockPos pos)
 	{
 		ServerLevel level = test.getLevel();
-		level.setBlockAndUpdate(pos.below(), Registration.BlockReg.NORPH.get().defaultBlockState());
-		level.setBlockAndUpdate(pos, Registration.BlockReg.FLUID_STORAGE.get().defaultBlockState());
+		level.setBlockAndUpdate(pos.below(), BlockReg.NORPH.get().defaultBlockState());
+		level.setBlockAndUpdate(pos, BlockReg.FLUID_STORAGE.get().defaultBlockState());
 		return BlockTransportEndpoint.fluids(GlobalPos.of(level.dimension(), pos), Direction.UP);
 	}
 
@@ -807,7 +809,7 @@ public final class TopologyGameTests
 		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
 		VesselObject vessel = poweredVessel(test, start);
 		BlockTransportEndpoint destination = tank(test, start.east(7));
-		StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+		StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(FluidReg.BIOMASS.still(), 1));
 		collectTo(test, vessel, destination, 1, biomass);
 		PeristalticNetwork network = PeristalticNetwork.get(level);
 		test.runAfterDelay(5, () ->
@@ -815,7 +817,7 @@ public final class TopologyGameTests
 			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), vessel.path().position(1)), Optional.empty());
 			network.enqueueFree(vessel.id(), 1, true, biomass, origin, 0).orElseThrow();
 			BlockPos source = BlockPos.containing(vessel.path().position(4));
-			level.setBlockAndUpdate(source, Registration.FluidReg.BIOMASS.still().get().defaultFluidState().createLegacyBlock());
+			level.setBlockAndUpdate(source, FluidReg.BIOMASS.still().get().defaultFluidState().createLegacyBlock());
 			test.runAfterDelay(45, () ->
 			{
 				test.assertTrue(destination.stock(level, new ResourcePredicates.Sample(biomass), 2000, true) == 1001,
@@ -838,7 +840,7 @@ public final class TopologyGameTests
 		{
 			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
 			ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
-			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(FluidReg.BIOMASS.still(), 1));
 			network.enqueueFree(vessel.id(), 3, true, biomass, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 2, true, new StackResources.Item(Items.SLIME_BALL.getDefaultInstance()), origin, 0).orElseThrow();
 			test.runAfterDelay(9, () ->
@@ -872,7 +874,7 @@ public final class TopologyGameTests
 			{
 				test.assertTrue(level.getFluidState(source).isSource() && level.getFluidState(nextSource).isSource(), "Item collector drained a source");
 				ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
-				StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 1));
+				StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(FluidReg.BIOMASS.still(), 1));
 				UUID id = network.enqueueFree(vessel.id(), 3, true, biomass, origin, 0).orElseThrow();
 				test.runAfterDelay(10, () ->
 				{
@@ -970,7 +972,7 @@ public final class TopologyGameTests
 			TransportCargo.Origin origin = new TransportCargo.Origin(new TransportLocation(level.dimension(), position), Optional.empty());
 			ItemEntity drop = looseItem(test, position, new ItemStack(Items.DIAMOND));
 			StackResources.Fluid water = new StackResources.Fluid(new FluidStack(Fluids.WATER, 250));
-			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(Registration.FluidReg.BIOMASS.still(), 4));
+			StackResources.Fluid biomass = new StackResources.Fluid(new FluidStack(FluidReg.BIOMASS.still(), 4));
 			network.enqueueFree(vessel.id(), 3, true, water, origin, 0).orElseThrow();
 			network.enqueueFree(vessel.id(), 2, true, biomass, origin, 0).orElseThrow();
 			test.runAfterDelay(9, () ->
@@ -1419,8 +1421,8 @@ public final class TopologyGameTests
 		BlockPos start = test.absolutePos(new BlockPos(2, 1, 4));
 		for (BlockPos pos : BlockPos.betweenClosed(start.offset(-1, 0, -3), start.offset(8, 0, 3)))
 			level.setBlockAndUpdate(pos.immutable(), Blocks.STONE.defaultBlockState());
-		level.setBlockAndUpdate(start, Registration.BlockReg.NORPH.get().defaultBlockState());
-		level.setBlockAndUpdate(start.above(), Registration.BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
+		level.setBlockAndUpdate(start, BlockReg.NORPH.get().defaultBlockState());
+		level.setBlockAndUpdate(start.above(), BlockReg.FLUID_TRANSMITTER.get().defaultBlockState().
 				setValue(BioFluidTransmitterBlock.FACING, Direction.DOWN));
 		BlockPos tree = start.east(4).south().above();
 		Vec3 nearby = Vec3.atCenterOf(tree.west());
@@ -1513,7 +1515,7 @@ public final class TopologyGameTests
 	{
 		WorldObjectManager objects = WorldObjectManager.get(organ.level());
 		TrophicNodeObject node = organ.node();
-		owner.getInventory().setItem(0, Registration.ItemReg.WRENCH.get().getDefaultInstance());
+		owner.getInventory().setItem(0, ItemReg.WRENCH.get().getDefaultInstance());
 		node.interact(WorldObject.Action.EDIT, new WorldObject.PlayerInteraction(
 				new WorldObject.ObjectContext(objects, organ.level(), objects.find(node.id()).orElseThrow().revision()), owner, node.center()));
 	}

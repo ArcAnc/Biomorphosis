@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.block_entity;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -29,7 +29,7 @@ public class EggsDeco extends BioBaseBlockEntity implements PAnimatable<EggsDeco
 
 	public EggsDeco(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_EGGS_DECO.get(), pos, blockState);
+		super(BETypeReg.BE_EGGS_DECO.get(), pos, blockState);
 	}
 
 	@Override

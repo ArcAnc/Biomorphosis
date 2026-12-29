@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.arcanc.biomorphosis.util.helper.PredicateCodec;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -19,7 +20,7 @@ import java.util.Set;
 /** Cross-participant and environment checks, without access to a mutable level. */
 public interface InteractionCondition
 {
-	Codec<InteractionCondition> CODEC = new PredicateCodec<>(() -> InteractionTypes.CONDITIONS.byNameCodec().
+	Codec<InteractionCondition> CODEC = new PredicateCodec<>(() -> InteractionTypeReg.CONDITIONS.byNameCodec().
 			dispatch(InteractionCondition :: type, Type :: codec));
 
 	Type<?> type();

@@ -1,0 +1,27 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:harvest",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "minecraft:hoes"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:crops"
+      }
+    }
+  ],
+  "priority": 45
+}

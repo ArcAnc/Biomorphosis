@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.data.recipe;
 
 import com.arcanc.biomorphosis.content.entity.squad.SwarmUnit;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.LarvaMorphRecipeInput;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
@@ -56,7 +57,7 @@ public record LarvaMorphRecipe(List<IngredientWithSize> ingredients, EntityType<
 
 	public boolean isAvailable(Level level)
 	{
-		return this.result != Registration.EntityReg.MOB_LARVA.getEntityHolder().get() &&
+		return this.result != EntityReg.MOB_LARVA.getEntityHolder().get() &&
 				this.result.is(BioEntityTags.SWARM) && this.result.isEnabled(level.enabledFeatures()) &&
 				SwarmUnit.allows(level, this.result);
 	}
@@ -140,13 +141,13 @@ public record LarvaMorphRecipe(List<IngredientWithSize> ingredients, EntityType<
 	@Override
 	public RecipeSerializer<LarvaMorphRecipe> getSerializer()
 	{
-		return Registration.RecipeReg.LARVA_MORPH_RECIPE.getSerializer().get();
+		return RecipeReg.LARVA_MORPH_RECIPE.getSerializer().get();
 	}
 
 	@Override
 	public RecipeType<LarvaMorphRecipe> getType()
 	{
-		return Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get();
+		return RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get();
 	}
 
 	public static final class LarvaMorphRecipeSerializer implements RecipeSerializer<LarvaMorphRecipe>

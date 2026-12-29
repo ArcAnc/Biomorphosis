@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.ability;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.helper.AbilityHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.common.NeoForge;
@@ -30,7 +30,7 @@ public final class AbilityCastingHandler
 	{
 		for (ServerPlayer player : event.getServer().getPlayerList().getPlayers())
 		{
-			AbilityCastingState state = player.getData(Registration.DataAttachmentsReg.ABILITY_CASTING);
+			AbilityCastingState state = player.getData(DataAttachmentsReg.ABILITY_CASTING);
 			if (!state.isCasting())
 				continue;
 

@@ -17,7 +17,9 @@ import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDe
 import com.arcanc.biomorphosis.content.block.multiblock.definition.MultiblockType;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.PartsMap;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.StaticMultiblockDefinition;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.MultiblockReg;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
@@ -85,7 +87,7 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 
 	public MultiblockMorpher(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_MORPHER.get(), pos, blockState);
+		super(BETypeReg.BE_MULTIBLOCK_MORPHER.get(), pos, blockState);
 
 		this.checkZone = INGREDIENTS_ZONE.move(pos);
 		this.itemHandler = new ItemStackSidedStorage();
@@ -226,7 +228,7 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 					}
 			}
 
-			serverLevel.playSound(null, getBlockPos(), Registration.SoundReg.BLOCK_MORPH_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
+			serverLevel.playSound(null, getBlockPos(), SoundReg.BLOCK_MORPH_COMPLETE.get(), SoundSource.BLOCKS, 1.0f, 1.0f);
 		}
 
 		this.morphProgress = 0;
@@ -291,7 +293,7 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 	private @Nullable MorphPlan findMorphPlan(Level level, List<ItemStack> stacks)
 	{
 		Optional<HolderLookup.RegistryLookup<IMultiblockDefinition>> registry = level.registryAccess().
-				lookup(Registration.MultiblockReg.DEFINITION_KEY);
+				lookup(MultiblockReg.DEFINITION_KEY);
 		if (registry.isEmpty())
 			return null;
 
@@ -422,7 +424,7 @@ public class MultiblockMorpher extends StaticMultiblockPart implements PAnimatab
 		if (level == null || stack.isEmpty())
 			return false;
 
-		return level.registryAccess().lookup(Registration.MultiblockReg.DEFINITION_KEY).
+		return level.registryAccess().lookup(MultiblockReg.DEFINITION_KEY).
 				map(registry -> registry.
 						listElements().
 						anyMatch(definition ->

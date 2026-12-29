@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.worldgen.srf;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.StructureProcessorReg;
 import com.arcanc.biomorphosis.data.loot.BioChestLoot;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -34,7 +34,7 @@ public class SRFChestLootProcessor extends StructureProcessor
 	@Override
 	protected StructureProcessorType<?> getType()
 	{
-		return Registration.StructureProcessorReg.SRF_CHEST_LOOT.get();
+		return StructureProcessorReg.SRF_CHEST_LOOT.get();
 	}
 
 	@Override

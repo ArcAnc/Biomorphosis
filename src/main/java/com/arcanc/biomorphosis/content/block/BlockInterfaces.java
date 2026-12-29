@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.block;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import com.google.common.base.Preconditions;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
@@ -34,7 +34,7 @@ public class BlockInterfaces
 		@Nullable
 		T getGuiMaster();
 
-		Registration.MenuTypeReg.ArgContainer<? super T, ?> getContainerType();
+		MenuTypeReg.ArgContainer<? super T, ?> getContainerType();
 
 		boolean canUseGui(Player player);
 
@@ -48,7 +48,7 @@ public class BlockInterfaces
 		{
 			T master = getGuiMaster();
 			Preconditions.checkNotNull(master);
-			Registration.MenuTypeReg.ArgContainer<? super T, ?> type = getContainerType();
+			MenuTypeReg.ArgContainer<? super T, ?> type = getContainerType();
 			return type.create(id, playerInventory, master);
 		}
 

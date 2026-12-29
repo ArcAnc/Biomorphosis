@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.network.packets;
 
 
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorState;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -44,7 +44,7 @@ public record S2COrganicArmorSync(UUID entityId, OrganicArmorState state) implem
 			Entity target = level.getEntities().get(this.entityId);
 			if (target == null)
 				return;
-			target.setData(Registration.DataAttachmentsReg.ORGANIC_ARMOR, this.state);
+			target.setData(DataAttachmentsReg.ORGANIC_ARMOR, this.state);
 		});
 	}
 

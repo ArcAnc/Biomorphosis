@@ -11,7 +11,9 @@ package com.arcanc.biomorphosis.content.gui.container_menu;
 
 import com.arcanc.biomorphosis.content.transport.vessel.SpleenInventory;
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import com.arcanc.biomorphosis.content.transport.CargoRecovery;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
@@ -38,7 +40,7 @@ public final class SpleenMenu extends AbstractContainerMenu
 
 	public SpleenMenu(int id, Inventory inventory, @Nullable SpleenInventory organ)
 	{
-		super(Registration.MenuTypeReg.SPLEEN.get(), id);
+		super(MenuTypeReg.SPLEEN.get(), id);
 		this.organ = organ;
 		for (int slot = 0; slot < CargoRecovery.SLOTS; slot++)
 			addSlot(new Slot(this.display, slot, 8 + slot * 18, 22)
@@ -76,8 +78,8 @@ public final class SpleenMenu extends AbstractContainerMenu
 			if (resource instanceof StackResources.Fluid liquid)
 			{
 				FluidStack fluid = liquid.stack();
-				stack = Registration.ItemReg.FLUID_CAPSULE.get().getDefaultInstance();
-				stack.set(Registration.DataComponentsReg.FLUID_CAPSULE.get(),
+				stack = ItemReg.FLUID_CAPSULE.get().getDefaultInstance();
+				stack.set(DataComponentsReg.FLUID_CAPSULE.get(),
 						new FluidCapsuleItem.CapsuleContainer(fluid, fluid.getAmount()));
 				stack.set(DataComponents.CUSTOM_NAME, fluid.getHoverName());
 			}

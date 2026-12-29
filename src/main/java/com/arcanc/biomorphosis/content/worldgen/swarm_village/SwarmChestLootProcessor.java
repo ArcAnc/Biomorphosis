@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.content.worldgen.swarm_village;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.StructureProcessorReg;
 import com.arcanc.biomorphosis.data.loot.BioChestLoot;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -33,7 +34,7 @@ public class SwarmChestLootProcessor extends StructureProcessor
 	@Override
 	protected StructureProcessorType<?> getType()
 	{
-		return Registration.StructureProcessorReg.SWARM_CHEST_LOOT.get();
+		return StructureProcessorReg.SWARM_CHEST_LOOT.get();
 	}
 
 	@Override
@@ -44,7 +45,7 @@ public class SwarmChestLootProcessor extends StructureProcessor
 																		StructureTemplate.StructureBlockInfo currentBlockInfo,
 																		StructurePlaceSettings settings)
 	{
-		if (!currentBlockInfo.state().is(Registration.BlockReg.CHEST))
+		if (!currentBlockInfo.state().is(BlockReg.CHEST))
 			return currentBlockInfo;
 
 		CompoundTag tag = currentBlockInfo.nbt() == null ? new CompoundTag() : currentBlockInfo.nbt().copy();

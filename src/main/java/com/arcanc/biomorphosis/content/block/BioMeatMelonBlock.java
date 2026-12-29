@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.entity.MelonMaw;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -52,7 +52,7 @@ public class BioMeatMelonBlock extends BioBaseBlock
 			if (!level.getBlockState(bottomPos.above(offset)).is(this))
 				return false;
 
-		MelonMaw melonMaw = Registration.EntityReg.MOB_MELON_MAW.getEntityHolder().get().create(level);
+		MelonMaw melonMaw = EntityReg.MOB_MELON_MAW.getEntityHolder().get().create(level);
 		if (melonMaw == null)
 			return false;
 

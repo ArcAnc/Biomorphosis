@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.tags.base.BioItemTags;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -40,7 +40,7 @@ import org.jetbrains.annotations.Nullable;
 public class Ksigg extends Animal implements PAnimatable<Ksigg>
 {
 	/*FIXME: заменить молоко на другую жижу*/
-	private static final EntityDimensions BABY_DIMENSIONS = Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().getDimensions().scale(0.65f).withEyeHeight(0.6f);
+	private static final EntityDimensions BABY_DIMENSIONS = EntityReg.MOB_KSIGG.getEntityHolder().get().getDimensions().scale(0.65f).withEyeHeight(0.6f);
 
 	private final PAnimationManager<Ksigg> manager = PLibHelper.createManager(this);
 
@@ -100,28 +100,28 @@ public class Ksigg extends Animal implements PAnimatable<Ksigg>
 	@Override
 	protected SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_KSIGG.getSounds().getIdleSound().get();
+		return EntityReg.MOB_KSIGG.getSounds().getIdleSound().get();
 	}
 
 	@Nullable
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_KSIGG.getSounds().getHurtSound().get();
+		return EntityReg.MOB_KSIGG.getSounds().getHurtSound().get();
 	}
 
 	@Nullable
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_KSIGG.getSounds().getDeathSound().get();
+		return EntityReg.MOB_KSIGG.getSounds().getDeathSound().get();
 	}
 
 	@Nullable
 	@Override
 	public AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
 	{
-		return Registration.EntityReg.MOB_KSIGG.getEntityHolder().get().create(level);
+		return EntityReg.MOB_KSIGG.getEntityHolder().get().create(level);
 	}
 
 	@Override

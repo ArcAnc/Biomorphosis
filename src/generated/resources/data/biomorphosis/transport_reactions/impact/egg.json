@@ -1,0 +1,29 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:hatch",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:egg"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target"
+    }
+  ],
+  "priority": 70
+}

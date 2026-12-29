@@ -1,0 +1,47 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "host",
+      "tag": "biomorphosis:conductive"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:stimulate",
+      "power": 2.0,
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:resource_type",
+        "resource_type": "biomorphosis:item"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "block": "minecraft:lightning_rod",
+        "properties": {
+          "powered": "true"
+        }
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "host",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

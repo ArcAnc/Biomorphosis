@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
@@ -91,18 +91,18 @@ public class MelonMaw extends Monster implements PAnimatable<MelonMaw>
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_MELON_MAW.getSounds().getDeathSound().get();
+		return EntityReg.MOB_MELON_MAW.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_MELON_MAW.getSounds().getHurtSound().get();
+		return EntityReg.MOB_MELON_MAW.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_MELON_MAW.getSounds().getIdleSound().get();
+		return EntityReg.MOB_MELON_MAW.getSounds().getIdleSound().get();
 	}
 }

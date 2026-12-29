@@ -10,9 +10,9 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -80,7 +80,7 @@ public final class BallisticCommands
 		if (cargo != null && face != null)
 		{
 			GlobalPos block = GlobalPos.of(source.getLevel().dimension(), pos);
-			BlockTransportEndpoint endpoint = cargo.resource().type() == TransportRegistries.FLUID.get() ? BlockTransportEndpoint.fluids(block, face) :
+			BlockTransportEndpoint endpoint = cargo.resource().type() == TransportReg.FLUID.get() ? BlockTransportEndpoint.fluids(block, face) :
 					BlockTransportEndpoint.items(block, face);
 			if (network.recover(id, endpoint))
 			{

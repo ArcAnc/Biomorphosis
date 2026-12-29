@@ -32,15 +32,22 @@ import com.arcanc.biomorphosis.content.gui.screen.container.SpleenScreen;
 import com.arcanc.biomorphosis.content.item.BioBucketItem;
 import com.arcanc.biomorphosis.content.mutations.wings.client.WingsClient;
 import com.arcanc.biomorphosis.content.particle.HiveDecoParticle;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
+import com.arcanc.biomorphosis.content.registration.ParticleReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.content.sky.BiomeSkyboxes;
 import com.arcanc.biomorphosis.content.terrain.AnimatedTerrainShader;
 import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticAimScreen;
 import com.arcanc.biomorphosis.content.transport.ballistic.client.BallisticFlightRenderer;
 import com.arcanc.biomorphosis.content.transport.receptor.client.ReceptorFilterScreen;
+import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselFlowClient;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselRenderers;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.client.VesselToolClient;
 import com.arcanc.biomorphosis.content.worldobject.client.WorldObjectClient;
 import com.arcanc.biomorphosis.data.*;
@@ -141,31 +148,31 @@ public final class ClientEvents
 		AbstractRecipeComponent.RecipeCache.invalidate();
 		WorldGuiClient.invalidateResources();
 		ChamberRecipe.RECIPES.clear();
-		ChamberRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get()).
+		ChamberRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(RecipeReg.CHAMBER_RECIPE.getRecipeType().get()).
 				stream().
 				map(RecipeHolder :: value).
 				toList());
 
 		CrusherRecipe.RECIPES.clear();
-		CrusherRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get()).
+		CrusherRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(RecipeReg.CRUSHER_RECIPE.getRecipeType().get()).
 				stream().
 				map(RecipeHolder :: value).
 				toList());
 
 		SqueezerRecipe.RECIPES.clear();
-		SqueezerRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().get()).
+		SqueezerRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(RecipeReg.SQUEEZER_RECIPE.getRecipeType().get()).
 				stream().
 				map(RecipeHolder :: value).
 				toList());
 
 		StomachRecipe.RECIPES.clear();
-		StomachRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get()).
+		StomachRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(RecipeReg.STOMACH_RECIPE.getRecipeType().get()).
 				stream().
 				map(RecipeHolder :: value).
 				toList());
 
 		ForgeRecipe.RECIPES.clear();
-		ForgeRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get()).
+		ForgeRecipe.RECIPES.addAll(event.getRecipeManager().getAllRecipesFor(RecipeReg.FORGE_RECIPE.getRecipeType().get()).
 				stream().
 				map(RecipeHolder :: value).
 				toList());
@@ -183,26 +190,26 @@ public final class ClientEvents
 		{
 			int age = state.getValue(BioStemBlock.AGE);
 			return MathHelper.ColorHelper.color(255 - age * 8, age * 32, age * 4);
-		}, Registration.BlockReg.MEAT_MELON_STEM.get());
+		}, BlockReg.MEAT_MELON_STEM.get());
 
-		event.getBlockColors().addColoringState(BioStemBlock.AGE, Registration.BlockReg.MEAT_MELON_STEM.get());
+		event.getBlockColors().addColoringState(BioStemBlock.AGE, BlockReg.MEAT_MELON_STEM.get());
 	}
 
 	private static void registerItemColors(final RegisterColorHandlersEvent.Item event)
 	{
-		Registration.ItemReg.ITEMS.getEntries().
+		ItemReg.ITEMS.getEntries().
 				stream().
 				map(DeferredHolder :: get).
 				filter(item -> item instanceof BioBucketItem).
 				forEach(item ->
 				event.register(new DynamicFluidContainerModel.Colors(), item));
-		event.register(new DynamicFluidContainerModel.Colors(), Registration.ItemReg.FLUID_CAPSULE.get());
-		event.register((stack, layer) -> layer == 1 ? VesselTool.mode(stack).color() : -1, Registration.ItemReg.WRENCH.get());
+		event.register(new DynamicFluidContainerModel.Colors(), ItemReg.FLUID_CAPSULE.get());
+		event.register((stack, layer) -> layer == 1 ? VesselTool.mode(stack).color() : -1, ItemReg.WRENCH.get());
 	}
 
 	private static void registerClientExtensions(final RegisterClientExtensionsEvent event)
 	{
-		Registration.FluidReg.FLUID_TYPES.getEntries().
+		FluidReg.FLUID_TYPES.getEntries().
 			stream().
 			map(DeferredHolder :: get).
 			filter(fluidType -> fluidType instanceof BioFluidType).
@@ -216,7 +223,7 @@ public final class ClientEvents
 		event.enqueueWork(() ->
 		{
 			VesselRenderers.register();
-			Registration.FluidReg.FLUIDS.getEntries().
+			FluidReg.FLUIDS.getEntries().
 					stream().
 					filter(fluid -> fluid.get().getFluidType() instanceof BioFluidType).
 					map(DeferredHolder:: get).
@@ -228,14 +235,14 @@ public final class ClientEvents
 
 	private static void registerRenderers(final EntityRenderersEvent.RegisterRenderers event)
 	{
-		Registration.BETypeReg.BLOCK_ENTITIES.getEntries().stream().
+		BETypeReg.BLOCK_ENTITIES.getEntries().stream().
 				map(DeferredHolder :: get).
-				filter(type -> type instanceof Registration.BETypeReg.BioBlockEntityType).
-				map(type -> (Registration.BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>)type).
+				filter(type -> type instanceof BETypeReg.BioBlockEntityType).
+				map(type -> (BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>)type).
 				filter(type -> type.getRenderer() != null).
 				forEach(type -> event.registerBlockEntityRenderer(type, type.getRenderer()));
 
-		Registration.EntityReg.ENTITY_TYPES.getEntries().stream().
+		EntityReg.ENTITY_TYPES.getEntries().stream().
 				map(DeferredHolder :: get).
 				filter(entityType -> entityType instanceof BioEntityType<? extends Entity>).
 				map(entityType -> (BioEntityType<? extends Entity>)entityType).
@@ -244,13 +251,13 @@ public final class ClientEvents
 
 	private static void registerMenuScreens(final RegisterMenuScreensEvent event)
 	{
-		event.register(Registration.MenuTypeReg.ORGANIC_ARMOR_INVENTORY.getType(), OrganicArmorInventoryScreen :: new);
-		event.register(Registration.MenuTypeReg.RECEPTOR_FILTER.get(), ReceptorFilterScreen :: new);
-		event.register(Registration.MenuTypeReg.SPLEEN.get(), SpleenScreen :: new);
+		event.register(MenuTypeReg.ORGANIC_ARMOR_INVENTORY.getType(), OrganicArmorInventoryScreen :: new);
+		event.register(MenuTypeReg.RECEPTOR_FILTER.get(), ReceptorFilterScreen :: new);
+		event.register(MenuTypeReg.SPLEEN.get(), SpleenScreen :: new);
 
-		Registration.BETypeReg.BLOCK_ENTITIES.getEntries().stream().map(DeferredHolder :: get).
-				filter(type -> type instanceof Registration.BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>).
-				map(type -> (Registration.BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>)type).
+		BETypeReg.BLOCK_ENTITIES.getEntries().stream().map(DeferredHolder :: get).
+				filter(type -> type instanceof BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>).
+				map(type -> (BETypeReg.BioBlockEntityType<? extends BlockEntity, ?, ?>)type).
 				filter(type -> type.getScreenConstructor() != null).
 				forEach(type -> event.register(type.getMenuProvider().getType(), type.getScreenConstructor()));
 	}
@@ -265,7 +272,7 @@ public final class ClientEvents
 
 	private static void registerParticleProviders(final RegisterParticleProvidersEvent event)
 	{
-		event.registerSprite(Registration.ParticleReg.HIVE_DECO.get(),
+		event.registerSprite(ParticleReg.HIVE_DECO.get(),
 				new HiveDecoParticle.Provider());
 	}
 
@@ -282,7 +289,6 @@ public final class ClientEvents
 		gen.addProvider(true, new BioItemTagsProvider(packOutput, lookupProvider, btp, ext));
 		gen.addProvider(true, new BioEntityTagsProvider(packOutput, lookupProvider, ext));
 		gen.addProvider(true, new BioRecipeProvider(packOutput, lookupProvider));
-		gen.addProvider(true, new BioInteractionReactionProvider(packOutput, lookupProvider));
 		gen.addProvider(true, new BioSpriteSourceProvider(packOutput, lookupProvider, ext));
 		gen.addProvider(true, new BioMultiblockProvider.Runner(packOutput, lookupProvider));
 		gen.addProvider(true, new BioGenomeTemplatesProvider.Runner(packOutput, lookupProvider));
@@ -303,6 +309,12 @@ public final class ClientEvents
 		BioRegistryData.register(new BioOrganicArmorProvider());
 		BioRegistryData.register(new BioEntityAbilityProvider());
 		BioRegistryData.register(new BioSwarmControlProvider());
+		BioRegistryData.register(new BioNodeInductionProvider());
+		BioRegistryData.register(new BioInteractionReactionProvider());
+		BioRegistryData.register(new BioVesselProfilesProvider());
+		BioRegistryData.register(new BioBallisticProfilesProvider());
+		BioRegistryData.register(new BioTransportResourceProvider());
+		BioRegistryData.register(new BioTransportWallGroupProvider());
 
 		DatapackBuiltinEntriesProvider entries = new DatapackBuiltinEntriesProvider(
 				packOutput,
@@ -328,7 +340,7 @@ public final class ClientEvents
 	private static void setupModels (final ModelEvent.ModifyBakingResult event)
 	{
 		event.getModels().computeIfPresent(
-				BlockModelShaper.stateToModelLocation(Registration.BlockReg.FLUID_STORAGE.get().defaultBlockState()),
+				BlockModelShaper.stateToModelLocation(BlockReg.FLUID_STORAGE.get().defaultBlockState()),
 				(location, bakedModel) -> new BioFluidStorageBakedModel(bakedModel));
 	}
 }

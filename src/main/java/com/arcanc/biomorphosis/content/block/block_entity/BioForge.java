@@ -12,7 +12,9 @@ package com.arcanc.biomorphosis.content.block.block_entity;
 import com.arcanc.biomorphosis.content.block.BioCrusherBlock;
 import com.arcanc.biomorphosis.content.block.BioForgeBlock;
 import com.arcanc.biomorphosis.content.block.block_entity.tick.ServerTickableBE;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.BioBaseRecipe;
 import com.arcanc.biomorphosis.data.recipe.ForgeRecipe;
 import com.arcanc.biomorphosis.data.recipe.input.ForgeRecipeInput;
@@ -73,27 +75,27 @@ public class BioForge extends BioSidedAccessBlockEntity implements PAnimatable<B
 
 	public BioForge(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_FORGE.get(), pos, blockState);
-		this.quickCheck = RecipeManager.createCheck(Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get());
+		super(BETypeReg.BE_FORGE.get(), pos, blockState);
+		this.quickCheck = RecipeManager.createCheck(RecipeReg.FORGE_RECIPE.getRecipeType().get());
 
 		setSideMode(BasicSidedStorage.RelativeFace.UP, BasicSidedStorage.FaceMode.INPUT);
 
 		this.fluidHandler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(hold -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.BIOMASS.type().get())).
+								setValidator(stack -> stack.is(FluidReg.BIOMASS.type().get())).
 								setCapacity(10000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT).
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(hold -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ACID.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ACID.type().get())).
 								setCapacity(2000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT).
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(hold -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ADRENALINE.type().get())).
 								setCapacity(2000).
 								build(),
 						BasicSidedStorage.FaceMode.INPUT);
@@ -163,7 +165,7 @@ public class BioForge extends BioSidedAccessBlockEntity implements PAnimatable<B
 
 		if (biomassWhole > 0)
 		{
-			FluidStack extractedBiomass = this.fluidHandler.extract(null, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassWhole), true);
+			FluidStack extractedBiomass = this.fluidHandler.extract(null, new FluidStack(FluidReg.BIOMASS.still(), biomassWhole), true);
 			if (extractedBiomass.getAmount() == biomassWhole)
 			{
 				int extracted = this.fluidHandler.extract(null, extractedBiomass, false).getAmount();
@@ -179,7 +181,7 @@ public class BioForge extends BioSidedAccessBlockEntity implements PAnimatable<B
 
 			if (wholeAcid > 0)
 			{
-				FluidStack extractedAcid = this.fluidHandler.extract(null, new FluidStack(Registration.FluidReg.ACID.still(), wholeAcid), true);
+				FluidStack extractedAcid = this.fluidHandler.extract(null, new FluidStack(FluidReg.ACID.still(), wholeAcid), true);
 				if (extractedAcid.getAmount() == wholeAcid)
 				{
 					int extracted = this.fluidHandler.extract(null, extractedAcid, false).getAmount();
@@ -195,7 +197,7 @@ public class BioForge extends BioSidedAccessBlockEntity implements PAnimatable<B
 
 			if (wholeAdrenaline > 0)
 			{
-				FluidStack extractedAdrenaline = this.fluidHandler.extract(null, new FluidStack(Registration.FluidReg.ADRENALINE.still(), wholeAdrenaline), true);
+				FluidStack extractedAdrenaline = this.fluidHandler.extract(null, new FluidStack(FluidReg.ADRENALINE.still(), wholeAdrenaline), true);
 				if (extractedAdrenaline.getAmount() == wholeAdrenaline)
 				{
 					int extracted = this.fluidHandler.extract(null, extractedAdrenaline, false).getAmount();;

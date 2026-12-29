@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block.multiblock;
 
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPartBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -24,7 +24,7 @@ public class MultiblockChrysalisBlock extends StaticMultiblockPartBlock<Multiblo
 {
 	public MultiblockChrysalisBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_CHRYSALIS, props);
+		super(BETypeReg.BE_MULTIBLOCK_CHRYSALIS, props);
 	}
 
 	@Override

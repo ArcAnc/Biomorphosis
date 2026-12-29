@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block;
 
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioSqueezer;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
@@ -80,7 +80,7 @@ public class BioSqueezerBlock extends BioNorphDependentBlock<BioSqueezer>
 
 	public BioSqueezerBlock(Properties blockProps)
 	{
-		super(Registration.BETypeReg.BE_SQUEEZER, blockProps);
+		super(BETypeReg.BE_SQUEEZER, blockProps);
 		BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
 		/*BY_DIRECTION.put(Direction.NORTH, SHAPE);
 		BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));

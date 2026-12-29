@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
@@ -195,7 +196,7 @@ public final class PeristalticMedium implements TransportMedium<PeristalticMediu
 		@Override
 		public TransportMedium<?> medium()
 		{
-			return TransportRegistries.PERISTALTIC.get();
+			return TransportReg.PERISTALTIC.get();
 		}
 	}
 }

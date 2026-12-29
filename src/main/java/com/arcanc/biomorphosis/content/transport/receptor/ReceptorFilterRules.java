@@ -9,9 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.receptor;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicate;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -47,7 +47,7 @@ public record ReceptorFilterRules(List<Rule> entries, boolean requireAll) implem
 	@Override
 	public Type<ReceptorFilterRules> type()
 	{
-		return TransportRegistries.RECEPTOR_RULES.get();
+		return TransportReg.RECEPTOR_RULES.get();
 	}
 
 	@Override
@@ -98,8 +98,8 @@ public record ReceptorFilterRules(List<Rule> entries, boolean requireAll) implem
 			{
 				case TAG -> resource.isInTag(this.id);
 				case MOD_ID -> resource.variant().getNamespace().equals(this.id.getNamespace());
-				case ITEM -> resource.type() == TransportRegistries.ITEM.get() && resource.variant().equals(this.id);
-				case FLUID -> resource.type() == TransportRegistries.FLUID.get() && resource.variant().equals(this.id);
+				case ITEM -> resource.type() == TransportReg.ITEM.get() && resource.variant().equals(this.id);
+				case FLUID -> resource.type() == TransportReg.FLUID.get() && resource.variant().equals(this.id);
 			};
 		}
 	}

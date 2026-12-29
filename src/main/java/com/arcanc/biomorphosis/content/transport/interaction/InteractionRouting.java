@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.arcanc.biomorphosis.content.transport.TransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.mojang.serialization.Codec;
@@ -44,7 +45,7 @@ public final class InteractionRouting
 
 	public interface Policy
 	{
-		Codec<Policy> CODEC = Codec.lazyInitialized(() -> InteractionTypes.ROUTING.byNameCodec().
+		Codec<Policy> CODEC = Codec.lazyInitialized(() -> InteractionTypeReg.ROUTING.byNameCodec().
 				dispatch(Policy :: type, Type :: codec));
 
 		Type<?> type();

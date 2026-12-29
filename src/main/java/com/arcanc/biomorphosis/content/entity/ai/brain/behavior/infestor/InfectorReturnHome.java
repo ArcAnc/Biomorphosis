@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor;
 
 import com.arcanc.biomorphosis.content.entity.Infestor;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -30,7 +30,7 @@ public class InfectorReturnHome extends Behavior<Infestor>
 	{
 		super(Map.of(
 				MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_PRESENT
+				AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_PRESENT
 		), 10);
 		this.speedModifier = speedModifier;
 	}
@@ -38,14 +38,14 @@ public class InfectorReturnHome extends Behavior<Infestor>
 	@Override
 	protected void start(ServerLevel level, Infestor entity, long gameTime)
 	{
-		Optional<BlockPos> returnPos = entity.getBrain().getMemory(Registration.AIReg.INFESTOR_RETURN_POS.get());
+		Optional<BlockPos> returnPos = entity.getBrain().getMemory(AIReg.INFESTOR_RETURN_POS.get());
 		if (returnPos.isEmpty())
 			return;
 
 		BlockPos pos = returnPos.get();
 		if (entity.blockPosition().distManhattan(pos) <= 2)
 		{
-			entity.getBrain().eraseMemory(Registration.AIReg.INFESTOR_RETURN_POS.get());
+			entity.getBrain().eraseMemory(AIReg.INFESTOR_RETURN_POS.get());
 			entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;
 		}

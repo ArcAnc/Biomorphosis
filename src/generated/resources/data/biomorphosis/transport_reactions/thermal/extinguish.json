@@ -1,0 +1,32 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:extinguish",
+      "amount": 25,
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.05,
+    "soft": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:fire"
+      }
+    }
+  ],
+  "priority": 10
+}

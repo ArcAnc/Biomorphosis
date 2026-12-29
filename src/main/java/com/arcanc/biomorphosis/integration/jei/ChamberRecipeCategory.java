@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.integration.jei;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.gui.component.info.ProgressInfoArea;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ChamberRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
@@ -38,7 +39,7 @@ import java.util.List;
 
 public class ChamberRecipeCategory implements IRecipeCategory<RecipeHolder<ChamberRecipe>>
 {
-	public static final RecipeType<RecipeHolder<ChamberRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<ChamberRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(RecipeReg.CHAMBER_RECIPE.getRecipeType().getId());
 	private final IDrawable icon;
 
 	private int progress;
@@ -51,7 +52,7 @@ public class ChamberRecipeCategory implements IRecipeCategory<RecipeHolder<Chamb
 
 	public ChamberRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.MULTIBLOCK_CHAMBER));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.MULTIBLOCK_CHAMBER));
 	}
 
 	@Override

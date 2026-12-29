@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.entity.ai.goals.SwarmHurtByTargetGoal;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -22,8 +22,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.control.FlyingMoveControl;
@@ -254,7 +254,7 @@ public class Ziris extends FlyingMob implements PAnimatable<Ziris>, Enemy
 		private void fireAndRetreat(LivingEntity target)
 		{
 			Vec3 shotDirection = target.getEyePosition().subtract(Ziris.this.getEyePosition());
-			ZirisProjectile projectile = new ZirisProjectile(Registration.EntityReg.PROJECTILE_ZIRIS.getEntityHolder().get(), Ziris.this.level());
+			ZirisProjectile projectile = new ZirisProjectile(EntityReg.PROJECTILE_ZIRIS.getEntityHolder().get(), Ziris.this.level());
 			projectile.setPos(Ziris.this.getX(), Ziris.this.getEyeY(), Ziris.this.getZ());
 			projectile.setOwner(Ziris.this);
 			projectile.shoot(shotDirection.x(), shotDirection.y(), shotDirection.z(), 1.5f, 0.0f);
@@ -478,19 +478,19 @@ public class Ziris extends FlyingMob implements PAnimatable<Ziris>, Enemy
 	@Override
 	protected @Nullable SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_ZIRIS.getSounds().getDeathSound().get();
+		return EntityReg.MOB_ZIRIS.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected @Nullable SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_ZIRIS.getSounds().getHurtSound().get();
+		return EntityReg.MOB_ZIRIS.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_ZIRIS.getSounds().getIdleSound().get();
+		return EntityReg.MOB_ZIRIS.getSounds().getIdleSound().get();
 	}
 
 	@Override

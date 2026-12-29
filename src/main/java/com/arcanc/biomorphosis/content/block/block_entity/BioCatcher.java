@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.content.block.block_entity;
 
 import com.arcanc.biomorphosis.content.block.block_entity.tick.ServerTickableBE;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
@@ -71,7 +72,7 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
 
 	public BioCatcher(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_CATCHER.get(), pos, blockState);
+		super(BETypeReg.BE_CATCHER.get(), pos, blockState);
 		this.entityCatchZone = CATCH_ZONE.move(pos);
 
 		setSideMode(BasicSidedStorage.RelativeFace.DOWN, BasicSidedStorage.FaceMode.OUTPUT);
@@ -79,7 +80,7 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
 		this.fluidHandler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().
 								setCallback(hold -> this.markDirty()).
-								setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
+								setValidator(stack -> stack.is(FluidReg.ADRENALINE.type().get())).
 								setCapacity(200).
 								build(),
 						BasicSidedStorage.FaceMode.OUTPUT);
@@ -148,7 +149,7 @@ public class BioCatcher extends BioSidedAccessBlockEntity implements PAnimatable
 		if (this.level.getGameTime() % TICK_PERIOD != 0)
 			return;
 		DamageHelper.dealDamage(this.level.damageSources().dryOut(), 1.0f, this.entity);
-		this.fluidHandler.fill(new FluidStack(Registration.FluidReg.ADRENALINE.still(), 5), IFluidHandler.FluidAction.EXECUTE);
+		this.fluidHandler.fill(new FluidStack(FluidReg.ADRENALINE.still(), 5), IFluidHandler.FluidAction.EXECUTE);
 		markDirty();
 	}
 

@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.data.tags;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.HolderLookup;
@@ -30,16 +30,16 @@ public class BioEntityTagsProvider extends EntityTypeTagsProvider
 	protected void addTags(HolderLookup.Provider provider)
 	{
 		this.tag(BioEntityTags.SWARM).
-				add(Registration.EntityReg.MOB_KSIGG.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_LARVA.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_QUEEN.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get()).
-				add(Registration.EntityReg.MOB_WORKER.getEntityHolder().get());
+				add(EntityReg.MOB_KSIGG.getEntityHolder().get()).
+				add(EntityReg.MOB_INFESTOR.getEntityHolder().get()).
+				add(EntityReg.MOB_LARVA.getEntityHolder().get()).
+				add(EntityReg.MOB_SWARMLING.getEntityHolder().get()).
+				add(EntityReg.MOB_ZIRIS.getEntityHolder().get()).
+				add(EntityReg.MOB_QUEEN.getEntityHolder().get()).
+				add(EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get()).
+				add(EntityReg.MOB_WORKER.getEntityHolder().get());
 
 		this.tag(BioEntityTags.MELON_MAW).
-				add(Registration.EntityReg.MOB_MELON_MAW.getEntityHolder().get());
+				add(EntityReg.MOB_MELON_MAW.getEntityHolder().get());
 	}
 }

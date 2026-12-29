@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data.recipe;
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.ChamberRecipeInput;
 import com.google.common.base.Preconditions;
@@ -114,13 +114,13 @@ public class ChamberRecipe extends BioBaseRecipe<ChamberRecipeInput>
 	@Override
 	public RecipeSerializer<ChamberRecipe> getSerializer()
 	{
-		return Registration.RecipeReg.CHAMBER_RECIPE.getSerializer().get();
+		return RecipeReg.CHAMBER_RECIPE.getSerializer().get();
 	}
 
 	@Override
 	public RecipeType<ChamberRecipe> getType()
 	{
-		return Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get();
+		return RecipeReg.CHAMBER_RECIPE.getRecipeType().get();
 	}
 
 	public static class ChamberRecipeSerializer implements RecipeSerializer<ChamberRecipe>

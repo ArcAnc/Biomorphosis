@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data.tags;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.PackOutput;
@@ -32,29 +32,29 @@ public class BioDamageTypeTagsProvider extends DamageTypeTagsProvider
 	protected void addTags(HolderLookup.Provider provider)
 	{
 		this.tag(Tags.DamageTypes.IS_PHYSICAL).
-				add(Registration.DamageTypeReg.TURRET_DAMAGE);
+				add(DamageTypeReg.TURRET_DAMAGE);
 		this.tag(Tags.DamageTypes.IS_ENVIRONMENT).
-				add(Registration.DamageTypeReg.TURRET_DAMAGE);
+				add(DamageTypeReg.TURRET_DAMAGE);
 		this.tag(DamageTypeTags.NO_KNOCKBACK).
-				add(Registration.DamageTypeReg.TURRET_DAMAGE);
+				add(DamageTypeReg.TURRET_DAMAGE);
 
 
 		this.tag(DamageTypeTags.BYPASSES_ARMOR).
-				add(Registration.DamageTypeReg.ACID).
-				add(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION).
-				add(Registration.DamageTypeReg.INFESTATION);
+				add(DamageTypeReg.ACID).
+				add(DamageTypeReg.IMPOSSIBLE_MUTATION).
+				add(DamageTypeReg.INFESTATION);
 		this.tag(DamageTypeTags.BYPASSES_COOLDOWN).
-				add(Registration.DamageTypeReg.ACID).
-				add(Registration.DamageTypeReg.SPIKE_BARRAGE);
+				add(DamageTypeReg.ACID).
+				add(DamageTypeReg.SPIKE_BARRAGE);
 		this.tag(DamageTypeTags.BYPASSES_INVULNERABILITY).
-				add(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION);
+				add(DamageTypeReg.IMPOSSIBLE_MUTATION);
 		this.tag(DamageTypeTags.BYPASSES_RESISTANCE).
-				add(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION).
-				add(Registration.DamageTypeReg.INFESTATION);
+				add(DamageTypeReg.IMPOSSIBLE_MUTATION).
+				add(DamageTypeReg.INFESTATION);
 		this.tag(DamageTypeTags.NO_KNOCKBACK).
-				add(Registration.DamageTypeReg.ACID).
-				add(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION).
-				add(Registration.DamageTypeReg.INFESTATION).
-				add(Registration.DamageTypeReg.SPIKE_BARRAGE);
+				add(DamageTypeReg.ACID).
+				add(DamageTypeReg.IMPOSSIBLE_MUTATION).
+				add(DamageTypeReg.INFESTATION).
+				add(DamageTypeReg.SPIKE_BARRAGE);
 	}
 }

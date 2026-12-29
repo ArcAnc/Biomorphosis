@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor;
 
 import com.arcanc.biomorphosis.content.entity.Infestor;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -30,7 +30,7 @@ public class InfectorTargetFinder extends Behavior<Infestor>
 	{
 		super(Map.of(
 				MemoryModuleType.ATTACK_TARGET, MemoryStatus.VALUE_ABSENT,
-				Registration.AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_ABSENT
+				AIReg.INFESTOR_RETURN_POS.get(), MemoryStatus.VALUE_ABSENT
 		), 20);
 		this.radius = radius;
 	}
@@ -46,7 +46,7 @@ public class InfectorTargetFinder extends Behavior<Infestor>
 	{
 		findTarget(level, entity).ifPresent(target ->
 		{
-			entity.getBrain().setMemory(Registration.AIReg.INFESTOR_RETURN_POS.get(), entity.blockPosition());
+			entity.getBrain().setMemory(AIReg.INFESTOR_RETURN_POS.get(), entity.blockPosition());
 			entity.getBrain().setMemory(MemoryModuleType.ATTACK_TARGET, target);
 			entity.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 		});
@@ -54,11 +54,11 @@ public class InfectorTargetFinder extends Behavior<Infestor>
 
 	private Optional<LivingEntity> findTarget(ServerLevel level, Infestor owner)
 	{
-		Optional<LivingEntity> alertTarget = owner.getBrain().getMemory(Registration.AIReg.INFESTOR_ALERT_TARGET.get()).
+		Optional<LivingEntity> alertTarget = owner.getBrain().getMemory(AIReg.INFESTOR_ALERT_TARGET.get()).
 				filter(target -> Infestor.isValidInfestationTarget(owner, target));
 		if (alertTarget.isPresent())
 		{
-			owner.getBrain().eraseMemory(Registration.AIReg.INFESTOR_ALERT_TARGET.get());
+			owner.getBrain().eraseMemory(AIReg.INFESTOR_ALERT_TARGET.get());
 			return alertTarget;
 		}
 

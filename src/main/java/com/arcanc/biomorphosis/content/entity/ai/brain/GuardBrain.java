@@ -16,7 +16,7 @@ import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard.FollowQuee
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard.GuardAttackTarget;
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard.GuardTargetFinder;
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard.PatrolIfNoQueen;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Dynamic;
@@ -61,8 +61,8 @@ public class GuardBrain
 						MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
 						MemoryModuleType.ANGRY_AT,
 						MemoryModuleType.UNIVERSAL_ANGER,
-						Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get(),
-						Registration.AIReg.QUEEN_GUARD_PATROL_POS.get()
+						AIReg.QUEEN_GUARD_QUEEN_UUID.get(),
+						AIReg.QUEEN_GUARD_PATROL_POS.get()
 				),
 				List.of(
 						SensorType.NEAREST_LIVING_ENTITIES,
@@ -94,7 +94,7 @@ public class GuardBrain
 
 	public static Optional<Queen> getQueen(ServerLevel level, QueenGuard guard)
 	{
-		UUID uuid = guard.getBrain().getMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get()).orElse(null);
+		UUID uuid = guard.getBrain().getMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get()).orElse(null);
 		if (uuid == null)
 			return Optional.empty();
 		Entity entity = level.getEntity(uuid);

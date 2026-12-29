@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.content.worldgen.swarm_village;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.StructureTypeReg;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -253,7 +254,7 @@ public class SwarmVillageStructure extends Structure
 						{
 							pos.setY(y);
 							if (level.getBlockState(pos).is(BlockTags.DIRT))
-								level.setBlock(pos, Registration.BlockReg.NORPHED_DIRT_0.get().defaultBlockState(), 2);
+								level.setBlock(pos, BlockReg.NORPHED_DIRT_0.get().defaultBlockState(), 2);
 						}
 					}
 				}
@@ -264,6 +265,6 @@ public class SwarmVillageStructure extends Structure
 	@Override
 	public StructureType<?> type()
 	{
-		return Registration.StructureTypeReg.SWARM_VILLAGE_TYPE.get();
+		return StructureTypeReg.SWARM_VILLAGE_TYPE.get();
 	}
 }

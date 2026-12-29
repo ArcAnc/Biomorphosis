@@ -1,0 +1,28 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:fertilize",
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.05,
+    "soft": true,
+    "vessel_contact": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:bone_meal"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target"
+    }
+  ],
+  "priority": 10
+}

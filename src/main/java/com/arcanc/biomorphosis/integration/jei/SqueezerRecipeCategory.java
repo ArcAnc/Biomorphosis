@@ -11,7 +11,9 @@ package com.arcanc.biomorphosis.integration.jei;
 
 
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.SqueezerRecipe;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -39,13 +41,13 @@ import org.joml.Vector4f;
 
 public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<SqueezerRecipe>>
 {
-	public static final RecipeType<RecipeHolder<SqueezerRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<SqueezerRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(RecipeReg.SQUEEZER_RECIPE.getRecipeType().getId());
 	private final IDrawable icon;
 	private final IDrawable arrow;
 
 	public SqueezerRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.SQUEEZER));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.SQUEEZER));
 		this.arrow = guiHelper.createAnimatedRecipeArrow(400);
 	}
 
@@ -76,7 +78,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ADRENALINE.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 					tooltip.add(Component.literal("Required: " + info.required())));
 		});
@@ -87,7 +89,7 @@ public class SqueezerRecipeCategory implements IRecipeCategory<RecipeHolder<Sque
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ACID.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 					tooltip.add(Component.literal("Required: " + info.required())));
 		});

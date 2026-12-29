@@ -23,7 +23,7 @@ import com.arcanc.biomorphosis.content.gui.slot.OrganicArmorSlotRenderer;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.AbilityHelper;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
@@ -235,7 +235,7 @@ public class ChrysalisScreen extends BioContainerScreen<ChrysalisMenu>
 	private void initAbilitySelection(int left, int top)
 	{
 		List<ResourceLocation> availableAbilities = this.abilityLoadout.unlockedAbilities().stream().
-				filter(abilityId -> Registration.AbilityReg.ABILITY_REGISTRY.containsKey(abilityId)).
+				filter(abilityId -> AbilityReg.ABILITY_REGISTRY.containsKey(abilityId)).
 				sorted(Comparator.comparing(ResourceLocation :: toString)).toList();
 		addRenderableWidget(Button.builder(Component.literal("Back"), button ->
 		{

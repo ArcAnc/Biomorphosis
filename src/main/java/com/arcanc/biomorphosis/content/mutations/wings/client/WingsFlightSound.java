@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.mutations.wings.client;
 
 import com.arcanc.biomorphosis.content.mutations.types.WingsEffectType;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundSource;
@@ -23,7 +23,7 @@ public final class WingsFlightSound extends AbstractTickableSoundInstance
 
 	public WingsFlightSound(Player player)
 	{
-		super(Registration.SoundReg.WINGS_FLYING.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
+		super(SoundReg.WINGS_FLYING.get(), SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
 		this.player = player;
 		this.looping = true;
 		this.delay = 0;

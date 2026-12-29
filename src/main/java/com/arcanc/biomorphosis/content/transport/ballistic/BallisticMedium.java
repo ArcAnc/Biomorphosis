@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant;
 import com.mojang.serialization.Codec;
@@ -257,7 +258,7 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		@Override
 		public BallisticMedium medium()
 		{
-			return TransportRegistries.BALLISTIC.get();
+			return TransportReg.BALLISTIC.get();
 		}
 	}
 }

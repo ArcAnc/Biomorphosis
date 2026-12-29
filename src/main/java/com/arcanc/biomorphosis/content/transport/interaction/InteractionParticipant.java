@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
@@ -63,7 +64,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.CARGO.get(), this.cargo.id());
+			return new Key(InteractionTypeReg.CARGO.get(), this.cargo.id());
 		}
 
 		@Override
@@ -84,7 +85,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.WORLD_OBJECT.get(), this.id);
+			return new Key(InteractionTypeReg.WORLD_OBJECT.get(), this.id);
 		}
 		@Override
 		public boolean present(ServerLevel level)
@@ -100,7 +101,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.BLOCK.get(), new UUID(0, this.pos.asLong()));
+			return new Key(InteractionTypeReg.BLOCK.get(), new UUID(0, this.pos.asLong()));
 		}
 		@Override
 		public boolean present(ServerLevel level)
@@ -115,7 +116,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.WORLD_FLUID.get(), new UUID(0, this.pos.asLong()));
+			return new Key(InteractionTypeReg.WORLD_FLUID.get(), new UUID(0, this.pos.asLong()));
 		}
 		@Override
 		public boolean present(ServerLevel level)
@@ -130,7 +131,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.ENTITY.get(), this.id);
+			return new Key(InteractionTypeReg.ENTITY.get(), this.id);
 		}
 		@Override
 		public boolean present(ServerLevel level)
@@ -151,7 +152,7 @@ public interface InteractionParticipant
 		@Override
 		public Key key()
 		{
-			return new Key(InteractionTypes.SHELL.get(), this.id);
+			return new Key(InteractionTypeReg.SHELL.get(), this.id);
 		}
 	}
 }

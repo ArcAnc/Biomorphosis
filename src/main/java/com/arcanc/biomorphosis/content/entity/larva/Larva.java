@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.MultiblockChamber;
 import com.arcanc.biomorphosis.content.entity.ai.goals.SwarmHurtByTargetGoal;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.network.packets.C2SLarvaMorphAction;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -338,19 +338,19 @@ public class Larva extends Monster implements PAnimatable<Larva>
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_LARVA.getSounds().getDeathSound().get();
+		return EntityReg.MOB_LARVA.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_LARVA.getSounds().getIdleSound().get();
+		return EntityReg.MOB_LARVA.getSounds().getIdleSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_LARVA.getSounds().getHurtSound().get();
+		return EntityReg.MOB_LARVA.getSounds().getHurtSound().get();
 	}
 
 	@Override

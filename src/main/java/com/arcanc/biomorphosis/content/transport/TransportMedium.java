@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.server.level.ServerLevel;
@@ -63,7 +64,7 @@ public interface TransportMedium<S extends TransportMedium.State>
 
 	interface State
 	{
-		Codec<State> CODEC = Codec.lazyInitialized(() -> TransportRegistries.MEDIA.byNameCodec().
+		Codec<State> CODEC = Codec.lazyInitialized(() -> TransportReg.MEDIA.byNameCodec().
 				dispatch(State :: medium, TransportMedium :: stateCodec));
 
 		TransportMedium<?> medium();

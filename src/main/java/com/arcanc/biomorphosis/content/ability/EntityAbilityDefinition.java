@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.ability;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceKey;
@@ -28,7 +28,7 @@ public record EntityAbilityDefinition(Set<ResourceKey<IAbility>> abilities)
 	}
 
 	public static final Codec<EntityAbilityDefinition> CODEC = RecordCodecBuilder.create(instance -> instance.group(
-			ResourceKey.codec(Registration.AbilityReg.ABILITY_KEY).listOf().xmap(Set :: copyOf, List :: copyOf).
+			ResourceKey.codec(AbilityReg.ABILITY_KEY).listOf().xmap(Set :: copyOf, List :: copyOf).
 					fieldOf("abilities").forGetter(EntityAbilityDefinition :: abilities)
 	).apply(instance, EntityAbilityDefinition :: new));
 }

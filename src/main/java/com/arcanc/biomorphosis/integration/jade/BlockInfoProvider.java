@@ -32,7 +32,7 @@ public enum BlockInfoProvider implements IBlockComponentProvider,
 		CompoundTag data = blockAccessor.getServerData();
 		if (data.contains("fluid_amount"))
 			/*IElementHelper elementHelper = IElementHelper.get();
-			IElement icon = elementHelper.item(new ItemStack(Registration.BlockReg.FLUID_STORAGE.get()), 0.5f).size(new Vec2(10, 10)).translate(new Vec2(0, -1));
+			IElement icon = elementHelper.item(new ItemStack(BlockReg.FLUID_STORAGE.get()), 0.5f).size(new Vec2(10, 10)).translate(new Vec2(0, -1));
 			icon.message(null)
 			tooltip.add(icon);
 			tooltip.append(Component.translatable(Database.JadeInfo.Translations.FLUID_AMOUNT, data.getString("fluid"), data.getInt("fluid_amount"), data.getInt("max_fluid")));

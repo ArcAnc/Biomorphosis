@@ -10,10 +10,10 @@
 package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioFluidTransmitter;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium.Leg;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectManager;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectSnapshot;
@@ -58,7 +58,7 @@ final class VesselTopology
 	{
 		this.level = level;
 		this.objects = WorldObjectManager.get(level);
-		for (WorldObjectSnapshot snapshot : this.objects.ofType(VesselTypes.VESSEL.get()))
+		for (WorldObjectSnapshot snapshot : this.objects.ofType(VesselTypeReg.VESSEL.get()))
 			queue(snapshot.id());
 		this.objects.observe(this :: changed);
 	}

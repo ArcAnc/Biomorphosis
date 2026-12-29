@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.transport.receptor;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectType;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectTypes;
 import com.arcanc.biomorphosis.util.Database;
+import com.arcanc.biomorphosis.util.helper.MathHelper;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.IEventBus;
@@ -31,10 +32,10 @@ public final class ReceptorTypes
 	public static final Registry<ReceptorMode> MODES = TYPES.makeRegistry(builder -> builder.sync(true));
 
 	public static final DeferredHolder<ReceptorMode, ReceptorMode> SERVO = TYPES.register(Database.Receptors.SERVO.getPath(), () ->
-			new Mode(Database.GUI.Receptors.SERVO, 0xffa14d, 1.35, 4, List.of(SOURCE, RECIPIENT, SAMPLE, AMOUNT,
+			new Mode(Database.GUI.Receptors.SERVO, MathHelper.ColorHelper.color(255, 161, 77), 1.35, 4, List.of(SOURCE, RECIPIENT, SAMPLE, AMOUNT,
 					INTERVAL, PRIORITY, RESERVE, EXTRACTION), (object, planner) -> planner.offer(object)));
 	public static final DeferredHolder<ReceptorMode, ReceptorMode> FILTER = TYPES.register(Database.Receptors.FILTER.getPath(), () ->
-			new Mode(Database.GUI.Receptors.FILTER, 0xc477dd, 0.72, 64000, List.of(SAMPLE, AMOUNT, DIRECTION, DENY),
+			new Mode(Database.GUI.Receptors.FILTER, MathHelper.ColorHelper.color(196, 119, 221), 0.72, 64000, List.of(SAMPLE, AMOUNT, DIRECTION, DENY),
 					(object, planner) -> planner.restrict(object, (level, resource, forward) ->
 					{
 						ReceptorSettings settings = object.configuration().settings();
@@ -42,7 +43,7 @@ public final class ReceptorTypes
 								resource.amount() <= settings.amount() && settings.matches(level, resource) != settings.deny();
 					})));
 	public static final DeferredHolder<ReceptorMode, ReceptorMode> RETRIEVER = TYPES.register(Database.Receptors.RETRIEVER.getPath(), () ->
-			new Mode(Database.GUI.Receptors.RETRIEVER, 0x5bc9c3, 1.7, 4, List.of(RECIPIENT, SAMPLE, AMOUNT, PRIORITY,
+			new Mode(Database.GUI.Receptors.RETRIEVER, MathHelper.ColorHelper.color(91, 201, 295), 1.7, 4, List.of(RECIPIENT, SAMPLE, AMOUNT, PRIORITY,
 					TARGET_STOCK, SOURCES), (object, planner) -> planner.request(object)));
 	public static final DeferredHolder<WorldObjectType<?>, WorldObjectType<ReceptorObject>> RECEPTOR =
 			OBJECT_TYPES.register(Database.Receptors.OBJECT.getPath(), () -> new WorldObjectType<>(ReceptorObject.CODEC, ReceptorObject.VIEW_CODEC));

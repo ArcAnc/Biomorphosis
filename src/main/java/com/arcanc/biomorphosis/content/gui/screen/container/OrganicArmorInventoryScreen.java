@@ -17,7 +17,7 @@ import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorEffectHandler;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorState;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorType;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.OrganicArmorReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -290,7 +290,7 @@ public class OrganicArmorInventoryScreen extends BioContainerScreen<OrganicArmor
 		if (listener == null)
 			return null;
 
-		return listener.registryAccess().lookup(Registration.OrganicArmorReg.TYPE_KEY).flatMap(registry -> registry.get(ResourceKey.create(Registration.OrganicArmorReg.TYPE_KEY, piece.typeId()))).map(Holder.Reference :: value).orElse(null);
+		return listener.registryAccess().lookup(OrganicArmorReg.TYPE_KEY).flatMap(registry -> registry.get(ResourceKey.create(OrganicArmorReg.TYPE_KEY, piece.typeId()))).map(Holder.Reference :: value).orElse(null);
 	}
 
 	private static ResourceLocation getFluidId(FluidStack stack)

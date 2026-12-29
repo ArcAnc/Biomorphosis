@@ -14,7 +14,8 @@ import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CLarvaMorphView;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.LarvaMorphRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.LarvaMorphRecipeInput;
@@ -227,7 +228,7 @@ final class LarvaGrowth
 
 	private static List<RecipeHolder<LarvaMorphRecipe>> recipes(ServerLevel level)
 	{
-		return level.getRecipeManager().getAllRecipesFor(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get());
+		return level.getRecipeManager().getAllRecipesFor(RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get());
 	}
 
 	private boolean updateReadiness(Larva larva, ServerLevel level, List<RecipeHolder<LarvaMorphRecipe>> recipes)
@@ -379,7 +380,7 @@ final class LarvaGrowth
 		growth.needsReadinessUpdate = !growth.deposits.isEmpty();
 		CompoundTag process = tag.getCompound("morph");
 		ResourceLocation result = ResourceLocation.tryParse(process.getString("result"));
-		if (result != null && !result.equals(EntityType.getKey(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get())) &&
+		if (result != null && !result.equals(EntityType.getKey(EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get())) &&
 				process.hasUUID("owner") && process.hasUUID("entity"))
 			growth.morph = new Morph(result, process.getUUID("owner"), process.getUUID("entity"), Math.max(0, process.getInt("remaining")));
 		larva.setGrowthState(growth.morph != null ? Larva.GrowthState.MORPHING :

@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.content.item;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorFilterMenu;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorFilterRules;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorSettings;
@@ -38,13 +39,13 @@ public final class ReceptorFilterItem extends BioBaseItem
 
 	public static ItemContainerContents samples(ItemStack stack)
 	{
-		return stack.getOrDefault(Registration.DataComponentsReg.RECEPTOR_FILTER_SAMPLES, ItemContainerContents.EMPTY);
+		return stack.getOrDefault(DataComponentsReg.RECEPTOR_FILTER_SAMPLES, ItemContainerContents.EMPTY);
 	}
 
 	public static ReceptorFilterRules rules(ItemStack stack)
 	{
-		return stack.is(Registration.ItemReg.RECEPTOR_FILTER) ?
-				stack.getOrDefault(Registration.DataComponentsReg.RECEPTOR_FILTER_RULES, ReceptorFilterRules.EMPTY) : ReceptorFilterRules.EMPTY;
+		return stack.is(ItemReg.RECEPTOR_FILTER) ?
+				stack.getOrDefault(DataComponentsReg.RECEPTOR_FILTER_RULES, ReceptorFilterRules.EMPTY) : ReceptorFilterRules.EMPTY;
 	}
 
 	@Override

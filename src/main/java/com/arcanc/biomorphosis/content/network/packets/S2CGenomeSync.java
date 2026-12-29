@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.network.packets;
 
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeEffectsHolder;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -45,7 +45,7 @@ public record S2CGenomeSync (UUID entityId, GenomeInstance genome) implements IP
 			Entity target = level.getEntities().get(this.entityId);
 			if (target == null)
 				return;
-			target.setData(Registration.DataAttachmentsReg.GENOME, this.genome);
+			target.setData(DataAttachmentsReg.GENOME, this.genome);
 			if (target instanceof GenomeEffectsHolder holder)
 				holder.biomorphosis$rebuildEffects();
 		});

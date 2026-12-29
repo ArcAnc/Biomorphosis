@@ -1,0 +1,31 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:brush",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:brush"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "biomorphosis:transport/brushable"
+      }
+    }
+  ],
+  "priority": 10,
+  "trigger": {
+    "type": "biomorphosis:periodic_contact",
+    "interval_ticks": 10
+  }
+}

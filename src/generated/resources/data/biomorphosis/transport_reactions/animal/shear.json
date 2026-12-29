@@ -1,0 +1,27 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:shear",
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.05,
+    "soft": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:shears"
+      }
+    },
+    {
+      "type": "biomorphosis:entity",
+      "name": "target"
+    }
+  ],
+  "priority": 10
+}

@@ -1,0 +1,28 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:place",
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.15,
+    "only": true,
+    "soft": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "minecraft:planks"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target"
+    }
+  ],
+  "priority": 40
+}

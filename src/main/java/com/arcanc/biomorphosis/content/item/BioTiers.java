@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.item;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.common.SimpleTier;
@@ -22,5 +22,5 @@ public class BioTiers
 			2.0f,
 			1.0f,
 			5,
-			() -> Ingredient.of(Registration.ItemReg.FLESH_PIECE) );
+			() -> Ingredient.of(ItemReg.FLESH_PIECE) );
 }

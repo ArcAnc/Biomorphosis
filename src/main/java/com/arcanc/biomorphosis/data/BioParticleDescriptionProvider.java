@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ParticleReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.ExistingFileHelper;
@@ -26,6 +26,6 @@ public class BioParticleDescriptionProvider extends ParticleDescriptionProvider
 	@Override
 	protected void addDescriptions()
 	{
-		sprite(Registration.ParticleReg.HIVE_DECO.get(), Database.rl("hive_deco_fly"));
+		sprite(ParticleReg.HIVE_DECO.get(), Database.rl("hive_deco_fly"));
 	}
 }

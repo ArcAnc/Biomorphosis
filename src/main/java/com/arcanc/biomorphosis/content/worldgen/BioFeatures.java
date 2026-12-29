@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.content.worldgen;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FeatureReg;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSpireFeature;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.Holder;
@@ -37,7 +38,7 @@ public class BioFeatures
 	public static void configuredFeatures(BootstrapContext<ConfiguredFeature<?, ?>> context)
 	{
 		context.register(WastesSpireFeature.WASTES_SPIRE_CONFIGURED, new ConfiguredFeature<>(
-				Registration.FeatureReg.SPIRE.get(),
+				FeatureReg.SPIRE.get(),
 				NoneFeatureConfiguration.INSTANCE));
 		context.register(WASTES_GRASS_CONFIGURED, new ConfiguredFeature<>(
 				Feature.RANDOM_PATCH,
@@ -46,7 +47,7 @@ public class BioFeatures
 						PlacementUtils.onlyWhenEmpty(
 								Feature.SIMPLE_BLOCK,
 								new SimpleBlockConfiguration(
-										BlockStateProvider.simple(Registration.BlockReg.BIO_BUSH.get())
+										BlockStateProvider.simple(BlockReg.BIO_BUSH.get())
 								)
 						)
 				)

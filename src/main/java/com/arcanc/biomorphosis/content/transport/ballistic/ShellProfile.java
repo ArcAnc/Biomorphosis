@@ -9,23 +9,16 @@
 
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
+import com.arcanc.biomorphosis.content.registration.TransportProfileReg;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.helper.DatapackDefinitions;
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import org.jetbrains.annotations.Unmodifiable;
 
-import java.util.Collections;
 import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 
 public record ShellProfile(double capacity,
 						   double strength,
@@ -34,8 +27,6 @@ public record ShellProfile(double capacity,
 						   double resistance, boolean portal)
 {
 	public static final ResourceLocation STANDARD = Database.rl("standard");
-	private static final Map<ResourceManager, Map<ResourceLocation, ShellProfile>> CATALOGS =
-			Collections.synchronizedMap(new WeakHashMap<>());
 	public static final Codec<ShellProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			Codec.doubleRange(0.01, 1024).fieldOf("capacity").forGetter(ShellProfile :: capacity),
 			Codec.doubleRange(0.01, 1024).fieldOf("strength").forGetter(ShellProfile :: strength),
@@ -47,25 +38,7 @@ public record ShellProfile(double capacity,
 
 	public static Optional<ShellProfile> get(ServerLevel level, ResourceLocation id)
 	{
-		return Optional.ofNullable(CATALOGS.getOrDefault(level.getServer().getResourceManager(), Map.of()).get(id));
-	}
-
-	public static void addReloadListener(AddReloadListenerEvent event)
-	{
-		event.addListener(new SimplePreparableReloadListener<Map<ResourceLocation, ShellProfile>>()
-		{
-			@Override
-			protected Map<ResourceLocation, ShellProfile> prepare(ResourceManager resources, ProfilerFiller profiler)
-			{
-				return DatapackDefinitions.load(resources, "ballistic_shell_profiles", CODEC, JsonOps.INSTANCE, 256);
-			}
-
-			@Override
-			protected void apply(Map<ResourceLocation, ShellProfile> profiles, ResourceManager resources, ProfilerFiller profiler)
-			{
-				CATALOGS.put(resources, profiles);
-			}
-		});
+		return level.registryAccess().registryOrThrow(TransportProfileReg.SHELL).getOptional(id);
 	}
 
 	@Unmodifiable

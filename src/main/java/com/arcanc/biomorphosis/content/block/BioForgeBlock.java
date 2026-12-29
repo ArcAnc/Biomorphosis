@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioForge;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
@@ -101,7 +102,7 @@ public class BioForgeBlock extends BioNorphDependentBlock<BioForge>
 
 	public BioForgeBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_FORGE, props);
+		super(BETypeReg.BE_FORGE, props);
 
 		for (Boolean flag : FLAGS)
 		{
@@ -138,7 +139,7 @@ public class BioForgeBlock extends BioNorphDependentBlock<BioForge>
 				return FluidUtil.interactWithFluidHandler(player, hand, level, pos, hitResult.getDirection()) ?
 						ItemInteractionResult.CONSUME :
 						super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-		else if (stack.is(Registration.ItemReg.FORGE_UPGRADE))
+		else if (stack.is(ItemReg.FORGE_UPGRADE))
 		{
 			if (!state.hasProperty(DOUBLE))
 				return super.useItemOn(stack, state, level, pos, player, hand, hitResult);

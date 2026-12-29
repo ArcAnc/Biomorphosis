@@ -9,26 +9,22 @@
 
 package com.arcanc.biomorphosis.content.transport.vessel;
 
+import com.arcanc.biomorphosis.content.registration.TransportProfileReg;
 import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.helper.DatapackDefinitions;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
-import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-import java.util.*;
+import java.util.List;
+import java.util.Optional;
 
 public final class VesselProfiles
 {
@@ -40,9 +36,6 @@ public final class VesselProfiles
 	private static final Codec<ResourceLocation> RULE_ID = ResourceLocation.CODEC.validate(id ->
 			SURFACE_RULES.containsKey(id) ? DataResult.success(id) :
 					DataResult.error(() -> "Unknown vessel surface rule " + id));
-	private static final int MAX_PROFILES = 1024;
-	private static final Catalog EMPTY = new Catalog(Map.of(), Map.of(), Map.of());
-	private static final Map<ResourceManager, Catalog> CATALOGS = Collections.synchronizedMap(new WeakHashMap<>());
 
 	static
 	{
@@ -60,50 +53,17 @@ public final class VesselProfiles
 
 	public static Optional<Vessel> vessel(ServerLevel level, ResourceLocation id)
 	{
-		return Optional.ofNullable(catalog(level).vessels().get(id));
+		return level.registryAccess().registryOrThrow(TransportProfileReg.VESSEL).getOptional(id);
 	}
 
 	public static Optional<Node> node(ServerLevel level, ResourceLocation id)
 	{
-		return Optional.ofNullable(catalog(level).nodes().get(id));
+		return level.registryAccess().registryOrThrow(TransportProfileReg.NODE).getOptional(id);
 	}
 
 	public static Peristalsis peristalsis(ServerLevel level)
 	{
-		return catalog(level).peristalsis().getOrDefault(DEFAULT, Peristalsis.DEFAULTS);
-	}
-
-	private static Catalog catalog(ServerLevel level)
-	{
-		return CATALOGS.getOrDefault(level.getServer().getResourceManager(), EMPTY);
-	}
-
-	public static void addReloadListener(AddReloadListenerEvent event)
-	{
-		event.addListener(new SimplePreparableReloadListener<Catalog>()
-		{
-			@Override
-			protected Catalog prepare(ResourceManager resources, ProfilerFiller profiler)
-			{
-				return new Catalog(load(resources, Database.Vessels.VESSEL_PROFILES, Vessel.CODEC),
-						load(resources, Database.Vessels.TROPHIC_NODE_PROFILES, Node.CODEC),
-						load(resources, Database.Vessels.PERISTALTIC_PROFILES, Peristalsis.CODEC));
-			}
-
-			@Override
-			protected void apply(Catalog catalog, ResourceManager resources, ProfilerFiller profiler)
-			{
-				CATALOGS.put(resources, catalog);
-			}
-		});
-	}
-
-	private static <T> Map<ResourceLocation, T> load(ResourceManager resources, String folder, Codec<T> codec)
-	{
-		Map<ResourceLocation, T> decoded = DatapackDefinitions.load(resources, folder, codec, JsonOps.INSTANCE, MAX_PROFILES);
-		if (!decoded.containsKey(DEFAULT))
-			throw new IllegalArgumentException("Missing valid " + folder + " profile " + DEFAULT);
-		return decoded;
+		return level.registryAccess().registryOrThrow(TransportProfileReg.PERISTALSIS).getOptional(DEFAULT).orElseThrow();
 	}
 
 	@FunctionalInterface
@@ -156,9 +116,12 @@ public final class VesselProfiles
 				Codec.doubleRange(0.025, 0.06).fieldOf("radius").forGetter(Vessel :: radius),
 				Codec.floatRange(1, 1000).fieldOf("integrity").forGetter(Vessel :: integrity),
 				RULE_ID.fieldOf("surface_rule").forGetter(Vessel :: surfaceRule),
-				Codec.doubleRange(0, 1024).optionalFieldOf("maintenance_per_block", 0.075).forGetter(Vessel :: maintenance),
-				Codec.doubleRange(0.0001, 1024).optionalFieldOf("movement_cost", 0.35).forGetter(Vessel :: movementCost),
-				Codec.doubleRange(0.01, 1).optionalFieldOf("speed", 0.2).forGetter(Vessel :: speed),
+				Codec.doubleRange(0, 1024).optionalFieldOf("maintenance_per_block").
+						xmap(value -> value.orElse(0.075), Optional :: of).forGetter(Vessel :: maintenance),
+				Codec.doubleRange(0.0001, 1024).optionalFieldOf("movement_cost").
+						xmap(value -> value.orElse(0.35), Optional :: of).forGetter(Vessel :: movementCost),
+				Codec.doubleRange(0.01, 1).optionalFieldOf("speed").
+						xmap(value -> value.orElse(0.2), Optional :: of).forGetter(Vessel :: speed),
 				Animation.CODEC.fieldOf("animation").forGetter(Vessel :: animation),
 				Exchange.CODEC.optionalFieldOf("exchange", Exchange.STANDARD).forGetter(Vessel :: exchange),
 				ResourceLocation.CODEC.sizeLimitedListOf(32).optionalFieldOf("tags", List.of()).forGetter(Vessel :: tags)).
@@ -183,15 +146,9 @@ public final class VesselProfiles
 
 	public record Peristalsis(double transmitterPower, double admissionPower)
 	{
-		private static final Peristalsis DEFAULTS = new Peristalsis(20, 0.25);
-		private static final Codec<Peristalsis> CODEC = RecordCodecBuilder.create(instance -> instance.group(
+		public static final Codec<Peristalsis> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				Codec.doubleRange(0.001, 1024).fieldOf("transmitter_power").forGetter(Peristalsis :: transmitterPower),
 				Codec.doubleRange(0, 1024).fieldOf("minimum_admission_power").forGetter(Peristalsis :: admissionPower)).
 				apply(instance, Peristalsis :: new));
-	}
-
-	private record Catalog(Map<ResourceLocation, Vessel> vessels, Map<ResourceLocation, Node> nodes,
-						   Map<ResourceLocation, Peristalsis> peristalsis)
-	{
 	}
 }

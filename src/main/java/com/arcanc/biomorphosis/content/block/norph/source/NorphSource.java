@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.norph.source;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioBaseBlockEntity;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
@@ -30,7 +30,7 @@ public class NorphSource extends BioBaseBlockEntity implements PAnimatable<Norph
 
 	public NorphSource(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_NORPH_SOURCE.get(), pos, blockState);
+		super(BETypeReg.BE_NORPH_SOURCE.get(), pos, blockState);
 	}
 
 	@Override

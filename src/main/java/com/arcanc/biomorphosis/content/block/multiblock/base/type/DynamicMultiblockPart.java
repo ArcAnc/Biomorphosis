@@ -16,7 +16,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.role.IMultiblockRoleBehavior;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.DynamicMultiblockDefinition;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.PartsMap;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.MultiblockReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -64,7 +64,7 @@ public abstract class DynamicMultiblockPart extends BioMultiblockPart implements
 		if (this.definition != null)
 			return;
 		BlockState state = getBlockState();
-		this.definition = level.registryAccess().lookup(Registration.MultiblockReg.DEFINITION_KEY).
+		this.definition = level.registryAccess().lookup(MultiblockReg.DEFINITION_KEY).
 				flatMap(registry -> registry.listElements().
 						map(Holder.Reference :: value).
 						filter(DynamicMultiblockDefinition.class :: isInstance).

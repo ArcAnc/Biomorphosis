@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.content.block.norph.source;
 
 import com.arcanc.biomorphosis.content.block.BioBaseEntityBlock;
 import com.arcanc.biomorphosis.content.block.norph.NorphBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.VoxelShapeHelper;
@@ -67,7 +68,7 @@ public class NorphSourceBlock extends BioBaseEntityBlock<NorphSource>
 
 	public NorphSourceBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_NORPH_SOURCE, props);
+		super(BETypeReg.BE_NORPH_SOURCE, props);
 	}
 
 	@Override
@@ -88,7 +89,7 @@ public class NorphSourceBlock extends BioBaseEntityBlock<NorphSource>
 				continue;
 
 			BlockPos relative = pos.relative(dir);
-			BlockState placedFace = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+			BlockState placedFace = BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
 			boolean canSurvive = placedFace.canSurvive(level, relative);
 			if (serverLevel.getBlockState(relative).canBeReplaced() && canSurvive)
 			{
@@ -116,7 +117,7 @@ public class NorphSourceBlock extends BioBaseEntityBlock<NorphSource>
 				ifPresent(checkPos ->
 				{
 					BlockState checkState = level.getBlockState(checkPos);
-					BlockState toTestState = Registration.BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
+					BlockState toTestState = BlockReg.NORPH_OVERLAY.get().defaultBlockState().setValue(MultifaceBlock.getFaceProperty(Direction.DOWN), true);
 					if (!checkState.is(BioBlockTags.NORPH_SOURCE) &&
 						!checkState.is(BioBlockTags.NORPH_AVOID) &&
 						!checkState.is(BioBlockTags.NORPH) &&

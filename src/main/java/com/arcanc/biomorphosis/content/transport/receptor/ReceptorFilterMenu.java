@@ -10,7 +10,9 @@
 package com.arcanc.biomorphosis.content.transport.receptor;
 
 import com.arcanc.biomorphosis.content.item.ReceptorFilterItem;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.SimpleContainer;
@@ -43,7 +45,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 
 	public ReceptorFilterMenu(int id, Inventory inventory, int filterSlot)
 	{
-		super(Registration.MenuTypeReg.RECEPTOR_FILTER.get(), id);
+		super(MenuTypeReg.RECEPTOR_FILTER.get(), id);
 		this.filterSlot = filterSlot;
 		this.filter = inventory.getItem(filterSlot);
 		this.rules = ReceptorFilterItem.rules(this.filter);
@@ -100,9 +102,9 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 			return;
 		this.rules = rules;
 		if (rules.equals(ReceptorFilterRules.EMPTY))
-			this.filter.remove(Registration.DataComponentsReg.RECEPTOR_FILTER_RULES);
+			this.filter.remove(DataComponentsReg.RECEPTOR_FILTER_RULES);
 		else
-			this.filter.set(Registration.DataComponentsReg.RECEPTOR_FILTER_RULES, rules);
+			this.filter.set(DataComponentsReg.RECEPTOR_FILTER_RULES, rules);
 		player.getInventory().setChanged();
 	}
 
@@ -121,7 +123,7 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 		ItemStack carried = getCarried();
 		if (button == 1)
 			this.samples.setItem(slot, ItemStack.EMPTY);
-		else if (button == 0 && !carried.isEmpty() && !carried.is(Registration.ItemReg.RECEPTOR_FILTER))
+		else if (button == 0 && !carried.isEmpty() && !carried.is(ItemReg.RECEPTOR_FILTER))
 			this.samples.setItem(slot, carried.copyWithCount(1));
 		else
 			return;
@@ -129,9 +131,9 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 		{
 			ItemContainerContents contents = ItemContainerContents.fromItems(this.samples.getItems());
 			if (contents.equals(ItemContainerContents.EMPTY))
-				this.filter.remove(Registration.DataComponentsReg.RECEPTOR_FILTER_SAMPLES);
+				this.filter.remove(DataComponentsReg.RECEPTOR_FILTER_SAMPLES);
 			else
-				this.filter.set(Registration.DataComponentsReg.RECEPTOR_FILTER_SAMPLES, contents);
+				this.filter.set(DataComponentsReg.RECEPTOR_FILTER_SAMPLES, contents);
 			player.getInventory().setChanged();
 		}
 	}
@@ -152,6 +154,6 @@ public final class ReceptorFilterMenu extends AbstractContainerMenu
 	public boolean stillValid(Player player)
 	{
 		return player.level().isClientSide() || player.isAlive() && !player.isSpectator() &&
-				player.getInventory().getItem(this.filterSlot) == this.filter && this.filter.is(Registration.ItemReg.RECEPTOR_FILTER);
+				player.getInventory().getItem(this.filterSlot) == this.filter && this.filter.is(ItemReg.RECEPTOR_FILTER);
 	}
 }

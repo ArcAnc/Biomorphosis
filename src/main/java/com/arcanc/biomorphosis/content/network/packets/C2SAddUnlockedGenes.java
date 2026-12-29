@@ -14,7 +14,7 @@ import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import net.minecraft.core.UUIDUtil;
@@ -58,7 +58,7 @@ public record C2SAddUnlockedGenes(UUID playerUUID, GenomeInstance genome) implem
 			for (GeneInstance gene : genome().geneInstances())
 				unlockedGenome = unlockedGenome.unlock(gene);
 
-			targetPlayer.setData(Registration.DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome);
+			targetPlayer.setData(DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome);
 			NetworkEngine.sendToPlayer(targetPlayer, new S2CUnlockedGenomeSync(unlockedGenome, List.of()));
 		});
 	}

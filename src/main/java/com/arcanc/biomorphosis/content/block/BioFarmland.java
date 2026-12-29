@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.mojang.serialization.MapCodec;
@@ -140,7 +140,7 @@ public class BioFarmland extends BioBaseBlock
 		{
 			FluidState fluidState = level.getFluidState(blockpos);
 			FluidType fluid = fluidState.getFluidType();
-			if (fluid == Registration.FluidReg.BIOMASS.type().get())
+			if (fluid == FluidReg.BIOMASS.type().get())
 				return true;
 		}
 

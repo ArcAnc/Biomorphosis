@@ -1,0 +1,39 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:object_profile_tag",
+      "host": true,
+      "participant": "host",
+      "tag": "biomorphosis:pump"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:fill_bucket",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:bucket"
+      }
+    },
+    {
+      "type": "biomorphosis:world_fluid",
+      "name": "target"
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "host",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

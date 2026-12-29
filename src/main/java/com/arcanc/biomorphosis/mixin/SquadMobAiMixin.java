@@ -15,7 +15,7 @@ import com.arcanc.biomorphosis.content.entity.Ziris;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.entity.squad.SquadOrders;
 import com.arcanc.biomorphosis.content.entity.squad.SquadPathCosts;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import net.minecraft.core.BlockPos;
@@ -191,8 +191,8 @@ public abstract class SquadMobAiMixin
 			return;
 
 		Brain<?> brain = mob.getBrain();
-		if (mob instanceof Infestor && brain.getMemory(Registration.AIReg.INFESTOR_RETURN_POS.get()).isEmpty())
-			brain.setMemory(Registration.AIReg.INFESTOR_RETURN_POS.get(), mob.blockPosition());
+		if (mob instanceof Infestor && brain.getMemory(AIReg.INFESTOR_RETURN_POS.get()).isEmpty())
+			brain.setMemory(AIReg.INFESTOR_RETURN_POS.get(), mob.blockPosition());
 		if (brain.checkMemory(MemoryModuleType.ATTACK_TARGET, MemoryStatus.REGISTERED))
 			brain.setMemory(MemoryModuleType.ATTACK_TARGET, target);
 		else

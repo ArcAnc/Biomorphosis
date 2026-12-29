@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.worldgen.biome.wastes;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.StructureTypeReg;
 import com.arcanc.biomorphosis.content.worldgen.BioFeatures;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
@@ -171,7 +171,7 @@ public class WastesSpireFeature extends Feature<NoneFeatureConfiguration>
 		for (ChunkPos chunkPos : footprint.intersectingChunks().toList())
 		{
 			boolean intersects = structureManager.
-					startsForStructure(chunkPos, structure -> structure.type() == Registration.StructureTypeReg.SWARM_VILLAGE_TYPE.get()).
+					startsForStructure(chunkPos, structure -> structure.type() == StructureTypeReg.SWARM_VILLAGE_TYPE.get()).
 					stream().
 					anyMatch(start -> start.isValid() && start.getBoundingBox().intersects(footprint));
 

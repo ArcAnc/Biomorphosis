@@ -1,0 +1,29 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:repair",
+      "amount": 25,
+      "power": 4.0,
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "biomorphosis:fluids/biomass/still"
+      }
+    },
+    {
+      "type": "biomorphosis:world_object",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:object_type",
+        "object_type": "biomorphosis:vessel"
+      }
+    }
+  ],
+  "priority": 10
+}

@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.util.helper;
 
 
 import com.arcanc.biomorphosis.content.block.multiblock.MultiblockTurret;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -27,7 +27,7 @@ public class DamageHelper
 		DamageSource source = new DamageSource(
 				level.registryAccess().
 						lookupOrThrow(Registries.DAMAGE_TYPE).
-						getOrThrow(Registration.DamageTypeReg.ACID));
+						getOrThrow(DamageTypeReg.ACID));
 		return dealDamage(source, amount, target);
 	}
 
@@ -37,7 +37,7 @@ public class DamageHelper
 		DamageSource source = new DamageSource(
 				level.registryAccess().
 						lookupOrThrow(Registries.DAMAGE_TYPE).
-						getOrThrow(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION));
+						getOrThrow(DamageTypeReg.IMPOSSIBLE_MUTATION));
 		return dealDamage(source, amount, target);
 	}
 
@@ -47,7 +47,7 @@ public class DamageHelper
 		DamageSource source = new DamageSource(
 				level.registryAccess().
 						lookupOrThrow(Registries.DAMAGE_TYPE).
-						getOrThrow(Registration.DamageTypeReg.TURRET_DAMAGE),
+						getOrThrow(DamageTypeReg.TURRET_DAMAGE),
 				Vec3.atLowerCornerOf(turret.getBlockPos()));
 		return dealDamage(source, amount, target);
 	}
@@ -58,7 +58,7 @@ public class DamageHelper
 		DamageSource source = new DamageSource(
 				level.registryAccess().
 						lookupOrThrow(Registries.DAMAGE_TYPE).
-						getOrThrow(Registration.DamageTypeReg.INFESTATION));
+						getOrThrow(DamageTypeReg.INFESTATION));
 		return dealDamage(source, amount, target);
 	}
 

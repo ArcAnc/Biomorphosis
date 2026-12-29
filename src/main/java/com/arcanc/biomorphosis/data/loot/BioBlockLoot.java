@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.data.loot;
 
 import com.arcanc.biomorphosis.content.block.BioStemBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -54,16 +55,16 @@ public class BioBlockLoot extends BlockLootSubProvider
 		getKnownBlocks().forEach(this :: dropSelf);
 
 		this.add(
-				Registration.BlockReg.MEAT_MELON_STEM.get(),
-				block -> this.createStemDrops(block, Registration.ItemReg.MEAT_MELON_SEEDS.get())
+				BlockReg.MEAT_MELON_STEM.get(),
+				block -> this.createStemDrops(block, ItemReg.MEAT_MELON_SEEDS.get())
 		);
 
 		this.add(
-				Registration.BlockReg.MEAT_MELON_BLOCK.get(),
+				BlockReg.MEAT_MELON_BLOCK.get(),
 				block -> this.createSilkTouchDispatchTable(
 						block, this.applyExplosionDecay(
 								block,
-								LootItem.lootTableItem(Registration.ItemReg.FLESH_PIECE).
+								LootItem.lootTableItem(ItemReg.FLESH_PIECE).
 												apply(SetItemCountFunction.setCount(UniformGenerator.between(3.0F, 7.0F))).
 												apply(ApplyBonusCount.addUniformBonusCount(registrylookup.getOrThrow(Enchantments.FORTUNE))).
 												apply(LimitCount.limitCount(IntRange.upperBound(9)))
@@ -71,7 +72,7 @@ public class BioBlockLoot extends BlockLootSubProvider
 				)
 		);
 
-		this.add(Registration.BlockReg.BIO_BUSH.get(), this :: createGrassDrops);
+		this.add(BlockReg.BIO_BUSH.get(), this :: createGrassDrops);
 	}
 
 	public LootTable.Builder createStemDrops(Block block, Item item)
@@ -97,11 +98,11 @@ public class BioBlockLoot extends BlockLootSubProvider
 	protected Iterable<Block> getKnownBlocks()
 	{
 		List<DeferredBlock<? extends Block>> handMadeBlocks = List.of(
-				Registration.BlockReg.MULTIBLOCK_CHAMBER,
-				Registration.BlockReg.MULTIBLOCK_CHRYSALIS,
-				Registration.BlockReg.MULTIBLOCK_TURRET);
+				BlockReg.MULTIBLOCK_CHAMBER,
+				BlockReg.MULTIBLOCK_CHRYSALIS,
+				BlockReg.MULTIBLOCK_TURRET);
 
-		return Registration.BlockReg.BLOCKS.getEntries().
+		return BlockReg.BLOCKS.getEntries().
 				stream().
 				filter(block -> handMadeBlocks.stream().
 						noneMatch(deferred -> deferred.getId().equals(block.getId()))).

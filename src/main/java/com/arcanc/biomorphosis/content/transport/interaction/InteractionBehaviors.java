@@ -9,8 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.TransportMedium;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectType;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectTypes;
 import com.arcanc.biomorphosis.util.Database;
@@ -30,7 +31,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.Property;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Collection;
 import java.util.HashSet;
@@ -53,11 +56,11 @@ public final class InteractionBehaviors
 			Database.Interactions.NOT, InteractionPredicate.CODEC.fieldOf("predicate"), (rule, actor) -> !rule.test(actor));
 	private static final PredicateDefinition<InteractionParticipant.Type> PARTICIPANT_TYPE_PREDICATE = new PredicateDefinition<>(
 			Database.Interactions.PARTICIPANT_TYPE,
-			Codec.lazyInitialized(() -> InteractionTypes.PARTICIPANTS.byNameCodec()).fieldOf("participant_type"),
+			Codec.lazyInitialized(InteractionTypeReg.PARTICIPANTS :: byNameCodec).fieldOf("participant_type"),
 			(type, actor) -> actor.key().type() == type);
 	private static final PredicateDefinition<WorldObjectType<?>> OBJECT_TYPE_PREDICATE = new PredicateDefinition<>(
 			Database.Interactions.OBJECT_TYPE,
-			Codec.lazyInitialized(() -> WorldObjectTypes.REGISTRY.byNameCodec()).fieldOf("object_type"),
+			Codec.lazyInitialized(WorldObjectTypes.REGISTRY :: byNameCodec).fieldOf("object_type"),
 			(type, actor) -> actor instanceof InteractionParticipant.ObjectView view && view.type() == type);
 	private static final PredicateDefinition<ResourceLocation> OBJECT_PROFILE_PREDICATE = new PredicateDefinition<>(
 			Database.Interactions.OBJECT_PROFILE, ResourceLocation.CODEC.fieldOf("profile"),
@@ -100,7 +103,7 @@ public final class InteractionBehaviors
 			Database.Interactions.NOT, InteractionCondition.CODEC.fieldOf("predicate"), InteractionCondition :: references,
 			(rule, contact, roles, time) -> !rule.test(contact, roles, time));
 	private static final ConditionDefinition<TransportMedium<?>> MEDIUM_CONDITION = new ConditionDefinition<>(
-			Database.Interactions.MEDIUM, Codec.lazyInitialized(() -> TransportRegistries.MEDIA.byNameCodec()).fieldOf("medium"),
+			Database.Interactions.MEDIUM, Codec.lazyInitialized(() -> TransportReg.MEDIA.byNameCodec()).fieldOf("medium"),
 			ignored -> Set.of(),
 			(medium, contact, roles, time) -> contact.medium() == medium);
 	private static final ConditionDefinition<RolePredicate> PARTICIPANT_CONDITION = new ConditionDefinition<>(
@@ -134,7 +137,7 @@ public final class InteractionBehaviors
 	{
 	}
 
-	static void register()
+	public static void register()
 	{
 		List.of(ALL_OF_PREDICATE, ANY_OF_PREDICATE, NOT_PREDICATE, PARTICIPANT_TYPE_PREDICATE, OBJECT_TYPE_PREDICATE,
 				OBJECT_PROFILE_PREDICATE, OBJECT_PROFILE_TAG_PREDICATE, BLOCK_STATE_PREDICATE, FLUID_STATE_PREDICATE,
@@ -143,139 +146,150 @@ public final class InteractionBehaviors
 				OBJECT_PROFILE_TAG_CONDITION, RELATIVE_SPEED_CONDITION, DIRECTION_CONDITION, DURATION_CONDITION,
 				ENVIRONMENT_CONDITION).forEach(ConditionDefinition :: register);
 
-		InteractionTypes.trigger(Database.Interactions.ON_CONTACT, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnContact.INSTANCE)));
-		InteractionTypes.trigger(Database.Interactions.ON_SEPARATION, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnSeparation.INSTANCE)));
-		InteractionTypes.trigger(Database.Interactions.PERIODIC_CONTACT, () -> new InteractionTrigger.Type<>(
+		InteractionTypeReg.trigger(Database.Interactions.ON_CONTACT, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnContact.INSTANCE)));
+		InteractionTypeReg.trigger(Database.Interactions.ON_SEPARATION, () -> new InteractionTrigger.Type<>(MapCodec.unit(OnSeparation.INSTANCE)));
+		InteractionTypeReg.trigger(Database.Interactions.PERIODIC_CONTACT, () -> new InteractionTrigger.Type<>(
 				RecordCodecBuilder.<Periodic>mapCodec(instance -> instance.group(
 						InteractionCodecs.TICKS.fieldOf("interval_ticks").forGetter(Periodic :: interval),
 						Codec.BOOL.optionalFieldOf("immediate", false).forGetter(Periodic :: immediate)).
 						apply(instance, Periodic :: new))));
-		InteractionTypes.trigger(Database.Interactions.ACCUMULATED_CONTACT, () -> new InteractionTrigger.Type<>(
+		InteractionTypeReg.trigger(Database.Interactions.ACCUMULATED_CONTACT, () -> new InteractionTrigger.Type<>(
 				RecordCodecBuilder.<Accumulated>mapCodec(instance -> instance.group(
 						InteractionCodecs.NAME.optionalFieldOf("participant", "cargo").forGetter(Accumulated :: participant),
 						InteractionCodecs.TICKS.fieldOf("ticks").forGetter(Accumulated :: ticks),
 						Codec.doubleRange(0, 72000).optionalFieldOf("decay", 0.0).forGetter(Accumulated :: decay)).
 						apply(instance, Accumulated :: new))));
-		InteractionTypes.trigger(Database.Interactions.AFTER_CONTACT, () -> new InteractionTrigger.Type<>(
+		InteractionTypeReg.trigger(Database.Interactions.AFTER_CONTACT, () -> new InteractionTrigger.Type<>(
 				InteractionCodecs.TICKS.fieldOf("ticks").xmap(After :: new, After :: ticks)));
-		InteractionTypes.routing(Database.Interactions.DOMINANT_FLOW, () -> new InteractionRouting.Policy.Type<>(MapCodec.unit(DominantFlow.INSTANCE)));
+		InteractionTypeReg.routing(Database.Interactions.DOMINANT_FLOW, () -> new InteractionRouting.Policy.Type<>(MapCodec.unit(DominantFlow.INSTANCE)));
 	}
 
-	public static InteractionPredicate allOf(InteractionPredicate... predicates)
+	public static @Unmodifiable InteractionPredicate allOf(InteractionPredicate... predicates)
 	{
 		return ALL_OF_PREDICATE.create(List.of(predicates));
 	}
 
-	public static InteractionPredicate anyOf(InteractionPredicate... predicates)
+	public static @Unmodifiable InteractionPredicate anyOf(InteractionPredicate... predicates)
 	{
 		return ANY_OF_PREDICATE.create(List.of(predicates));
 	}
 
-	public static InteractionPredicate not(InteractionPredicate predicate)
+	public static @Unmodifiable InteractionPredicate not(InteractionPredicate predicate)
 	{
 		return NOT_PREDICATE.create(predicate);
 	}
 
-	public static InteractionPredicate hasItemAbility()
+	public static @Unmodifiable InteractionPredicate hasItemAbility()
 	{
 		return HAS_ITEM_ABILITY.create(true);
 	}
 
-	public static InteractionPredicate participantType(InteractionParticipant.Type type)
+	public static @Unmodifiable InteractionPredicate participantType(InteractionParticipant.Type type)
 	{
 		return PARTICIPANT_TYPE_PREDICATE.create(type);
 	}
 
-	public static InteractionPredicate objectType(WorldObjectType<?> type)
+	public static @Unmodifiable InteractionPredicate objectType(WorldObjectType<?> type)
 	{
 		return OBJECT_TYPE_PREDICATE.create(type);
 	}
 
-	public static InteractionPredicate objectProfile(ResourceLocation profile)
+	public static @Unmodifiable InteractionPredicate objectProfile(ResourceLocation profile)
 	{
 		return OBJECT_PROFILE_PREDICATE.create(profile);
 	}
 
-	public static InteractionPredicate objectProfileTag(ResourceLocation tag)
+	public static @Unmodifiable InteractionPredicate objectProfileTag(ResourceLocation tag)
 	{
 		return OBJECT_PROFILE_TAG_PREDICATE.create(tag);
 	}
 
-	public static InteractionPredicate blockState(Optional<Holder<Block>> block, Optional<TagKey<Block>> tag,
+	public static @Unmodifiable InteractionPredicate blockState(Optional<Holder<Block>> block, Optional<TagKey<Block>> tag,
 												  Optional<Boolean> randomlyTicking, Map<String, String> properties)
 	{
 		return BLOCK_STATE_PREDICATE.create(new BlockMatch(block, tag.map(TagKey :: location), randomlyTicking, Map.copyOf(properties)));
 	}
 
-	public static InteractionPredicate randomlyTickingBlock(TagKey<Block> tag)
+	public static @Unmodifiable InteractionPredicate randomlyTickingBlock(TagKey<Block> tag)
 	{
 		return blockState(Optional.empty(), Optional.of(tag), Optional.of(true), Map.of());
 	}
 
-	public static InteractionPredicate fluidState(Optional<Holder<Fluid>> fluid, Optional<TagKey<Fluid>> tag, Optional<Boolean> source)
+	public static @Unmodifiable InteractionPredicate fluidState(Optional<Holder<Fluid>> fluid, Optional<TagKey<Fluid>> tag, Optional<Boolean> source)
 	{
 		return FLUID_STATE_PREDICATE.create(new FluidMatch(fluid, tag.map(TagKey :: location), source));
 	}
 
-	public static InteractionPredicate entityType(Optional<Holder<EntityType<?>>> type, Optional<TagKey<EntityType<?>>> tag)
+	public static @Unmodifiable InteractionPredicate entityType(Optional<Holder<EntityType<?>>> type, Optional<TagKey<EntityType<?>>> tag)
 	{
 		return ENTITY_TYPE_PREDICATE.create(new EntityMatch(type, tag.map(TagKey :: location)));
 	}
 
-	public static InteractionPredicate shellProperty(Optional<ResourceLocation> profile, Optional<ResourceLocation> property,
+	public static @Unmodifiable InteractionPredicate shellProperty(Optional<ResourceLocation> profile, Optional<ResourceLocation> property,
 													 double min, double max)
 	{
 		return SHELL_PROPERTY_PREDICATE.create(new ShellMatch(profile, property, min, max));
 	}
 
-	public static InteractionCondition allOf(InteractionCondition... conditions)
+	public static @Unmodifiable InteractionCondition allOf(InteractionCondition... conditions)
 	{
 		return ALL_OF_CONDITION.create(List.of(conditions));
 	}
 
-	public static InteractionCondition anyOf(InteractionCondition... conditions)
+	public static @Unmodifiable InteractionCondition anyOf(InteractionCondition... conditions)
 	{
 		return ANY_OF_CONDITION.create(List.of(conditions));
 	}
 
-	public static InteractionCondition not(InteractionCondition condition)
+	public static @Unmodifiable InteractionCondition not(InteractionCondition condition)
 	{
 		return NOT_CONDITION.create(condition);
 	}
 
-	public static InteractionCondition medium(TransportMedium<?> medium)
+	public static @Unmodifiable InteractionCondition medium(TransportMedium<?> medium)
 	{
 		return MEDIUM_CONDITION.create(medium);
 	}
 
-	public static InteractionCondition participant(InteractionReaction.Role participant, InteractionPredicate predicate)
+	public static @Unmodifiable InteractionCondition participant(InteractionReaction.Role participant, InteractionPredicate predicate)
 	{
 		return PARTICIPANT_CONDITION.create(new RolePredicate(participant.name(), predicate));
 	}
 
-	public static InteractionCondition objectProfileTag(InteractionReaction.Role participant, ResourceLocation tag)
+	public static @Unmodifiable InteractionCondition objectProfileTag(InteractionReaction.Role participant, ResourceLocation tag)
 	{
-		return OBJECT_PROFILE_TAG_CONDITION.create(new ProfileTag(participant.name(), tag, false));
+		return objectProfileTag(participant, tag, false);
 	}
 
-	public static InteractionCondition relativeSpeed(InteractionReaction.Role first, InteractionReaction.Role second, double min, double max)
+	public static @Unmodifiable InteractionCondition objectProfileTag(InteractionReaction.Role participant, ResourceLocation tag, boolean host)
+	{
+		return OBJECT_PROFILE_TAG_CONDITION.create(new ProfileTag(participant.name(), tag, host));
+	}
+
+	public static @Unmodifiable InteractionCondition relativeSpeed(InteractionReaction.Role first, InteractionReaction.Role second, double min, double max)
 	{
 		return RELATIVE_SPEED_CONDITION.create(new RelativeSpeed(first.name(), second.name(), min, max));
 	}
 
-	public static InteractionCondition direction(InteractionReaction.Role participant, boolean forward)
+	public static @Unmodifiable InteractionCondition direction(InteractionReaction.Role participant, boolean forward)
 	{
 		return DIRECTION_CONDITION.create(new TravelDirection(participant.name(), forward));
 	}
 
-	public static InteractionCondition duration(int minTicks)
+	public static @Unmodifiable InteractionCondition duration(int minTicks)
 	{
 		return DURATION_CONDITION.create(minTicks);
 	}
 
-	public static InteractionCondition environment(Optional<ResourceLocation> dimension, Optional<Boolean> raining, int minLight)
+	public static @Unmodifiable InteractionCondition environment(Optional<ResourceLocation> dimension, Optional<Boolean> raining, int minLight)
 	{
-		return ENVIRONMENT_CONDITION.create(new EnvironmentMatch(dimension, raining, minLight, Optional.empty()));
+		return environment(dimension, raining, minLight, Optional.empty());
+	}
+
+	public static @Unmodifiable InteractionCondition environment(Optional<ResourceLocation> dimension, Optional<Boolean> raining,
+												   int minLight, Optional<Boolean> daylight)
+	{
+		return ENVIRONMENT_CONDITION.create(new EnvironmentMatch(dimension, raining, minLight, daylight));
 	}
 
 	public static InteractionTrigger onContact()
@@ -290,7 +304,12 @@ public final class InteractionBehaviors
 
 	public static InteractionTrigger periodicContact(int interval)
 	{
-		return new Periodic(interval, false);
+		return periodicContact(interval, false);
+	}
+
+	public static InteractionTrigger periodicContact(int interval, boolean immediate)
+	{
+		return new Periodic(interval, immediate);
 	}
 
 	public static InteractionTrigger afterContact(int ticks)
@@ -312,7 +331,7 @@ public final class InteractionBehaviors
 
 		private void register()
 		{
-			InteractionTypes.predicate(this.id, () -> new InteractionPredicate.Type<>(this.codec.xmap(this :: create, PredicateValue :: data)));
+			InteractionTypeReg.predicate(this.id, () -> new InteractionPredicate.Type<>(this.codec.xmap(this :: create, PredicateValue :: data)));
 		}
 	}
 
@@ -325,7 +344,7 @@ public final class InteractionBehaviors
 
 		private void register()
 		{
-			InteractionTypes.condition(this.id, () -> new InteractionCondition.Type<>(this.codec.xmap(this :: create, ConditionValue :: data)));
+			InteractionTypeReg.condition(this.id, () -> new InteractionCondition.Type<>(this.codec.xmap(this :: create, ConditionValue :: data)));
 		}
 	}
 
@@ -342,7 +361,7 @@ public final class InteractionBehaviors
 		@Override
 		public InteractionPredicate.Type<?> type()
 		{
-			return InteractionTypes.PREDICATES.get(this.definition.id());
+			return InteractionTypeReg.PREDICATES.get(this.definition.id());
 		}
 
 		@Override
@@ -357,7 +376,7 @@ public final class InteractionBehaviors
 		@Override
 		public InteractionCondition.Type<?> type()
 		{
-			return InteractionTypes.CONDITIONS.get(this.definition.id());
+			return InteractionTypeReg.CONDITIONS.get(this.definition.id());
 		}
 
 		@Override
@@ -482,7 +501,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.TRIGGERS.get(Database.Interactions.ON_CONTACT);
+			return InteractionTypeReg.TRIGGERS.get(Database.Interactions.ON_CONTACT);
 		}
 
 		@Override
@@ -499,7 +518,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.TRIGGERS.get(Database.Interactions.ON_SEPARATION);
+			return InteractionTypeReg.TRIGGERS.get(Database.Interactions.ON_SEPARATION);
 		}
 
 		@Override
@@ -514,7 +533,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.TRIGGERS.get(Database.Interactions.PERIODIC_CONTACT);
+			return InteractionTypeReg.TRIGGERS.get(Database.Interactions.PERIODIC_CONTACT);
 		}
 
 		@Override
@@ -531,7 +550,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.TRIGGERS.get(Database.Interactions.ACCUMULATED_CONTACT);
+			return InteractionTypeReg.TRIGGERS.get(Database.Interactions.ACCUMULATED_CONTACT);
 		}
 
 		@Override
@@ -546,7 +565,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.TRIGGERS.get(Database.Interactions.AFTER_CONTACT);
+			return InteractionTypeReg.TRIGGERS.get(Database.Interactions.AFTER_CONTACT);
 		}
 
 		@Override
@@ -563,7 +582,7 @@ public final class InteractionBehaviors
 		@Override
 		public Type<?> type()
 		{
-			return InteractionTypes.ROUTING.get(Database.Interactions.DOMINANT_FLOW);
+			return InteractionTypeReg.ROUTING.get(Database.Interactions.DOMINANT_FLOW);
 		}
 
 		@Override

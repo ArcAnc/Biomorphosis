@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.worldgen.biome;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.content.worldgen.BioFeatures;
 import com.arcanc.biomorphosis.content.worldgen.biome.wastes.WastesSpireFeature;
 import net.minecraft.core.HolderGetter;
@@ -46,22 +46,22 @@ public class OverworldBiomes
 
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), 1, 1, 2));
+						EntityReg.MOB_INFESTOR.getEntityHolder().get(), 1, 1, 2));
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), 1, 1, 2));
+						EntityReg.MOB_INFESTOR.getEntityHolder().get(), 1, 1, 2));
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get(), 1, 4, 8));
+						EntityReg.MOB_SWARMLING.getEntityHolder().get(), 1, 4, 8));
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_LARVA.getEntityHolder().get(), 1, 1, 3));
+						EntityReg.MOB_LARVA.getEntityHolder().get(), 1, 1, 3));
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get(), 1, 2, 4));
+						EntityReg.MOB_ZIRIS.getEntityHolder().get(), 1, 2, 4));
 		spawnBuilder.addSpawn(MobCategory.MONSTER,
 				new MobSpawnSettings.SpawnerData(
-						Registration.EntityReg.MOB_KSIGG.getEntityHolder().get(), 1, 2, 4));
+						EntityReg.MOB_KSIGG.getEntityHolder().get(), 1, 2, 4));
 
 		BiomeDefaultFeatures.caveSpawns(spawnBuilder);
 

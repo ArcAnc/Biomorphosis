@@ -10,9 +10,10 @@
 package com.arcanc.biomorphosis.content.transport.interaction;
 
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium;
 import com.arcanc.biomorphosis.util.Database;
@@ -40,13 +41,13 @@ import java.util.UUID;
 import java.util.function.Predicate;
 
 /** Each operation has its own registered effect ID. Ingredients and timing belong to the reaction. */
-record WorldAction(Kind kind, String participant, Optional<String> target, int amount, float power,
+public record WorldAction(Kind kind, String participant, Optional<String> target, int amount, float power,
 				   int radius, Optional<TransportResource> output, Optional<BlockState> state,
 				   Optional<MobEffectInstance> effect, Optional<ResourceLocation> gene) implements InteractionEffect
 {
 	private static final GameProfile AUTOMATION = new GameProfile(UUID.fromString("524eefa4-f2a9-4ca8-b4ce-2941a6fd53a8"), "[BioTransport]");
 
-	enum Kind
+	public enum Kind
 	{
 		CONVERT, HARVEST, PLACE, PLANT, FERTILIZE, MINE, BRUSH, FISH, WAX, COLLECT_HONEY, COLLECT_FLUID, FILL_BUCKET, EMPTY_BUCKET,
 		ABSORB_WATER, CHANGE_BLOCK, HYDRATE, EXTINGUISH, IGNITE, PRIME, PULSE, NOTE, VIBRATION,
@@ -59,7 +60,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 	static void register()
 	{
 		for (WorldAction.Kind kind : Kind.values())
-			InteractionTypes.effect(kind.id, () -> new Type<>(codec(kind)));
+			InteractionTypeReg.effect(kind.id, () -> new Type<>(codec(kind)));
 	}
 
 	private static MapCodec<WorldAction> codec(Kind kind)
@@ -107,7 +108,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 	@Override
 	public Type<?> type()
 	{
-		return InteractionTypes.EFFECTS.get(this.kind.id);
+		return InteractionTypeReg.EFFECTS.get(this.kind.id);
 	}
 
 	@Override
@@ -125,7 +126,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 				!(plan.participant(this.participant).orElse(null) instanceof InteractionParticipant.Cargo cargo))
 			return false;
 		if ((this.kind == Kind.COLLECT || this.kind == Kind.COLLECT_FLUID) &&
-				(plan.contact().medium() != TransportRegistries.PERISTALTIC.get() || !plan.contact().exchange().external()))
+				(plan.contact().medium() != TransportReg.PERISTALTIC.get() || !plan.contact().exchange().external()))
 			return false;
 		InteractionParticipant actor = this.target.flatMap(plan :: participant).orElse(null);
 		if (this.gene.isPresent())
@@ -133,7 +134,7 @@ record WorldAction(Kind kind, String participant, Optional<String> target, int a
 			if (!(actor instanceof InteractionParticipant.EntityView view))
 				return false;
 			Entity entity = plan.level().getEntity(view.id());
-			AttachmentType<GenomeInstance> genome = Registration.DataAttachmentsReg.GENOME.get();
+			AttachmentType<GenomeInstance> genome = DataAttachmentsReg.GENOME.get();
 			if (entity == null || !entity.isAlive() || entity.isSpectator() || !entity.hasData(genome) ||
 					entity.getData(genome).geneInstances().stream().noneMatch(instance -> instance.id().equals(this.gene.get())))
 				return false;

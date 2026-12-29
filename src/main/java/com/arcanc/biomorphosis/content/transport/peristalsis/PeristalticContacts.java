@@ -11,10 +11,11 @@ package com.arcanc.biomorphosis.content.transport.peristalsis;
 
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselContents.Condition;
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.interaction.*;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTypes;
@@ -264,10 +265,10 @@ final class PeristalticContacts
 		Vec3 position = frame.position();
 		VesselProfiles.Exchange exchange = VesselProfiles.vessel(this.level, vessel.profile()).orElse(vessel.tissue()).exchange();
 		boolean external = exchange.external() && vessel.wall().external();
-		boolean entitiesAllowed = external && catalog.samplesExternal(InteractionTypes.ENTITY.get(), vessel.wall());
+		boolean entitiesAllowed = external && catalog.samplesExternal(InteractionTypeReg.ENTITY.get(), vessel.wall());
 		double pickup = entitiesAllowed && participants.size() == 1 &&
 				participants.getFirst() instanceof InteractionParticipant.Cargo actor ? PeristalticMedium.pickupRadius(actor) : 0;
-		if (external && participants.size() == 1 && catalog.samplesExternal(InteractionTypes.TRUNK.get(), vessel.wall()) &&
+		if (external && participants.size() == 1 && catalog.samplesExternal(InteractionTypeReg.TRUNK.get(), vessel.wall()) &&
 				participants.getFirst() instanceof InteractionParticipant.Cargo cargo)
 		{
 			TransportTree trunk = TransportTree.nearby(this.level, position, cargo);
@@ -277,10 +278,10 @@ final class PeristalticContacts
 		BlockPos center = BlockPos.containing(position);
 		double radius = vessel.path().radius() + exchange.reach();
 		AABB bounds = new AABB(position, position).inflate(radius);
-		if (catalog.containsParticipantType(InteractionTypes.WORLD_OBJECT.get()))
+		if (catalog.containsParticipantType(InteractionTypeReg.WORLD_OBJECT.get()))
 		{
 			this.objects.find(vessel.id()).ifPresent(snapshot -> participants.add(object(snapshot)));
-			boolean nearby = external && catalog.samplesExternal(InteractionTypes.WORLD_OBJECT.get(), vessel.wall());
+			boolean nearby = external && catalog.samplesExternal(InteractionTypeReg.WORLD_OBJECT.get(), vessel.wall());
 			for (WorldObjectSnapshot near : nearby ? this.objects.query(bounds) : List.<WorldObjectSnapshot>of())
 			{
 				if (participants.size() >= 10)
@@ -291,8 +292,8 @@ final class PeristalticContacts
 					participants.add(object(near));
 			}
 		}
-		boolean blocks = external && catalog.samplesExternal(InteractionTypes.BLOCK.get(), vessel.wall());
-		boolean fluids = external && catalog.samplesExternal(InteractionTypes.WORLD_FLUID.get(), vessel.wall());
+		boolean blocks = external && catalog.samplesExternal(InteractionTypeReg.BLOCK.get(), vessel.wall());
+		boolean fluids = external && catalog.samplesExternal(InteractionTypeReg.WORLD_FLUID.get(), vessel.wall());
 		if (blocks || fluids)
 			environment(this.level, center, bounds, participants, blocks, fluids);
 		if (entitiesAllowed)
@@ -311,7 +312,7 @@ final class PeristalticContacts
 		InteractionContact.Environment environment = new InteractionContact.Environment(this.level.getGameTime(), this.level.isRaining(),
 				this.level.isThundering(), this.level.getMaxLocalRawBrightness(center),
 				this.level.isDay() && this.level.canSeeSky(center));
-		return new InteractionContact(vessel.id(), new TransportLocation(this.level.dimension(), position), TransportRegistries.PERISTALTIC.get(),
+		return new InteractionContact(vessel.id(), new TransportLocation(this.level.dimension(), position), TransportReg.PERISTALTIC.get(),
 				frame.forward(), environment, participants, exchange);
 	}
 

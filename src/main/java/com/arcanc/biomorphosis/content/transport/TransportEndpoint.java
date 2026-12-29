@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.server.level.ServerLevel;
@@ -19,7 +20,7 @@ import java.util.Set;
 /** A persistent reference resolved on the server for each operation. */
 public interface TransportEndpoint
 {
-	Codec<TransportEndpoint> CODEC = Codec.lazyInitialized(() -> TransportRegistries.ENDPOINTS.byNameCodec().
+	Codec<TransportEndpoint> CODEC = Codec.lazyInitialized(() -> TransportReg.ENDPOINTS.byNameCodec().
 			dispatch(TransportEndpoint :: adapter, Adapter :: codec));
 
 	Adapter adapter();

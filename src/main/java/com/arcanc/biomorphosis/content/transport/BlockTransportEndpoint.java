@@ -10,6 +10,7 @@
 package com.arcanc.biomorphosis.content.transport;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioSidedAccessBlockEntity;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage.FaceMode;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidSidedStorage;
@@ -42,12 +43,12 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 {
 	public static BlockTransportEndpoint items(GlobalPos block, Direction side)
 	{
-		return new BlockTransportEndpoint(block, side, TransportRegistries.BLOCK_ITEM.get());
+		return new BlockTransportEndpoint(block, side, TransportReg.BLOCK_ITEM.get());
 	}
 
 	public static BlockTransportEndpoint fluids(GlobalPos block, Direction side)
 	{
-		return new BlockTransportEndpoint(block, side, TransportRegistries.BLOCK_FLUID.get());
+		return new BlockTransportEndpoint(block, side, TransportReg.BLOCK_FLUID.get());
 	}
 
 	/** Compares the physical attachment face regardless of the storage adapter. */
@@ -267,11 +268,11 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		}
 	}
 
-	static final class Items extends BlockAdapter<IItemHandler>
+	public static final class Items extends BlockAdapter<IItemHandler>
 	{
-		Items()
+		public Items()
 		{
-			super(TransportRegistries.ITEM);
+			super(TransportReg.ITEM);
 		}
 
 		@Override
@@ -408,11 +409,11 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		}
 	}
 
-	static final class Fluids extends BlockAdapter<IFluidHandler>
+	public static final class Fluids extends BlockAdapter<IFluidHandler>
 	{
-		Fluids()
+		public Fluids()
 		{
-			super(TransportRegistries.FLUID);
+			super(TransportReg.FLUID);
 		}
 
 		@Override

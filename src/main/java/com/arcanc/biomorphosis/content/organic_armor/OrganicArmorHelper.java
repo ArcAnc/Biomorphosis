@@ -12,7 +12,8 @@ package com.arcanc.biomorphosis.content.organic_armor;
 
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2COrganicArmorSync;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.OrganicArmorReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -40,8 +41,8 @@ public class OrganicArmorHelper
 
 	public static OrganicArmorState getState(LivingEntity entity)
 	{
-		return entity.hasData(Registration.DataAttachmentsReg.ORGANIC_ARMOR) ?
-				entity.getData(Registration.DataAttachmentsReg.ORGANIC_ARMOR) :
+		return entity.hasData(DataAttachmentsReg.ORGANIC_ARMOR) ?
+				entity.getData(DataAttachmentsReg.ORGANIC_ARMOR) :
 				OrganicArmorState.empty();
 	}
 
@@ -58,7 +59,7 @@ public class OrganicArmorHelper
 	public static boolean install(ServerPlayer player, ResourceKey<OrganicArmorType> typeKey, ItemStack sourceStack)
 	{
 		Optional<Holder.Reference<OrganicArmorType>> optionalType = player.registryAccess().
-				lookup(Registration.OrganicArmorReg.TYPE_KEY).
+				lookup(OrganicArmorReg.TYPE_KEY).
 				flatMap(registry -> registry.get(typeKey));
 		if (optionalType.isEmpty())
 			return false;
@@ -71,7 +72,7 @@ public class OrganicArmorHelper
 			return false;
 
 		OrganicArmorState state = getState(player).with(new OrganicArmorState.Piece(params.slot(), typeKey.location(), FluidStack.EMPTY));
-		player.setData(Registration.DataAttachmentsReg.ORGANIC_ARMOR, state);
+		player.setData(DataAttachmentsReg.ORGANIC_ARMOR, state);
 		sourceStack.shrink(1);
 		rebuildArmor(player);
 		sync(player, player);
@@ -92,7 +93,7 @@ public class OrganicArmorHelper
 			return false;
 
 		OrganicArmorState state = getState(player).without(slot);
-		player.setData(Registration.DataAttachmentsReg.ORGANIC_ARMOR, state);
+		player.setData(DataAttachmentsReg.ORGANIC_ARMOR, state);
 		OrganicArmorEffectHandler.removeEffectData(player, slot);
 		rebuildArmor(player);
 		returnSourceArmor(player, params, slot);
@@ -105,7 +106,7 @@ public class OrganicArmorHelper
 		if (sourceStack.isEmpty())
 			return Optional.empty();
 
-		return registries.lookup(Registration.OrganicArmorReg.TYPE_KEY).
+		return registries.lookup(OrganicArmorReg.TYPE_KEY).
 				flatMap(registry -> registry.
 						listElements().
 						filter(holder -> canCreateFrom(holder.value(), sourceStack)).
@@ -115,7 +116,7 @@ public class OrganicArmorHelper
 
 	public static boolean canCreateFrom(HolderLookup.Provider registries, ResourceKey<OrganicArmorType> typeKey, ItemStack sourceStack)
 	{
-		return registries.lookup(Registration.OrganicArmorReg.TYPE_KEY).
+		return registries.lookup(OrganicArmorReg.TYPE_KEY).
 				flatMap(registry -> registry.get(typeKey)).
 				map(holder -> canCreateFrom(holder.value(), sourceStack)).
 				orElse(false);
@@ -129,8 +130,8 @@ public class OrganicArmorHelper
 	public static Optional<OrganicArmorType> getType(Level level, OrganicArmorState.Piece piece)
 	{
 		return level.registryAccess().
-				lookup(Registration.OrganicArmorReg.TYPE_KEY).
-				flatMap(registry -> registry.get(ResourceKey.create(Registration.OrganicArmorReg.TYPE_KEY, piece.typeId()))).
+				lookup(OrganicArmorReg.TYPE_KEY).
+				flatMap(registry -> registry.get(ResourceKey.create(OrganicArmorReg.TYPE_KEY, piece.typeId()))).
 				map(Holder.Reference :: value);
 	}
 
@@ -185,7 +186,7 @@ public class OrganicArmorHelper
 			updated.add(entry.toPiece(fluid));
 		}
 
-		player.setData(Registration.DataAttachmentsReg.ORGANIC_ARMOR, new OrganicArmorState(updated));
+		player.setData(DataAttachmentsReg.ORGANIC_ARMOR, new OrganicArmorState(updated));
 		rebuildArmor(player);
 		sync(player, player);
 		return filledTotal;

@@ -1,0 +1,32 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:mine",
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.15,
+    "only": true,
+    "soft": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "minecraft:pickaxes"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "minecraft:mineable/pickaxe"
+      }
+    }
+  ],
+  "priority": 40
+}

@@ -10,7 +10,9 @@
 package com.arcanc.biomorphosis.integration.jei;
 
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.CrusherRecipe;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -38,13 +40,13 @@ import org.joml.Vector4f;
 
 public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<CrusherRecipe>>
 {
-	public static final RecipeType<RecipeHolder<CrusherRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<CrusherRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(RecipeReg.CRUSHER_RECIPE.getRecipeType().getId());
 
 	private final IDrawable icon;
 
 	public CrusherRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.CRUSHER));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.CRUSHER));
 	}
 
 	@Override
@@ -77,7 +79,7 @@ public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<Crush
 		int biomassAmount = (int) (recipe.getResources().time() * recipe.getResources().biomass().perSecond());
 		builder.addSlot(RecipeIngredientRole.INPUT, 10, 10).
 				setFluidRenderer(biomassAmount,false,20,10).
-				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassAmount)).
+				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.BIOMASS.still(), biomassAmount)).
 				addRichTooltipCallback((recipeSlotView, tooltip) ->
 						tooltip.add(Component.literal("Required: " + recipe.getResources().biomass().required())));
 
@@ -87,7 +89,7 @@ public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<Crush
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ADRENALINE.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 							tooltip.add(Component.literal("Required: " + info.required())));
 		});
@@ -98,7 +100,7 @@ public class CrusherRecipeCategory implements IRecipeCategory<RecipeHolder<Crush
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ACID.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 							tooltip.add(Component.literal("Required: " + info.required())));
 		});

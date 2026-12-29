@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.data.tags;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.data.tags.base.BioItemTags;
 import com.arcanc.biomorphosis.util.Database;
@@ -33,40 +34,40 @@ public class BioItemTagsProvider extends ItemTagsProvider
 	protected void addTags(HolderLookup.Provider provider)
 	{
 		this.tag(BioItemTags.NORPH).
-				add(Registration.BlockReg.NORPH.get().asItem()).
-				add(Registration.BlockReg.NORPH_OVERLAY.get().asItem()).
-				add(Registration.BlockReg.NORPH_STAIRS.get().asItem()).
-				add(Registration.BlockReg.FLUID_STORAGE.get().asItem()).
-				add(Registration.BlockReg.FLUID_TRANSMITTER.get().asItem()).
-				add(Registration.BlockReg.CRUSHER.get().asItem()).
-				add(Registration.BlockReg.SQUEEZER.get().asItem()).
-				add(Registration.BlockReg.STOMACH.get().asItem()).
-				add(Registration.BlockReg.CATCHER.get().asItem()).
-				add(Registration.BlockReg.FORGE.get().asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE.get().asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_CHAMBER.get().asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_MORPHER.get().asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_TURRET.get().asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_CHRYSALIS.get().asItem()).
-				add(Registration.BlockReg.PROP_0.get().asItem()).
-				add(Registration.BlockReg.PROP_1.get().asItem()).
-				add(Registration.BlockReg.PROP_2.get().asItem()).
-				add(Registration.BlockReg.HIVE_DECO.get().asItem()).
-				add(Registration.BlockReg.CHEST.get().asItem()).
-				add(Registration.BlockReg.MEAT_MELON_BLOCK.get().asItem()).
-				add(Registration.BlockReg.BIO_SHIT.get().asItem());
+				add(BlockReg.NORPH.get().asItem()).
+				add(BlockReg.NORPH_OVERLAY.get().asItem()).
+				add(BlockReg.NORPH_STAIRS.get().asItem()).
+				add(BlockReg.FLUID_STORAGE.get().asItem()).
+				add(BlockReg.FLUID_TRANSMITTER.get().asItem()).
+				add(BlockReg.CRUSHER.get().asItem()).
+				add(BlockReg.SQUEEZER.get().asItem()).
+				add(BlockReg.STOMACH.get().asItem()).
+				add(BlockReg.CATCHER.get().asItem()).
+				add(BlockReg.FORGE.get().asItem()).
+				add(BlockReg.MULTIBLOCK_FLUID_STORAGE.get().asItem()).
+				add(BlockReg.MULTIBLOCK_CHAMBER.get().asItem()).
+				add(BlockReg.MULTIBLOCK_MORPHER.get().asItem()).
+				add(BlockReg.MULTIBLOCK_TURRET.get().asItem()).
+				add(BlockReg.MULTIBLOCK_CHRYSALIS.get().asItem()).
+				add(BlockReg.PROP_0.get().asItem()).
+				add(BlockReg.PROP_1.get().asItem()).
+				add(BlockReg.PROP_2.get().asItem()).
+				add(BlockReg.HIVE_DECO.get().asItem()).
+				add(BlockReg.CHEST.get().asItem()).
+				add(BlockReg.MEAT_MELON_BLOCK.get().asItem()).
+				add(BlockReg.BIO_SHIT.get().asItem());
 		copy(BioBlockTags.NORPHED_STAIRS, BioItemTags.NORPHED_STAIRS);
 		//copy(BioBlockTags.NORPH_AVOID, BioItemTags.NORPH_AVOID);
 		/*this.tag(BioItemTags.NORPH_AVOID).
-				add(Registration.BlockReg.MULTIBLOCK_CHAMBER.asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE.asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_TURRET.asItem()).
-				add(Registration.BlockReg.MULTIBLOCK_CHRYSALIS.asItem());*/
+				add(BlockReg.MULTIBLOCK_CHAMBER.asItem()).
+				add(BlockReg.MULTIBLOCK_FLUID_STORAGE.asItem()).
+				add(BlockReg.MULTIBLOCK_TURRET.asItem()).
+				add(BlockReg.MULTIBLOCK_CHRYSALIS.asItem());*/
 		copy(BioBlockTags.NORPH_SOURCE, BioItemTags.NORPH_SOURCE);
 		copy(BioBlockTags.NORPHED_BLOCKS, BioItemTags.NORPHED_BLOCKS);
-		tag(BioItemTags.WRENCH).add(Registration.ItemReg.WRENCH.get());
-		tag(BioItemTags.KSIGG_FOOD).add(Registration.ItemReg.FLESH_PIECE.get());
+		tag(BioItemTags.WRENCH).add(ItemReg.WRENCH.get());
+		tag(BioItemTags.KSIGG_FOOD).add(ItemReg.FLESH_PIECE.get());
 
-		tag(ItemTags.HOES).add(Registration.ItemReg.FLESH_HOE.get());
+		tag(ItemTags.HOES).add(ItemReg.FLESH_HOE.get());
 	}
 }

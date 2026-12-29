@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.data;
 
 import com.arcanc.biomorphosis.content.ability.EntityAbilityDefinition;
 import com.arcanc.biomorphosis.content.ability.IAbility;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
 import net.minecraft.core.RegistrySetBuilder;
 import net.minecraft.resources.ResourceKey;
@@ -31,18 +32,18 @@ public final class BioEntityAbilityProvider extends BioRegistryData
 	@Override
 	protected void addContent()
 	{
-		addDefinition(Registration.EntityReg.MOB_QUEEN.getEntityHolder().get(),
-				Registration.AbilityReg.WAVE.getId());
-		addDefinition(Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(),
-				Registration.AbilityReg.HOOK.getId());
-		addDefinition(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(),
-				Registration.AbilityReg.SPIKE_BARRAGE.getId());
+		addDefinition(EntityReg.MOB_QUEEN.getEntityHolder().get(),
+				AbilityReg.WAVE.getId());
+		addDefinition(EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(),
+				AbilityReg.HOOK.getId());
+		addDefinition(EntityReg.MOB_INFESTOR.getEntityHolder().get(),
+				AbilityReg.SPIKE_BARRAGE.getId());
 	}
 
 	private void addDefinition(EntityType<?> entityType, ResourceLocation... abilities)
 	{
 		Set<ResourceKey<IAbility>> abilityKeys = Arrays.stream(abilities).
-				map(abilityId -> ResourceKey.create(Registration.AbilityReg.ABILITY_KEY, abilityId)).
+				map(abilityId -> ResourceKey.create(AbilityReg.ABILITY_KEY, abilityId)).
 				collect(Collectors.toUnmodifiableSet());
 		this.definitions.put(EntityType.getKey(entityType), new EntityAbilityDefinition(abilityKeys));
 	}
@@ -50,8 +51,8 @@ public final class BioEntityAbilityProvider extends BioRegistryData
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
-		registrySetBuilder.add(Registration.AbilityReg.ENTITY_ABILITY_KEY, context ->
+		registrySetBuilder.add(AbilityReg.ENTITY_ABILITY_KEY, context ->
 				this.definitions.forEach((id, definition) ->
-						context.register(getResourceKey(Registration.AbilityReg.ENTITY_ABILITY_KEY, id), definition)));
+						context.register(getResourceKey(AbilityReg.ENTITY_ABILITY_KEY, id), definition)));
 	}
 }

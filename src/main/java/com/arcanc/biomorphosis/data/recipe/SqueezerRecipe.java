@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data.recipe;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.SqueezerRecipeInput;
 import com.mojang.serialization.Codec;
@@ -75,13 +75,13 @@ public class SqueezerRecipe extends BioBaseRecipe<SqueezerRecipeInput>
 	@Override
 	public RecipeSerializer<SqueezerRecipe> getSerializer()
 	{
-		return Registration.RecipeReg.SQUEEZER_RECIPE.getSerializer().get();
+		return RecipeReg.SQUEEZER_RECIPE.getSerializer().get();
 	}
 
 	@Override
 	public RecipeType<SqueezerRecipe> getType()
 	{
-		return Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().get();
+		return RecipeReg.SQUEEZER_RECIPE.getRecipeType().get();
 	}
 
 	public static class SqueezerRecipeSerializer implements RecipeSerializer<SqueezerRecipe>

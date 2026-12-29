@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.content.effect;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
 import com.mojang.serialization.Codec;
@@ -56,11 +57,11 @@ public class AcidEffect extends MobEffect
 			return;
 
 		long gameTime = target.level().getGameTime();
-		AcidStacks current = target.getData(Registration.DataAttachmentsReg.ACID_STACKS);
+		AcidStacks current = target.getData(DataAttachmentsReg.ACID_STACKS);
 		List<AcidStack> updated = new ArrayList<>(current.stacks());
 		updated.add(new AcidStack(gameTime + DAMAGE_PERIOD, gameTime + DURATION));
-		target.setData(Registration.DataAttachmentsReg.ACID_STACKS, new AcidStacks(updated));
-		target.addEffect(new MobEffectInstance(Registration.EffectReg.ACID, DURATION + 1, 0, false, true, true));
+		target.setData(DataAttachmentsReg.ACID_STACKS, new AcidStacks(updated));
+		target.addEffect(new MobEffectInstance(EffectReg.ACID, DURATION + 1, 0, false, true, true));
 	}
 
 	@Override
@@ -76,7 +77,7 @@ public class AcidEffect extends MobEffect
 			return true;
 
 		long gameTime = livingEntity.level().getGameTime();
-		AcidStacks current = livingEntity.getData(Registration.DataAttachmentsReg.ACID_STACKS);
+		AcidStacks current = livingEntity.getData(DataAttachmentsReg.ACID_STACKS);
 		if (current.stacks().isEmpty())
 			return true;
 
@@ -96,7 +97,7 @@ public class AcidEffect extends MobEffect
 		if (stacksDealingDamage > 0)
 			DamageHelper.acidDamage(DAMAGE_PER_STACK * stacksDealingDamage, livingEntity);
 		if (updated.size() != current.stacks().size() || stacksDealingDamage > 0)
-			livingEntity.setData(Registration.DataAttachmentsReg.ACID_STACKS, new AcidStacks(updated));
+			livingEntity.setData(DataAttachmentsReg.ACID_STACKS, new AcidStacks(updated));
 		return true;
 	}
 

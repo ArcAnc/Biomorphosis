@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity.squad;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SwarmControlReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.RegistryAccess;
@@ -23,7 +23,7 @@ public record SwarmControlLimit(int baseLimit)
 
 	public static int baseLimit(RegistryAccess registries)
 	{
-		return registries.registryOrThrow(Registration.SwarmControlReg.LIMIT_KEY).
+		return registries.registryOrThrow(SwarmControlReg.LIMIT_KEY).
 				getOptional(DEFAULT_ID).map(SwarmControlLimit :: baseLimit).orElse(0);
 	}
 }

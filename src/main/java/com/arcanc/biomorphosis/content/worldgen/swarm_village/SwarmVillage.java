@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.worldgen.swarm_village;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.BioWorldGenProvider;
 import com.arcanc.biomorphosis.data.tags.base.BioBiomesTags;
 import com.arcanc.biomorphosis.util.Database;
@@ -60,11 +60,11 @@ public class SwarmVillage
 										StructureSpawnOverride.BoundingBoxType.STRUCTURE,
 										WeightedRandomList.create(
 												new MobSpawnSettings.SpawnerData(
-														Registration.EntityReg.MOB_KSIGG.getEntityHolder().get(), 1, 2, 4),
+														EntityReg.MOB_KSIGG.getEntityHolder().get(), 1, 2, 4),
 												new MobSpawnSettings.SpawnerData(
-														Registration.EntityReg.MOB_WORKER.getEntityHolder().get(), 1, 4, 6),
+														EntityReg.MOB_WORKER.getEntityHolder().get(), 1, 4, 6),
 												new MobSpawnSettings.SpawnerData(
-														Registration.EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), 1, 1, 2)
+														EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(), 1, 1, 2)
 										)
 								)
 				)).build(),

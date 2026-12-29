@@ -14,7 +14,10 @@ import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
 import com.arcanc.biomorphosis.content.entity.larva.Larva;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ChamberRecipe;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.ChamberRecipeInput;
@@ -73,9 +76,9 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 
 	public MultiblockChamber(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), pos, blockState);
+		super(BETypeReg.BE_MULTIBLOCK_CHAMBER.get(), pos, blockState);
 
-		this.quickCheck = RecipeManager.createCheck(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get());
+		this.quickCheck = RecipeManager.createCheck(RecipeReg.CHAMBER_RECIPE.getRecipeType().get());
 
 		this.itemHandler = new ItemStackSidedStorage().
 				addHolder(ItemStackHolder.newBuilder().
@@ -177,7 +180,7 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 
 	private void trySpawnLarva(ServerLevel level, long chunk)
 	{
-		EntityType<Larva> type = Registration.EntityReg.MOB_LARVA.getEntityHolder().get();
+		EntityType<Larva> type = EntityReg.MOB_LARVA.getEntityHolder().get();
 		BlockPos origin = getBlockPos();
 		Set<BlockPos> occupiedAnchors = new HashSet<>();
 		for (UUID id : this.brood)
@@ -394,9 +397,9 @@ public class MultiblockChamber extends StaticMultiblockPart implements PAnimatab
 	}
 
 	@Override
-	public Registration.MenuTypeReg.ArgContainer<? super MultiblockChamber, ?> getContainerType()
+	public MenuTypeReg.ArgContainer<? super MultiblockChamber, ?> getContainerType()
 	{
-		return Registration.MenuTypeReg.CHAMBER;
+		return MenuTypeReg.CHAMBER;
 	}
 
 	@Override

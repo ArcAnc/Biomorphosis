@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -72,7 +73,7 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 			if (!names.add(role.name()))
 				return DataResult.error(() -> "Duplicate interaction role " + role.name());
 		if (this.trigger instanceof InteractionBehaviors.Accumulated exposure && this.participants.stream().
-				noneMatch(role -> role.name().equals(exposure.participant()) && role.type() == InteractionTypes.CARGO.get()))
+				noneMatch(role -> role.name().equals(exposure.participant()) && role.type() == InteractionTypeReg.CARGO.get()))
 			return DataResult.error(() -> "Accumulated contact requires a cargo role: " + exposure.participant());
 		Set<String> references = new HashSet<>();
 		this.effects.forEach(effect -> references.addAll(effect.references()));
@@ -86,7 +87,7 @@ public record InteractionReaction(int priority, List<Role> participants, List<In
 	{
 		private static final Codec<Role> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 				InteractionCodecs.NAME.fieldOf("name").forGetter(Role :: name),
-				InteractionTypes.PARTICIPANTS.byNameCodec().fieldOf("type").forGetter(Role :: type),
+				InteractionTypeReg.PARTICIPANTS.byNameCodec().fieldOf("type").forGetter(Role :: type),
 				InteractionPredicate.CODEC.optionalFieldOf("predicate").forGetter(Role :: predicate),
 				Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("amount", 0).forGetter(Role :: amount)).
 				apply(instance, Role :: new));

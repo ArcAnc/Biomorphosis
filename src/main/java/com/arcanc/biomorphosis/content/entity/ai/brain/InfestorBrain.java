@@ -14,7 +14,7 @@ import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor.Infecto
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor.InfectorReturnHome;
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor.InfectorStingTarget;
 import com.arcanc.biomorphosis.content.entity.ai.brain.behavior.infestor.InfectorTargetFinder;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.mojang.serialization.Dynamic;
@@ -49,15 +49,15 @@ public class InfestorBrain
 						MemoryModuleType.PATH,
 						MemoryModuleType.WALK_TARGET,
 						MemoryModuleType.CANT_REACH_WALK_TARGET_SINCE,
-						Registration.AIReg.INFESTOR_HOME_POS.get(),
-						Registration.AIReg.INFESTOR_RETURN_POS.get(),
-						Registration.AIReg.INFESTOR_ALERT_TARGET.get()
+						AIReg.INFESTOR_HOME_POS.get(),
+						AIReg.INFESTOR_RETURN_POS.get(),
+						AIReg.INFESTOR_ALERT_TARGET.get()
 				),
 				List.of(
 						SensorType.NEAREST_LIVING_ENTITIES,
 						SensorType.NEAREST_PLAYERS,
 						SensorType.HURT_BY,
-						Registration.AIReg.INFESTOR_SWARM_HURT_BY.get()
+						AIReg.INFESTOR_SWARM_HURT_BY.get()
 				));
 		Brain<Infestor> brain = provider.makeBrain(ops);
 

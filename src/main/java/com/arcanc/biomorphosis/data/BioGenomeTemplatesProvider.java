@@ -15,7 +15,8 @@ import com.arcanc.biomorphosis.content.mutations.GeneRarity;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeDataDefinition;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeTemplate;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.CachedOutput;
@@ -1028,7 +1029,7 @@ public class BioGenomeTemplatesProvider
 		));
 
 		addTemplate(new GenomeTemplate(
-				Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get(),
+				EntityReg.MOB_ZIRIS.getEntityHolder().get(),
 				WeightedRandomList.create(
 						new GenomeDataDefinition(
 								4,
@@ -1635,7 +1636,7 @@ public class BioGenomeTemplatesProvider
 		{
 			return this.registries().thenCompose(provider ->
 			{
-				final PackOutput.PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(Registration.GenomeReg.GENOME_TEMPLATES_KEY);
+				final PackOutput.PathProvider pathProvider = this.packOutput.createRegistryElementsPathProvider(GenomeReg.GENOME_TEMPLATES_KEY);
 				List<CompletableFuture<?>> list = new ArrayList<>();
 				BioGenomeTemplatesProvider templatesProvider = new BioGenomeTemplatesProvider();
 				templatesProvider.addTemplates();

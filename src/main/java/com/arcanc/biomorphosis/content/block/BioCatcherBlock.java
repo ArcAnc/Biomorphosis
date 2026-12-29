@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioCatcher;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
@@ -52,7 +52,7 @@ public class BioCatcherBlock extends BioNorphDependentBlock<BioCatcher>
 
 	public BioCatcherBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_CATCHER, props);
+		super(BETypeReg.BE_CATCHER, props);
 	}
 
 	@Override

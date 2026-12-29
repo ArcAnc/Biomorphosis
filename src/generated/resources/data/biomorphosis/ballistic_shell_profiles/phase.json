@@ -1,0 +1,8 @@
+{
+  "capacity": 8.0,
+  "elasticity": 0.45,
+  "permeable": false,
+  "portal": true,
+  "resistance": 0.6,
+  "strength": 3.0
+}

@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.data;
 
 import com.arcanc.biomorphosis.content.book_data.BookChapterData;
 import com.arcanc.biomorphosis.content.book_data.BookPageData;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BookDataReg;
 import com.arcanc.biomorphosis.data.book.BookChapterBuilder;
 import com.arcanc.biomorphosis.data.book.BookPageBuilder;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
@@ -343,10 +343,10 @@ public class BioBookProvider extends BioRegistryData
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
-		registrySetBuilder.add(Registration.BookDataReg.CHAPTER_KEY, context ->
+		registrySetBuilder.add(BookDataReg.CHAPTER_KEY, context ->
 				this.chapterDataMap.forEach((location, bookChapterData) ->
 						context.register(getChapterKey(location), bookChapterData)));
-		registrySetBuilder.add(Registration.BookDataReg.PAGE_KEY, context ->
+		registrySetBuilder.add(BookDataReg.PAGE_KEY, context ->
 				this.pageDataMap.forEach((location, bookPageData) ->
 						context.register(getPageKey(location), bookPageData)));
 	}
@@ -354,12 +354,12 @@ public class BioBookProvider extends BioRegistryData
 	private ResourceKey<BookPageData> getPageKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.BookDataReg.PAGE_KEY, location);
+		return getResourceKey(BookDataReg.PAGE_KEY, location);
 	}
 
 	private ResourceKey<BookChapterData> getChapterKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.BookDataReg.CHAPTER_KEY, location);
+		return getResourceKey(BookDataReg.CHAPTER_KEY, location);
 	}
 }

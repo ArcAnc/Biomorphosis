@@ -14,7 +14,8 @@ import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpike;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpikeBarrageCast;
 import com.arcanc.biomorphosis.content.network.packets.S2CSpikeImpact;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -148,7 +149,7 @@ public final class SpikeBarrageHandler
 			Vec3 direction = targetOffset.normalize();
 			double aimLift = owner.getEyePosition().subtract(origin).dot(SpikeGeometry.up(direction));
 			double aimDistance = Math.min(this.ability.range(), targetOffset.length());
-			level.playSound(null, origin.x, origin.y, origin.z, Registration.SoundReg.SPIKE_START.get(),
+			level.playSound(null, origin.x, origin.y, origin.z, SoundReg.SPIKE_START.get(),
 					owner instanceof Player ? SoundSource.PLAYERS : SoundSource.HOSTILE, 0.85F, 1.0F);
 			for (int spikeIndex = 0; spikeIndex < SpikeBarrageAbility.SPIKES_PER_VOLLEY; spikeIndex++)
 			{
@@ -210,7 +211,7 @@ public final class SpikeBarrageHandler
 			{
 				if (entityHit.entity() instanceof LivingEntity target)
 					target.hurt(new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).
-							getOrThrow(Registration.DamageTypeReg.SPIKE_BARRAGE), owner, owner),
+							getOrThrow(DamageTypeReg.SPIKE_BARRAGE), owner, owner),
 							SpikeBarrageAbility.DAMAGE);
 				sendImpact(level, this.origin, this.lateralCurve, entityHit.location());
 				return false;

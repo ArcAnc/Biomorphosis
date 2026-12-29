@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
@@ -44,8 +45,8 @@ public final class StackResources
 	public static final class Item implements TransportResource
 	{
 		static final int MAX_COUNT = 99;
-		static final MapCodec<Item> CODEC = ItemStack.STRICT_CODEC.xmap(Item :: new, Item :: stack).fieldOf("stack");
-		static final StreamCodec<RegistryFriendlyByteBuf, Item> STREAM_CODEC = ItemStack.STREAM_CODEC.map(Item :: new, Item :: stack);
+		public static final MapCodec<Item> CODEC = ItemStack.STRICT_CODEC.xmap(Item :: new, Item :: stack).fieldOf("stack");
+		public static final StreamCodec<RegistryFriendlyByteBuf, Item> STREAM_CODEC = ItemStack.STREAM_CODEC.map(Item :: new, Item :: stack);
 		private final ItemStack stack;
 
 		public Item(ItemStack stack)
@@ -74,7 +75,7 @@ public final class StackResources
 		@Override
 		public TransportResourceType<Item> type()
 		{
-			return TransportRegistries.ITEM.get();
+			return TransportReg.ITEM.get();
 		}
 
 		@Override
@@ -156,8 +157,8 @@ public final class StackResources
 	{
 		private static final Codec<FluidStack> STACK_CODEC = FluidStack.CODEC.validate(stack ->
 				stack.isEmpty() ? DataResult.error(() -> "Empty transported fluid") : DataResult.success(stack));
-		static final MapCodec<Fluid> CODEC = STACK_CODEC.xmap(Fluid :: new, Fluid :: stack).fieldOf("stack");
-		static final StreamCodec<RegistryFriendlyByteBuf, Fluid> STREAM_CODEC = FluidStack.STREAM_CODEC.map(Fluid :: new, Fluid :: stack);
+		public static final MapCodec<Fluid> CODEC = STACK_CODEC.xmap(Fluid :: new, Fluid :: stack).fieldOf("stack");
+		public static final StreamCodec<RegistryFriendlyByteBuf, Fluid> STREAM_CODEC = FluidStack.STREAM_CODEC.map(Fluid :: new, Fluid :: stack);
 		private final FluidStack stack;
 
 		public Fluid(FluidStack stack)
@@ -181,7 +182,7 @@ public final class StackResources
 		@Override
 		public TransportResourceType<Fluid> type()
 		{
-			return TransportRegistries.FLUID.get();
+			return TransportReg.FLUID.get();
 		}
 
 		@Override

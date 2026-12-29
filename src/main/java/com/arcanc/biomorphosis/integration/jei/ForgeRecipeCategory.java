@@ -10,7 +10,9 @@
 package com.arcanc.biomorphosis.integration.jei;
 
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ForgeRecipe;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -38,13 +40,13 @@ import org.joml.Vector4f;
 
 public class ForgeRecipeCategory implements IRecipeCategory<RecipeHolder<ForgeRecipe>>
 {
-	public static final RecipeType<RecipeHolder<ForgeRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.FORGE_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<ForgeRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(RecipeReg.FORGE_RECIPE.getRecipeType().getId());
 	private final IDrawable icon;
 	private final IDrawable arrow;
 
 	public ForgeRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.FORGE));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.FORGE));
 		this.arrow = guiHelper.createAnimatedRecipeArrow(200);
 	}
 
@@ -88,7 +90,7 @@ public class ForgeRecipeCategory implements IRecipeCategory<RecipeHolder<ForgeRe
 		int biomassAmount = (int) (recipe.getResources().time() * recipe.getResources().biomass().perSecond());
 		builder.addSlot(RecipeIngredientRole.INPUT, 10, 10).
 				setFluidRenderer(biomassAmount,false,20,10).
-				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassAmount));
+				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.BIOMASS.still(), biomassAmount));
 
 		recipe.getResources().adrenaline().ifPresent(info ->
 		{
@@ -96,7 +98,7 @@ public class ForgeRecipeCategory implements IRecipeCategory<RecipeHolder<ForgeRe
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount));
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ADRENALINE.still(), amount));
 		});
 
 		recipe.getResources().acid().ifPresent(info ->
@@ -105,7 +107,7 @@ public class ForgeRecipeCategory implements IRecipeCategory<RecipeHolder<ForgeRe
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount));
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ACID.still(), amount));
 		});
 	}
 

@@ -9,6 +9,8 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportProfileReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.DatapackDefinitions;
 import com.google.gson.JsonElement;
@@ -17,6 +19,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -25,9 +28,10 @@ import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.Map;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.WeakHashMap;
@@ -62,7 +66,7 @@ public final class TransportDefinitions
 
 	public double unitVolume(TransportResource resource)
 	{
-		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
+		ResourceLocation type = TransportReg.RESOURCES.getKey(resource.type());
 		if (type == null)
 			return resource.type().defaultUnitVolume();
 		TransportDefinitions.VolumeProfile variant = this.profiles.get(new ProfileKey(type, Optional.of(resource.variant())));
@@ -72,19 +76,23 @@ public final class TransportDefinitions
 		return defaults == null ? resource.type().defaultUnitVolume() : defaults.unitVolume();
 	}
 
-	private record Mass(ResourceLocation type, Optional<ResourceLocation> variant, Optional<ResourceLocation> tag, double mass)
+	public record Mass(ResourceLocation type, Optional<ResourceLocation> variant, Optional<ResourceLocation> tag, double mass)
 	{
-		private static final Codec<Mass> CODEC = RecordCodecBuilder.<Mass>create(instance -> instance.group(
+		public static final Mass ITEM = new Mass(Database.Transport.ITEM, Optional.empty(), Optional.empty(), 1);
+		public static final Mass FLUID = new Mass(Database.Transport.FLUID, Optional.empty(), Optional.empty(), 0.001);
+		public static final Mass SHELL = new Mass(Database.Interactions.SHELL, Optional.empty(), Optional.empty(), 0.25);
+
+		public static final Codec<Mass> CODEC = RecordCodecBuilder.<Mass>create(instance -> instance.group(
 				ResourceLocation.CODEC.fieldOf("type").forGetter(Mass :: type),
 				ResourceLocation.CODEC.optionalFieldOf("variant").forGetter(Mass :: variant),
 				ResourceLocation.CODEC.optionalFieldOf("tag").forGetter(Mass :: tag),
 				Codec.doubleRange(0.000001, 1000000).fieldOf("mass").forGetter(Mass :: mass)).
 				apply(instance, Mass :: new)).validate(entry ->
-				Double.isFinite(entry.mass) && !(entry.tag.isPresent() && (entry.variant.isPresent() || entry.type.equals(Database.rl("shell")))) ?
+				Double.isFinite(entry.mass) && !(entry.tag.isPresent() && (entry.variant.isPresent() || entry.type.equals(Database.Interactions.SHELL))) ?
 						DataResult.success(entry) : DataResult.error(() -> "Invalid transport mass selector or value"));
 	}
 
-	/** Unit mass is per item or millibucket. Reloads affect the next impact, never the integration step. */
+	/** Unit mass is per item or millibucket. Profiles are fixed when the world opens. */
 	public double mass(TransportResource resource, Optional<ResourceLocation> shell)
 	{
 		return masses(resource, shell).total(resource.amount());
@@ -100,13 +108,13 @@ public final class TransportDefinitions
 
 	public MassValues masses(TransportResource resource, Optional<ResourceLocation> shell)
 	{
-		ResourceLocation type = TransportRegistries.RESOURCES.getKey(resource.type());
-		double unit = resource instanceof StackResources.Fluid ? 0.001 : 1;
-		double casing = 0.25;
+		ResourceLocation type = TransportReg.RESOURCES.getKey(resource.type());
+		double unit = resource instanceof StackResources.Fluid ? Mass.FLUID.mass() : Mass.ITEM.mass();
+		double casing = Mass.SHELL.mass();
 		int priority = 0;
 		int shellPriority = 0;
 		for (TransportDefinitions.Mass entry : this.masses)
-			if (entry.type().equals(Database.rl("shell")))
+			if (entry.type().equals(Database.Interactions.SHELL))
 			{
 				int match = entry.variant().isEmpty() ? 1 : entry.variant().equals(shell) ? 2 : 0;
 				if (match > shellPriority)
@@ -128,6 +136,12 @@ public final class TransportDefinitions
 		return new MassValues(unit, shell.isPresent() ? casing : 0);
 	}
 
+	private static boolean baseMass(Map.Entry<ResourceKey<Mass>, Mass> entry)
+	{
+		Mass definition = entry.getValue();
+		return definition.tag().isEmpty() && definition.variant().isEmpty() && entry.getKey().location().equals(definition.type());
+	}
+
 	static boolean validUnitVolume(double volume)
 	{
 		return volume >= 0.000001 && volume <= 1000000;
@@ -142,19 +156,22 @@ public final class TransportDefinitions
 			protected TransportDefinitions prepare(ResourceManager resources, ProfilerFiller profiler)
 			{
 				Map<ResourceLocation, ResourcePredicate> predicates = DatapackDefinitions.load(resources, Database.Transport.PREDICATES, ResourcePredicate.CODEC, ops, MAX_DEFINITIONS);
-				Map<ResourceLocation, TransportDefinitions.VolumeProfile> profiles = DatapackDefinitions.load(resources, Database.Transport.PROFILES, VolumeProfile.CODEC, ops, MAX_DEFINITIONS);
 				Map<ProfileKey, VolumeProfile> byVariant = new HashMap<>();
 				Map<ProfileKey, ResourceLocation> sources = new HashMap<>();
-				profiles.forEach((id, profile) ->
+				event.getRegistryAccess().registryOrThrow(TransportProfileReg.VOLUME).entrySet().forEach(entry ->
 				{
+					ResourceLocation id = entry.getKey().location();
+					VolumeProfile profile = entry.getValue();
 					ResourceLocation previous = sources.putIfAbsent(profile.key(), id);
 					if (previous != null)
 						throw new IllegalArgumentException("Conflicting transport resource profiles " + previous + " and " + id);
 					byVariant.put(profile.key(), profile);
 				});
-				Map<ResourceLocation, TransportDefinitions.Mass> masses = DatapackDefinitions.load(resources, "transport_masses", Mass.CODEC, ops, MAX_DEFINITIONS);
-				return new TransportDefinitions(predicates, Map.copyOf(byVariant), masses.entrySet().stream().
-						sorted(Map.Entry.comparingByKey()).map(Map.Entry :: getValue).toList());
+				// Existing packs can define a base mass under their own ID. Keep the built-in defaults last.
+				List<Mass> masses = event.getRegistryAccess().registryOrThrow(TransportProfileReg.MASS).entrySet().stream().
+						sorted(Comparator.comparing(TransportDefinitions :: baseMass).thenComparing(entry -> entry.getKey().location())).
+						map(Map.Entry :: getValue).toList();
+				return new TransportDefinitions(predicates, Map.copyOf(byVariant), masses);
 			}
 
 			@Override
@@ -169,10 +186,10 @@ public final class TransportDefinitions
 	{
 	}
 
-	private record VolumeProfile(TransportResourceType<?> type, Optional<ResourceLocation> variant, double unitVolume)
+	public record VolumeProfile(TransportResourceType<?> type, Optional<ResourceLocation> variant, double unitVolume)
 	{
-		private static final Codec<VolumeProfile> CODEC = RecordCodecBuilder.<VolumeProfile>create(instance -> instance.group(
-				TransportRegistries.RESOURCES.byNameCodec().fieldOf("resource_type").forGetter(VolumeProfile :: type),
+		public static final Codec<VolumeProfile> CODEC = RecordCodecBuilder.<VolumeProfile>create(instance -> instance.group(
+				TransportReg.RESOURCES.byNameCodec().fieldOf("resource_type").forGetter(VolumeProfile :: type),
 				ResourceLocation.CODEC.optionalFieldOf("variant").forGetter(VolumeProfile :: variant),
 				Codec.DOUBLE.validate(value -> validUnitVolume(value) ? DataResult.success(value) :
 						DataResult.error(() -> "Invalid volume_per_unit " + value)).
@@ -183,7 +200,7 @@ public final class TransportDefinitions
 
 		private ProfileKey key()
 		{
-			return new ProfileKey(Objects.requireNonNull(TransportRegistries.RESOURCES.getKey(this.type)), this.variant);
+			return new ProfileKey(Objects.requireNonNull(TransportReg.RESOURCES.getKey(this.type)), this.variant);
 		}
 	}
 }

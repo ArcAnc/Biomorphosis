@@ -22,7 +22,7 @@ import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SAddUnlockedGenes;
 import com.arcanc.biomorphosis.content.network.packets.S2CUnlockedGenomeSync;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -96,7 +96,7 @@ public class GenomeScreen extends Screen
 				size(30, 30).
 				build());
 
-		GenomeInstance genome = this.entity.getData(Registration.DataAttachmentsReg.GENOME.get());
+		GenomeInstance genome = this.entity.getData(DataAttachmentsReg.GENOME.get());
 		if (genome.geneInstances().isEmpty())
 			return;
 		NetworkEngine.sendToServer(new C2SAddUnlockedGenes(this.player.getUUID(), genome));

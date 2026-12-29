@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.block.multiblock;
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.DynamicMultiblockPart;
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
@@ -36,7 +36,7 @@ public class MultiblockFluidStorage extends DynamicMultiblockPart
 
 	public MultiblockFluidStorage(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), pos, blockState);
+		super(BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE.get(), pos, blockState);
 
 		this.handler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().

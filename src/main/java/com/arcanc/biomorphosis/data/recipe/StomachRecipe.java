@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.data.recipe;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.StomachRecipeInput;
 import com.mojang.serialization.Codec;
@@ -74,13 +74,13 @@ public class StomachRecipe extends BioBaseRecipe<StomachRecipeInput>
 	@Override
 	public RecipeSerializer<StomachRecipe> getSerializer()
 	{
-		return Registration.RecipeReg.STOMACH_RECIPE.getSerializer().get();
+		return RecipeReg.STOMACH_RECIPE.getSerializer().get();
 	}
 
 	@Override
 	public RecipeType<StomachRecipe> getType()
 	{
-		return Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get();
+		return RecipeReg.STOMACH_RECIPE.getRecipeType().get();
 	}
 
 	public static class StomachRecipeSerializer implements RecipeSerializer<StomachRecipe>

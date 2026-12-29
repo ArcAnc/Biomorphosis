@@ -13,7 +13,7 @@ package com.arcanc.biomorphosis.content.entity;
 import com.arcanc.biomorphosis.content.entity.ai.goals.SwarmHurtByTargetGoal;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.entity.ai.goals.WorkingRandomGoal;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.PAnimatable;
 import com.arcanc.pulselib.content.animatable.PAnimationManager;
@@ -150,19 +150,19 @@ public class Worker extends Monster implements PAnimatable<Worker>
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_WORKER.getSounds().getHurtSound().get();
+		return EntityReg.MOB_WORKER.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_WORKER.getSounds().getDeathSound().get();
+		return EntityReg.MOB_WORKER.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_WORKER.getSounds().getIdleSound().get();
+		return EntityReg.MOB_WORKER.getSounds().getIdleSound().get();
 	}
 
 	@Override

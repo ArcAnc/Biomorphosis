@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.multiblock;
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.DynamicMultiblockPartBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
@@ -27,7 +27,7 @@ public class MultiblockFluidStorageBlock extends DynamicMultiblockPartBlock<Mult
 {
 	public MultiblockFluidStorageBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE, props);
+		super(BETypeReg.BE_MULTIBLOCK_FLUID_STORAGE, props);
 	}
 
 	@Override

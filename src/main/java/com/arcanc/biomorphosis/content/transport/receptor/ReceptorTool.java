@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.transport.receptor;
 import com.arcanc.biomorphosis.content.item.ReceptorFilterItem;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorView;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
@@ -171,7 +171,7 @@ public final class ReceptorTool
 
 	public static List<Optional<TransportResource>> readSamples(ItemStack stack)
 	{
-		if (stack.is(Registration.ItemReg.RECEPTOR_FILTER))
+		if (stack.is(ItemReg.RECEPTOR_FILTER))
 			return ReceptorFilterItem.samples(stack).stream().limit(ReceptorSettings.MAX_SAMPLES).map(ReceptorTool :: sample).toList();
 		Optional<TransportResource> sample = sample(stack);
 		return sample.isPresent() ? List.of(sample) : List.of();

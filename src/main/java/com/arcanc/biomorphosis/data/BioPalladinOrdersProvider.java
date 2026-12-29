@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.PalladinOrderReg;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrder;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrders;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
@@ -46,7 +46,7 @@ public class BioPalladinOrdersProvider extends BioRegistryData
 	@Override
 	protected void registerContent(RegistrySetBuilder registrySetBuilder)
 	{
-		registrySetBuilder.add(Registration.PalladinOrderReg.ORDER_KEY, context ->
+		registrySetBuilder.add(PalladinOrderReg.ORDER_KEY, context ->
 				this.ordersMap.forEach((location, orderData) ->
 						context.register(getOrderKey(location), orderData)));
 	}
@@ -54,6 +54,6 @@ public class BioPalladinOrdersProvider extends BioRegistryData
 	private ResourceKey<PalladinOrder> getOrderKey(ResourceLocation location)
 	{
 		Preconditions.checkNotNull(location);
-		return getResourceKey(Registration.PalladinOrderReg.ORDER_KEY, location);
+		return getResourceKey(PalladinOrderReg.ORDER_KEY, location);
 	}
 }

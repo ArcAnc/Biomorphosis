@@ -16,7 +16,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDe
 import com.arcanc.biomorphosis.content.block.multiblock.definition.PartsMap;
 import com.arcanc.biomorphosis.content.gui.component.info.InfoArea;
 import com.arcanc.biomorphosis.content.gui.framework.render.GuiTooltips;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.MultiblockReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.pulselib.content.animatable.PItemAnimatable;
@@ -77,8 +77,8 @@ public class MultiblockPageComponent extends AbstractPageComponent
 		if (connection == null || mc.level == null)
 			throw new IllegalStateException("A client level is required to show a multiblock");
 		IMultiblockDefinition definition = connection.registryAccess().
-				lookupOrThrow(Registration.MultiblockReg.DEFINITION_KEY).
-				getOrThrow(ResourceKey.create(Registration.MultiblockReg.DEFINITION_KEY, multiblockAddress)).
+				lookupOrThrow(MultiblockReg.DEFINITION_KEY).
+				getOrThrow(ResourceKey.create(MultiblockReg.DEFINITION_KEY, multiblockAddress)).
 				value();
 
 		if (definition instanceof DynamicMultiblockDefinition dynamic)

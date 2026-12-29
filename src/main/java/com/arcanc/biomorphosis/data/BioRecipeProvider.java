@@ -9,7 +9,10 @@
 
 package com.arcanc.biomorphosis.data;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.data.recipe.BioBaseRecipe;
 import com.arcanc.biomorphosis.data.recipe.builders.*;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
@@ -59,33 +62,33 @@ public class BioRecipeProvider extends RecipeProvider
 	@Override
 	protected void buildRecipes(RecipeOutput output)
 	{
-		nineBlockStorageRecipes(output, RecipeCategory.MISC, Registration.ItemReg.FLESH_PIECE, RecipeCategory.MISC, Registration.BlockReg.FLESH);
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.BlockReg.BALLISTIC_LAUNCHER).
-				requires(Registration.BlockReg.FLESH).
+		nineBlockStorageRecipes(output, RecipeCategory.MISC, ItemReg.FLESH_PIECE, RecipeCategory.MISC, BlockReg.FLESH);
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, BlockReg.BALLISTIC_LAUNCHER).
+				requires(BlockReg.FLESH).
 				requires(Items.DROPPER).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				save(output);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.BlockReg.BALLISTIC_RECEIVER).
-				requires(Registration.BlockReg.FLESH).
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, BlockReg.BALLISTIC_RECEIVER).
+				requires(BlockReg.FLESH).
 				requires(Items.HOPPER).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				save(output);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, Registration.ItemReg.RECEPTOR_FILTER).
-				requires(Registration.ItemReg.FLESH_PIECE).
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ItemReg.RECEPTOR_FILTER).
+				requires(ItemReg.FLESH_PIECE).
 				requires(Items.PAPER).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE), has(ItemReg.FLESH_PIECE)).
 				save(output);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.ItemReg.BOOK).
-				unlockedBy(getHasName(Registration.ItemReg.QUEENS_BRAIN), has(Registration.ItemReg.QUEENS_BRAIN)).
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, ItemReg.BOOK).
+				unlockedBy(getHasName(ItemReg.QUEENS_BRAIN), has(ItemReg.QUEENS_BRAIN)).
 				unlockedBy(getHasName(Items.WRITABLE_BOOK), has(Items.WRITABLE_BOOK)).
-				requires(Registration.ItemReg.QUEENS_BRAIN).
+				requires(ItemReg.QUEENS_BRAIN).
 				requires(Items.WRITABLE_BOOK).
 				save(output);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.BlockReg.LURE_CAMPFIRE).
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, BlockReg.LURE_CAMPFIRE).
 				pattern(" I ").
 				pattern("S S").
 				pattern("PCP").
@@ -99,31 +102,31 @@ public class BioRecipeProvider extends RecipeProvider
 				unlockedBy(getHasName(Blocks.CAMPFIRE), has(Blocks.CAMPFIRE)).
 				save(output);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.BlockReg.NORPHED_DIRT_STAIR_0).
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, BlockReg.NORPHED_DIRT_STAIR_0).
 				pattern("FS").
-				define('F', Registration.BlockReg.FLESH).
+				define('F', BlockReg.FLESH).
 				define('S', Ingredient.of(ItemTags.STAIRS)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy("has_" + ItemTags.STAIRS.location().getPath(), has(ItemTags.STAIRS)).
 				save(output);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.BlockReg.NORPHED_DIRT_STAIR_1).
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, BlockReg.NORPHED_DIRT_STAIR_1).
 				pattern("SF").
-				define('F', Registration.BlockReg.FLESH).
+				define('F', BlockReg.FLESH).
 				define('S', Ingredient.of(ItemTags.STAIRS)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy("has_" + ItemTags.STAIRS.location().getPath(), has(ItemTags.STAIRS)).
 				save(output);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.BlockReg.NORPH_SOURCE).
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, BlockReg.NORPH_SOURCE).
 				pattern(" R ").
 				pattern("FHF").
 				pattern("FSF").
-				define('F', Registration.BlockReg.FLESH).
+				define('F', BlockReg.FLESH).
 				define('H', Items.GOLDEN_APPLE).
 				define('R', Items.CLAY_BALL).
 				define('S', Tags.Items.STONES).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.GOLDEN_APPLE), has(Items.GOLDEN_APPLE)).
 				unlockedBy(getHasName(Items.CLAY_BALL), has(Items.CLAY_BALL)).
 				unlockedBy(getHasName(Items.STONE), has(Tags.Items.STONES)).
@@ -136,7 +139,7 @@ public class BioRecipeProvider extends RecipeProvider
 					Optional.of(new BioBaseRecipe.AdditionalResourceInfo(false, 0.25f, 0.5f)),
 					100)).
 				setInput(new IngredientWithSize(Ingredient.of(Tags.Items.FOODS))).
-				setResult(new FluidStack(Registration.FluidReg.ACID.still(), 700)).
+				setResult(new FluidStack(FluidReg.ACID.still(), 700)).
 				unlockedBy("has_food", has(Tags.Items.FOODS)).
 				group("stomach").
 				save(output, Database.rlStr("acid_from_foods"));
@@ -148,45 +151,45 @@ public class BioRecipeProvider extends RecipeProvider
 						Optional.of(new BioBaseRecipe.AdditionalResourceInfo(false, 0.25f, 0.5f)),
 						100)).
 				setInput(new IngredientWithSize(Ingredient.of(Tags.Items.FOODS))).
-				setResult(new FluidStack(Registration.FluidReg.BIOMASS.still(), 700)).
+				setResult(new FluidStack(FluidReg.BIOMASS.still(), 700)).
 				unlockedBy("has_food", has(Tags.Items.FOODS)).
 				group("squeezer").
 				save(output, Database.rlStr("biomass_from_foods"));
 
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, Registration.BlockReg.MULTIBLOCK_MORPHER).
+		ShapedRecipeBuilder.shaped(RecipeCategory.MISC, BlockReg.MULTIBLOCK_MORPHER).
 				pattern("SWS").
 				pattern("FSF").
 				define('W', Tags.Items.BUCKETS_WATER).
 				define('S', Tags.Items.STONES).
-				define('F', Registration.BlockReg.FLESH).
+				define('F', BlockReg.FLESH).
 				unlockedBy(getHasName(Items.WATER_BUCKET), has(Tags.Items.BUCKETS_WATER)).
 				unlockedBy(getHasName(Items.STONE), has(Tags.Items.STONES)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				save(output);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, Registration.BlockReg.NORPHED_STONE).
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.MISC, BlockReg.NORPHED_STONE).
 				requires(Ingredient.of(BioItemTags.NORPHED_BLOCKS), 3).
 				requires(Ingredient.of(ItemTags.SAND)).
 				unlockedBy("has_" + BioItemTags.NORPHED_BLOCKS, has(BioItemTags.NORPHED_BLOCKS)).
 				unlockedBy("has_" + ItemTags.SAND.location().getPath(), has(ItemTags.SAND)).
 				save(output);
 
-		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, Registration.ItemReg.FLESH_HOE).
+		ShapedRecipeBuilder.shaped(RecipeCategory.TOOLS, ItemReg.FLESH_HOE).
 				define('#', Tags.Items.RODS_WOODEN).
-				define('X', Registration.ItemReg.FLESH_PIECE).
+				define('X', ItemReg.FLESH_PIECE).
 				pattern("XX").
 				pattern(" #").
 				pattern(" #").
 				unlockedBy("has_" + Tags.Items.RODS_WOODEN.location().getPath(), has(Tags.Items.RODS_WOODEN)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				save(output);
 
-		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, Registration.ItemReg.SQUAD_COMMANDER).
-				requires(Registration.ItemReg.ANTENNAS).
-				requires(Registration.ItemReg.FLESH_PIECE).
+		ShapelessRecipeBuilder.shapeless(RecipeCategory.TOOLS, ItemReg.SQUAD_COMMANDER).
+				requires(ItemReg.ANTENNAS).
+				requires(ItemReg.FLESH_PIECE).
 				requires(Items.COPPER_INGOT).
-				unlockedBy(getHasName(Registration.ItemReg.ANTENNAS), has(Registration.ItemReg.ANTENNAS)).
+				unlockedBy(getHasName(ItemReg.ANTENNAS), has(ItemReg.ANTENNAS)).
 				save(output);
 
 		generateCrusherRecipes(output);
@@ -197,16 +200,16 @@ public class BioRecipeProvider extends RecipeProvider
 
 	private void generateLarvaMorphRecipes(RecipeOutput output)
 	{
-		ItemLike flesh = Registration.ItemReg.FLESH_PIECE.get();
-		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get(), 200).
+		ItemLike flesh = ItemReg.FLESH_PIECE.get();
+		LarvaMorphRecipeBuilder.newBuilder(EntityReg.MOB_SWARMLING.getEntityHolder().get(), 200).
 				addInput(flesh, 8).
 				addInput(Items.BONE_MEAL, 4).
 				save(output);
-		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_ZIRIS.getEntityHolder().get(), 300).
+		LarvaMorphRecipeBuilder.newBuilder(EntityReg.MOB_ZIRIS.getEntityHolder().get(), 300).
 				addInput(flesh, 12).
 				addInput(Items.FEATHER, 8).
 				save(output);
-		LarvaMorphRecipeBuilder.newBuilder(Registration.EntityReg.MOB_INFESTOR.getEntityHolder().get(), 360).
+		LarvaMorphRecipeBuilder.newBuilder(EntityReg.MOB_INFESTOR.getEntityHolder().get(), 360).
 				addInput(flesh, 16).
 				addInput(Ingredient.of(Items.FERMENTED_SPIDER_EYE, Items.IRON_INGOT), 8).
 				save(output);
@@ -218,51 +221,51 @@ public class BioRecipeProvider extends RecipeProvider
 		ChamberRecipeBuilder.newBuilder(400).
 				addInput(new IngredientWithSize(Ingredient.of(Items.BUCKET))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.BARRELS_WOODEN))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				setResult(new ItemStack(Registration.BlockReg.FLUID_STORAGE)).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				setResult(new ItemStack(BlockReg.FLUID_STORAGE)).
 				unlockedBy("has_" + Tags.Items.BARRELS_WOODEN.location().getPath(), has(Tags.Items.BARRELS_WOODEN)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.BUCKET), has(Items.BUCKET)).
 				group(group).
 				save(output, Database.rlStr("fluid_storage_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.CHESTS))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.CLAY_BALL))).
-				setResult(new ItemStack(Registration.BlockReg.CHEST)).
+				setResult(new ItemStack(BlockReg.CHEST)).
 				unlockedBy(getHasName(Items.CHEST), has(Tags.Items.CHESTS)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.CLAY_BALL), has(Items.CLAY_BALL)).
 				group(group).
 				save(output, Database.rlStr("chest_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SLIME_BALLS))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.ENDER_PEARLS))).
-				setResult(new ItemStack(Registration.BlockReg.FLUID_TRANSMITTER)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				setResult(new ItemStack(BlockReg.FLUID_TRANSMITTER)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.SLIME_BALL), has(Tags.Items.SLIME_BALLS)).
 				unlockedBy(getHasName(Items.ENDER_PEARL), has(Tags.Items.ENDER_PEARLS)).
 				group(group).
 				save(output, Database.rlStr("fluid_transmitter_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.STONE))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.CHEST))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.SHEARS))).
-				setResult(new ItemStack(Registration.BlockReg.STOMACH)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				setResult(new ItemStack(BlockReg.STOMACH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.STONE), has(Items.STONE)).
 				unlockedBy(getHasName(Items.CHEST), has(Items.CHEST)).
 				unlockedBy(getHasName(Items.SHEARS), has(Items.SHEARS)).
@@ -270,58 +273,58 @@ public class BioRecipeProvider extends RecipeProvider
 				save(output, Database.rlStr("stomach_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.GRINDSTONE))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.STONE))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.STONE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				setResult(new ItemStack(Registration.BlockReg.CRUSHER)).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				setResult(new ItemStack(BlockReg.CRUSHER)).
 				unlockedBy(getHasName(Items.GRINDSTONE), has(Items.GRINDSTONE)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				group(group).
 				save(output, Database.rlStr("crusher_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.SHEARS))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.BARRELS_WOODEN))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				setResult(new ItemStack(Registration.BlockReg.SQUEEZER)).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				setResult(new ItemStack(BlockReg.SQUEEZER)).
 				unlockedBy(getHasName(Items.SHEARS), has(Items.SHEARS)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy("has_" + Tags.Items.BARRELS_WOODEN.location().getPath(), has(Tags.Items.BARRELS_WOODEN)).
 				unlockedBy(getHasName(Items.LEATHER), has(Items.LEATHER)).
 				group(group).
 				save(output, Database.rlStr("squeezer_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.IRON_BARS))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.IRON_BARS))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.IRON_BARS))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.IRON_BARS))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.COMPARATOR))).
-				setResult(new ItemStack(Registration.BlockReg.CATCHER)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				setResult(new ItemStack(BlockReg.CATCHER)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.IRON_BARS), has(Items.IRON_BARS)).
 				unlockedBy(getHasName(Items.COMPARATOR), has(Items.COMPARATOR)).
 				group(group).
 				save(output, Database.rlStr("catcher_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(400).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLESH))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.BLAST_FURNACE))).
 				addInput(new IngredientWithSize(Ingredient.of(Items.BLAST_FURNACE))).
-				setResult(new ItemStack(Registration.BlockReg.FORGE)).
-				unlockedBy(getHasName(Registration.BlockReg.FLESH), has(Registration.BlockReg.FLESH)).
+				setResult(new ItemStack(BlockReg.FORGE)).
+				unlockedBy(getHasName(BlockReg.FLESH), has(BlockReg.FLESH)).
 				unlockedBy(getHasName(Items.BLAST_FURNACE), has(Items.BLAST_FURNACE)).
 				group(group).
 				save(output, Database.rlStr("forge_from_chamber"));
@@ -331,10 +334,10 @@ public class BioRecipeProvider extends RecipeProvider
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SLIME_BALLS))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SLIME_BALLS))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SLIME_BALLS))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.BlockReg.FLUID_STORAGE))).
-				setResult(new ItemStack(Registration.BlockReg.MULTIBLOCK_FLUID_STORAGE)).
+				addInput(new IngredientWithSize(Ingredient.of(BlockReg.FLUID_STORAGE))).
+				setResult(new ItemStack(BlockReg.MULTIBLOCK_FLUID_STORAGE)).
 				unlockedBy(getHasName(Items.SLIME_BALL), has(Tags.Items.SLIME_BALLS)).
-				unlockedBy(getHasName(Registration.BlockReg.FLUID_STORAGE), has(Registration.BlockReg.FLUID_STORAGE)).
+				unlockedBy(getHasName(BlockReg.FLUID_STORAGE), has(BlockReg.FLUID_STORAGE)).
 				group(group).
 				save(output, Database.rlStr("multiblock_fluid_storage_from_chamber"));
 
@@ -344,12 +347,12 @@ public class BioRecipeProvider extends RecipeProvider
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.RODS_WOODEN))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.RODS_WOODEN))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.RODS_WOODEN))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.WRENCH.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.WRENCH.get())).
 				unlockedBy("has_" + Tags.Items.RODS_WOODEN.location().getPath(), has(Tags.Items.RODS_WOODEN)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("wrench_from_chamber"));
 
@@ -358,77 +361,77 @@ public class BioRecipeProvider extends RecipeProvider
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.GLASS_PANES))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.GLASS_PANES))).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SLIME_BALLS))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.INJECTOR.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.INJECTOR.get())).
 				unlockedBy("has_" + BioItemTags.WRENCH.location().getPath(), has(BioItemTags.WRENCH)).
 				unlockedBy("has_" + Tags.Items.GLASS_PANES.location().getPath(), has(Tags.Items.GLASS_PANES)).
-				unlockedBy("has_" + Registration.ItemReg.FLESH_PIECE, has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy("has_" + ItemReg.FLESH_PIECE, has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("injector_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.BARRELS_WOODEN))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.FLUID_CAPSULE.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.FLUID_CAPSULE.get())).
 				unlockedBy("has_" + Tags.Items.BARRELS_WOODEN.location().getPath(), has(Tags.Items.BARRELS_WOODEN)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("fluid_capsule_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Tags.Items.SEEDS_MELON))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.MEAT_MELON_SEEDS.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.MEAT_MELON_SEEDS.get())).
 				unlockedBy("has_" + Tags.Items.SEEDS_MELON.location().getPath(), has(Tags.Items.SEEDS_MELON)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("meat_melon_seeds_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER_HELMET))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.LIFELESS_HELMET.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.LIFELESS_HELMET.get())).
 				unlockedBy(getHasName(Items.LEATHER_HELMET), has(Items.LEATHER_HELMET)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("lifeless_helmet_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER_CHESTPLATE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.LIFELESS_CHESTPLATE.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.LIFELESS_CHESTPLATE.get())).
 				unlockedBy(getHasName(Items.LEATHER_CHESTPLATE), has(Items.LEATHER_CHESTPLATE)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("lifeless_chestplate_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER_LEGGINGS))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.LIFELESS_LEGGINGS.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.LIFELESS_LEGGINGS.get())).
 				unlockedBy(getHasName(Items.LEATHER_LEGGINGS), has(Items.LEATHER_LEGGINGS)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("lifeless_leggings_from_chamber"));
 
 		ChamberRecipeBuilder.newBuilder(100).
 				addInput(new IngredientWithSize(Ingredient.of(Items.LEATHER_BOOTS))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				addInput(new IngredientWithSize(Ingredient.of(Registration.ItemReg.FLESH_PIECE))).
-				setResult(new ItemStack(Registration.ItemReg.LIFELESS_BOOTS.get())).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				addInput(new IngredientWithSize(Ingredient.of(ItemReg.FLESH_PIECE))).
+				setResult(new ItemStack(ItemReg.LIFELESS_BOOTS.get())).
 				unlockedBy(getHasName(Items.LEATHER_BOOTS), has(Items.LEATHER_BOOTS)).
-				unlockedBy(getHasName(Registration.ItemReg.FLESH_PIECE.get()), has(Registration.ItemReg.FLESH_PIECE)).
+				unlockedBy(getHasName(ItemReg.FLESH_PIECE.get()), has(ItemReg.FLESH_PIECE)).
 				group(group).
 				save(output, Database.rlStr("lifeless_boots_from_chamber"));
 	}

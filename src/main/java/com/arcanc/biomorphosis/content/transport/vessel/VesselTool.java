@@ -12,7 +12,9 @@ package com.arcanc.biomorphosis.content.transport.vessel;
 import com.arcanc.biomorphosis.content.mutations.ChrysalisOccupant;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselPreview;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
@@ -59,12 +61,12 @@ public final class VesselTool
 
 	public static boolean isWrench(ItemStack stack)
 	{
-		return stack.is(Registration.ItemReg.WRENCH.get());
+		return stack.is(ItemReg.WRENCH.get());
 	}
 
 	public static Mode mode(ItemStack stack)
 	{
-		return stack.getOrDefault(Registration.DataComponentsReg.VESSEL_TOOL_MODE, Mode.NORMAL);
+		return stack.getOrDefault(DataComponentsReg.VESSEL_TOOL_MODE, Mode.NORMAL);
 	}
 
 	public static void use(ServerPlayer player, UseOnContext context)
@@ -146,7 +148,7 @@ public final class VesselTool
 			S2CVesselPreview packet = updatePreview(player, now);
 			if (packet == null)
 				continue;
-			VesselTool.Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+			VesselTool.Draft draft = player.getData(DataAttachmentsReg.VESSEL_DRAFT);
 			if (!packet.equals(draft.lastSent))
 				NetworkEngine.sendToPlayer(player, packet);
 			draft.lastSent = packet;
@@ -156,9 +158,9 @@ public final class VesselTool
 
 	static @Nullable S2CVesselPreview updatePreview(ServerPlayer player, long now)
 	{
-		if (!player.hasData(Registration.DataAttachmentsReg.VESSEL_DRAFT))
+		if (!player.hasData(DataAttachmentsReg.VESSEL_DRAFT))
 			return null;
-		VesselTool.Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+		VesselTool.Draft draft = player.getData(DataAttachmentsReg.VESSEL_DRAFT);
 		if (!player.serverLevel().dimension().location().equals(draft.dimension))
 		{
 			if (draft.dimension != null)
@@ -423,7 +425,7 @@ public final class VesselTool
 					case NODE -> Mode.RECEPTOR;
 					case RECEPTOR -> Mode.NORMAL;
 				};
-				wrench.set(Registration.DataComponentsReg.VESSEL_TOOL_MODE, next);
+				wrench.set(DataComponentsReg.VESSEL_TOOL_MODE, next);
 				clearDraft(player);
 				send(player, Preview.EMPTY);
 				message(player, Database.GUI.Construction.MODE, next.label());
@@ -545,7 +547,7 @@ public final class VesselTool
 
 	private static Draft draft(ServerPlayer player, Mode mode)
 	{
-		Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+		Draft draft = player.getData(DataAttachmentsReg.VESSEL_DRAFT);
 		ResourceLocation dimension = player.serverLevel().dimension().location();
 		if (mode != draft.mode || !dimension.equals(draft.dimension))
 		{
@@ -558,7 +560,7 @@ public final class VesselTool
 
 	private static void clearDraft(ServerPlayer player)
 	{
-		Draft draft = player.getData(Registration.DataAttachmentsReg.VESSEL_DRAFT);
+		Draft draft = player.getData(DataAttachmentsReg.VESSEL_DRAFT);
 		draft.resetLive();
 		draft.waypoints.clear();
 		draft.request = List.of();

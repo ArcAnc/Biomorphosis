@@ -14,7 +14,7 @@ import com.arcanc.biomorphosis.content.gui.screen.container.GenomeScreen;
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
 import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
@@ -281,8 +281,8 @@ public class RenderHelper
 			if (listener == null)
 				return;
 			GeneDefinition definition = listener.registryAccess().
-					lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY).
-					get(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, gene.id())).
+					lookupOrThrow(GenomeReg.DEFINITION_KEY).
+					get(ResourceKey.create(GenomeReg.DEFINITION_KEY, gene.id())).
 					orElseThrow().
 					value();
 			if (definition == null)

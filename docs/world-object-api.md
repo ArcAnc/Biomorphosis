@@ -4,7 +4,7 @@
 
 ## Регистрация типа
 
-Создайте `DeferredRegister<WorldObjectType<?>>` с ключом `WorldObjectTypes.KEY` и пространством имён вашего мода. Зарегистрируйте `WorldObjectType<T>` с `MapCodec<T>` и подпишите `DeferredRegister` на шину мода. Например, `VesselTypes.VESSEL` регистрирует `VesselObject.CODEC`. Метод `type()` объекта возвращает этот экземпляр типа.
+Создайте `DeferredRegister<WorldObjectType<?>>` с ключом `WorldObjectTypes.KEY` и пространством имён вашего мода. Зарегистрируйте `WorldObjectType<T>` с `MapCodec<T>` и подпишите `DeferredRegister` на шину мода. Например, `VesselTypeReg.VESSEL` регистрирует `VesselObject.CODEC`. Метод `type()` объекта возвращает этот экземпляр типа.
 
 Кодек хранит UUID и данные объекта. Для клиентской копии можно передать отдельный `viewCodec`; UUID, тип, AABB и точная форма raycast должны совпадать с сервером. Держите размеры списков и иных коллекций под контролем кодека конкретного типа. Корневой кодек восстанавливает тип по registry ID, а серверная ревизия хранится в `WorldObjectSnapshot`, отдельно от полей объекта.
 

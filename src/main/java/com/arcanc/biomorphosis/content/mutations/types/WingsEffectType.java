@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.mutations.AttributeParams;
 import com.arcanc.biomorphosis.content.mutations.GenomeEffectsHolder;
 import com.arcanc.biomorphosis.content.mutations.wings.WingsFlightData;
 import com.arcanc.biomorphosis.content.mutations.wings.WingsFlightInput;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.mixin.LivingEntityAccessor;
 import com.mojang.serialization.MapCodec;
@@ -124,7 +124,7 @@ public class WingsEffectType implements IGeneEffectType<WingsEffectType>
 			clearFlightInput(player);
 			return;
 		}
-		player.setData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT,
+		player.setData(DataAttachmentsReg.WINGS_FLIGHT_INPUT,
 				new WingsFlightInput(clampInput(strafe), clampInput(forward), jumping, descending));
 	}
 
@@ -224,28 +224,28 @@ public class WingsEffectType implements IGeneEffectType<WingsEffectType>
 
 	private static WingsFlightData getFlightData(Player player)
 	{
-		return player.hasData(Registration.DataAttachmentsReg.WINGS_FLIGHT) ?
-				player.getData(Registration.DataAttachmentsReg.WINGS_FLIGHT) : WingsFlightData.EMPTY;
+		return player.hasData(DataAttachmentsReg.WINGS_FLIGHT) ?
+				player.getData(DataAttachmentsReg.WINGS_FLIGHT) : WingsFlightData.EMPTY;
 	}
 
 	private static void setFlightData(Player player, WingsFlightData data)
 	{
-		player.setData(Registration.DataAttachmentsReg.WINGS_FLIGHT, data);
+		player.setData(DataAttachmentsReg.WINGS_FLIGHT, data);
 	}
 
 	private static WingsFlightInput getFlightInput(Player player)
 	{
 		if (player.level().isClientSide() && player.isLocalPlayer())
 			return getLocalFlightInput(player);
-		return player.hasData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT) ?
-				player.getData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT) : WingsFlightInput.EMPTY;
+		return player.hasData(DataAttachmentsReg.WINGS_FLIGHT_INPUT) ?
+				player.getData(DataAttachmentsReg.WINGS_FLIGHT_INPUT) : WingsFlightInput.EMPTY;
 	}
 
 	private static void clearFlightInput(Player player)
 	{
-		if (player.hasData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT) &&
-				!player.getData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT).equals(WingsFlightInput.EMPTY))
-			player.setData(Registration.DataAttachmentsReg.WINGS_FLIGHT_INPUT, WingsFlightInput.EMPTY);
+		if (player.hasData(DataAttachmentsReg.WINGS_FLIGHT_INPUT) &&
+				!player.getData(DataAttachmentsReg.WINGS_FLIGHT_INPUT).equals(WingsFlightInput.EMPTY))
+			player.setData(DataAttachmentsReg.WINGS_FLIGHT_INPUT, WingsFlightInput.EMPTY);
 	}
 
 	private static float clampInput(float input)

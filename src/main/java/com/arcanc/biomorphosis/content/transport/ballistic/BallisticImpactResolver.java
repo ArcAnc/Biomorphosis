@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
@@ -102,7 +102,7 @@ final class BallisticImpactResolver
 		double damage = damage(energy(level, impact));
 		if (damage <= 0)
 			return;
-		Holder.Reference<DamageType> type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(Registration.DamageTypeReg.CAPSULE);
+		Holder.Reference<DamageType> type = level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(DamageTypeReg.CAPSULE);
 		DamageSource source = new DamageSource(type, null, owner, impact.point());
 		if (DamageHelper.dealDamage(source, (float)damage, target) && impact.normal().horizontalDistanceSqr() > 1e-6)
 			target.knockback(Math.min(0.45, damage * 0.05), impact.normal().x, impact.normal().z);

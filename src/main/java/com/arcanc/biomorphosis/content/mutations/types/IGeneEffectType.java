@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.mutations.types;
 
 import com.arcanc.biomorphosis.content.mutations.AttributeParams;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.nbt.CompoundTag;
@@ -19,7 +19,7 @@ import net.minecraft.world.entity.LivingEntity;
 
 public interface IGeneEffectType<T extends IGeneEffectType<?>>
 {
-	Codec<IGeneEffectType<?>> CODEC = Registration.GenomeReg.EFFECT_TYPE_REGISTRY.byNameCodec();
+	Codec<IGeneEffectType<?>> CODEC = GenomeReg.EFFECT_TYPE_REGISTRY.byNameCodec();
 
 	MapCodec<T> mapCodec();
 

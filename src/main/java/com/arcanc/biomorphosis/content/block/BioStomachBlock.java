@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioStomach;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.FluidHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
@@ -93,7 +93,7 @@ public class BioStomachBlock extends BioNorphDependentBlock<BioStomach>
 
 	public BioStomachBlock(Properties blockProps)
 	{
-		super(Registration.BETypeReg.BE_STOMACH, blockProps);
+		super(BETypeReg.BE_STOMACH, blockProps);
 		BY_DIRECTION = VoxelShapeHelper.rotateHorizontal(SHAPE);
 		/*BY_DIRECTION.put(Direction.NORTH, SHAPE);
 		BY_DIRECTION.put(Direction.SOUTH, VoxelShapeHelper.rotateHorizontal(SHAPE, Direction.SOUTH));

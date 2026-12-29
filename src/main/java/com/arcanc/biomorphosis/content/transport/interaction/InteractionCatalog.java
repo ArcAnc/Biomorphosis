@@ -9,22 +9,19 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportProfileReg;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
-import com.arcanc.biomorphosis.util.Database;
-import com.arcanc.biomorphosis.util.helper.DatapackDefinitions;
-import com.google.gson.JsonElement;
-import com.mojang.serialization.JsonOps;
+import com.mojang.serialization.Codec;
+import net.minecraft.core.Registry;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
-import net.minecraft.util.profiling.ProfilerFiller;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +31,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -41,33 +39,45 @@ import java.util.WeakHashMap;
 
 public final class InteractionCatalog
 {
-	private static final int MAX_DEFINITIONS = 2048;
-	private static final Map<ResourceManager, InteractionCatalog> CATALOGS = Collections.synchronizedMap(new WeakHashMap<>());
-	private static final InteractionCatalog EMPTY = new InteractionCatalog(Map.of(), Map.of());
+	public static final int MAX_DEFINITIONS = 2048;
+	private static final Map<MinecraftServer, InteractionCatalog> CATALOGS = Collections.synchronizedMap(new WeakHashMap<>());
 	static final Comparator<Entry> ORDER = Comparator.comparingInt((Entry entry) -> entry.reaction().priority()).reversed().
 			thenComparing(Entry :: id);
 	private final List<ResourceLocation> wallGroups;
 	private final Map<InteractionParticipant.Type, Set<ResourceLocation>> groupsByType = new HashMap<>();
-	private final Map<ResourceLocation, InteractionReaction> definitions;
+	private final Registry<InteractionReaction> definitions;
 	private final Map<InteractionParticipant.Type, List<Entry>> byType;
 	private final Map<ResourceLocation, List<Entry>> byVariant = new HashMap<>();
 
-	private InteractionCatalog(Map<ResourceLocation, InteractionReaction> definitions, Map<ResourceLocation, List<ResourceLocation>> groups)
+	public record WallGroup(List<ResourceLocation> reactions)
 	{
-		Map<ResourceLocation, ResourceLocation> membership = new HashMap<>();
-		groups.forEach((group, ids) ->
+		public static final Codec<WallGroup> CODEC = ResourceLocation.CODEC.sizeLimitedListOf(MAX_DEFINITIONS).
+				xmap(WallGroup :: new, WallGroup :: reactions);
+
+		public WallGroup
 		{
-			for (ResourceLocation id : ids)
-				if (definitions.containsKey(id) && membership.putIfAbsent(id, group) != null)
+			reactions = List.copyOf(reactions);
+		}
+	}
+
+	private InteractionCatalog(RegistryAccess registries)
+	{
+		this.definitions = registries.registryOrThrow(TransportProfileReg.REACTION);
+		Map<ResourceLocation, ResourceLocation> membership = new HashMap<>();
+		registries.registryOrThrow(TransportProfileReg.WALL_GROUP).entrySet().forEach(group ->
+		{
+			for (ResourceLocation id : group.getValue().reactions())
+				if (this.definitions.containsKey(id) && membership.putIfAbsent(id, group.getKey().location()) != null)
 					throw new IllegalArgumentException("Duplicate wall group assignment for " + id);
 		});
 		this.wallGroups = membership.values().stream().distinct().sorted().toList();
-		this.definitions = Map.copyOf(definitions);
 		Map<InteractionParticipant.Type, List<Entry>> indexed = new HashMap<>();
-		definitions.forEach((id, definition) ->
+		this.definitions.entrySet().forEach(rule ->
 		{
+			ResourceLocation id = rule.getKey().location();
+			InteractionReaction definition = rule.getValue();
 			InteractionCatalog.Entry entry = new Entry(id, definition, membership.get(id), definition.participants().stream().
-					anyMatch(role -> role.type() != InteractionTypes.CARGO.get() && role.type() != InteractionTypes.WORLD_OBJECT.get()));
+					anyMatch(role -> role.type() != InteractionTypeReg.CARGO.get() && role.type() != InteractionTypeReg.WORLD_OBJECT.get()));
 			Optional<ResourceLocation> variant = exactVariant(definition);
 			if (variant.isPresent())
 				this.byVariant.computeIfAbsent(variant.get(), ignored -> new ArrayList<>()).add(entry);
@@ -100,14 +110,24 @@ public final class InteractionCatalog
 		return Optional.empty();
 	}
 
+	public static void initialize(MinecraftServer server)
+	{
+		CATALOGS.put(server, new InteractionCatalog(server.registryAccess()));
+	}
+
+	public static void clear(MinecraftServer server)
+	{
+		CATALOGS.remove(server);
+	}
+
 	public static InteractionCatalog get(ServerLevel level)
 	{
-		return CATALOGS.getOrDefault(level.getServer().getResourceManager(), EMPTY);
+		return Objects.requireNonNull(CATALOGS.get(level.getServer()), "Transport reactions have not been indexed");
 	}
 
 	public Optional<InteractionReaction> get(ResourceLocation id)
 	{
-		return Optional.ofNullable(this.definitions.get(id));
+		return this.definitions.getOptional(id);
 	}
 
 	public boolean containsParticipantType(InteractionParticipant.Type type)
@@ -127,6 +147,7 @@ public final class InteractionCatalog
 		return this.wallGroups;
 	}
 
+	@Unmodifiable
 	List<Entry> candidates(InteractionContact contact, int limit, VesselWall wall)
 	{
 		Map<InteractionParticipant.Type, Integer> counts = new HashMap<>();
@@ -154,28 +175,6 @@ public final class InteractionCatalog
 				added++;
 			}
 		}
-	}
-
-	public static void addReloadListener(AddReloadListenerEvent event)
-	{
-		RegistryOps<JsonElement> ops = event.getRegistryAccess().createSerializationContext(JsonOps.INSTANCE);
-		event.addListener(new SimplePreparableReloadListener<InteractionCatalog>()
-		{
-			@Override
-			protected InteractionCatalog prepare(ResourceManager resources, ProfilerFiller profiler)
-			{
-				return new InteractionCatalog(DatapackDefinitions.load(resources, Database.Interactions.REACTIONS,
-						InteractionReaction.CODEC, ops, MAX_DEFINITIONS),
-						DatapackDefinitions.load(resources, Database.Interactions.WALL_GROUPS,
-								ResourceLocation.CODEC.sizeLimitedListOf(MAX_DEFINITIONS), ops, VesselWall.MAX_GROUPS));
-			}
-
-			@Override
-			protected void apply(InteractionCatalog catalog, ResourceManager resources, ProfilerFiller profiler)
-			{
-				CATALOGS.put(resources, catalog);
-			}
-		});
 	}
 
 	record Entry(ResourceLocation id, InteractionReaction reaction, @Nullable ResourceLocation group, boolean external)

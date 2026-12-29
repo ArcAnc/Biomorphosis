@@ -9,6 +9,8 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticipant.Key;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
@@ -38,7 +40,7 @@ public final class InteractionEngine
 	private static final int MAX_COMMITS = 64;
 	private static final Comparator<InteractionParticipant> ACTOR_ORDER = Comparator.
 			comparing((InteractionParticipant actor) -> actor.key().id()).
-			thenComparing(actor -> InteractionTypes.PARTICIPANTS.getKey(actor.key().type()));
+			thenComparing(actor -> InteractionTypeReg.PARTICIPANTS.getKey(actor.key().type()));
 	private final Map<Encounter, Track> tracks = new LinkedHashMap<>();
 	private @Nullable InteractionCatalog lastCatalog;
 
@@ -123,7 +125,7 @@ public final class InteractionEngine
 			{
 				InteractionReaction.ImpactRule rule = entry.reaction().impact().orElse(null);
 				if (rule != null && (rule.only() || rule.vesselContact() &&
-						contact.medium() != com.arcanc.biomorphosis.content.transport.TransportRegistries.PERISTALTIC.get()))
+						contact.medium() != com.arcanc.biomorphosis.content.registration.TransportReg.PERISTALTIC.get()))
 					continue;
 				if (this.tracks.size() >= MAX_TRACKED)
 					break;

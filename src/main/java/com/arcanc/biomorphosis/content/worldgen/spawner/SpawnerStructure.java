@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.content.worldgen.spawner;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.StructurePieceTypeReg;
+import com.arcanc.biomorphosis.content.registration.StructureTypeReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -153,7 +154,7 @@ public class SpawnerStructure extends Structure
 	@Override
 	public StructureType<?> type()
 	{
-		return Registration.StructureTypeReg.SPAWNER_STRUCTURE.get();
+		return StructureTypeReg.SPAWNER_STRUCTURE.get();
 	}
 
 	public record SpawnerSetup(
@@ -190,7 +191,7 @@ public class SpawnerStructure extends Structure
 				BlockPos pivot)
 		{
 			super(
-					Registration.StructurePieceTypeReg.SPAWNER_STRUCTURE.get(),
+					StructurePieceTypeReg.SPAWNER_STRUCTURE.get(),
 					0,
 					structureTemplateManager,
 					location,
@@ -202,7 +203,7 @@ public class SpawnerStructure extends Structure
 
 		public Piece(StructureTemplateManager structureTemplateManager, CompoundTag tag)
 		{
-			super(Registration.StructurePieceTypeReg.SPAWNER_STRUCTURE.get(), tag, structureTemplateManager, location -> makeSettings(tag, structureTemplateManager, location));
+			super(StructurePieceTypeReg.SPAWNER_STRUCTURE.get(), tag, structureTemplateManager, location -> makeSettings(tag, structureTemplateManager, location));
 		}
 
 		@Override

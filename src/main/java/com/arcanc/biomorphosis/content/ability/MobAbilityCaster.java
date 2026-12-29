@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.ability;
 
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.entity.squad.SwarmArmy;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import com.arcanc.biomorphosis.util.helper.AbilityHelper;
 import com.mojang.serialization.Codec;
 import net.minecraft.resources.ResourceLocation;
@@ -45,7 +45,7 @@ public final class MobAbilityCaster
 
 	public static MobAbilityCaster of(LivingEntity caster)
 	{
-		return caster.getData(Registration.DataAttachmentsReg.MOB_ABILITY_CASTS);
+		return caster.getData(DataAttachmentsReg.MOB_ABILITY_CASTS);
 	}
 
 	public boolean tryCast(LivingEntity caster, LivingEntity target, ResourceLocation abilityId)

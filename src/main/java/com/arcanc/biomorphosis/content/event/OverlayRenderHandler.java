@@ -12,7 +12,9 @@ package com.arcanc.biomorphosis.content.event;
 
 import com.arcanc.biomorphosis.content.ability.client.AbilityHudOverlay;
 import com.arcanc.biomorphosis.content.ability.client.HotbarInactiveOverlay;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.EffectReg;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -63,7 +65,7 @@ public class OverlayRenderHandler
 	private static void renderAcidStacks(GuiGraphics guiGraphics, DeltaTracker delta)
 	{
 		LocalPlayer player = RenderHelper.clientPlayer();
-		if (player == null || player.getData(Registration.DataAttachmentsReg.ACID_STACKS).stacks().isEmpty())
+		if (player == null || player.getData(DataAttachmentsReg.ACID_STACKS).stacks().isEmpty())
 			return;
 		if (RenderHelper.mc().screen instanceof EffectRenderingInventoryScreen<?> effectScreen && effectScreen.canSeeEffects())
 			return;
@@ -78,12 +80,12 @@ public class OverlayRenderHandler
 				continue;
 
 			harmfulEffects++;
-			if (effect.getEffect().value() != Registration.EffectReg.ACID.get())
+			if (effect.getEffect().value() != EffectReg.ACID.get())
 				continue;
 
 			int x = guiGraphics.guiWidth() - 25 * harmfulEffects;
 			int y = 27 + (RenderHelper.mc().isDemo() ? 15 : 0);
-			String stacks = Integer.toString(player.getData(Registration.DataAttachmentsReg.ACID_STACKS).stacks().size());
+			String stacks = Integer.toString(player.getData(DataAttachmentsReg.ACID_STACKS).stacks().size());
 			Font font = RenderHelper.mc().font;
 			guiGraphics.drawString(font, stacks, x + 22 - font.width(stacks), y + 15, 0xFFFFFF, true);
 			return;
@@ -181,7 +183,7 @@ public class OverlayRenderHandler
 			if (!info.soundPlayed)
 			{
 				info.soundPlayed = true;
-				mc.getSoundManager().play(SimpleSoundInstance.forUI(Registration.SoundReg.ADVANCEMENT.get(), 1.0f, 0.85f));
+				mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundReg.ADVANCEMENT.get(), 1.0f, 0.85f));
 			}
 		}
 

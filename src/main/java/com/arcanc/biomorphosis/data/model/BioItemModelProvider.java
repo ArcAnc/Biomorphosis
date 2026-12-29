@@ -10,7 +10,10 @@
 package com.arcanc.biomorphosis.data.model;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.PackOutput;
@@ -33,54 +36,54 @@ public class BioItemModelProvider extends ItemModelProvider
 	@Override
 	protected void registerModels()
 	{
-		basicItem(Registration.ItemReg.CREATIVE_TAB_ICON.get());
-		basicItem(Registration.ItemReg.FLESH_PIECE.get());
-		basicItem(Registration.ItemReg.QUEENS_BRAIN.get());
-		basicItem(Registration.ItemReg.ANTENNAS.get());
-		basicItem(Registration.ItemReg.GUARD_ARMOR_PIECE.get());
-		basicItem(Registration.ItemReg.INFESTOR_STING.get());
-		basicItem(Registration.ItemReg.SWARMLING_HEAD.get());
-		basicItem(Registration.ItemReg.ZIRIS_WING.get());
-		withExistingParent(Registration.ItemReg.SQUAD_COMMANDER.getId().getPath(), Database.mineRl("item/generated")).
+		basicItem(ItemReg.CREATIVE_TAB_ICON.get());
+		basicItem(ItemReg.FLESH_PIECE.get());
+		basicItem(ItemReg.QUEENS_BRAIN.get());
+		basicItem(ItemReg.ANTENNAS.get());
+		basicItem(ItemReg.GUARD_ARMOR_PIECE.get());
+		basicItem(ItemReg.INFESTOR_STING.get());
+		basicItem(ItemReg.SWARMLING_HEAD.get());
+		basicItem(ItemReg.ZIRIS_WING.get());
+		withExistingParent(ItemReg.SQUAD_COMMANDER.getId().getPath(), Database.mineRl("item/generated")).
 				texture("layer0", Database.rl("item/antennas"));
-		basicItem(Registration.ItemReg.WRENCH.get()).
+		basicItem(ItemReg.WRENCH.get()).
 				texture("layer1", Database.rl("item/wrench_mode"));
-		basicItem(Registration.ItemReg.RECEPTOR_FILTER.get());
-		basicItem(Registration.ItemReg.BOOK.get());
-		basicItem(Registration.ItemReg.FORGE_UPGRADE.get());
+		basicItem(ItemReg.RECEPTOR_FILTER.get());
+		basicItem(ItemReg.BOOK.get());
+		basicItem(ItemReg.FORGE_UPGRADE.get());
 		createFluidCapsule();
-		handheldItem(Registration.ItemReg.INJECTOR.get());
-		basicItem(Registration.ItemReg.MEAT_MELON_SEEDS.get());
-		handheldItem(Registration.ItemReg.FLESH_HOE.get());
+		handheldItem(ItemReg.INJECTOR.get());
+		basicItem(ItemReg.MEAT_MELON_SEEDS.get());
+		handheldItem(ItemReg.FLESH_HOE.get());
 
-		createBucket(Registration.FluidReg.BIOMASS);
-		createBucket(Registration.FluidReg.ACID);
-		createBucket(Registration.FluidReg.ADRENALINE);
+		createBucket(FluidReg.BIOMASS);
+		createBucket(FluidReg.ACID);
+		createBucket(FluidReg.ADRENALINE);
 
-		basicItem(Registration.ItemReg.LIFELESS_BOOTS.get());
-		basicItem(Registration.ItemReg.LIFELESS_CHESTPLATE.get());
-		basicItem(Registration.ItemReg.LIFELESS_HELMET.get());
-		basicItem(Registration.ItemReg.LIFELESS_LEGGINGS.get());
+		basicItem(ItemReg.LIFELESS_BOOTS.get());
+		basicItem(ItemReg.LIFELESS_CHESTPLATE.get());
+		basicItem(ItemReg.LIFELESS_HELMET.get());
+		basicItem(ItemReg.LIFELESS_LEGGINGS.get());
 
-		/*createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_CHAMBER.asItem());
-		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_CHRYSALIS.asItem());
-		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_TURRET.asItem());
-		createMultiblockItemModel(Registration.BlockReg.MULTIBLOCK_MORPHER.asItem());*/
+		/*createMultiblockItemModel(BlockReg.MULTIBLOCK_CHAMBER.asItem());
+		createMultiblockItemModel(BlockReg.MULTIBLOCK_CHRYSALIS.asItem());
+		createMultiblockItemModel(BlockReg.MULTIBLOCK_TURRET.asItem());
+		createMultiblockItemModel(BlockReg.MULTIBLOCK_MORPHER.asItem());*/
 
-		spawnEggItem(Registration.EntityReg.MOB_QUEEN.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_KSIGG.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_LARVA.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_ZIRIS.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_INFESTOR.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_SWARMLING.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_QUEEN_GUARD.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_WORKER.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_MELON_MAW.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_QUEEN.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_KSIGG.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_LARVA.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_ZIRIS.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_INFESTOR.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_SWARMLING.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_QUEEN_GUARD.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_WORKER.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_MELON_MAW.getEggHolder().get());
 
-		spawnEggItem(Registration.EntityReg.MOB_BASE_SOLDIER.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_BASE_SERGEANT.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_BASE_CAPTAIN.getEggHolder().get());
-		spawnEggItem(Registration.EntityReg.MOB_BASE_BLACKSMITH.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_BASE_SOLDIER.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_BASE_SERGEANT.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_BASE_CAPTAIN.getEggHolder().get());
+		spawnEggItem(EntityReg.MOB_BASE_BLACKSMITH.getEggHolder().get());
 	}
 
 	@Override
@@ -89,7 +92,7 @@ public class BioItemModelProvider extends ItemModelProvider
 		return Database.MOD_NAME + " Item Models";
 	}
 
-	private void createBucket(Registration.FluidReg.FluidEntry entry)
+	private void createBucket(FluidReg.FluidEntry entry)
 	{
 		withExistingParent(itemPrefix(entry.bucket()), Database.neoRl(itemPrefix("bucket_drip"))).
 				customLoader(DynamicFluidContainerModelBuilder :: begin).
@@ -100,9 +103,9 @@ public class BioItemModelProvider extends ItemModelProvider
 
 	private void createFluidCapsule()
 	{
-		withExistingParent(itemPrefix(Registration.ItemReg.CAPSULE_RESIDUE), "minecraft:item/generated").
+		withExistingParent(itemPrefix(ItemReg.CAPSULE_RESIDUE), "minecraft:item/generated").
 				texture("layer0", Database.rl("item/fluid_capsule"));
-		withExistingParent(itemPrefix(Registration.ItemReg.FLUID_CAPSULE), Database.rl(itemPrefix("base_capsule"))).
+		withExistingParent(itemPrefix(ItemReg.FLUID_CAPSULE), Database.rl(itemPrefix("base_capsule"))).
 				customLoader(DynamicFluidContainerModelBuilder :: begin).
 				fluid(Fluids.EMPTY).
 				applyFluidLuminosity(true).

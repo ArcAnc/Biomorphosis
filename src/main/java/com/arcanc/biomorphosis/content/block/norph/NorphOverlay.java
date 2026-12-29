@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.norph;
 
 import com.arcanc.biomorphosis.content.block.BlockInterfaces;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.ZoneHelper;
@@ -136,7 +136,7 @@ public class NorphOverlay extends MultifaceBlock implements BlockInterfaces.IWre
 				!checkState.is(BioBlockTags.NORPH_SOURCE) &&
 				!checkState.is(BioBlockTags.NORPH))
 		{
-			level.setBlockAndUpdate(checkPos, Registration.BlockReg.NORPH.get().defaultBlockState());
+			level.setBlockAndUpdate(checkPos, BlockReg.NORPH.get().defaultBlockState());
 			level.blockUpdated(pos, Blocks.AIR);
 			state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
 		}
@@ -153,7 +153,7 @@ public class NorphOverlay extends MultifaceBlock implements BlockInterfaces.IWre
 			return;
 		if (presentFaces.size() < 5)
 		{
-			AtomicReference<BlockState> stairsState = new AtomicReference<>(Registration.BlockReg.NORPH_STAIRS.get().defaultBlockState());
+			AtomicReference<BlockState> stairsState = new AtomicReference<>(BlockReg.NORPH_STAIRS.get().defaultBlockState());
 			stairsState.set(stairsState.get().setValue(StairBlock.HALF, presentFaces.contains(Direction.UP) ? Half.TOP : Half.BOTTOM));
 			presentFaces.stream().filter(direction ->  direction.getAxis().isHorizontal()).findAny().
 					ifPresent(direction -> stairsState.set(stairsState.get().setValue(StairBlock.FACING, direction)));
@@ -166,7 +166,7 @@ public class NorphOverlay extends MultifaceBlock implements BlockInterfaces.IWre
 			state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
 		}
 		else
-			level.setBlockAndUpdate(pos, Registration.BlockReg.NORPH.get().defaultBlockState());
+			level.setBlockAndUpdate(pos, BlockReg.NORPH.get().defaultBlockState());
 		level.blockUpdated(pos, Blocks.AIR);
 		state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
 	}

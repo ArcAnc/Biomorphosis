@@ -1,0 +1,31 @@
+{
+  "conditions": [
+    {
+      "type": "biomorphosis:medium",
+      "medium": "biomorphosis:ballistic"
+    }
+  ],
+  "effects": [
+    {
+      "type": "biomorphosis:burst",
+      "amount": 100,
+      "radius": 2,
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target"
+    }
+  ],
+  "priority": 70
+}

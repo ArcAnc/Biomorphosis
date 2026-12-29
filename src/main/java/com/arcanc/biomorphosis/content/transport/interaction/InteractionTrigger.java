@@ -9,12 +9,13 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 
 public interface InteractionTrigger
 {
-	Codec<InteractionTrigger> CODEC = Codec.lazyInitialized(() -> InteractionTypes.TRIGGERS.byNameCodec().
+	Codec<InteractionTrigger> CODEC = Codec.lazyInitialized(() -> InteractionTypeReg.TRIGGERS.byNameCodec().
 			dispatch(InteractionTrigger :: type, Type :: codec));
 
 	Type<?> type();

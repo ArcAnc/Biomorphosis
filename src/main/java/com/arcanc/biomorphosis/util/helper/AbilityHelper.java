@@ -12,7 +12,8 @@ package com.arcanc.biomorphosis.util.helper;
 import com.arcanc.biomorphosis.content.ability.*;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CAbilityCast;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -36,12 +37,12 @@ public final class AbilityHelper
 
 	public static AbilityLoadout getLoadout(Player player)
 	{
-		return player.getData(Registration.DataAttachmentsReg.ABILITY_LOADOUT);
+		return player.getData(DataAttachmentsReg.ABILITY_LOADOUT);
 	}
 
 	public static Optional<IAbility> getAbility(ResourceLocation id)
 	{
-		return Optional.ofNullable(Registration.AbilityReg.ABILITY_REGISTRY.get(id));
+		return Optional.ofNullable(AbilityReg.ABILITY_REGISTRY.get(id));
 	}
 
 	public static Optional<IAbility> getAbility(Player player, int slot)
@@ -55,13 +56,13 @@ public final class AbilityHelper
 	public static Set<ResourceLocation> getInnateAbilities(LivingEntity entity)
 	{
 		ResourceKey<EntityAbilityDefinition> definitionKey = ResourceKey.create(
-				Registration.AbilityReg.ENTITY_ABILITY_KEY, EntityType.getKey(entity.getType()));
-		return entity.registryAccess().lookup(Registration.AbilityReg.ENTITY_ABILITY_KEY).
+				AbilityReg.ENTITY_ABILITY_KEY, EntityType.getKey(entity.getType()));
+		return entity.registryAccess().lookup(AbilityReg.ENTITY_ABILITY_KEY).
 				flatMap(registry -> registry.get(definitionKey)).
 				map(Holder.Reference :: value).
 				map(definition -> definition.abilities().stream().
 						map(ResourceKey :: location).
-						filter(abilityId -> Registration.AbilityReg.ABILITY_REGISTRY.containsKey(abilityId)).
+						filter(abilityId -> AbilityReg.ABILITY_REGISTRY.containsKey(abilityId)).
 						collect(Collectors.toUnmodifiableSet())).
 				orElseGet(Set :: of);
 	}
@@ -91,21 +92,21 @@ public final class AbilityHelper
 		Map<Integer, ResourceLocation> slots = new HashMap<>(loadout.slots());
 		slots.entrySet().removeIf(entry -> entry.getValue().equals(abilityId));
 		slots.put(slot, abilityId);
-		player.setData(Registration.DataAttachmentsReg.ABILITY_LOADOUT,
+		player.setData(DataAttachmentsReg.ABILITY_LOADOUT,
 				new AbilityLoadout(slots, loadout.cooldownEnds(), loadout.unlockedAbilities()));
 		return true;
 	}
 
 	public static void clearAbility(Player player, int slot)
 	{
-		player.setData(Registration.DataAttachmentsReg.ABILITY_LOADOUT, getLoadout(player).withoutSlot(slot));
+		player.setData(DataAttachmentsReg.ABILITY_LOADOUT, getLoadout(player).withoutSlot(slot));
 	}
 
 	public static boolean tryActivate(ServerPlayer player, int slot)
 	{
 		if (slot < 0 || slot >= AbilityLoadout.SLOT_COUNT)
 			return false;
-		if (player.getData(Registration.DataAttachmentsReg.ABILITY_CASTING).isCasting())
+		if (player.getData(DataAttachmentsReg.ABILITY_CASTING).isCasting())
 			return false;
 
 		AbilityLoadout loadout = getLoadout(player);
@@ -130,7 +131,7 @@ public final class AbilityHelper
 			return activate(player, abilityId.get(), ability.get(), context);
 
 		AbilityCastingState state = AbilityCastingState.start(abilityId.get(), slot, gameTime, castTimeTicks);
-		player.setData(Registration.DataAttachmentsReg.ABILITY_CASTING, state);
+		player.setData(DataAttachmentsReg.ABILITY_CASTING, state);
 		sendCastState(player, state, true);
 		ability.get().getCastSound().ifPresent(sound ->
 				player.serverLevel().playSound(null, player, sound, SoundSource.PLAYERS, 1F, 1f + player.getRandom().nextFloat() * 0.1F));
@@ -139,7 +140,7 @@ public final class AbilityHelper
 
 	public static void completeCast(ServerPlayer player, AbilityCastingState state, IAbility ability)
 	{
-		player.setData(Registration.DataAttachmentsReg.ABILITY_CASTING, AbilityCastingState.EMPTY);
+		player.setData(DataAttachmentsReg.ABILITY_CASTING, AbilityCastingState.EMPTY);
 		AbilityActivationContext context = new AbilityActivationContext(player, state.slot(), ability);
 		activate(player, state.abilityId().orElseThrow(), ability, context);
 		sendCastState(player, state, false);
@@ -147,7 +148,7 @@ public final class AbilityHelper
 
 	public static void cancelCast(ServerPlayer player, AbilityCastingState state)
 	{
-		player.setData(Registration.DataAttachmentsReg.ABILITY_CASTING, AbilityCastingState.EMPTY);
+		player.setData(DataAttachmentsReg.ABILITY_CASTING, AbilityCastingState.EMPTY);
 		sendCastState(player, state, false);
 	}
 
@@ -158,7 +159,7 @@ public final class AbilityHelper
 
 		AbilityLoadout loadout = getLoadout(player);
 		long cooldownEnd = player.level().getGameTime() + ability.getCooldownTicks();
-		player.setData(Registration.DataAttachmentsReg.ABILITY_LOADOUT, loadout.withCooldown(abilityId, cooldownEnd));
+		player.setData(DataAttachmentsReg.ABILITY_LOADOUT, loadout.withCooldown(abilityId, cooldownEnd));
 		return true;
 	}
 

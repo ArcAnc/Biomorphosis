@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.block_entity;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticLauncherBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
@@ -69,7 +69,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 
 	public BioBallisticOrganBlockEntity(BlockPos pos, BlockState state)
 	{
-		super(Registration.BETypeReg.BE_BALLISTIC_ORGAN.get(), pos, state);
+		super(BETypeReg.BE_BALLISTIC_ORGAN.get(), pos, state);
 	}
 
 	public Optional<UUID> owner()
@@ -90,7 +90,7 @@ public class BioBallisticOrganBlockEntity extends BioBaseBlockEntity implements 
 
 	public static void registerCapabilities(RegisterCapabilitiesEvent event)
 	{
-		BlockEntityType<BioBallisticOrganBlockEntity> type = Registration.BETypeReg.BE_BALLISTIC_ORGAN.get();
+		BlockEntityType<BioBallisticOrganBlockEntity> type = BETypeReg.BE_BALLISTIC_ORGAN.get();
 		event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, type, BioBallisticOrganBlockEntity :: getItemHandler);
 		event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, type, BioBallisticOrganBlockEntity :: getFluidHandler);
 	}

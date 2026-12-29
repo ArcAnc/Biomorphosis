@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
 import com.mojang.authlib.GameProfile;
@@ -51,7 +52,7 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 	@Override
 	public Key key()
 	{
-		return new Key(InteractionTypes.TRUNK.get(), new UUID(0, this.pos.asLong()));
+		return new Key(InteractionTypeReg.TRUNK.get(), new UUID(0, this.pos.asLong()));
 	}
 
 	@Override

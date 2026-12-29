@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.entity.squad;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SwarmControlReg;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.ResourceLocation;
@@ -23,7 +23,7 @@ public record SwarmUnit(int cost)
 
 	public static int cost(RegistryAccess registries, ResourceLocation type)
 	{
-		return registries.registryOrThrow(Registration.SwarmControlReg.UNIT_KEY).
+		return registries.registryOrThrow(SwarmControlReg.UNIT_KEY).
 				getOptional(type).map(SwarmUnit :: cost).orElse(0);
 	}
 

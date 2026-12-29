@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioBaseBlockEntity;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -64,7 +64,7 @@ public class BioNorphDependentBlock<T extends BioBaseBlockEntity> extends BioBas
 									   BlockPos pos,
 									   BlockState state)
 	{
-		if (state.is(Registration.BlockReg.NORPH_OVERLAY))
+		if (state.is(BlockReg.NORPH_OVERLAY))
 			return true;
 
 		for (Direction direction : Direction.values())

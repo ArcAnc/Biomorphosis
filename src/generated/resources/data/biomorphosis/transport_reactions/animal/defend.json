@@ -1,0 +1,29 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:strike",
+      "power": 6.0,
+      "target": "target"
+    }
+  ],
+  "impact": {
+    "minimum_speed": 0.05,
+    "soft": false,
+    "vessel_contact": true
+  },
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:tag",
+        "tag": "minecraft:swords"
+      }
+    },
+    {
+      "type": "biomorphosis:entity",
+      "name": "target"
+    }
+  ],
+  "priority": 10
+}

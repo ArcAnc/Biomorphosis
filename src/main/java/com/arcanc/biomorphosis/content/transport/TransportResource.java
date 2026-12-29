@@ -9,7 +9,10 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.mojang.serialization.Codec;
+import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -23,9 +26,27 @@ import java.util.Optional;
 /** An immutable, nonempty quantity of one resource variant. */
 public interface TransportResource
 {
-	Codec<TransportResource> CODEC = Codec.lazyInitialized(() -> TransportRegistries.RESOURCES.byNameCodec().
+	Codec<TransportResource> CODEC = Codec.lazyInitialized(() -> TransportReg.RESOURCES.byNameCodec().
 			dispatch(TransportResource :: type, TransportResourceType :: codec));
-	StreamCodec<RegistryFriendlyByteBuf, TransportResource> STREAM_CODEC = TransportRegistries.resourceStreamCodec();
+	StreamCodec<RegistryFriendlyByteBuf, TransportResource> STREAM_CODEC = resourceStreamCodec();
+
+	private static StreamCodec<RegistryFriendlyByteBuf, TransportResource> resourceStreamCodec()
+	{
+		StreamCodec<RegistryFriendlyByteBuf, TransportResourceType<?>> type = ResourceLocation.STREAM_CODEC.<TransportResourceType<?>>map(id ->
+		{
+			TransportResourceType<?> registered = TransportReg.RESOURCES.get(id);
+			if (registered == null)
+				throw new DecoderException("Unknown transport resource type " + id);
+			return registered;
+		}, resourceType ->
+		{
+			ResourceLocation id = TransportReg.RESOURCES.getKey(resourceType);
+			if (id == null)
+				throw new EncoderException("Unregistered transport resource type " + resourceType);
+			return id;
+		}).cast();
+		return type.dispatch(TransportResource :: type, TransportResourceType :: streamCodec);
+	}
 
 	TransportResourceType<?> type();
 

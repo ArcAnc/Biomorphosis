@@ -10,7 +10,8 @@
 package com.arcanc.biomorphosis.content.organic_armor;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.OrganicArmorReg;
 import com.arcanc.biomorphosis.util.Database;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import net.minecraft.core.Holder;
@@ -66,8 +67,8 @@ public class OrganicArmorEffectHandler
 		if (fluidTypeId == null)
 			return Optional.empty();
 
-		ResourceKey<OrganicArmorType> organicArmorKey = ResourceKey.create(Registration.OrganicArmorReg.TYPE_KEY, piece.typeId());
-		boolean hasSlotParams = registries.lookup(Registration.OrganicArmorReg.TYPE_KEY).
+		ResourceKey<OrganicArmorType> organicArmorKey = ResourceKey.create(OrganicArmorReg.TYPE_KEY, piece.typeId());
+		boolean hasSlotParams = registries.lookup(OrganicArmorReg.TYPE_KEY).
 				flatMap(registry -> registry.get(organicArmorKey)).
 				map(Holder.Reference :: value).
 				flatMap(type -> type.get(piece.slot())).
@@ -76,7 +77,7 @@ public class OrganicArmorEffectHandler
 			return Optional.empty();
 
 		ResourceKey<FluidType> fluidTypeKey = ResourceKey.create(NeoForgeRegistries.Keys.FLUID_TYPES, fluidTypeId);
-		return registries.lookup(Registration.OrganicArmorReg.EFFECT_DATA_KEY).
+		return registries.lookup(OrganicArmorReg.EFFECT_DATA_KEY).
 				flatMap(registry -> registry.
 						listElements().
 						filter(holder -> matches(holder.value(), organicArmorKey, fluidTypeKey)).
@@ -127,7 +128,7 @@ public class OrganicArmorEffectHandler
 
 		if (changed)
 		{
-			entity.setData(Registration.DataAttachmentsReg.ORGANIC_ARMOR, updated);
+			entity.setData(DataAttachmentsReg.ORGANIC_ARMOR, updated);
 			OrganicArmorHelper.rebuildArmor(entity);
 			if (entity instanceof ServerPlayer serverPlayer)
 				OrganicArmorHelper.sync(serverPlayer, serverPlayer);
@@ -284,8 +285,8 @@ public class OrganicArmorEffectHandler
 
 	private static Optional<OrganicArmorFluidEffect> getEffectDefinition(HolderLookup.Provider registries, ResourceLocation effectDataId)
 	{
-		return registries.lookup(Registration.OrganicArmorReg.EFFECT_DATA_KEY).
-				flatMap(registry -> registry.get(ResourceKey.create(Registration.OrganicArmorReg.EFFECT_DATA_KEY, effectDataId))).
+		return registries.lookup(OrganicArmorReg.EFFECT_DATA_KEY).
+				flatMap(registry -> registry.get(ResourceKey.create(OrganicArmorReg.EFFECT_DATA_KEY, effectDataId))).
 				map(Holder.Reference :: value);
 	}
 
@@ -294,7 +295,7 @@ public class OrganicArmorEffectHandler
 		return getEffectDefinition(registries, effectDataId).
 				map(OrganicArmorFluidEffect :: effect).
 				map(ResourceKey :: location).
-				map(Registration.OrganicArmorReg.EFFECT_REGISTRY :: get);
+				map(OrganicArmorReg.EFFECT_REGISTRY :: get);
 	}
 
 	static void replaceModifier(LivingEntity entity, Holder<Attribute> attribute, ResourceLocation id, double amount, AttributeModifier.Operation operation)

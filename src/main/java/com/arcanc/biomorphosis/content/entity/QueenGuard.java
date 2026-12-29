@@ -11,7 +11,8 @@ package com.arcanc.biomorphosis.content.entity;
 
 import com.arcanc.biomorphosis.content.entity.ai.brain.GuardBrain;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.TagHelper;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
@@ -240,29 +241,29 @@ public class QueenGuard extends Monster implements PAnimatable<QueenGuard>
 	private void syncBrainMemories()
 	{
 		if (this.queen != null)
-			this.getBrain().setMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get(), this.queen);
+			this.getBrain().setMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get(), this.queen);
 		else
-			this.getBrain().eraseMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get());
+			this.getBrain().eraseMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get());
 
-		this.getBrain().setMemory(Registration.AIReg.QUEEN_GUARD_PATROL_POS.get(), this.getPatrolPos());
+		this.getBrain().setMemory(AIReg.QUEEN_GUARD_PATROL_POS.get(), this.getPatrolPos());
 	}
 
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_QUEEN_GUARD.getSounds().getDeathSound().get();
+		return EntityReg.MOB_QUEEN_GUARD.getSounds().getDeathSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_QUEEN_GUARD.getSounds().getHurtSound().get();
+		return EntityReg.MOB_QUEEN_GUARD.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_QUEEN_GUARD.getSounds().getIdleSound().get();
+		return EntityReg.MOB_QUEEN_GUARD.getSounds().getIdleSound().get();
 	}
 
 	@Override
@@ -286,11 +287,11 @@ public class QueenGuard extends Monster implements PAnimatable<QueenGuard>
 		syncBrainMemories();
 
 		/*if (compound.hasUUID("queen"))
-			this.getBrain().setMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get(), compound.getUUID("queen"));
+			this.getBrain().setMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get(), compound.getUUID("queen"));
 		else
-			this.getBrain().eraseMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get());
+			this.getBrain().eraseMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get());
 
-		this.getBrain().setMemory(Registration.AIReg.QUEEN_GUARD_PATROL_POS.get(), TagHelper.readBlockPos(compound, "patrol"));*/
+		this.getBrain().setMemory(AIReg.QUEEN_GUARD_PATROL_POS.get(), TagHelper.readBlockPos(compound, "patrol"));*/
 	}
 
 	@Override
@@ -303,10 +304,10 @@ public class QueenGuard extends Monster implements PAnimatable<QueenGuard>
 		TagHelper.writeBlockPos(this.getPatrolPos(), compound, "patrol_pos");
 		compound.putBoolean("berserk", this.isBerserk());
 
-		/*this.getBrain().getMemory(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get()).
+		/*this.getBrain().getMemory(AIReg.QUEEN_GUARD_QUEEN_UUID.get()).
 			ifPresent(uuid -> compound.putUUID("queen", uuid));
 
-		this.getBrain().getMemory(Registration.AIReg.QUEEN_GUARD_PATROL_POS.get()).
+		this.getBrain().getMemory(AIReg.QUEEN_GUARD_PATROL_POS.get()).
 				ifPresent(pos -> TagHelper.writeBlockPos(pos, compound, "patrol"))*/;
 	}
 

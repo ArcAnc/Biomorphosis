@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.data.recipe.builders;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicate;
 import com.arcanc.biomorphosis.content.transport.ResourcePredicates;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionBehaviors;
@@ -20,7 +21,6 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionReaction
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionReaction.Role;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionRouting;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionTrigger;
-import com.arcanc.biomorphosis.content.transport.interaction.InteractionTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.material.Fluid;
@@ -37,6 +37,7 @@ public final class InteractionReactionBuilder
 	private final List<InteractionEffect> effects = new ArrayList<>();
 	private int priority;
 	private boolean reserveContact = true;
+	private Optional<InteractionReaction.ImpactRule> impact = Optional.empty();
 	private InteractionTrigger trigger = InteractionBehaviors.onContact();
 	private InteractionRouting.Target result = InteractionRouting.Target.DEFAULT;
 	private InteractionRouting.Policy routing = InteractionBehaviors.dominantFlow();
@@ -67,7 +68,7 @@ public final class InteractionReactionBuilder
 
 	public static Role cargo(String name, ResourcePredicate predicate, int amount)
 	{
-		return new Role(name, InteractionTypes.CARGO.get(), Optional.of(new InteractionPredicate.Resource(predicate)), amount);
+		return new Role(name, InteractionTypeReg.CARGO.get(), Optional.of(new InteractionPredicate.Resource(predicate)), amount);
 	}
 
 	public static Role participant(String name, InteractionParticipant.Type type, InteractionPredicate predicate)
@@ -123,9 +124,15 @@ public final class InteractionReactionBuilder
 		return this;
 	}
 
+	public InteractionReactionBuilder impact(InteractionReaction.ImpactRule rule)
+	{
+		this.impact = Optional.of(rule);
+		return this;
+	}
+
 	public InteractionReaction build()
 	{
-		return new InteractionReaction(this.priority, this.participants, this.conditions, this.trigger, this.effects, this.result, this.routing, this.reserveContact);
+		return new InteractionReaction(this.priority, this.participants, this.conditions, this.trigger, this.effects, this.result, this.routing, this.reserveContact, this.impact);
 	}
 
 	public void save(BiConsumer<ResourceLocation, InteractionReaction> output, ResourceLocation id)

@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.ability.AbilityCastAnimations;
 import com.arcanc.biomorphosis.content.ability.client.AbilityCastClientHandler;
 import com.arcanc.biomorphosis.content.ability.wave.WaveAbility;
 import com.arcanc.biomorphosis.content.ability.wave.WaveGeometry;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
@@ -312,7 +312,7 @@ public final class WaveClientHandler
 
 		private WaveTravelSound(ClientWave wave, ClientLevel level)
 		{
-			super(Registration.SoundReg.WAVE_TRAVEL.get(), SoundSource.PLAYERS, level.random);
+			super(SoundReg.WAVE_TRAVEL.get(), SoundSource.PLAYERS, level.random);
 			this.wave = wave;
 			this.looping = true;
 			this.delay = 0;

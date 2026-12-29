@@ -14,7 +14,9 @@ import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlock
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CBallisticFlight;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataComponentsReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticData.Organ;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
@@ -225,13 +227,13 @@ public final class BallisticNetwork
 
 	private static boolean liquid(TransportResource resource)
 	{
-		return resource.type() == TransportRegistries.FLUID.get();
+		return resource.type() == TransportReg.FLUID.get();
 	}
 
 	public int insert(BlockPos pos, TransportResource resource, boolean simulate, boolean movingWhole)
 	{
 		boolean liquid = liquid(resource);
-		if ((!liquid && resource.type() != TransportRegistries.ITEM.get()) || !organSlot(pos))
+		if ((!liquid && resource.type() != TransportReg.ITEM.get()) || !organSlot(pos))
 			return 0;
 		BallisticData.Organ organ = organ(pos);
 		Optional<TransportResource> existing = organ.resource(liquid);
@@ -457,7 +459,7 @@ public final class BallisticNetwork
 		Optional<TransportEndpoint> receiver = organ.receiver().<TransportEndpoint>map(pos -> endpoint(pos, liquid, Direction.NORTH));
 		TransportResource.Split split = stock.split(amount);
 		TransportCargo cargo = TransportCargo.create(split.taken(), origin, receiver, 0);
-		BallisticMedium medium = TransportRegistries.BALLISTIC.get();
+		BallisticMedium medium = TransportReg.BALLISTIC.get();
 		Optional<TransportCargo> fired = medium.start(this.level, cargo, new TransportMedium.Launch(receiver,
 				organ.velocity().orElse(organ.high() ? new Vec3(0, 1, 0) : Vec3.ZERO)));
 		return fired.map(shot -> new Shot(shot, liquid, split.remainder())).orElse(null);
@@ -968,8 +970,8 @@ public final class BallisticNetwork
 					remainder = fluid.reducedBy(1000);
 				if (remainder.orElse(null) instanceof StackResources.Fluid rest)
 				{
-					ItemStack shell = new ItemStack(Registration.ItemReg.CAPSULE_RESIDUE.get());
-					shell.set(Registration.DataComponentsReg.FLUID_CAPSULE.get(),
+					ItemStack shell = new ItemStack(ItemReg.CAPSULE_RESIDUE.get());
+					shell.set(DataComponentsReg.FLUID_CAPSULE.get(),
 							new FluidCapsuleItem.CapsuleContainer(rest.stack(), rest.amount()));
 					if (new StackResources.Item(shell).release(this.level, at) == 1)
 						remainder = Optional.empty();

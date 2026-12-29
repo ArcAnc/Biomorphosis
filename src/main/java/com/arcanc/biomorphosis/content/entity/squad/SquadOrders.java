@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.entity.squad;
 import com.arcanc.biomorphosis.content.ability.MobAbilityCaster;
 import com.arcanc.biomorphosis.content.entity.SwarmOwnership;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import net.minecraft.core.BlockPos;
@@ -107,8 +107,8 @@ public final class SquadOrders
 	public static boolean holdingTool(ServerPlayer player)
 	{
 		return player.isAlive() && !player.isSpectator() &&
-				(player.getMainHandItem().is(Registration.ItemReg.SQUAD_COMMANDER.get()) ||
-						player.getOffhandItem().is(Registration.ItemReg.SQUAD_COMMANDER.get()));
+				(player.getMainHandItem().is(ItemReg.SQUAD_COMMANDER.get()) ||
+						player.getOffhandItem().is(ItemReg.SQUAD_COMMANDER.get()));
 	}
 
 	public boolean issue(ServerPlayer player, Kind kind)

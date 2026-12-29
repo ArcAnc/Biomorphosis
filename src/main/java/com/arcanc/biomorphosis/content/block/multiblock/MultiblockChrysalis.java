@@ -19,7 +19,10 @@ import com.arcanc.biomorphosis.content.mutations.*;
 import com.arcanc.biomorphosis.content.mutations.types.WingsEffectType;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CGenomeSync;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
@@ -84,23 +87,23 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 
 	public MultiblockChrysalis(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), pos, blockState);
+		super(BETypeReg.BE_MULTIBLOCK_CHRYSALIS.get(), pos, blockState);
 		this.fluidHandler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(hold -> this.markDirty()).
-						setValidator(stack -> stack.is(Registration.FluidReg.BIOMASS.type().get())).
+						setValidator(stack -> stack.is(FluidReg.BIOMASS.type().get())).
 						setCapacity(10000).
 						build(),
 				BasicSidedStorage.FaceMode.ALL).
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(hold -> this.markDirty()).
-						setValidator(stack -> stack.is(Registration.FluidReg.ACID.type().get())).
+						setValidator(stack -> stack.is(FluidReg.ACID.type().get())).
 						setCapacity(5000).
 						build(),
 				BasicSidedStorage.FaceMode.ALL).
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(hold -> this.markDirty()).
-						setValidator(stack -> stack.is(Registration.FluidReg.ADRENALINE.type().get())).
+						setValidator(stack -> stack.is(FluidReg.ADRENALINE.type().get())).
 						setCapacity(5000).
 						build(),
 				BasicSidedStorage.FaceMode.ALL);
@@ -155,7 +158,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		if (GenomeHelper.calculateStability(this.toGenome, this.getLevel()) < 0)
 		{
 			this.toGenome = GenomeInstance.empty();
-			serverPlayer.setData(Registration.DataAttachmentsReg.GENOME.get(), this.toGenome);
+			serverPlayer.setData(DataAttachmentsReg.GENOME.get(), this.toGenome);
 			NetworkEngine.sendToPlayer(serverPlayer, new S2CGenomeSync(serverPlayer.getUUID(), this.toGenome));
 			if (serverPlayer instanceof GenomeEffectsHolder holder)
 				holder.biomorphosis$rebuildEffects();
@@ -164,7 +167,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			DamageHelper.mutationDamage(Integer.MAX_VALUE, serverPlayer);
 			return;
 		}
-		serverPlayer.setData(Registration.DataAttachmentsReg.GENOME.get(), this.toGenome);
+		serverPlayer.setData(DataAttachmentsReg.GENOME.get(), this.toGenome);
 		NetworkEngine.sendToPlayer(serverPlayer, new S2CGenomeSync(serverPlayer.getUUID(), this.toGenome));
 
 		Vec3 exit = getExitPosition();
@@ -191,7 +194,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			return;
 
 		GlobalPos origin = GlobalPos.of(player.level().dimension(), chrysalis.getBlockPos());
-		player.setData(Registration.DataAttachmentsReg.PAUSED_MUTATION, Optional.of(new PausedMutation(
+		player.setData(DataAttachmentsReg.PAUSED_MUTATION, Optional.of(new PausedMutation(
 				origin, chrysalis.fromGenome, chrysalis.toGenome, chrysalis.timer, chrysalis.mutationTime)));
 		chrysalis.reset(player);
 		player.setPos(chrysalis.getExitPosition());
@@ -199,7 +202,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 
 	public static void resumeOnLogin(ServerPlayer player)
 	{
-		player.getExistingData(Registration.DataAttachmentsReg.PAUSED_MUTATION).
+		player.getExistingData(DataAttachmentsReg.PAUSED_MUTATION).
 				flatMap(saved -> saved).
 				filter(saved -> saved.chrysalis().dimension().equals(player.level().dimension()) &&
 						player.distanceToSqr(Vec3.atCenterOf(saved.chrysalis().pos())) <= 64).
@@ -222,7 +225,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 				ChrysalisOccupant.isLocked(player))
 			return false;
 
-		PausedMutation saved = player.getExistingData(Registration.DataAttachmentsReg.PAUSED_MUTATION).
+		PausedMutation saved = player.getExistingData(DataAttachmentsReg.PAUSED_MUTATION).
 				flatMap(pending -> pending).
 				orElse(null);
 		if (saved == null || !saved.chrysalis().equals(GlobalPos.of(serverLevel.dimension(), getBlockPos())))
@@ -247,7 +250,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 		lockPlayer(player);
 		updateProgressBar(player);
 		setChanged();
-		player.removeData(Registration.DataAttachmentsReg.PAUSED_MUTATION);
+		player.removeData(DataAttachmentsReg.PAUSED_MUTATION);
 		return true;
 	}
 
@@ -297,7 +300,7 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 			return;
 		if (!consumeResources(diff))
 			return;
-		player.removeData(Registration.DataAttachmentsReg.PAUSED_MUTATION);
+		player.removeData(DataAttachmentsReg.PAUSED_MUTATION);
 		player.closeContainer();
 		this.playerUUID = player.getUUID();
 		this.fromGenome = currentGenome.copy();
@@ -316,9 +319,9 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	{
 		FluidStack[] toCheckStacks = new FluidStack[]
 				{
-						new FluidStack(Registration.FluidReg.BIOMASS.still(), diff * 1000),
-						new FluidStack(Registration.FluidReg.ACID.still(), diff * 100),
-						new FluidStack(Registration.FluidReg.ADRENALINE.still(), diff * 100)
+						new FluidStack(FluidReg.BIOMASS.still(), diff * 1000),
+						new FluidStack(FluidReg.ACID.still(), diff * 100),
+						new FluidStack(FluidReg.ADRENALINE.still(), diff * 100)
 				};
 
 		FluidStack biomass = this.fluidHandler.extract(null, toCheckStacks[0], true);
@@ -454,9 +457,9 @@ public class MultiblockChrysalis extends StaticMultiblockPart implements PAnimat
 	}
 
 	@Override
-	public Registration.MenuTypeReg.ArgContainer<MultiblockChrysalis, ChrysalisMenu> getContainerType()
+	public MenuTypeReg.ArgContainer<MultiblockChrysalis, ChrysalisMenu> getContainerType()
 	{
-		return Registration.MenuTypeReg.CHRYSALIS;
+		return MenuTypeReg.CHRYSALIS;
 	}
 
 	@Override

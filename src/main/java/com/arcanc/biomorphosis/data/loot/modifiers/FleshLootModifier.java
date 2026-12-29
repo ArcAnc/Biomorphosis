@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.data.loot.modifiers;
 
 
 import com.arcanc.biomorphosis.content.entity.BioEntityType;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -44,7 +44,7 @@ public class FleshLootModifier extends LootModifier
 		Entity killed = context.getParam(LootContextParams.THIS_ENTITY);
 
 		RandomSource random = context.getRandom();
-		ItemStack flesh = new ItemStack(Registration.ItemReg.FLESH_PIECE.get(), random.nextInt(3));
+		ItemStack flesh = new ItemStack(ItemReg.FLESH_PIECE.get(), random.nextInt(3));
 		if (killed instanceof LivingEntity && !(killed.getType() instanceof BioEntityType<?>))
 			generatedLoot.add(flesh);
 		return generatedLoot;

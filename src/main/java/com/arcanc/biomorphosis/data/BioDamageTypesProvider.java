@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.data;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
 import com.arcanc.biomorphosis.data.regSetBuilder.BioRegistryData;
 import com.google.common.base.Preconditions;
 import net.minecraft.core.RegistrySetBuilder;
@@ -37,29 +37,29 @@ public class BioDamageTypesProvider extends BioRegistryData
 	@Override
 	protected void addContent()
 	{
-		addDamageType(new DamageType(Registration.DamageTypeReg.CAPSULE.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.CAPSULE.location().toString(),
 				DamageScaling.NEVER, 0.1f, DamageEffects.HURT, DeathMessageType.DEFAULT));
-		addDamageType(new DamageType(Registration.DamageTypeReg.ACID.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.ACID.location().toString(),
 				DamageScaling.NEVER,
 				0.0f,
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
-		addDamageType(new DamageType(Registration.DamageTypeReg.SPIKE_BARRAGE.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.SPIKE_BARRAGE.location().toString(),
 				DamageScaling.NEVER,
 				0.0f,
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
 
-		addDamageType(new DamageType(Registration.DamageTypeReg.TURRET_DAMAGE.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.TURRET_DAMAGE.location().toString(),
 				DamageScaling.NEVER,
 				0.1f,
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
 
-		addDamageType(new DamageType(Registration.DamageTypeReg.IMPOSSIBLE_MUTATION.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.IMPOSSIBLE_MUTATION.location().toString(),
 				0));
 
-		addDamageType(new DamageType(Registration.DamageTypeReg.INFESTATION.location().toString(),
+		addDamageType(new DamageType(DamageTypeReg.INFESTATION.location().toString(),
 				DamageScaling.NEVER,
 				0.0f,
 				DamageEffects.HURT,

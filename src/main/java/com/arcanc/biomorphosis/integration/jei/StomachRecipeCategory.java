@@ -10,7 +10,9 @@
 package com.arcanc.biomorphosis.integration.jei;
 
 import com.arcanc.biomorphosis.content.gui.slot.BioSlot;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.StomachRecipe;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
@@ -38,13 +40,13 @@ import org.joml.Vector4f;
 
 public class StomachRecipeCategory implements IRecipeCategory<RecipeHolder<StomachRecipe>>
 {
-	public static final RecipeType<RecipeHolder<StomachRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().getId());
+	public static final RecipeType<RecipeHolder<StomachRecipe>> RECIPE_TYPE = RecipeType.createRecipeHolderType(RecipeReg.STOMACH_RECIPE.getRecipeType().getId());
 	private final IDrawable icon;
 	private final IDrawable arrow;
 
 	public StomachRecipeCategory(IGuiHelper guiHelper)
 	{
-		this.icon = guiHelper.createDrawableItemStack(new ItemStack(Registration.BlockReg.STOMACH));
+		this.icon = guiHelper.createDrawableItemStack(new ItemStack(BlockReg.STOMACH));
 		this.arrow = guiHelper.createAnimatedRecipeArrow(400);
 	}
 
@@ -73,7 +75,7 @@ public class StomachRecipeCategory implements IRecipeCategory<RecipeHolder<Stoma
 		if (biomassAmount > 0)
 			builder.addSlot(RecipeIngredientRole.INPUT, 10, 10).
 				setFluidRenderer(biomassAmount,false,20,10).
-				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.BIOMASS.still(), biomassAmount)).
+				addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.BIOMASS.still(), biomassAmount)).
 				addRichTooltipCallback((recipeSlotView, tooltip) ->
 						tooltip.add(Component.literal("Required: " + recipe.getResources().biomass().required())));
 
@@ -83,7 +85,7 @@ public class StomachRecipeCategory implements IRecipeCategory<RecipeHolder<Stoma
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 40, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ADRENALINE.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ADRENALINE.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 							tooltip.add(Component.literal("Required: " + info.required())));
 		});
@@ -94,7 +96,7 @@ public class StomachRecipeCategory implements IRecipeCategory<RecipeHolder<Stoma
 
 			builder.addSlot(RecipeIngredientRole.INPUT, 70, 10).
 					setFluidRenderer(amount, false, 20, 10).
-					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(Registration.FluidReg.ACID.still(), amount)).
+					addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(FluidReg.ACID.still(), amount)).
 					addRichTooltipCallback((recipeSlotView, tooltip) ->
 							tooltip.add(Component.literal("Required: " + info.required())));
 		});

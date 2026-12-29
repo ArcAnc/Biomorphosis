@@ -1,0 +1,39 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "output": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "count": 1,
+          "id": "minecraft:sponge"
+        }
+      },
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:wet_sponge"
+      }
+    },
+    {
+      "type": "biomorphosis:world_fluid",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:lava"
+      }
+    }
+  ],
+  "priority": 10,
+  "trigger": {
+    "type": "biomorphosis:accumulated_contact",
+    "decay": 0.25,
+    "ticks": 5
+  }
+}

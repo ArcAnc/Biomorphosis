@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.worldgen.srf;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.content.worldgen.srf.orders.PalladinOrders;
 import com.arcanc.biomorphosis.data.tags.base.BioBiomesTags;
 import com.google.common.collect.ImmutableList;
@@ -67,13 +67,13 @@ public class SwarmResistanceForces
 													StructureSpawnOverride.BoundingBoxType.STRUCTURE,
 													WeightedRandomList.create(
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_SOLDIER.getEntityHolder().get(), 90, 6, 8),
+																	EntityReg.MOB_BASE_SOLDIER.getEntityHolder().get(), 90, 6, 8),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_BLACKSMITH.getEntityHolder().get(), 4, 1, 1),
+																	EntityReg.MOB_BASE_BLACKSMITH.getEntityHolder().get(), 4, 1, 1),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_SERGEANT.getEntityHolder().get(), 4, 2, 2),
+																	EntityReg.MOB_BASE_SERGEANT.getEntityHolder().get(), 4, 2, 2),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_CAPTAIN.getEntityHolder().get(), 2, 1, 1))))).
+																	EntityReg.MOB_BASE_CAPTAIN.getEntityHolder().get(), 2, 1, 1))))).
 									build(),
 							pools.getOrThrow(orderData.pools.getStartPool(StructureType.HEADQUARTERS)),
 							3,
@@ -92,13 +92,13 @@ public class SwarmResistanceForces
 													StructureSpawnOverride.BoundingBoxType.STRUCTURE,
 													WeightedRandomList.create(
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_SOLDIER.getEntityHolder().get(), 90, 4, 4),
+																	EntityReg.MOB_BASE_SOLDIER.getEntityHolder().get(), 90, 4, 4),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_BLACKSMITH.getEntityHolder().get(), 4, 1, 1),
+																	EntityReg.MOB_BASE_BLACKSMITH.getEntityHolder().get(), 4, 1, 1),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_SERGEANT.getEntityHolder().get(), 4, 2, 2),
+																	EntityReg.MOB_BASE_SERGEANT.getEntityHolder().get(), 4, 2, 2),
 															new MobSpawnSettings.SpawnerData(
-																	Registration.EntityReg.MOB_BASE_CAPTAIN.getEntityHolder().get(), 2, 1, 1))))).
+																	EntityReg.MOB_BASE_CAPTAIN.getEntityHolder().get(), 2, 1, 1))))).
 									build(),
 							pools.getOrThrow(orderData.pools.getStartPool(StructureType.TOWER)),
 							3,

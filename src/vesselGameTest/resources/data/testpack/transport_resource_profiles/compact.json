@@ -1,0 +1,5 @@
+{
+  "resource_type": "biomorphosis:item",
+  "variant": "minecraft:clock",
+  "volume_per_unit": 0.5
+}

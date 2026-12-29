@@ -1,0 +1,41 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:convert",
+      "amount": 1000,
+      "output": {
+        "type": "biomorphosis:item",
+        "stack": {
+          "count": 1,
+          "id": "minecraft:ice"
+        }
+      },
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "amount": 1000,
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:fluid",
+        "fluid": "minecraft:water"
+      }
+    },
+    {
+      "type": "biomorphosis:block",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:block_state",
+        "tag": "biomorphosis:transport/cold"
+      }
+    }
+  ],
+  "priority": 10,
+  "trigger": {
+    "type": "biomorphosis:accumulated_contact",
+    "decay": 0.25,
+    "ticks": 10
+  }
+}

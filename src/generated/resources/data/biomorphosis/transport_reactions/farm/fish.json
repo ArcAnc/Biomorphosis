@@ -1,0 +1,31 @@
+{
+  "effects": [
+    {
+      "type": "biomorphosis:fish",
+      "target": "target"
+    }
+  ],
+  "participants": [
+    {
+      "type": "biomorphosis:cargo",
+      "name": "cargo",
+      "predicate": {
+        "type": "biomorphosis:item",
+        "item": "minecraft:fishing_rod"
+      }
+    },
+    {
+      "type": "biomorphosis:world_fluid",
+      "name": "target",
+      "predicate": {
+        "type": "biomorphosis:fluid_state",
+        "fluid": "minecraft:water"
+      }
+    }
+  ],
+  "priority": 10,
+  "trigger": {
+    "type": "biomorphosis:after_contact",
+    "ticks": 20
+  }
+}

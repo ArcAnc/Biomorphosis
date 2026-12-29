@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.worldgen.srf;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.StructureTypeReg;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -38,6 +38,6 @@ public class SRFHeadquarters extends Structure
 	@Override
 	public StructureType<SRFHeadquarters> type()
 	{
-		return Registration.StructureTypeReg.SRF_HEADQUARTERS.get();
+		return StructureTypeReg.SRF_HEADQUARTERS.get();
 	}
 }

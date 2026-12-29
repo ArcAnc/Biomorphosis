@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.sensor;
 
 import com.arcanc.biomorphosis.content.entity.Infestor;
 import com.arcanc.biomorphosis.content.entity.ai.brain.InfestorBrain;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import com.google.common.collect.ImmutableSet;
 import net.minecraft.server.level.ServerLevel;
@@ -42,12 +42,12 @@ public class SwarmHurtBySensor extends Sensor<Infestor>
 				filter(target -> Infestor.isValidInfestationTarget(entity, target)).
 				min(Comparator.comparingDouble(entity :: distanceToSqr));
 
-		entity.getBrain().setMemory(Registration.AIReg.INFESTOR_ALERT_TARGET.get(), attacker);
+		entity.getBrain().setMemory(AIReg.INFESTOR_ALERT_TARGET.get(), attacker);
 	}
 
 	@Override
 	public Set<MemoryModuleType<?>> requires()
 	{
-		return ImmutableSet.of(Registration.AIReg.INFESTOR_ALERT_TARGET.get());
+		return ImmutableSet.of(AIReg.INFESTOR_ALERT_TARGET.get());
 	}
 }

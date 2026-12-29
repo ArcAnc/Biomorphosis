@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block.block_entity;
 
 import com.arcanc.biomorphosis.content.fluid.FluidLevelAnimator;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.inventory.BasicSidedStorage;
 import com.arcanc.biomorphosis.util.inventory.fluid.FluidSidedStorage;
@@ -31,7 +31,7 @@ public class BioFluidStorage extends BioSidedAccessBlockEntity
 
 	public BioFluidStorage(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_FLUID_STORAGE.get(), pos, blockState);
+		super(BETypeReg.BE_FLUID_STORAGE.get(), pos, blockState);
 
 		setSideMode(BasicSidedStorage.RelativeFace.UP, BasicSidedStorage.FaceMode.ALL).
 				setSideMode(BasicSidedStorage.RelativeFace.DOWN, BasicSidedStorage.FaceMode.ALL);

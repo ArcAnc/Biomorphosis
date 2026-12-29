@@ -15,7 +15,7 @@ import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -115,8 +115,8 @@ public class GeneChooser extends AbstractWidget
 		guiGraphics.fill((int)sizes.x(), (int)sizes.y(), (int)(sizes.x() + sizes.width()), (int)(sizes.y() + sizes.height()), -1);
 
 		mc.getConnection().registryAccess().
-				lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY).
-				get(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, gene.id())).
+				lookupOrThrow(GenomeReg.DEFINITION_KEY).
+				get(ResourceKey.create(GenomeReg.DEFINITION_KEY, gene.id())).
 				ifPresent(geneDefinition ->
 				{
 					GeneDefinition definition = geneDefinition.value();

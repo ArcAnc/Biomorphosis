@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.mutations.GeneDefinition;
 import com.arcanc.biomorphosis.content.mutations.GeneInstance;
 import com.arcanc.biomorphosis.content.mutations.GenomeEffectsHolder;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -90,11 +90,11 @@ public class GenomeEffectsHolderMixin implements GenomeEffectsHolder
 		}
 
 		List<GenomeEffectsHolder.GeneEffectInstance> effects = new ArrayList<>();
-		HolderLookup.RegistryLookup<GeneDefinition> registry = entity.registryAccess().lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY);
+		HolderLookup.RegistryLookup<GeneDefinition> registry = entity.registryAccess().lookupOrThrow(GenomeReg.DEFINITION_KEY);
 
 		for (GeneInstance gene : genome.geneInstances())
 		{
-			GeneDefinition definition = registry.getOrThrow(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, gene.id())).value();
+			GeneDefinition definition = registry.getOrThrow(ResourceKey.create(GenomeReg.DEFINITION_KEY, gene.id())).value();
 			if (definition == null)
 				continue;
 			GeneDefinition.RarityData data = definition.rarityData().get(gene.rarity());

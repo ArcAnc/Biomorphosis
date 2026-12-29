@@ -18,7 +18,8 @@ import com.arcanc.biomorphosis.content.network.packets.S2CGenomeSync;
 import com.arcanc.biomorphosis.content.network.packets.S2CUnlockedGenomeSync;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorEffectHandler;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.GenomeHelper;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
@@ -181,8 +182,8 @@ public class GenomeHandler
 				ifPresent(geneInstance ->
 				{
 					GeneDefinition definition = serverLevel.registryAccess().
-							lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY).
-							getOrThrow(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, geneInstance.id())).
+							lookupOrThrow(GenomeReg.DEFINITION_KEY).
+							getOrThrow(ResourceKey.create(GenomeReg.DEFINITION_KEY, geneInstance.id())).
 							value();
 
 					if (definition == null)
@@ -227,7 +228,7 @@ public class GenomeHandler
 				unlockedGenome = unlockedGenome.unlock(gene);
 				newGenes.add(gene);
 			}
-		killer.setData(Registration.DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome);
+		killer.setData(DataAttachmentsReg.UNLOCKED_GENOME, unlockedGenome);
 		NetworkEngine.sendToPlayer(killer, new S2CUnlockedGenomeSync(unlockedGenome, newGenes));
 	}
 }

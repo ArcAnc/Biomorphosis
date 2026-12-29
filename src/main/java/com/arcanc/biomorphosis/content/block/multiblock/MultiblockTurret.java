@@ -15,7 +15,10 @@ import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockPartBlock
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPart;
 import com.arcanc.biomorphosis.content.entity.TurretProjectile;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.MenuTypeReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.DamageHelper;
@@ -71,25 +74,25 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 
 	public MultiblockTurret(BlockPos pos, BlockState blockState)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_TURRET.get(), pos, blockState);
+		super(BETypeReg.BE_MULTIBLOCK_TURRET.get(), pos, blockState);
 		this.shootEffect = TurretEffect.KNOCKBACK;
 		this.targetMode = TargetMode.AGGRESSIVE_MOBS;
 		this.fluidHandler = new FluidSidedStorage().
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(holder -> this.markDirty()).
-						setValidator(fluid -> fluid.is(Registration.FluidReg.BIOMASS.type().get())).
+						setValidator(fluid -> fluid.is(FluidReg.BIOMASS.type().get())).
 						setCapacity(500).
 						build(),
 					BasicSidedStorage.FaceMode.ALL).
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(holder -> this.markDirty()).
-						setValidator(fluid -> fluid.is(Registration.FluidReg.ACID.type().get())).
+						setValidator(fluid -> fluid.is(FluidReg.ACID.type().get())).
 						setCapacity(500).
 						build(),
 				BasicSidedStorage.FaceMode.ALL).
 				addHolder(FluidStackHolder.newBuilder().
 						setCallback(holder -> this.markDirty()).
-						setValidator(fluid -> fluid.is(Registration.FluidReg.ADRENALINE.type().get())).
+						setValidator(fluid -> fluid.is(FluidReg.ADRENALINE.type().get())).
 						setCapacity(500).
 						build(),
 				BasicSidedStorage.FaceMode.ALL);
@@ -140,7 +143,7 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 		Vec3 targetPos = living.getEyePosition();
 		Vec3 dir = targetPos.subtract(start).normalize();
 
-		TurretProjectile projectile = new TurretProjectile(Registration.EntityReg.PROJECTILE_TURRET.getEntityHolder().get(), this.level);
+		TurretProjectile projectile = new TurretProjectile(EntityReg.PROJECTILE_TURRET.getEntityHolder().get(), this.level);
 
 		projectile.setOwner(null);
 		projectile.setPos(start);
@@ -294,9 +297,9 @@ public class MultiblockTurret extends StaticMultiblockPart implements PAnimatabl
 	}
 
 	@Override
-	public Registration.MenuTypeReg.ArgContainer<? super MultiblockTurret, ?> getContainerType()
+	public MenuTypeReg.ArgContainer<? super MultiblockTurret, ?> getContainerType()
 	{
-		return Registration.MenuTypeReg.TURRET;
+		return MenuTypeReg.TURRET;
 	}
 
 	public static @Nullable FluidSidedStorage getFluidHandler(MultiblockTurret be, Direction ctx)

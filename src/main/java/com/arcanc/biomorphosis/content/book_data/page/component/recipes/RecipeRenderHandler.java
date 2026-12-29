@@ -15,7 +15,8 @@ import com.arcanc.biomorphosis.content.event.CustomEvents;
 import com.arcanc.biomorphosis.content.gui.component.icon.FluidIcon;
 import com.arcanc.biomorphosis.content.gui.component.info.ProgressInfoArea;
 import com.arcanc.biomorphosis.content.gui.framework.render.GuiTooltips;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.*;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.util.Database;
@@ -64,16 +65,16 @@ public class RecipeRenderHandler
 		event.addRenderer(RecipeType.CAMPFIRE_COOKING, cookingRecipeRenderer);
 		event.addRenderer(RecipeType.SMELTING, cookingRecipeRenderer);
 		event.addRenderer(RecipeType.SMOKING, cookingRecipeRenderer);
-		event.addRenderer(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), new ChamberRecipeRenderer());
-		event.addRenderer(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get(),
+		event.addRenderer(RecipeReg.CHAMBER_RECIPE.getRecipeType().get(), new ChamberRecipeRenderer());
+		event.addRenderer(RecipeReg.CRUSHER_RECIPE.getRecipeType().get(),
 				new MachineRecipeRenderer<>(CrusherRecipe.class, CrusherRecipe :: input, recipe -> new MachineOutput(recipe.result(), FluidStack.EMPTY, recipe.secondaryResults()), true));
-		event.addRenderer(Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get(),
+		event.addRenderer(RecipeReg.FORGE_RECIPE.getRecipeType().get(),
 				new MachineRecipeRenderer<>(ForgeRecipe.class, ForgeRecipe :: input, recipe -> new MachineOutput(recipe.result()), true));
-		event.addRenderer(Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get(),
+		event.addRenderer(RecipeReg.STOMACH_RECIPE.getRecipeType().get(),
 				new MachineRecipeRenderer<>(StomachRecipe.class, StomachRecipe :: input, recipe -> new MachineOutput(recipe.result()), true));
-		event.addRenderer(Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().get(),
+		event.addRenderer(RecipeReg.SQUEEZER_RECIPE.getRecipeType().get(),
 				new MachineRecipeRenderer<>(SqueezerRecipe.class, SqueezerRecipe :: input, recipe -> new MachineOutput(recipe.result()), false));
-		event.addRenderer(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get(), new LarvaMorphRecipeRenderer());
+		event.addRenderer(RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get(), new LarvaMorphRecipeRenderer());
 	}
 
 	private static class CraftingRecipeRenderer implements RecipeRenderer
@@ -489,12 +490,12 @@ public class RecipeRenderHandler
 		if (!details)
 			graphics.drawString(font, Component.translatable(Database.GUI.HOLD_SHIFT), x, y, 0xff371921, false);
 		if (biomass)
-			renderResource(graphics, font, x, y, Registration.FluidReg.BIOMASS.still().get(), resources.biomass().required(),
+			renderResource(graphics, font, x, y, FluidReg.BIOMASS.still().get(), resources.biomass().required(),
 					resources.biomass().perSecond(), resources.time(), details, Optional.empty());
-		resources.adrenaline().ifPresent(info -> renderResource(graphics, font, x + 64, y, Registration.FluidReg.ADRENALINE.still().get(),
+		resources.adrenaline().ifPresent(info -> renderResource(graphics, font, x + 64, y, FluidReg.ADRENALINE.still().get(),
 				info.required(), info.perSecond(), resources.time(), details,
 				Optional.of(Component.translatable(Database.Integration.JeiInfo.WITH_ADRENALINE, info.modifier()))));
-		resources.acid().ifPresent(info -> renderResource(graphics, font, x + 128, y, Registration.FluidReg.ACID.still().get(),
+		resources.acid().ifPresent(info -> renderResource(graphics, font, x + 128, y, FluidReg.ACID.still().get(),
 				info.required(), info.perSecond(), resources.time(), details,
 				Optional.of(Component.translatable(Database.Integration.JeiInfo.WITH_ACID, info.modifier()))));
 	}

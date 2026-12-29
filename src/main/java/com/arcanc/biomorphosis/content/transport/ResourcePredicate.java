@@ -9,6 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport;
 
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.util.helper.PredicateCodec;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -19,7 +20,7 @@ import java.util.function.Predicate;
 public interface ResourcePredicate extends Predicate<TransportResource>
 {
 	Codec<ResourcePredicate> CODEC = new PredicateCodec<>(() ->
-			TransportRegistries.PREDICATES.byNameCodec().dispatch(ResourcePredicate :: type, Type :: codec));
+			TransportReg.PREDICATES.byNameCodec().dispatch(ResourcePredicate :: type, Type :: codec));
 
 	Type<?> type();
 

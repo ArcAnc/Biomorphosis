@@ -810,6 +810,8 @@ public class Database
 		public static final String PERISTALTIC_COMMAND = MOD_ID + "_transport";
 		public static final String TRANSMITTER_ENABLED = "peristalsis_enabled";
 		public static final String PROFILES = "transport_resource_profiles";
+		public static final String MASSES = "transport_masses";
+		public static final String SHELL_PROFILES = "ballistic_shell_profiles";
 		public static final String PREDICATES = "transport_resource_predicates";
 		public static final ResourceLocation ITEM = rl("item");
 		public static final ResourceLocation FLUID = rl("fluid");

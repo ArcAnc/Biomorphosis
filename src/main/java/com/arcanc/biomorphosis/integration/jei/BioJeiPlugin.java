@@ -9,7 +9,8 @@
 
 package com.arcanc.biomorphosis.integration.jei;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.integration.jei.ingredient.IngredientWithSizeHelper;
 import com.arcanc.biomorphosis.integration.jei.ingredient.IngredientWithSizeRenderer;
@@ -84,23 +85,23 @@ public class BioJeiPlugin implements IModPlugin
 		if (level == null)
 			return;
 		RecipeManager recipeManager = level.getRecipeManager();
-		registration.addRecipes(ChamberRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.CHAMBER_RECIPE.getRecipeType().get()));
-		registration.addRecipes(CrusherRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get()));
-		registration.addRecipes(SqueezerRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.SQUEEZER_RECIPE.getRecipeType().get()));
-		registration.addRecipes(StomachRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.STOMACH_RECIPE.getRecipeType().get()));
-		registration.addRecipes(ForgeRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.FORGE_RECIPE.getRecipeType().get()));
-		registration.addRecipes(LarvaMorphRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(Registration.RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get()));
+		registration.addRecipes(ChamberRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.CHAMBER_RECIPE.getRecipeType().get()));
+		registration.addRecipes(CrusherRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.CRUSHER_RECIPE.getRecipeType().get()));
+		registration.addRecipes(SqueezerRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.SQUEEZER_RECIPE.getRecipeType().get()));
+		registration.addRecipes(StomachRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.STOMACH_RECIPE.getRecipeType().get()));
+		registration.addRecipes(ForgeRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.FORGE_RECIPE.getRecipeType().get()));
+		registration.addRecipes(LarvaMorphRecipeCategory.RECIPE_TYPE, recipeManager.getAllRecipesFor(RecipeReg.LARVA_MORPH_RECIPE.getRecipeType().get()));
 	}
 
 	@Override
 	public void registerRecipeCatalysts(IRecipeCatalystRegistration registration)
 	{
-		registration.addRecipeCatalyst(Registration.BlockReg.MULTIBLOCK_CHAMBER, ChamberRecipeCategory.RECIPE_TYPE);
-		registration.addRecipeCatalyst(Registration.BlockReg.MULTIBLOCK_CHAMBER, LarvaMorphRecipeCategory.RECIPE_TYPE);
-		registration.addRecipeCatalyst(Registration.BlockReg.CRUSHER, CrusherRecipeCategory.RECIPE_TYPE);
-		registration.addRecipeCatalyst(Registration.BlockReg.SQUEEZER, SqueezerRecipeCategory.RECIPE_TYPE);
-		registration.addRecipeCatalyst(Registration.BlockReg.STOMACH, StomachRecipeCategory.RECIPE_TYPE);
-		registration.addRecipeCatalyst(Registration.BlockReg.FORGE, ForgeRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.MULTIBLOCK_CHAMBER, ChamberRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.MULTIBLOCK_CHAMBER, LarvaMorphRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.CRUSHER, CrusherRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.SQUEEZER, SqueezerRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.STOMACH, StomachRecipeCategory.RECIPE_TYPE);
+		registration.addRecipeCatalyst(BlockReg.FORGE, ForgeRecipeCategory.RECIPE_TYPE);
 	}
 
 	@Override

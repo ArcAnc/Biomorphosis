@@ -17,7 +17,8 @@ import com.arcanc.biomorphosis.content.mutations.UnlockedGenome;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeDataDefinition;
 import com.arcanc.biomorphosis.content.mutations.templates.GenomeTemplate;
 import com.arcanc.biomorphosis.content.organic_armor.OrganicArmorHelper;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.DataAttachmentsReg;
+import com.arcanc.biomorphosis.content.registration.GenomeReg;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
@@ -50,9 +51,9 @@ public class GenomeHelper
 			{
 				if (!(ops instanceof RegistryOps<?> registries))
 					return result;
-				return registries.getter(Registration.GenomeReg.DEFINITION_KEY).
+				return registries.getter(GenomeReg.DEFINITION_KEY).
 						map(genes -> result.map(pair -> pair.mapFirst(genome -> filter.apply(genome,
-								id -> genes.get(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, id)).isPresent())))).
+								id -> genes.get(ResourceKey.create(GenomeReg.DEFINITION_KEY, id)).isPresent())))).
 						orElse(result);
 			}
 
@@ -68,16 +69,16 @@ public class GenomeHelper
 	{
 		return entity.
 				registryAccess().
-				lookupOrThrow(Registration.GenomeReg.GENOME_TEMPLATES_KEY).
-				get(ResourceKey.create(Registration.GenomeReg.GENOME_TEMPLATES_KEY, EntityType.getKey(entity.getType()))).
+				lookupOrThrow(GenomeReg.GENOME_TEMPLATES_KEY).
+				get(ResourceKey.create(GenomeReg.GENOME_TEMPLATES_KEY, EntityType.getKey(entity.getType()))).
 				map(Holder.Reference :: value).orElse(null);
 	}
 
 	public static UnlockedGenome getUnlockedGenome(Player player)
 	{
 		UnlockedGenome instance;
-		if (player.hasData(Registration.DataAttachmentsReg.UNLOCKED_GENOME))
-			instance = player.getData(Registration.DataAttachmentsReg.UNLOCKED_GENOME);
+		if (player.hasData(DataAttachmentsReg.UNLOCKED_GENOME))
+			instance = player.getData(DataAttachmentsReg.UNLOCKED_GENOME);
 		else
 			instance = UnlockedGenome.empty();
 		return instance;
@@ -96,8 +97,8 @@ public class GenomeHelper
 	public static <T extends LivingEntity> GenomeInstance getGenome(T entity)
 	{
 		GenomeInstance instance;
-		if (entity.hasData(Registration.DataAttachmentsReg.GENOME))
-			instance = entity.getData(Registration.DataAttachmentsReg.GENOME);
+		if (entity.hasData(DataAttachmentsReg.GENOME))
+			instance = entity.getData(DataAttachmentsReg.GENOME);
 		else
 		{
 			Level level = entity.level();
@@ -112,7 +113,7 @@ public class GenomeHelper
 									map(GenomeDataDefinition :: genomeData).
 									orElseGet(GenomeInstance :: empty);
 
-			entity.setData(Registration.DataAttachmentsReg.GENOME, instance);
+			entity.setData(DataAttachmentsReg.GENOME, instance);
 		}
 		return instance;
 	}
@@ -164,7 +165,7 @@ public class GenomeHelper
 			return new GenomeValidationResult(List.of(), 0);
 
 		HolderLookup.RegistryLookup<GeneDefinition> registry = level.registryAccess().
-				lookupOrThrow(Registration.GenomeReg.DEFINITION_KEY);
+				lookupOrThrow(GenomeReg.DEFINITION_KEY);
 		Map<GeneInstance, GeneDefinition.RarityData> rarityData = new HashMap<>();
 		Map<ResourceLocation, GeneInstance> genesById = new HashMap<>();
 
@@ -175,7 +176,7 @@ public class GenomeHelper
 				errors.add(new GenomeValidationError(GenomeValidationErrorType.DUPLICATE_GENE, gene, existing));
 
 			Optional<Holder.Reference<GeneDefinition>> optionalDefinition = registry.
-					get(ResourceKey.create(Registration.GenomeReg.DEFINITION_KEY, gene.id()));
+					get(ResourceKey.create(GenomeReg.DEFINITION_KEY, gene.id()));
 			if (optionalDefinition.isEmpty())
 			{
 				errors.add(new GenomeValidationError(GenomeValidationErrorType.UNKNOWN_DEFINITION, gene, null));

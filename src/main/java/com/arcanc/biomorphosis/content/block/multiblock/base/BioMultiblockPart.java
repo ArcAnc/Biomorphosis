@@ -14,7 +14,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.base.role.IMultiblockRol
 import com.arcanc.biomorphosis.content.block.multiblock.base.role.MasterRoleBehavior;
 import com.arcanc.biomorphosis.content.block.multiblock.base.role.SlaveRoleBehavior;
 import com.arcanc.biomorphosis.content.block.multiblock.definition.IMultiblockDefinition;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.MultiblockReg;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
@@ -150,9 +150,9 @@ public abstract class BioMultiblockPart extends BioBaseBlockEntity
 		if (tag.contains("definition"))
 		{
 			ResourceLocation location = ResourceLocation.parse(tag.getString("definition"));
-			this.definition = registries.lookup(Registration.MultiblockReg.DEFINITION_KEY).
+			this.definition = registries.lookup(MultiblockReg.DEFINITION_KEY).
 					flatMap(registry -> registry.
-							get(ResourceKey.create(Registration.MultiblockReg.DEFINITION_KEY, location)).
+							get(ResourceKey.create(MultiblockReg.DEFINITION_KEY, location)).
 							map(Holder.Reference :: value)).
 			orElse(null);
 		}

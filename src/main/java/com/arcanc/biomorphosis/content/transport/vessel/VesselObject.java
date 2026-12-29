@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.vessel;
 
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.S2CVesselWall;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorTool;
 import com.arcanc.biomorphosis.content.worldobject.WorldObject;
@@ -75,7 +76,7 @@ public record VesselObject(UUID id, UUID owner, ResourceLocation profile, Vessel
 	@Override
 	public WorldObjectType<VesselObject> type()
 	{
-		return VesselTypes.VESSEL.get();
+		return VesselTypeReg.VESSEL.get();
 	}
 
 	@Override

@@ -10,15 +10,18 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticLauncherBlock;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.TransportDefinitions;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCondition;
 import com.arcanc.biomorphosis.content.transport.peristalsis.TopologyGameTests;
 import com.arcanc.biomorphosis.content.gui.container_menu.SpleenMenu;
 import com.arcanc.biomorphosis.content.network.packets.C2SLaunchSettings;
 import com.arcanc.biomorphosis.content.network.packets.S2CBallisticAim;
-import com.arcanc.biomorphosis.content.registration.Registration.BlockReg;
-import com.arcanc.biomorphosis.content.registration.Registration.FluidReg;
-import com.arcanc.biomorphosis.content.registration.Registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
+import com.arcanc.biomorphosis.content.registration.FluidReg;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.TransportProfileReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.TransportCargo;
@@ -27,7 +30,6 @@ import com.arcanc.biomorphosis.content.transport.TransportDomainResolver;
 import com.arcanc.biomorphosis.content.item.FluidCapsuleItem;
 import com.arcanc.biomorphosis.content.transport.TransportLocation;
 import com.arcanc.biomorphosis.content.transport.TransportMedium;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionCatalog;
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionContact;
@@ -35,7 +37,6 @@ import com.arcanc.biomorphosis.content.transport.interaction.InteractionParticip
 import com.arcanc.biomorphosis.content.transport.interaction.InteractionReaction;
 import com.arcanc.biomorphosis.content.transport.vessel.SpleenInventory;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselProfiles;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.VoxelShapeHelper;
 import com.google.gson.JsonElement;
@@ -43,6 +44,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.GlobalPos;
@@ -67,6 +69,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -661,7 +664,7 @@ public final class BallisticGameTests
 	private static void checkFlight(GameTestHelper test, TransportCargo.Origin origin, BlockPos receiver, Vec3 direction)
 	{
 		ServerLevel level = test.getLevel();
-		BallisticMedium medium = TransportRegistries.BALLISTIC.get();
+		BallisticMedium medium = TransportReg.BALLISTIC.get();
 		BlockTransportEndpoint target = BlockTransportEndpoint.items(GlobalPos.of(level.dimension(), receiver), Direction.UP);
 		TransportCargo cargo = TransportCargo.create(new StackResources.Item(new ItemStack(Items.STONE)), origin, Optional.of(target), 0);
 		TransportMedium.Launch launch = new TransportMedium.Launch(Optional.of(target), direction);
@@ -786,16 +789,31 @@ public final class BallisticGameTests
 	public static void reactionDatapack(GameTestHelper test)
 	{
 		ServerLevel level = test.getLevel();
-		FileToIdConverter files = FileToIdConverter.json("transport_reactions");
+		FileToIdConverter files = FileToIdConverter.json(Database.Interactions.REACTIONS);
+		Registry<InteractionReaction> reactions = level.registryAccess().registryOrThrow(TransportProfileReg.REACTION);
 		InteractionCatalog catalog = InteractionCatalog.get(level);
 		RegistryOps<JsonElement> ops = level.registryAccess().createSerializationContext(JsonOps.INSTANCE);
 		for (ResourceLocation file : files.listMatchingResources(level.getServer().getResourceManager()).keySet())
 		{
 			ResourceLocation id = files.fileToId(file);
 			InteractionReaction rule = catalog.get(id).orElseThrow(() -> new IllegalStateException("Missing reaction " + id));
+			test.assertTrue(reactions.getOptional(id).orElseThrow() == rule, "Catalog copied or reloaded " + id);
 			JsonElement encoded = InteractionReaction.CODEC.encodeStart(ops, rule).getOrThrow();
 			InteractionReaction.CODEC.parse(ops, encoded).getOrThrow();
 		}
+		ResourceLocation custom = ResourceLocation.fromNamespaceAndPath("testpack", "nested/clock");
+		test.assertTrue(catalog.get(custom).orElseThrow().priority() == -9999, "Missing custom reaction");
+		ServerLevel nether = level.getServer().getLevel(Level.NETHER);
+		test.assertTrue(nether != null && InteractionCatalog.get(nether) == catalog, "Different catalogs on one server");
+		for (String path : List.of("animal/feed", "farm/sow", "impact/tnt", "signal/solar", "thermal/exchange", "tissue/express_speed",
+				"fell_tree", "item_ability", "paper_pulp", "torch_assembly", "water_plants"))
+			test.assertTrue(catalog.get(Database.rl(path)).isPresent(), "Missing generated reaction " + path);
+		InteractionReaction attack = catalog.get(Database.rl("animal/defend")).orElseThrow();
+		test.assertTrue(attack.impact().orElseThrow().equals(new InteractionReaction.ImpactRule(0.05, false, false, true)),
+				"Weapon reaction lost its impact rule");
+		InteractionReaction exchange = catalog.get(Database.rl("thermal/exchange")).orElseThrow();
+		test.assertTrue(!exchange.reserveContact() && exchange.effects().size() == 2 && exchange.participants().getLast().amount() == 125,
+				"Smelting lost its fuel cost or contact policy");
 		ResourceLocation mine = Database.rl("farm/mine");
 		ResourceLocation sow = Database.rl("farm/sow");
 		VesselProfiles.Exchange filter = new VesselProfiles.Exchange(true, 0.5, List.of(mine, sow), List.of(mine));
@@ -812,11 +830,11 @@ public final class BallisticGameTests
 		ResourceLocation tag = Database.rl("miner");
 		UUID host = UUID.randomUUID();
 		Vec3 at = Vec3.atCenterOf(test.absolutePos(new BlockPos(2, 2, 2)));
-		InteractionParticipant.ObjectView view = new InteractionParticipant.ObjectView(host, 1, VesselTypes.VESSEL.get(), Optional.empty(), Set.of(tag), true);
+		InteractionParticipant.ObjectView view = new InteractionParticipant.ObjectView(host, 1, VesselTypeReg.VESSEL.get(), Optional.empty(), Set.of(tag), true);
 		InteractionCondition condition = InteractionCatalog.get(level).get(Database.rl("farm/mine")).orElseThrow().conditions().getFirst();
 		for (UUID id : List.of(host, UUID.randomUUID()))
 		{
-			InteractionContact contact = new InteractionContact(id, new TransportLocation(level.dimension(), at), TransportRegistries.PERISTALTIC.get(),
+			InteractionContact contact = new InteractionContact(id, new TransportLocation(level.dimension(), at), TransportReg.PERISTALTIC.get(),
 					Vec3.ZERO, new InteractionContact.Environment(0, false, false, 0, false), List.of(view), VesselProfiles.Exchange.STANDARD);
 			test.assertTrue(condition.test(contact, Map.of("host", view), 0) == id.equals(host), "Mining permission leaked to adjacent vessel");
 		}

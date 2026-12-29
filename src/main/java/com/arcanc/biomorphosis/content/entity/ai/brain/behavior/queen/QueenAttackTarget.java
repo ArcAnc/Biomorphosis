@@ -11,7 +11,7 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.queen;
 
 import com.arcanc.biomorphosis.content.ability.MobAbilityCaster;
 import com.arcanc.biomorphosis.content.entity.Queen;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AbilityReg;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.Behavior;
@@ -58,7 +58,7 @@ public class QueenAttackTarget extends Behavior<Queen>
 
 		LivingEntity target = optional.get();
 		owner.getBrain().setMemory(MemoryModuleType.LOOK_TARGET, new EntityTracker(target, true));
-		if (MobAbilityCaster.of(owner).tryCast(owner, target, Registration.AbilityReg.WAVE.getId()))
+		if (MobAbilityCaster.of(owner).tryCast(owner, target, AbilityReg.WAVE.getId()))
 		{
 			owner.getBrain().eraseMemory(MemoryModuleType.WALK_TARGET);
 			return;

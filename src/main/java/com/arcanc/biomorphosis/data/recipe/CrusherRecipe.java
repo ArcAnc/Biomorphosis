@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.data.recipe;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.RecipeReg;
 import com.arcanc.biomorphosis.data.recipe.ingredient.IngredientWithSize;
 import com.arcanc.biomorphosis.data.recipe.input.CrusherRecipeInput;
 import com.arcanc.biomorphosis.util.inventory.item.StackWithChance;
@@ -85,13 +85,13 @@ public class CrusherRecipe extends BioBaseRecipe<CrusherRecipeInput>
 	@Override
 	public RecipeSerializer<CrusherRecipe> getSerializer()
 	{
-		return Registration.RecipeReg.CRUSHER_RECIPE.getSerializer().get();
+		return RecipeReg.CRUSHER_RECIPE.getSerializer().get();
 	}
 
 	@Override
 	public RecipeType<CrusherRecipe> getType()
 	{
-		return Registration.RecipeReg.CRUSHER_RECIPE.getRecipeType().get();
+		return RecipeReg.CRUSHER_RECIPE.getRecipeType().get();
 	}
 
 	public static class CrusherRecipeSerializer implements RecipeSerializer<CrusherRecipe>

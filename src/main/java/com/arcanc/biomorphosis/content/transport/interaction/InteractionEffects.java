@@ -9,8 +9,9 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.util.Database;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
@@ -63,7 +64,7 @@ public final class InteractionEffects
 	private static final Definition<String> RUPTURE_VESSEL = new Definition<>(
 			Database.Interactions.RUPTURE_VESSEL, PARTICIPANT, Set :: of,
 			(role, plan) -> plan.participant(role).filter(actor ->
-					actor instanceof InteractionParticipant.ObjectView view && view.type() == VesselTypes.VESSEL.get()).isPresent() &&
+					actor instanceof InteractionParticipant.ObjectView view && view.type() == VesselTypeReg.VESSEL.get()).isPresent() &&
 					plan.impact(role, 0, true));
 	private static final Definition<Damage> DAMAGE_SHELL = new Definition<>(
 			Database.Interactions.DAMAGE_SHELL, Damage.CODEC, damage -> Set.of(damage.participant()),
@@ -106,7 +107,7 @@ public final class InteractionEffects
 	{
 	}
 
-	static void register()
+	public static void register()
 	{
 		WorldAction.register();
 		List.of(CONSUME, CREATE_CARGO, CHANGE_AMOUNT, CHANGE_COMPONENTS, MERGE, SPLIT, DAMAGE_OBJECT, RUPTURE_VESSEL,
@@ -242,7 +243,7 @@ public final class InteractionEffects
 
 		private void register()
 		{
-			InteractionTypes.effect(this.id, () -> new InteractionEffect.Type<>(this.codec.xmap(this :: create, Value :: data)));
+			InteractionTypeReg.effect(this.id, () -> new InteractionEffect.Type<>(this.codec.xmap(this :: create, Value :: data)));
 		}
 	}
 
@@ -251,7 +252,7 @@ public final class InteractionEffects
 		@Override
 		public InteractionEffect.Type<?> type()
 		{
-			return InteractionTypes.EFFECTS.get(this.definition.id());
+			return InteractionTypeReg.EFFECTS.get(this.definition.id());
 		}
 
 		@Override

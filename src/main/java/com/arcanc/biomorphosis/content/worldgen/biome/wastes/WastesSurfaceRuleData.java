@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.worldgen.biome.wastes;
 
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.content.worldgen.BioBiomes;
 import com.arcanc.biomorphosis.content.worldgen.biome.TagRandomStateRuleSource;
 import com.arcanc.biomorphosis.data.tags.base.BioBlockTags;
@@ -23,7 +23,7 @@ public class WastesSurfaceRuleData
 {
 	private static final int MAX_WASTES_SURFACE_DEPTH = 10;
 	private static final SurfaceRules.RuleSource NORPHED_SURFACE = new TagRandomStateRuleSource(BioBlockTags.NORPHED_BLOCKS);
-	private static final SurfaceRules.RuleSource STONE = makeStateRule(Registration.BlockReg.NORPHED_STONE.get());
+	private static final SurfaceRules.RuleSource STONE = makeStateRule(BlockReg.NORPHED_STONE.get());
 
 	public static SurfaceRules.RuleSource makeRules()
 	{

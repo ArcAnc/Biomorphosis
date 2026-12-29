@@ -11,6 +11,7 @@ package com.arcanc.biomorphosis.content.transport.vessel.client;
 
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus;
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorStatus.Face;
+import com.arcanc.biomorphosis.content.registration.VesselTypeReg;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticMedium;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorMode;
 import com.arcanc.biomorphosis.content.transport.receptor.ReceptorObject;
@@ -21,7 +22,6 @@ import com.arcanc.biomorphosis.content.transport.vessel.VesselTool;
 import com.arcanc.biomorphosis.content.transport.vessel.NodeInduction;
 import com.arcanc.biomorphosis.content.transport.vessel.TrophicNodeObject;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselObject;
-import com.arcanc.biomorphosis.content.transport.vessel.VesselTypes;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselPath;
 import com.arcanc.biomorphosis.content.transport.vessel.VesselWall;
 import com.arcanc.biomorphosis.content.worldobject.WorldObjectIndex;
@@ -96,8 +96,8 @@ public final class VesselRenderers
 
 	public static void register()
 	{
-		WorldObjectRenderers.register(VesselTypes.VESSEL.get(), VesselObject.class, VesselRenderers :: vessel);
-		WorldObjectRenderers.register(VesselTypes.TROPHIC_NODE.get(), TrophicNodeObject.class, VesselRenderers :: node);
+		WorldObjectRenderers.register(VesselTypeReg.VESSEL.get(), VesselObject.class, VesselRenderers :: vessel);
+		WorldObjectRenderers.register(VesselTypeReg.TROPHIC_NODE.get(), TrophicNodeObject.class, VesselRenderers :: node);
 		WorldObjectRenderers.register(ReceptorTypes.RECEPTOR.get(), ReceptorObject.class, VesselRenderers :: receptor);
 	}
 

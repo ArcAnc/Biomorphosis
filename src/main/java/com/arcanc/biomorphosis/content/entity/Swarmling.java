@@ -17,7 +17,7 @@ import com.arcanc.biomorphosis.content.entity.ai.goals.SwarmHurtByTargetGoal;
 import com.arcanc.biomorphosis.content.entity.ai.targeting.SwarmTargeting;
 import com.arcanc.biomorphosis.content.entity.hitbox.IOrientedHitbox;
 import com.arcanc.biomorphosis.content.entity.hitbox.OBB;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.data.tags.base.BioItemTags;
 import com.arcanc.pulselib.content.animatable.AnimManagerKey;
 import com.arcanc.pulselib.content.animatable.ControllerState;
@@ -129,7 +129,7 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	@Override
 	public @Nullable AgeableMob getBreedOffspring(ServerLevel level, AgeableMob otherParent)
 	{
-		Swarmling offspring = Registration.EntityReg.MOB_SWARMLING.getEntityHolder().get().create(level);
+		Swarmling offspring = EntityReg.MOB_SWARMLING.getEntityHolder().get().create(level);
 		if (offspring == null || otherParent == this)
 			return offspring;
 		Optional<UUID> owner = SwarmOwnership.getOwner(this).filter(id -> SwarmOwnership.isOwnedBy(otherParent, id));
@@ -141,19 +141,19 @@ public class Swarmling extends Animal implements PAnimatable<Swarmling>, IOrient
 	@Override
 	protected @Nullable SoundEvent getAmbientSound()
 	{
-		return Registration.EntityReg.MOB_SWARMLING.getSounds().getIdleSound().get();
+		return EntityReg.MOB_SWARMLING.getSounds().getIdleSound().get();
 	}
 
 	@Override
 	protected SoundEvent getHurtSound(DamageSource damageSource)
 	{
-		return Registration.EntityReg.MOB_SWARMLING.getSounds().getHurtSound().get();
+		return EntityReg.MOB_SWARMLING.getSounds().getHurtSound().get();
 	}
 
 	@Override
 	protected SoundEvent getDeathSound()
 	{
-		return Registration.EntityReg.MOB_SWARMLING.getSounds().getDeathSound().get();
+		return EntityReg.MOB_SWARMLING.getSounds().getDeathSound().get();
 	}
 
 	@Override

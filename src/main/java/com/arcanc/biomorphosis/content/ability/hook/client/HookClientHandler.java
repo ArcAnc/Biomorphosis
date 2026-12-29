@@ -13,7 +13,7 @@ import com.arcanc.biomorphosis.content.ability.AbilityCastAnimations;
 import com.arcanc.biomorphosis.content.ability.client.AbilityCastClientHandler;
 import com.arcanc.biomorphosis.content.ability.hook.HookAbility;
 import com.arcanc.biomorphosis.content.ability.hook.HookGeometry;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.SoundReg;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.RenderHelper;
 import com.arcanc.pulselib.api.registration.PModelRegistrar;
@@ -250,7 +250,7 @@ public final class HookClientHandler
 				this.tetherTicks = HookAbility.PULL_TICKS;
 				if (level.random.nextFloat() < GET_OVER_HERE_SOUND_CHANCE)
 					level.playLocalSound(this.position.x, this.position.y, this.position.z,
-							Registration.SoundReg.HOOK_GET_OVER_HERE.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
+							SoundReg.HOOK_GET_OVER_HERE.get(), SoundSource.PLAYERS, 1.0F, 1.0F, false);
 				return true;
 			}
 			if (blockDistance != Double.MAX_VALUE)
@@ -377,7 +377,7 @@ public final class HookClientHandler
 
 			private HookFlySound(ClientHook hook, ClientLevel level, int delay)
 			{
-				super(Registration.SoundReg.HOOK_FLY.get(), SoundSource.PLAYERS, level.random);
+				super(SoundReg.HOOK_FLY.get(), SoundSource.PLAYERS, level.random);
 				this.hook = hook;
 				this.looping = true;
 				this.delay = delay;

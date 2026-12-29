@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.block.multiblock;
 
 import com.arcanc.biomorphosis.content.block.multiblock.base.MultiblockState;
 import com.arcanc.biomorphosis.content.block.multiblock.base.type.StaticMultiblockPartBlock;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.util.helper.BlockHelper;
 import com.arcanc.biomorphosis.util.helper.ItemHelper;
 import net.minecraft.core.BlockPos;
@@ -41,7 +41,7 @@ public class MultiblockMorpherBlock extends StaticMultiblockPartBlock<Multiblock
 
 	public MultiblockMorpherBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_MULTIBLOCK_MORPHER, props);
+		super(BETypeReg.BE_MULTIBLOCK_MORPHER, props);
 	}
 
 	@Override

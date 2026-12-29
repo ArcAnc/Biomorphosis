@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.data.recipe.ingredient;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.IngredientReg;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -66,7 +66,7 @@ public record IngredientWithSize(Ingredient ingredient, int amount) implements I
 	@Override
 	public IngredientType<?> getType()
 	{
-		return Registration.IngredientReg.SIZED_INGREDIENT.get();
+		return IngredientReg.SIZED_INGREDIENT.get();
 	}
 
 	public static IngredientWithSize of (ItemStack stack)

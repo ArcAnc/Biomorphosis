@@ -17,10 +17,10 @@ import com.arcanc.biomorphosis.content.item.ReceptorFilterItem;
 import com.arcanc.biomorphosis.content.network.NetworkEngine;
 import com.arcanc.biomorphosis.content.network.packets.C2SReceptorEdit;
 import com.arcanc.biomorphosis.content.network.packets.S2CReceptorView;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.ItemReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.BlockTransportEndpoint;
 import com.arcanc.biomorphosis.content.transport.StackResources;
-import com.arcanc.biomorphosis.content.transport.TransportRegistries;
 import com.arcanc.biomorphosis.content.transport.TransportResource;
 import com.arcanc.biomorphosis.content.transport.receptor.*;
 import com.arcanc.biomorphosis.util.Database;
@@ -275,7 +275,7 @@ public final class ReceptorScreen extends Screen
 	private String describe(Optional<BlockTransportEndpoint> value)
 	{
 		return value.map(endpoint -> Component.translatable(Database.GUI.Receptors.ENDPOINT, endpoint.block().pos().toShortString(),
-				endpoint.side().getName(), endpoint.resourceTypes().contains(TransportRegistries.FLUID.get()) ?
+				endpoint.side().getName(), endpoint.resourceTypes().contains(TransportReg.FLUID.get()) ?
 						Component.translatable(Database.GUI.Receptors.FLUID) : Component.translatable(Database.GUI.Receptors.ITEM)).
 				getString()).orElseGet(() -> Component.translatable(Database.GUI.Receptors.NONE).getString());
 	}
@@ -591,7 +591,7 @@ public final class ReceptorScreen extends Screen
 			List<TransportResource> resources = samples.stream().flatMap(Optional :: stream).toList();
 			if (resources.size() > 1 || !rules.entries().isEmpty() || legacyPredicate.isPresent())
 			{
-				graphics.renderItem(new ItemStack(Registration.ItemReg.RECEPTOR_FILTER.get()), 1, 1);
+				graphics.renderItem(new ItemStack(ItemReg.RECEPTOR_FILTER.get()), 1, 1);
 				MutableComponent label = legacyPredicate.isPresent() ? Component.translatable(Database.GUI.Receptors.FILTER_LEGACY) :
 						Component.translatable(Database.GUI.Receptors.FILTER_COUNT, resources.size() + rules.entries().size());
 				graphics.drawString(font, label, 24, 5, MUTED, false);

@@ -9,7 +9,7 @@
 
 package com.arcanc.biomorphosis.content.transport.interaction;
 
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BlockReg;
 import com.arcanc.biomorphosis.content.transport.StackResources;
 import com.arcanc.biomorphosis.content.transport.peristalsis.PeristalticNetwork;
 import net.minecraft.core.BlockPos;
@@ -153,7 +153,7 @@ public final class BlockActions
 					state.getOptionalValue(BlockStateProperties.LIT).orElse(false) &&
 							level.setBlockAndUpdate(pos, state.setValue(BlockStateProperties.LIT, false));
 			case IGNITE -> place(level, above, Blocks.FIRE.defaultBlockState(), player);
-			case GROW_NORPH -> place(level, above, Registration.BlockReg.NORPH.get().defaultBlockState(), player);
+			case GROW_NORPH -> place(level, above, BlockReg.NORPH.get().defaultBlockState(), player);
 			case PRIME ->
 			{
 				if (!state.is(Blocks.TNT) || !mayBreak(level, pos, state, player))

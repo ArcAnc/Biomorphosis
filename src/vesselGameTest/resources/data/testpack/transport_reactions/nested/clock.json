@@ -1,0 +1,14 @@
+{
+  "priority": -9999,
+  "participants": [
+    {
+      "name": "clock",
+      "type": "biomorphosis:cargo",
+      "amount": 64,
+      "predicate": {"type": "biomorphosis:item", "item": "minecraft:clock"}
+    }
+  ],
+  "effects": [
+    {"type": "biomorphosis:consume", "participant": "clock", "amount": 1}
+  ]
+}

@@ -10,7 +10,7 @@
 package com.arcanc.biomorphosis.content.block;
 
 import com.arcanc.biomorphosis.content.block.block_entity.BioBallisticOrganBlockEntity;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.BETypeReg;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticNetwork;
 import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.geometry.LoadedBlockShapes;
@@ -40,7 +40,7 @@ public abstract class BioBallisticOrganBlock extends BioNorphDependentBlock<BioB
 
 	protected BioBallisticOrganBlock(Properties props)
 	{
-		super(Registration.BETypeReg.BE_BALLISTIC_ORGAN, props);
+		super(BETypeReg.BE_BALLISTIC_ORGAN, props);
 	}
 
 	@Override

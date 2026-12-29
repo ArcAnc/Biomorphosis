@@ -12,7 +12,7 @@ package com.arcanc.biomorphosis.content.entity.ai.brain.behavior.guard;
 
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
 import com.arcanc.biomorphosis.content.entity.ai.brain.GuardBrain;
-import com.arcanc.biomorphosis.content.registration.Registration;
+import com.arcanc.biomorphosis.content.registration.AIReg;
 import com.arcanc.biomorphosis.data.tags.base.BioEntityTags;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
@@ -29,7 +29,7 @@ public class AttackEnemiesNearQueen extends Behavior<QueenGuard>
 {
 	public AttackEnemiesNearQueen()
 	{
-		super(Map.of(Registration.AIReg.QUEEN_GUARD_QUEEN_UUID.get(), MemoryStatus.REGISTERED));
+		super(Map.of(AIReg.QUEEN_GUARD_QUEEN_UUID.get(), MemoryStatus.REGISTERED));
 	}
 
 	@Override

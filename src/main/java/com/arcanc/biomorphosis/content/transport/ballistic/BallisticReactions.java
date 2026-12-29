@@ -10,6 +10,8 @@
 package com.arcanc.biomorphosis.content.transport.ballistic;
 
 import com.arcanc.biomorphosis.content.block.BioBallisticOrganBlock;
+import com.arcanc.biomorphosis.content.registration.InteractionTypeReg;
+import com.arcanc.biomorphosis.content.registration.TransportReg;
 import com.arcanc.biomorphosis.content.transport.*;
 import com.arcanc.biomorphosis.content.transport.ballistic.BallisticMedium.Flight;
 import com.arcanc.biomorphosis.content.transport.interaction.*;
@@ -68,9 +70,9 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 	{
 		LinkedHashMap<InteractionParticipant.Key, InteractionParticipant> participants = new LinkedHashMap<InteractionParticipant.Key, InteractionParticipant>();
 		actors(cargo, participants);
-		if (neighbors.isEmpty() && participants.get(new InteractionParticipant.Key(InteractionTypes.CARGO.get(), cargo.id()))
+		if (neighbors.isEmpty() && participants.get(new InteractionParticipant.Key(InteractionTypeReg.CARGO.get(), cargo.id()))
 				instanceof InteractionParticipant.Cargo item &&
-				InteractionCatalog.get(this.network.level).containsParticipantType(InteractionTypes.TRUNK.get()))
+				InteractionCatalog.get(this.network.level).containsParticipantType(InteractionTypeReg.TRUNK.get()))
 		{
 			TransportTree trunk = TransportTree.nearby(this.network.level, at, item);
 			if (trunk != null)
@@ -86,7 +88,7 @@ final class BallisticReactions implements InteractionEngine.ExposureHost
 		InteractionContact.Environment weather = new InteractionContact.Environment(level.getGameTime(), level.isRainingAt(pos),
 				level.isThundering(), level.getMaxLocalRawBrightness(pos), level.isDay() && level.canSeeSky(pos));
 		Vec3 axis = ((Flight)cargo.movement().orElseThrow()).velocity().normalize();
-		return new InteractionContact(cargo.id(), this.network.location(at), TransportRegistries.BALLISTIC.get(),
+		return new InteractionContact(cargo.id(), this.network.location(at), TransportReg.BALLISTIC.get(),
 				axis, weather, List.copyOf(participants.values()), VesselProfiles.Exchange.STANDARD);
 	}
 
