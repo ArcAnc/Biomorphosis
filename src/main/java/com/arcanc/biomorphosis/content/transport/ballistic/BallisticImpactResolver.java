@@ -32,7 +32,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-/** Select the first solid contact before any server action or reflection is applied. */
 final class BallisticImpactResolver
 {
 	private BallisticImpactResolver()

@@ -31,7 +31,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 
-/** A block tool action has no player, inventory or implicit right-click fallback. */
 record TransportToolUse(BlockView block, UseOnContext context, ItemAbility ability, BlockState expected)
 {
 	private static final Collection<ItemAbility> REGISTERED = ItemAbility.getActions();

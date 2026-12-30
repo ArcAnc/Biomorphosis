@@ -48,10 +48,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
 
-/** Builds bounded contact samples from the swept distances of a single movement tick. */
 final class PeristalticContacts
 {
 	private static final TagKey<Block> COLD = TagKey.create(Registries.BLOCK, Database.rl("transport/cold"));
@@ -182,7 +182,6 @@ final class PeristalticContacts
 			}
 			if (work.pairs.hasNext())
 				break;
-			// Poll the enclosing tissue even for a stationary cargo. Sample the swept path for local world contacts.
 			int steps = Math.clamp((int)Math.ceil(Math.abs(sweep.to() - sweep.from()) / 0.12), 0, 9);
 			while (work.step <= steps && samples.size() < limit)
 			{
@@ -246,7 +245,7 @@ final class PeristalticContacts
 		return new Sweep(id, edge, distance, distance, state.leg().forward());
 	}
 
-	private static List<Sweep> neighbors(Sweep sweep, NavigableMap<Double, List<Sweep>> lumen)
+	private static @Unmodifiable List<Sweep> neighbors(Sweep sweep, NavigableMap<Double, List<Sweep>> lumen)
 	{
 		return lumen.subMap(Math.min(sweep.from(), sweep.to()) - 1.05, true, Math.max(sweep.from(), sweep.to()) + 1.05, true).
 				values().stream().flatMap(List :: stream).filter(other -> !other.id().equals(sweep.id())).
@@ -373,7 +372,6 @@ final class PeristalticContacts
 				if (fluid.state().is(FluidTags.WATER))
 					result.add(Condition.WET);
 			}
-		// The submerged section is often hidden behind the lava surface.
 		if (!result.contains(Condition.HEATED) && touchesLava(level, path.points(), path.radius() + exchange.reach()))
 			result.add(Condition.HEATED);
 		return result;
@@ -412,7 +410,6 @@ final class PeristalticContacts
 			BlockState state = LoadedBlockShapes.state(level, pos).orElse(null);
 			if (state == null)
 				continue;
-			// The path can cross plant blocks whose collision shape is empty.
 			if (blocks && !state.isAir() && level.isAreaLoaded(pos, 1))
 			{
 				VoxelShape shape = state.getCollisionShape(level, pos);

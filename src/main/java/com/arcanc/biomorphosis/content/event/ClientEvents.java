@@ -63,9 +63,11 @@ import com.arcanc.biomorphosis.util.Database;
 import com.arcanc.biomorphosis.util.helper.MathHelper;
 import com.arcanc.biomorphosis.util.model.AnimatedTerrainModelLoader;
 import com.arcanc.biomorphosis.util.model.BioFluidStorageBakedModel;
+import com.arcanc.biomorphosis.util.model.ResidueCapsuleModel;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.block.BlockModelShaper;
+import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.PackOutput;
@@ -204,6 +206,7 @@ public final class ClientEvents
 				forEach(item ->
 				event.register(new DynamicFluidContainerModel.Colors(), item));
 		event.register(new DynamicFluidContainerModel.Colors(), ItemReg.FLUID_CAPSULE.get());
+		event.register(ResidueCapsuleModel :: color, ItemReg.CAPSULE_RESIDUE.get());
 		event.register((stack, layer) -> layer == 1 ? VesselTool.mode(stack).color() : -1, ItemReg.WRENCH.get());
 	}
 
@@ -342,5 +345,8 @@ public final class ClientEvents
 		event.getModels().computeIfPresent(
 				BlockModelShaper.stateToModelLocation(BlockReg.FLUID_STORAGE.get().defaultBlockState()),
 				(location, bakedModel) -> new BioFluidStorageBakedModel(bakedModel));
+		event.getModels().computeIfPresent(
+				ModelResourceLocation.inventory(ItemReg.CAPSULE_RESIDUE.getId()),
+				(location, bakedModel) -> new ResidueCapsuleModel(bakedModel));
 	}
 }

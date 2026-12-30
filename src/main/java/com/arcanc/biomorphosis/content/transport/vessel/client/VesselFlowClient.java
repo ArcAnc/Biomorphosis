@@ -39,7 +39,6 @@ public final class VesselFlowClient
 	{
 	}
 
-	/** Poll only while the tooltip is being collected. A missing reply is distinct from an empty vessel. */
 	public static @Nullable S2CVesselContents inspect(UUID vessel)
 	{
 		ClientLevel current = Minecraft.getInstance().level;

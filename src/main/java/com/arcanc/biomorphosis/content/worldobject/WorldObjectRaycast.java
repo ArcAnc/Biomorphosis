@@ -44,7 +44,6 @@ public final class WorldObjectRaycast
 				available, !player.isSpectator() && (VesselTool.isWrench(player.getMainHandItem()) || VesselTool.isWrench(player.getOffhandItem())));
 	}
 
-	/** Resolves the nearest object before the first world hit using the supplied block and fluid clipping policies. */
 	public static Optional<Hit> pick(WorldObjectIndex index, Level level, ClipContext ray, Predicate<WorldObjectSnapshot> available)
 	{
 		return pick(index, level, ray, available, false);
@@ -74,7 +73,6 @@ public final class WorldObjectRaycast
 		Vec3 visibleEnd = start.lerp(end, limit);
 		@Nullable Hit best = null;
 		@Nullable Hit mounted = null;
-		// The spatial index contains only the closed, physical bounds.
 		double margin = MathHelper.STANDARD_EPSILON + (preferReceptor ? ReceptorObject.RADIUS : 0);
 		for (WorldObjectSnapshot snapshot : index.query(new AABB(start, visibleEnd).inflate(margin)))
 		{
@@ -95,7 +93,6 @@ public final class WorldObjectRaycast
 			if (receptor)
 				mounted = candidate;
 		}
-		// Only override the mounting wall, never a different vessel or a distant bend.
 		if (best != null && mounted != null && best.snapshot().object() instanceof VesselObject vessel &&
 				mounted.snapshot().object() instanceof ReceptorObject receptor && receptor.anchor().object().equals(vessel.id()) &&
 				best.position().distanceTo(receptor.geometry().center()) <= 2 * vessel.path().radius() + ReceptorObject.RADIUS)

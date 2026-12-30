@@ -16,7 +16,6 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.List;
 
-/** A registered receptor strategy. Submit work to the planner without accessing resource owners. */
 public interface ReceptorMode
 {
 	String translationKey();

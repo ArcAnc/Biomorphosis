@@ -38,7 +38,6 @@ public record TransportLocation(ResourceKey<Level> dimension, Vec3 position)
 		return Double.isFinite(position.x) && Double.isFinite(position.y) && Double.isFinite(position.z);
 	}
 
-	/** Checks availability without requesting a chunk ticket. */
 	public boolean isAvailable(ServerLevel level)
 	{
 		if (!level.getServer().isSameThread())

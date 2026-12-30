@@ -13,7 +13,6 @@ import com.arcanc.biomorphosis.util.Database;
 
 import java.util.Locale;
 
-/** Outcome of the last scheduling attempt, or a current condition that prevents dispatch. */
 public enum ReceptorStatus
 {
 	WAITING,

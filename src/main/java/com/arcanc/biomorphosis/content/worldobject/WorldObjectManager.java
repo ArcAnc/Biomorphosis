@@ -22,11 +22,11 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
 import java.util.function.Consumer;
 
-/** Server-thread access to the spatial objects of one dimension. */
 public final class WorldObjectManager
 {
 	private static final int SUPPORT_LIMIT = 256;
@@ -106,29 +106,25 @@ public final class WorldObjectManager
 		return this.index.get(id);
 	}
 
-	/** Subscribes to committed changes for the lifetime of this dimension. */
 	public void observe(Consumer<Change> observer)
 	{
 		requireServerThread(this.level);
 		this.observers.add(observer);
 	}
 
-	/** A snapshot used to initialize a subsystem index. */
-	public List<WorldObjectSnapshot> ofType(WorldObjectType<?> type)
+	public @Unmodifiable List<WorldObjectSnapshot> ofType(WorldObjectType<?> type)
 	{
 		requireServerThread(this.level);
 		return this.index.all().stream().filter(snapshot -> snapshot.object().type() == type).toList();
 	}
 
-	/** Includes stored objects in unloaded chunks. */
-	public List<WorldObjectSnapshot> query(AABB bounds)
+	public @Unmodifiable List<WorldObjectSnapshot> query(AABB bounds)
 	{
 		requireServerThread(this.level);
 		return this.index.query(bounds);
 	}
 
-	/** Returns only dependents explicitly attached to this parent. */
-	public List<WorldObjectSnapshot> dependents(UUID parent)
+	public @Unmodifiable List<WorldObjectSnapshot> dependents(UUID parent)
 	{
 		requireServerThread(this.level);
 		List<WorldObjectSnapshot> result = new ArrayList<>();
@@ -176,13 +172,11 @@ public final class WorldObjectManager
 		return write(object, before);
 	}
 
-	/** Publishes a related set of additions and replacements only after all index limits have been checked. */
 	public boolean apply(List<Update> updates)
 	{
 		return apply(updates, List.of(), () -> {});
 	}
 
-	/** Commit prepared dependent state before publishing the new snapshots. */
 	public boolean apply(List<Update> updates, List<WorldObjectSnapshot> removals, Runnable commit)
 	{
 		requireServerThread(this.level);
@@ -286,7 +280,6 @@ public final class WorldObjectManager
 		return true;
 	}
 
-	/** Read-only inspection has a separate budget so it cannot block a player's tool action. */
 	public Optional<WorldObjectSnapshot> inspect(ServerPlayer player, UUID id)
 	{
 		return inspectHit(player, id).map(WorldObjectRaycast.Hit :: snapshot);
@@ -621,7 +614,6 @@ public final class WorldObjectManager
 		this.repairs.add(id);
 	}
 
-	/** Resume only when the missing chunk is available, even outside the old object bounds. */
 	public boolean waitForChunk(UUID id, BlockPos position)
 	{
 		requireServerThread(this.level);
@@ -645,7 +637,6 @@ public final class WorldObjectManager
 			});
 	}
 
-	/** Block events queued just before an unload or save may never have been processed. */
 	private void inspect(WorldObject.Adaptive adaptive)
 	{
 		AABB bounds = adaptive.bounds().inflate(1);

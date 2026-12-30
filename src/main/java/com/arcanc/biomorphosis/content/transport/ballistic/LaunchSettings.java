@@ -45,7 +45,6 @@ public record LaunchSettings(int items, int fluid, double mass)
 		return amount > 0 && amount >= (liquid ? this.fluid : this.items) && weight >= this.mass;
 	}
 
-	/** A read-only view of a single variant, limited by both the buffer and the shell. */
 	public record Buffer(Component name, int stored, int capacity, MassValues masses)
 	{
 		static final Buffer EMPTY = new Buffer(Component.empty(), 0, 0, new MassValues(0, 0));
@@ -72,7 +71,6 @@ public record LaunchSettings(int items, int fluid, double mass)
 			return BallisticImpactResolver.energy(mass(), speed);
 		}
 
-		/** First whole amount strictly above the energy cost, or zero if the variant cannot fit. */
 		public int required(double normalSpeed)
 		{
 			int low = 1;

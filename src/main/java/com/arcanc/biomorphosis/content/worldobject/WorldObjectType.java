@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.content.worldobject;
 
 import com.mojang.serialization.MapCodec;
 
-/** Both codecs must preserve the object's UUID, type, bounds and raytrace geometry. */
 public record WorldObjectType<T extends WorldObject>(MapCodec<T> storageCodec, MapCodec<T> viewCodec)
 {
 	public WorldObjectType(MapCodec<T> codec)

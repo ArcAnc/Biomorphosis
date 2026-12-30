@@ -103,7 +103,6 @@ final class PeristalticData extends SavedData
 		return encoded;
 	}
 
-	/** Heat is evaluated lazily. Repeated samples in a tick contribute only the strongest source. */
 	record Heat(double stored, long tick, double rate)
 	{
 		static final Heat COLD = new Heat(0, -1, 0);

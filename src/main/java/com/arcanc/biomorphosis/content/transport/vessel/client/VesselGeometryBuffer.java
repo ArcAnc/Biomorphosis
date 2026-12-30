@@ -18,7 +18,6 @@ import java.nio.ByteBuffer;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Shared geometry storage. Offsets are measured in vertices or indices, depending on the stride. */
 final class VesselGeometryBuffer implements AutoCloseable
 {
 	private final int stride;

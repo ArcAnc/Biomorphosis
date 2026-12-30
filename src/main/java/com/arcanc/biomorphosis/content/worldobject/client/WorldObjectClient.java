@@ -41,6 +41,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
 import java.util.Optional;
@@ -132,7 +133,6 @@ public final class WorldObjectClient
 		if (player == null || player.isSpectator() || level == null || game.level != level || game.screen != null)
 			return;
 
-		// A held attack can fire again after the server removes the receptor under the crosshair.
 		if (event.isAttack() && removingReceptor)
 		{
 			event.setCanceled(true);
@@ -167,7 +167,7 @@ public final class WorldObjectClient
 		}
 	}
 
-	public static List<WorldObjectSnapshot> query(AABB bounds)
+	public static @Unmodifiable List<WorldObjectSnapshot> query(AABB bounds)
 	{
 		return index.query(bounds);
 	}

@@ -1,0 +1,7 @@
+{
+    "parent": "neoforge:item/default",
+    "textures": {
+        "base": "biomorphosis:item/capsule_residue",
+        "fluid": "biomorphosis:item/mask/capsule_residue"
+    }
+}

@@ -16,7 +16,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Optional;
 
-/** A serializable attachment in the local coordinate system of a dimension. */
 public interface SpatialAttachment extends WorldObject.Attachment
 {
 	Codec<SpatialAttachment> CODEC = Codec.lazyInitialized(() ->
@@ -46,7 +45,6 @@ public interface SpatialAttachment extends WorldObject.Attachment
 		Optional<Frame> along(double distance, double roll);
 	}
 
-	/** A point with forward and up axes. Roll is expressed in radians. */
 	record Frame(Vec3 position, Vec3 forward, Vec3 up)
 	{
 		public static Frame oriented(Vec3 position, Vec3 direction, double roll)
@@ -70,7 +68,6 @@ public interface SpatialAttachment extends WorldObject.Attachment
 			return unit(up.subtract(forward.scale(up.dot(forward))));
 		}
 
-		/** Minimal rotation between tangents. At a reversal keep the previous normal as the rotation axis. */
 		public Frame transport(Vec3 position, Vec3 direction)
 		{
 			Vec3 tangent = unit(direction);

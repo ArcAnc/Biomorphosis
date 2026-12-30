@@ -26,7 +26,6 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
-/** Spleen slots are saved together with their source ledger, so claiming a cargo is a single save operation. */
 public final class CargoRecovery
 {
 	public static final int SLOTS = 9;
@@ -45,7 +44,6 @@ public final class CargoRecovery
 	private long indexedAt = Long.MIN_VALUE;
 	private final Map<UUID, List<TransportCargo>> byOwner = new HashMap<>();
 
-	/** Share one snapshot across all spleens. The ledger rechecks identity before each transfer. */
 	public List<TransportCargo> candidates(long time, UUID owner, Supplier<List<TransportCargo>> held)
 	{
 		if (this.indexedAt != time)
@@ -97,7 +95,6 @@ public final class CargoRecovery
 		return slots == null ? null : slots.get(slot);
 	}
 
-	/** A read-only ledger cannot prove that an apparently empty shared slot is free. */
 	public boolean available(UUID node, int slot, UUID id)
 	{
 		return this.writable.getAsBoolean() && slot >= 0 && slot < SLOTS && get(node, slot) == null &&
@@ -110,7 +107,6 @@ public final class CargoRecovery
 				(cargo.resource() instanceof StackResources.Item || cargo.resource() instanceof StackResources.Fluid);
 	}
 
-	/** A capability can call back into either recovery path before reporting its remainder. */
 	public Optional<TransportResource> transfer(TransportCargo cargo, Supplier<Optional<TransportResource>> insert)
 	{
 		if (!this.writable.getAsBoolean() || cargo.movement().isPresent() || this.stored.contains(cargo.id()) ||

@@ -29,6 +29,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -66,7 +67,6 @@ public final class BallisticFlightRenderer
 		changeLevel(RenderHelper.mc().level);
 		if (level == null || !level.dimension().location().equals(packet.dimension()))
 			return;
-		// Bound presentation latency when several server ticks arrive together.
 		if (PENDING.size() == 2)
 			PENDING.removeFirst();
 		PENDING.addLast(packet.segments());
@@ -78,7 +78,6 @@ public final class BallisticFlightRenderer
 		changeLevel(game.level);
 		if (game.isPaused())
 			return;
-		// Bridge a single late packet without extrapolating through a collision.
 		holding = !holding && !current.isEmpty() && PENDING.isEmpty();
 		if (!holding)
 			current = PENDING.isEmpty() ? List.of() : PENDING.removeFirst();
@@ -117,7 +116,6 @@ public final class BallisticFlightRenderer
 		buffers.endBatch(shell);
 	}
 
-	// The organ texture has 16px patches of muscle, bone and amber membrane.
 	private enum Tissue
 	{
 		MUSCLE(0, 0), BONE(48, 0), MEMBRANE(48, 16);
@@ -132,7 +130,6 @@ public final class BallisticFlightRenderer
 		}
 	}
 
-	// Local +Z points along the flight segment. Four swept ribs taper into the tail.
 	private record Ring(double z, double radius, double rib, Tissue tissue)
 	{
 		private Vec3 point(int side)
@@ -143,7 +140,7 @@ public final class BallisticFlightRenderer
 		}
 	}
 
-	private static List<Face> bake()
+	private static @Unmodifiable List<Face> bake()
 	{
 		List<BallisticFlightRenderer.Ring> rings = List.of(
 				new Ring(-0.23, 0, 0, Tissue.MEMBRANE),

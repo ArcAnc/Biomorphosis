@@ -25,6 +25,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.HashSet;
 import java.util.List;
@@ -114,105 +116,104 @@ public final class InteractionEffects
 				DAMAGE_SHELL, OPEN_SHELL, RELEASE, FELL_TREE, USE_ITEM_ABILITY, RANDOM_TICK_BLOCK, CHANGE_DIRECTION, REDIRECT, SOUND, PARTICLES).
 				forEach(Definition :: register);
 	}
-
-	/** Consumes the amount required by the role. */
-	public static InteractionEffect consume(InteractionReaction.Role participant)
+	
+	public static @Unmodifiable InteractionEffect consume(InteractionReaction.Role participant)
 	{
 		return consume(participant, participant.amount());
 	}
 
-	public static InteractionEffect consume(InteractionReaction.Role participant, int amount)
+	public static @Unmodifiable InteractionEffect consume(InteractionReaction.Role participant, int amount)
 	{
 		return CONSUME.create(new Quantity(participant.name(), amount));
 	}
 
-	public static InteractionEffect createCargo(TransportResource resource, InteractionReaction.Role origin)
+	public static @Unmodifiable InteractionEffect createCargo(TransportResource resource, InteractionReaction.Role origin)
 	{
 		return createCargo(resource, Optional.of(origin), InteractionRouting.Target.DEFAULT);
 	}
 
-	public static InteractionEffect createCargo(TransportResource resource, Optional<InteractionReaction.Role> origin,
+	public static @Unmodifiable InteractionEffect createCargo(TransportResource resource, Optional<InteractionReaction.Role> origin,
 												InteractionRouting.Target route)
 	{
 		return CREATE_CARGO.create(new Create(resource, origin.map(InteractionReaction.Role :: name), route));
 	}
 
-	public static InteractionEffect changeAmount(InteractionReaction.Role participant, int delta)
+	public static @Unmodifiable InteractionEffect changeAmount(InteractionReaction.Role participant, int delta)
 	{
 		return CHANGE_AMOUNT.create(new ChangeAmount(participant.name(), delta));
 	}
 
-	public static InteractionEffect changeComponents(InteractionReaction.Role participant, DataComponentPatch patch)
+	public static @Unmodifiable InteractionEffect changeComponents(InteractionReaction.Role participant, DataComponentPatch patch)
 	{
 		return CHANGE_COMPONENTS.create(new Components(participant.name(), patch));
 	}
 
-	public static InteractionEffect merge(InteractionReaction.Role into, InteractionReaction.Role from)
+	public static @Unmodifiable InteractionEffect merge(InteractionReaction.Role into, InteractionReaction.Role from)
 	{
 		return MERGE.create(new Merge(into.name(), from.name()));
 	}
 
-	public static InteractionEffect split(InteractionReaction.Role participant, int amount, InteractionRouting.Target route)
+	public static @Unmodifiable InteractionEffect split(InteractionReaction.Role participant, int amount, InteractionRouting.Target route)
 	{
 		return SPLIT.create(new Split(participant.name(), amount, route));
 	}
 
-	public static InteractionEffect damageObject(InteractionReaction.Role participant, float damage)
+	public static @Unmodifiable InteractionEffect damageObject(InteractionReaction.Role participant, float damage)
 	{
 		return DAMAGE_OBJECT.create(new Damage(participant.name(), damage));
 	}
 
-	public static InteractionEffect ruptureVessel(InteractionReaction.Role participant)
+	public static @Unmodifiable InteractionEffect ruptureVessel(InteractionReaction.Role participant)
 	{
 		return RUPTURE_VESSEL.create(participant.name());
 	}
 
-	public static InteractionEffect damageShell(InteractionReaction.Role participant, float damage)
+	public static @Unmodifiable InteractionEffect damageShell(InteractionReaction.Role participant, float damage)
 	{
 		return DAMAGE_SHELL.create(new Damage(participant.name(), damage));
 	}
 
-	public static InteractionEffect openShell(InteractionReaction.Role participant)
+	public static @Unmodifiable InteractionEffect openShell(InteractionReaction.Role participant)
 	{
 		return OPEN_SHELL.create(participant.name());
 	}
 
-	public static InteractionEffect release(InteractionReaction.Role participant, int amount)
+	public static @Unmodifiable InteractionEffect release(InteractionReaction.Role participant, int amount)
 	{
 		return RELEASE.create(new Quantity(participant.name(), amount));
 	}
 
-	public static InteractionEffect fellTree(InteractionReaction.Role axe, InteractionReaction.Role trunk)
+	public static @Unmodifiable InteractionEffect fellTree(InteractionReaction.Role axe, InteractionReaction.Role trunk)
 	{
 		return FELL_TREE.create(new Tool(axe.name(), trunk.name()));
 	}
 
-	public static InteractionEffect useItemAbility(InteractionReaction.Role item, InteractionReaction.Role block)
+	public static @Unmodifiable InteractionEffect useItemAbility(InteractionReaction.Role item, InteractionReaction.Role block)
 	{
 		return USE_ITEM_ABILITY.create(new Tool(item.name(), block.name()));
 	}
 
-	public static InteractionEffect randomTickBlock(InteractionReaction.Role participant)
+	public static @Unmodifiable InteractionEffect randomTickBlock(InteractionReaction.Role participant)
 	{
 		return RANDOM_TICK_BLOCK.create(participant.name());
 	}
 
-	public static InteractionEffect changeDirection(InteractionReaction.Role participant, Vec3 direction)
+	public static @Unmodifiable InteractionEffect changeDirection(InteractionReaction.Role participant, Vec3 direction)
 	{
 		return CHANGE_DIRECTION.create(new Direction(participant.name(), direction));
 	}
 
-	public static InteractionEffect redirect(InteractionReaction.Role participant, InteractionRouting.Target target)
+	public static @Unmodifiable InteractionEffect redirect(InteractionReaction.Role participant, InteractionRouting.Target target)
 	{
 		return REDIRECT.create(new Redirect(participant.name(), target));
 	}
 
-	public static InteractionEffect sound(Holder<SoundEvent> sound, float volume, float pitch)
+	public static @Unmodifiable InteractionEffect sound(Holder<SoundEvent> sound, float volume, float pitch)
 	{
 		return SOUND.create(new Sound(sound, volume, pitch));
 	}
 
-	public static InteractionEffect particles(ParticleOptions particles, int count, double spread)
+	public static @Unmodifiable InteractionEffect particles(ParticleOptions particles, int count, double spread)
 	{
 		return PARTICLES.create(new Particles(particles, count, spread));
 	}

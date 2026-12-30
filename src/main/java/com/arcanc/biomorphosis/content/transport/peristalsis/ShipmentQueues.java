@@ -29,7 +29,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** Vessel membership survives suspension. Only the two active queues spend the movement budget. */
 final class ShipmentQueues implements VesselTopology.Listener
 {
 	private static final int SHIPMENT_BUDGET = 256;
@@ -156,7 +155,6 @@ final class ShipmentQueues implements VesselTopology.Listener
 		}
 	}
 
-	/** Rotate components first so another owner cannot multiply a physical network's share. */
 	private final class Lane
 	{
 		private final LinkedHashMap<Long, Network> networks = new LinkedHashMap<>();
@@ -214,7 +212,6 @@ final class ShipmentQueues implements VesselTopology.Listener
 					this.networks.putLast(network.id, network);
 			}
 
-			// Restore only after selection. Spare slots may go to any group, never to the same cargo twice.
 			for (int index = start; index < batch.size(); index++)
 			{
 				TransportCargo cargo = batch.get(index).cargo();
@@ -229,7 +226,6 @@ final class ShipmentQueues implements VesselTopology.Listener
 				bucket.restore(cargo);
 				if (index == network.preferred)
 				{
-					// Both entries are already restored, so first access does not reorder the waiting lists.
 					if (network.first != index)
 						Collections.swap(batch, network.first, index);
 					ticket.lastFirst = this.round;
@@ -266,7 +262,6 @@ final class ShipmentQueues implements VesselTopology.Listener
 			this.id = id;
 		}
 
-		// Power may run out after one move. Rotate first access without changing any domain's quota.
 		private void consider(long round, int index, long lastFirst)
 		{
 			if (this.round != round)
@@ -340,7 +335,6 @@ final class ShipmentQueues implements VesselTopology.Listener
 			UUID id = this.turn == 0 || this.uniform != null ? this.oldest.getFirst() : this.priorities.lastEntry().getValue().getFirst();
 			Shipment shipment = shipments.get(id);
 			this.oldest.addLast(id);
-			// Equal priorities need only a rotation. Mixed queues temporarily exclude selected IDs.
 			if (this.uniform != null)
 				this.uniform.addLast(id);
 			else

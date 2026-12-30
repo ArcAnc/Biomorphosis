@@ -27,7 +27,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Builds one stream of shader records and indirect commands for the visible meshes. */
 final class VesselRenderBatch implements AutoCloseable
 {
 	private static final int STORAGE_BINDING = 0;
@@ -114,7 +113,6 @@ final class VesselRenderBatch implements AutoCloseable
 			bindArray(size);
 			if (this.frameBuffer == 0)
 				this.frameBuffer = GL15.glGenBuffers();
-			// Shader records and indirect commands share one upload. The shader only reads the prefix.
 			GL15.glBindBuffer(GL40.GL_DRAW_INDIRECT_BUFFER, this.frameBuffer);
 			GL15.glBufferData(GL40.GL_DRAW_INDIRECT_BUFFER, frame, GL15.GL_STREAM_DRAW);
 			GL30.glBindBufferRange(GL43.GL_SHADER_STORAGE_BUFFER, STORAGE_BINDING, this.frameBuffer, 0, commandOffset);
@@ -176,7 +174,6 @@ final class VesselRenderBatch implements AutoCloseable
 			GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.instanceBuffer);
 			GL15.glBufferData(GL15.GL_ARRAY_BUFFER, slots.flip(), GL15.GL_STATIC_DRAW);
 			GL20.glEnableVertexAttribArray(INSTANCE_ATTRIBUTE);
-			// The draw command's baseInstance selects a frame record on OpenGL 4.3.
 			GL30.glVertexAttribIPointer(INSTANCE_ATTRIBUTE, 1, GL11.GL_UNSIGNED_INT, Integer.BYTES, 0L);
 			GL33.glVertexAttribDivisor(INSTANCE_ATTRIBUTE, 1);
 			this.instanceCapacity = capacity;

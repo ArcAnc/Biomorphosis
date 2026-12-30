@@ -16,7 +16,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.function.Predicate;
 
-/** Codecs and default physical properties for a registered resource. */
 public record TransportResourceType<R extends TransportResource>(
 		MapCodec<R> codec, StreamCodec<RegistryFriendlyByteBuf, R> streamCodec,
 		ResourceLocation unit, double defaultUnitVolume, Predicate<ResourceLocation> knownVariant)

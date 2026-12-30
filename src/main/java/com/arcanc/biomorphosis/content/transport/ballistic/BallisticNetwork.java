@@ -338,7 +338,6 @@ public final class BallisticNetwork
 	{
 		if (!endpoint.available(this.level))
 			return Optional.of(cargo.resource());
-		// A move within the ledger may use the slot being vacated by this cargo.
 		if (endpoint instanceof BlockTransportEndpoint block && live(block.block().pos(), false) &&
 				block.side().getAxis().isHorizontal() && endpoint.resourceTypes().contains(cargo.resource().type()))
 			return cargo.resource().reducedBy(insert(block.block().pos(), cargo.resource(), false, true));
@@ -384,7 +383,6 @@ public final class BallisticNetwork
 
 	private void pullPayload(BlockPos pos, boolean liquid)
 	{
-		// Leave room for a retained portion if an external handler executes a different transfer than it simulated.
 		if (this.data.resources() >= BallisticData.MAX_RESOURCES)
 			return;
 		int limit = liquid ? FLUID_LIMIT : ITEM_LIMIT;
@@ -485,7 +483,6 @@ public final class BallisticNetwork
 
 	private boolean reusable(Organ organ, Shot shot)
 	{
-		// Organ records are replaced on every stock, settings or aim change.
 		TransportCargo cargo = shot.cargo();
 		if (organ != shot.source() || TransportDefinitions.get(this.level) != shot.definitions() ||
 				waitingAt(organ.pos()) >= MAX_WAITING_PER_LAUNCHER ||
@@ -667,7 +664,6 @@ public final class BallisticNetwork
 		return domain.equals(TransportDomain.NEUTRAL) ? Math.min(16, DOMAIN_FLIGHTS) : DOMAIN_FLIGHTS;
 	}
 
-	/** Rebuild from all dimensional ledgers before awarding any new reservations. */
 	private static void schedule(ServerTickEvent.Post event)
 	{
 		BallisticNetwork root = get(event.getServer().overworld());
@@ -730,7 +726,6 @@ public final class BallisticNetwork
 		return true;
 	}
 
-	// A phase shell only uses already loaded, aligned portal pairs. Never ask PortalForcer to locate or create a portal.
 	private boolean transfer(Movement move, TransportCargo cargo, Flight flight)
 	{
 		if (this.level.dimension() != Level.OVERWORLD && this.level.dimension() != Level.NETHER)
@@ -887,7 +882,6 @@ public final class BallisticNetwork
 				}
 			}
 		ArrayList<InteractionContact> samples = new ArrayList<InteractionContact>();
-		// Resolve using pre-tick positions and clips before updating either of the two owners.
 		Map<UUID, BallisticNetwork.Collision> collisions = pairCollisions(moves);
 		HashMap<UUID, TransportCargo> moments = new HashMap<UUID, TransportCargo>();
 		for (BallisticNetwork.Movement move : moves)
@@ -949,7 +943,6 @@ public final class BallisticNetwork
 					caught.add(cargo.id());
 					continue;
 				}
-				// A reaction or a block callback can invalidate admission after the sweep.
 				motion = Objects.requireNonNull(motion.bypass());
 				flight = motion.step().state();
 				cargo = cargo.revise(cargo.resource(), cargo.recipient(), location(motion.step().sweep().getLast()),
@@ -1021,7 +1014,6 @@ public final class BallisticNetwork
 		return true;
 	}
 
-	/** Remove the moving record before invoking callbacks. Only an undelivered remainder becomes recoverable. */
 	void finish(TransportCargo cargo)
 	{
 		ServerPlayer owner = cargo.origin().owner().map(this.level.getServer().getPlayerList() :: getPlayer).orElse(null);
@@ -1072,20 +1064,17 @@ public final class BallisticNetwork
 		}
 	}
 
-	/** Recording exposure alone must not prevent portal travel. */
 	private static boolean sameFlight(TransportCargo current, TransportCargo moved)
 	{
 		return current == moved || current.resource() == moved.resource() && current.movement().equals(moved.movement()) &&
 				current.position().equals(moved.position()) && current.recipient().equals(moved.recipient());
 	}
 
-	// Include the final segment even when a reaction or receiver consumes the cargo this tick.
 	private void sendFlights(List<Movement> moves, Map<UUID, TransportCargo> moments, Set<UUID> caught)
 	{
 		ArrayList<S2CBallisticFlight.Segment> segments = new ArrayList<S2CBallisticFlight.Segment>(moves.size());
 		for (BallisticNetwork.Movement move : moves)
 		{
-			// Only a successful catch pulls the capsule from the capture boundary into the cup.
 			Vec3 end = caught.contains(move.before().id()) ? BallisticSweep.membrane(move.motion().capture().orElseThrow().pos()) :
 					moments.get(move.before().id()).position().position();
 			BallisticMedium.Flight flight = (Flight)move.before().movement().orElseThrow();
@@ -1102,7 +1091,6 @@ public final class BallisticNetwork
 		}
 	}
 
-	/** Resolve arrivals and pair impacts in time order, using only this tick's receiver contents. */
 	private final class Arrivals
 	{
 		private final List<Movement> moves;
@@ -1153,32 +1141,23 @@ public final class BallisticNetwork
 					arrivals = new Arrivals(moves);
 				arrivals.pending.add(i);
 			}
-		return pairCollisions(moves, true, arrivals).collisions();
+		return pairCollisions(moves, arrivals);
 	}
 
-	/** The exhaustive path is retained as a reference for GameTests. */
-	static CollisionReport pairCollisions(List<Movement> moves, boolean indexed)
+	private static Map<UUID, Collision> pairCollisions(List<Movement> moves, @Nullable Arrivals arrivals)
 	{
-		return pairCollisions(moves, indexed, null);
-	}
-
-	private static CollisionReport pairCollisions(List<Movement> moves, boolean indexed, @Nullable Arrivals arrivals)
-	{
-		int candidates = 0;
-		int clips = 0;
 		Map<UUID, Collision> result = new HashMap<>();
 		ArrayList<BallisticNetwork.Pair> ordered = new ArrayList<Pair>();
 		HashMap<BlockPos, List<BallisticNetwork.Movement>> cells = new HashMap<BlockPos, List<Movement>>();
 		Geometries.Sphere radius = new Geometries.Sphere(Vec3.ZERO, 2 * BallisticSweep.RADIUS);
 		for (Movement candidate : moves)
 		{
-			// A rejected capture can still collide later along the original sweep.
 			Motion bypass = candidate.motion().bypass();
 			Movement move = arrivals == null || bypass == null ? candidate : new Movement(candidate.before(), bypass);
 			HashSet<UUID> seen = new HashSet<UUID>();
 			AABB bounds = new AABB(move.start(), move.at(move.stopTime())).inflate(BallisticSweep.RADIUS);
-			BlockPos min = indexed ? BlockPos.containing(bounds.minX / 2, bounds.minY / 2, bounds.minZ / 2) : BlockPos.ZERO;
-			BlockPos max = indexed ? BlockPos.containing(bounds.maxX / 2, bounds.maxY / 2, bounds.maxZ / 2) : BlockPos.ZERO;
+			BlockPos min = BlockPos.containing(bounds.minX / 2, bounds.minY / 2, bounds.minZ / 2);
+			BlockPos max = BlockPos.containing(bounds.maxX / 2, bounds.maxY / 2, bounds.maxZ / 2);
 			for (BlockPos cell : BlockPos.betweenClosed(min, max))
 			{
 				List<BallisticNetwork.Movement> bucket = cells.computeIfAbsent(cell.immutable(), ignored -> new ArrayList<>());
@@ -1186,7 +1165,6 @@ public final class BallisticNetwork
 				{
 					if (!seen.add(other.before().id()))
 						continue;
-					candidates++;
 					boolean first = move.before().id().compareTo(other.before().id()) < 0;
 					BallisticNetwork.Movement a = first ? move : other;
 					BallisticNetwork.Movement b = first ? other : move;
@@ -1195,7 +1173,6 @@ public final class BallisticNetwork
 					if (initial.dot(delta) >= 0)
 						continue;
 					double limit = Math.min(a.stopTime(), b.stopTime());
-					clips++;
 					double hit = radius.clip(initial, initial.add(delta.scale(limit)));
 					if (Double.isFinite(hit))
 						ordered.add(new Pair(a, b, hit * limit));
@@ -1226,11 +1203,7 @@ public final class BallisticNetwork
 		}
 		if (arrivals != null)
 			arrivals.before(Double.POSITIVE_INFINITY, result);
-		return new CollisionReport(result, candidates, clips);
-	}
-
-	record CollisionReport(Map<UUID, Collision> collisions, int candidates, int clips)
-	{
+		return result;
 	}
 
 	private static TransportCargo collide(Movement move, Collision collision)

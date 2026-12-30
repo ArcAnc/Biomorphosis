@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-/** Install a provider on the server thread. Already launched cargo keeps its domain. */
 public final class TransportDomainResolver
 {
 	private static final Map<MinecraftServer, Provider> PROVIDERS = new WeakHashMap<>();

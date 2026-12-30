@@ -30,7 +30,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Server-side matching and contact clocks. Instantiate once per loaded dimension or medium. */
 public final class InteractionEngine
 {
 	private static final int MAX_SAMPLES = 256;
@@ -66,7 +65,6 @@ public final class InteractionEngine
 				this.held.add(actor.key().id());
 	}
 
-	/** The host must validate live ownership and placement and commit the draft atomically for its own resources. */
 	public interface Host
 	{
 		default VesselWall wall(UUID space)
@@ -74,7 +72,6 @@ public final class InteractionEngine
 			return VesselWall.OPEN;
 		}
 
-		/** A partial sweep cannot confirm separation. */
 		default boolean complete(UUID id)
 		{
 			return true;
@@ -110,7 +107,6 @@ public final class InteractionEngine
 		}
 	}
 
-	/** Prepare one explicitly enabled physical contact without recording an ongoing encounter. */
 	public static Optional<InteractionExecutionPlan> impact(ServerLevel level, InteractionContact contact, double speed)
 	{
 		InteractionCatalog catalog = InteractionCatalog.get(level);
@@ -165,7 +161,6 @@ public final class InteractionEngine
 				break;
 			this.searches.addLast(new Search(contact));
 		}
-		// A deferred separation no longer has a live track, but still occupies its slot.
 		int available = MAX_TRACKED - this.tracks.size();
 		for (Pending candidate : this.retries.values())
 			if (candidate.ending())
@@ -306,7 +301,6 @@ public final class InteractionEngine
 			{
 				if (!reaction.effects().stream().allMatch(effect -> effect.plan(plan)))
 					continue;
-				// Count each block of a multi-block cut against the reaction budget.
 				int extra = plan.commitCost() - 1;
 				if (attempts + extra > MAX_COMMITS)
 				{
@@ -398,7 +392,6 @@ public final class InteractionEngine
 		}
 	}
 
-	/** Iterative depth-first search. Each depth retains its next untested actor. */
 	private static final class Bindings
 	{
 		private final int[] next = new int[InteractionContact.MAX_PARTICIPANTS];
@@ -434,7 +427,6 @@ public final class InteractionEngine
 					this.depth++;
 					continue;
 				}
-				// Exhaust trailing misses without suspending a complete page of exactly four matches.
 				if (matches.size() == MAX_BINDINGS)
 				{
 					this.next[this.depth]--;
@@ -463,7 +455,6 @@ public final class InteractionEngine
 	private record Track(InteractionCatalog.Entry entry, InteractionContact contact, Map<String, InteractionParticipant> roles,
 						 long observed, long duration, long lastApplied)
 	{
-		/** Separation uses the last contact point and the current cargo, never an old route. */
 		Track ending(Host host)
 		{
 			if (!(host instanceof ExposureHost storage))

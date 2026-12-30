@@ -143,7 +143,6 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 		int direction = high ? -1 : 1;
 		for (int ticks = high ? MAX_TICKS : MIN_TICKS; ticks >= MIN_TICKS && ticks <= MAX_TICKS; ticks += direction)
 		{
-			// The muzzle lies on the initial velocity axis. Remove the barrel length before dividing by flight time.
 			Vec3 displacement = delta.add(0, GRAVITY * ticks * (ticks - 1) * 0.5, 0);
 			double distance = displacement.length();
 			if (launcher != null && distance <= BallisticSweep.BARREL_LENGTH)
@@ -191,7 +190,6 @@ public final class BallisticMedium implements TransportMedium<BallisticMedium.Fl
 	{
 	}
 
-	/** One blocked segment per preferred arc suffices to rule it out again at launch. */
 	static final class PathChecks
 	{
 		private final List<Segment> rejected = new ArrayList<>();

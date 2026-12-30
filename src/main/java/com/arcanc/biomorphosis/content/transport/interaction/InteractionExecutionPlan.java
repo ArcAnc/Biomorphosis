@@ -22,6 +22,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,7 +35,6 @@ import java.util.UUID;
 import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
-/** Private draft for a single, deterministic role binding. A rejected plan is discarded in full. */
 public final class InteractionExecutionPlan
 {
 	private static final ThreadLocal<InteractionExecutionPlan> ACTIVE_ACTION = new ThreadLocal<>();
@@ -82,27 +82,27 @@ public final class InteractionExecutionPlan
 		return Optional.ofNullable(this.roles.get(role));
 	}
 
-	public Map<Key, Change> changes()
+	public @Unmodifiable Map<Key, Change> changes()
 	{
 		return Collections.unmodifiableMap(this.changes);
 	}
 
-	public List<Product> products()
+	public @Unmodifiable List<Product> products()
 	{
 		return Collections.unmodifiableList(this.products);
 	}
 
-	public List<Impact> impacts()
+	public @Unmodifiable List<Impact> impacts()
 	{
 		return List.copyOf(this.impacts.values());
 	}
 
-	public List<Presentation> presentations()
+	public @Unmodifiable List<Presentation> presentations()
 	{
 		return Collections.unmodifiableList(this.presentations);
 	}
 
-	public List<ExternalStep> externalSteps()
+	public @Unmodifiable List<ExternalStep> externalSteps()
 	{
 		return Collections.unmodifiableList(this.external);
 	}
@@ -112,7 +112,6 @@ public final class InteractionExecutionPlan
 		return this.routing;
 	}
 
-	/** An unaddressed product may inherit recovery rights only when every contributing cargo agrees. */
 	public TransportCargo.Origin productOrigin(Product product)
 	{
 		if (product.origin().orElse(null) instanceof InteractionParticipant.Cargo source)
@@ -151,7 +150,6 @@ public final class InteractionExecutionPlan
 				change(role, Optional.of(result));
 	}
 
-	/** One guarded world mutation, executed after capacity checks and before writing cargo. */
 	public boolean act(BooleanSupplier action)
 	{
 		if (this.action != null || this.tool != null || this.cut != null)
@@ -170,7 +168,6 @@ public final class InteractionExecutionPlan
 		this.cut = trunk.plan(this.level, remaining);
 		if (this.cut == null)
 			return false;
-		// Leaf callbacks must not interrupt the commit of the axe's durability.
 		if (this.cut.complete() && !defer(new ExternalStep(level -> true, this.cut :: clearLeaves)))
 			return false;
 		return change(item, remaining.isEmpty() ? Optional.empty() : Optional.of(new StackResources.Item(remaining)));
@@ -213,7 +210,6 @@ public final class InteractionExecutionPlan
 		return this.cut == null ? 1 : this.cut.logs().size();
 	}
 
-	/** Called after validating storage and immediately before writing the prepared cargo changes. */
 	public boolean applyAction()
 	{
 		if (this.attempted || !this.level.getServer().isSameThread())
@@ -226,7 +222,6 @@ public final class InteractionExecutionPlan
 		return this.tool == null || withDropPoint(() -> this.tool.apply(this.level));
 	}
 
-	/** Position new loot before the level indexes it. Never search for or move existing drops. */
 	public static void positionDrop(EntityJoinLevelEvent event)
 	{
 		if (!(event.getEntity() instanceof ItemEntity item) || event.loadedFromDisk() || event.getLevel().isClientSide())
@@ -255,7 +250,6 @@ public final class InteractionExecutionPlan
 				ACTIVE_ACTION.remove();
 			else
 				ACTIVE_ACTION.set(previous);
-			// Shearing and other callbacks can add scatter after addFreshEntity returns.
 			if (this.drops != null)
 			{
 				for (ItemEntity item : this.drops)
@@ -399,10 +393,6 @@ public final class InteractionExecutionPlan
 		return this.presentations.size() < MAX_EXTERNAL && this.presentations.add(presentation);
 	}
 
-	/**
-	 * For registered Java effects with external state. Validate without mutation. A failure after
-	 * the resource commit is reported and stops subsequent external steps. The commit is retained.
-	 */
 	public boolean defer(ExternalStep step)
 	{
 		if (this.external.size() >= MAX_EXTERNAL)

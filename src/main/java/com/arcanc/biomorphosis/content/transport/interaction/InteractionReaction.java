@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** Roles are distinct identities, even when two roles use the same type or predicate. */
 public record InteractionReaction(int priority, List<Role> participants, List<InteractionCondition> conditions,
 								  InteractionTrigger trigger, List<InteractionEffect> effects,
 								  InteractionRouting.Target result, InteractionRouting.Policy routing, boolean reserveContact,

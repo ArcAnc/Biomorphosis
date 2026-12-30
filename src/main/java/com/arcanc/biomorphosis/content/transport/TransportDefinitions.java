@@ -92,7 +92,6 @@ public final class TransportDefinitions
 						DataResult.success(entry) : DataResult.error(() -> "Invalid transport mass selector or value"));
 	}
 
-	/** Unit mass is per item or millibucket. Profiles are fixed when the world opens. */
 	public double mass(TransportResource resource, Optional<ResourceLocation> shell)
 	{
 		return masses(resource, shell).total(resource.amount());

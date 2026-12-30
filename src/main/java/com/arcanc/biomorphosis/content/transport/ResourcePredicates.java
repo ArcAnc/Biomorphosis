@@ -22,6 +22,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
 
@@ -242,7 +243,7 @@ public final class ResourcePredicates
 		}
 	}
 
-	private static List<ResourcePredicate> checked(List<ResourcePredicate> predicates)
+	private static @Unmodifiable List<ResourcePredicate> checked(List<ResourcePredicate> predicates)
 	{
 		if (predicates.isEmpty() || predicates.size() > MAX_CHILDREN)
 			throw new IllegalArgumentException("Expected 1 to " + MAX_CHILDREN + " child predicates");

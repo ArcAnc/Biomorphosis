@@ -271,7 +271,6 @@ public class FluidCapsuleItem extends BioBaseItem
 		level.playSound(null, pos, sound == null ? SoundEvents.BUCKET_FILL : sound, SoundSource.PLAYERS, 1.0f, 1.0f);
 	}
 
-	/** A single-use remainder, never refilled or returned as an empty container. */
 	public static final class Residue extends BioBaseItem
 	{
 		public Residue(Properties properties)

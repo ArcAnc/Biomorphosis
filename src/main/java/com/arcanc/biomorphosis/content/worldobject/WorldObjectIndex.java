@@ -14,6 +14,7 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.AABB;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -66,7 +67,6 @@ public final class WorldObjectIndex
 
 	boolean apply(List<WorldObjectSnapshot> before, List<WorldObjectSnapshot> after)
 	{
-		// Resolve bounds before changing the live index, including invalid bounds that throw.
 		for (WorldObjectSnapshot snapshot : after)
 			coveredChunks(snapshot.object().bounds(), MAX_OBJECT_CHUNKS);
 		for (WorldObjectSnapshot snapshot : before)
@@ -107,7 +107,7 @@ public final class WorldObjectIndex
 		return false;
 	}
 
-	public List<WorldObjectSnapshot> query(AABB bounds)
+	public @Unmodifiable List<WorldObjectSnapshot> query(AABB bounds)
 	{
 		Set<UUID> seen = new HashSet<>();
 		List<WorldObjectSnapshot> results = new ArrayList<>();
@@ -123,6 +123,7 @@ public final class WorldObjectIndex
 		return List.copyOf(results);
 	}
 
+	@Unmodifiable
 	List<WorldObjectSnapshot> inChunk(long chunk)
 	{
 		return this.byChunk.getOrDefault(chunk, Set.of()).stream().
@@ -137,12 +138,13 @@ public final class WorldObjectIndex
 		return entry == null ? Set.of() : entry.chunks();
 	}
 
+	@Unmodifiable
 	Collection<WorldObjectSnapshot> all()
 	{
 		return this.byId.values().stream().map(Entry :: snapshot).toList();
 	}
 
-	private static Set<Long> coveredChunks(AABB bounds, int limit)
+	private static @Unmodifiable Set<Long> coveredChunks(AABB bounds, int limit)
 	{
 		if (!(valid(bounds.minX) && valid(bounds.minY) && valid(bounds.minZ) &&
 				valid(bounds.maxX) && valid(bounds.maxY) && valid(bounds.maxZ)))

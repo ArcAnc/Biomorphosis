@@ -18,7 +18,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Optional;
 
-/** Medium behavior runs on the server thread. Planning never consumes the cargo. */
 public interface TransportMedium<S extends TransportMedium.State>
 {
 	MapCodec<S> stateCodec();
@@ -29,7 +28,6 @@ public interface TransportMedium<S extends TransportMedium.State>
 
 	Step<S> advance(ServerLevel level, TransportCargo cargo, S state);
 
-	/** Supplies at most limit potential contacts for a later interaction pass. */
 	List<? extends Contact> contacts(ServerLevel level, TransportCargo cargo, Step<S> step, int limit);
 
 	default Optional<TransportCargo> start(ServerLevel level, TransportCargo cargo, Launch launch)
@@ -54,7 +52,6 @@ public interface TransportMedium<S extends TransportMedium.State>
 		return cargo.withoutMovement();
 	}
 
-	/** The owner replaces the original cargo only after the receiving medium accepts it. */
 	default Optional<TransportCargo> handOff(ServerLevel level, TransportCargo cargo, TransportMedium<?> target, Launch launch)
 	{
 		if (cargo.movement().filter(state -> state.medium() == this).isEmpty())
@@ -84,7 +81,6 @@ public interface TransportMedium<S extends TransportMedium.State>
 		}
 	}
 
-	/** Ordered sweep in the cargo's dimension, including the initial and final positions. */
 	record Step<S extends State>(S state, List<Vec3> sweep, boolean arrived)
 	{
 		public Step

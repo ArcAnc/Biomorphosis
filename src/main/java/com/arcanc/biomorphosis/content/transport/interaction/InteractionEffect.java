@@ -15,7 +15,6 @@ import com.mojang.serialization.MapCodec;
 
 import java.util.Set;
 
-/** Effects describe changes to the draft. Only the medium's validated commit owns the live resources. */
 public interface InteractionEffect
 {
 	Codec<InteractionEffect> CODEC = Codec.lazyInitialized(() -> InteractionTypeReg.EFFECTS.byNameCodec().

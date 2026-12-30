@@ -24,9 +24,6 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * A bounded snapshot of one nearby preview; never part of the block entity's tracking-chunk update tag.
- */
 public record S2CMorpherContents(ResourceKey<Level> dimension, BlockPos position, boolean visible,
 								 List<ItemStack> items) implements IPacket
 {

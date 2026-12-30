@@ -28,6 +28,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -49,7 +50,6 @@ import java.util.WeakHashMap;
 
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.SIMULATE;
 
-/** Collects receptor behavior and allocates bounded work against the shared physical graph. */
 final class ReceptorPlanner implements ReceptorMode.Planner
 {
 	private static final int WORK_BUDGET = 24;
@@ -95,7 +95,6 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 	{
 	}
 
-	/** New searches follow service order. An unfinished pass keeps its own stable ordering. */
 	private static final class Candidates
 	{
 		private final List<ReceptorObject> ordered;
@@ -261,7 +260,6 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		this.next.merge(id, this.level.getGameTime() + delay, Math :: max);
 	}
 
-	/** A long return may have consumed the entire delay before the source accepted it. */
 	void returned(UUID id)
 	{
 		Integer delay = this.retryDelay.get(id);
@@ -281,7 +279,6 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 
 	void expireSearches(long time)
 	{
-		// Allow one work rotation beyond the longest servo interval before idle cleanup.
 		long cutoff = time - Math.ceilDiv(this.work.size(), WORK_BUDGET);
 		for (int index = 0; index < WORK_BUDGET && expiredSearch(cutoff); index++)
 			this.searches.pollFirstEntry();
@@ -470,7 +467,6 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 			for (int i = 0; i < variants.size(); i++)
 				if (this.previous.sameVariant(variants.get(i)))
 					return (i + 1) % variants.size();
-			// When the last stack was exhausted, its successor moved into the same position.
 			return this.index % variants.size();
 		}
 	}
@@ -696,16 +692,13 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		if (best != null)
 			return new ReceiverSearch(Optional.of(best), false);
 		boolean complete = end == candidates.size() && unresolved < 0;
-		// Keep an exhausted multi-page direction until the opposite direction finishes too.
 		if (complete && (!key.kind().product() || progress == null))
 			return ReceiverSearch.NONE;
 
-		// Finish scanning later candidates even when an earlier path is still being built.
 		boolean restart = !complete && end == candidates.size();
 		long now = this.level.getGameTime();
 		if (this.searches.size() >= SEARCH_LIMIT)
 		{
-			// Keep active passes even if more requesters arrive than there are slots.
 			if (!expiredSearch(now))
 				return new ReceiverSearch(Optional.empty(), true);
 			this.searches.pollFirstEntry();
@@ -749,6 +742,7 @@ final class ReceptorPlanner implements ReceptorMode.Planner
 		return length;
 	}
 
+	@Unmodifiable
 	Set<VesselTopology.Directed> blocked(VesselTopology.Component component, TransportResource resource)
 	{
 		HashSet<VesselTopology.Directed> blocked = new HashSet<VesselTopology.Directed>();

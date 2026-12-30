@@ -40,7 +40,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/** Each operation has its own registered effect ID. Ingredients and timing belong to the reaction. */
 public record WorldAction(Kind kind, String participant, Optional<String> target, int amount, float power,
 				   int radius, Optional<TransportResource> output, Optional<BlockState> state,
 				   Optional<MobEffectInstance> effect, Optional<ResourceLocation> gene) implements InteractionEffect

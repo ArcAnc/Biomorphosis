@@ -228,7 +228,6 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 
 	private void finish(InteractionExecutionPlan plan, List<PeristalticData.Shipment> products, List<ExternalStep> external)
 	{
-		// Release requests are committed as saved held cargo before the external operation.
 		for (int index = 0; index < products.size(); index++)
 			if (plan.products().get(index).release())
 				try
@@ -352,7 +351,6 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 		}
 		else if (direction.isEmpty())
 		{
-			// A collection draft is recreated until its world resource can be claimed.
 			UUID requester = product.kind() == InteractionExecutionPlan.ProductKind.COLLECTION &&
 					product.origin().orElse(null) instanceof InteractionParticipant.Cargo owner ? owner.cargo().id() : cargo.id();
 			PeristalticReactions.ProductDestination destination = productDestination(requester, cargo, edge, assigned);
@@ -367,7 +365,6 @@ final class PeristalticReactions implements InteractionEngine.ExposureHost
 			}
 			else if (product.kind() == InteractionExecutionPlan.ProductKind.COLLECTION)
 			{
-				// Keep the source in the world until a complete delivery can be reserved.
 				if (awaitingReceiver || !(product.origin().orElse(null) instanceof InteractionParticipant.Cargo actor))
 					return Optional.empty();
 				TransportCargo collector = this.network.cargo(actor.cargo().id()).orElse(null);

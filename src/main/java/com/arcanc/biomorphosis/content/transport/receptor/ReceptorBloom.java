@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.content.transport.receptor;
 
 import net.minecraft.util.Mth;
 
-/** One reversible animation clock for the local player's manipulator, shared by all visible receptors. */
 public final class ReceptorBloom
 {
 	private static final int DURATION = 7;
@@ -41,7 +40,6 @@ public final class ReceptorBloom
 		return open * rangeFactor(distanceSquared);
 	}
 
-	/** Targeting uses the full visible spread immediately, independent of client animation ticks. */
 	public static double rangeFactor(double distanceSquared)
 	{
 		if (distanceSquared >= FADE_DISTANCE * FADE_DISTANCE)

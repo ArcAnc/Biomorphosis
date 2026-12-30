@@ -30,7 +30,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** A read-only observation. A medium must use the same key for the same participant throughout a contact. */
 public interface InteractionParticipant
 {
 	Key key();
@@ -45,7 +44,6 @@ public interface InteractionParticipant
 		return Optional.empty();
 	}
 
-	/** The host rechecks mutable observations before committing. Cargo ownership uses the medium's ledger. */
 	default boolean present(ServerLevel level)
 	{
 		return true;

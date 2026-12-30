@@ -74,7 +74,6 @@ final class WorldObjectSavedData extends SavedData
 		ListTag objects = tag.getList("objects", Tag.TAG_COMPOUND);
 		if (objects.stream().noneMatch(WorldObjectSavedData :: isLegacyMarker))
 			return tag;
-		// Filter a copy so an unsuccessful decode cannot change the original save.
 		CompoundTag cleaned = tag.copy();
 		cleaned.getList("objects", Tag.TAG_COMPOUND).removeIf(WorldObjectSavedData :: isLegacyMarker);
 		return cleaned;

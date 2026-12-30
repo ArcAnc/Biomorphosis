@@ -544,7 +544,6 @@ public final class InteractionBehaviors
 		}
 	}
 
-	/** Duration is the accumulated exposure of the named cargo, across contact identities. */
 	public record Accumulated(String participant, int ticks, double decay) implements InteractionTrigger
 	{
 		@Override

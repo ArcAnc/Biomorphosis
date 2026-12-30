@@ -23,6 +23,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,13 +33,12 @@ public record ReceptorObject(UUID id, UUID owner, Attachments.Along anchor, Vec3
 							 ReceptorConfiguration configuration) implements WorldObject.Attachable, WorldObject.Interactable
 {
 	public static final double RADIUS = 0.048;
-	// Saved centers are measured from the vessel wall using the original receptor offset.
 	private static final double ANCHOR_OFFSET = 0.105;
 	private static final double WALL_INSET = 0.016;
 
 
 	public static final MapCodec<ReceptorObject> CODEC = codec(ReceptorConfiguration.CODEC);
-	static final MapCodec<ReceptorObject> VIEW_CODEC = codec(Codec.lazyInitialized(() -> ReceptorTypes.MODES.byNameCodec()).
+	static final MapCodec<ReceptorObject> VIEW_CODEC = codec(Codec.lazyInitialized(ReceptorTypes.MODES :: byNameCodec).
 			xmap(mode -> new ReceptorConfiguration(mode, ReceptorSettings.DEFAULT), ReceptorConfiguration :: mode));
 
 	private static MapCodec<ReceptorObject> codec(Codec<ReceptorConfiguration> configuration)
@@ -86,7 +86,7 @@ public record ReceptorObject(UUID id, UUID owner, Attachments.Along anchor, Vec3
 	}
 
 	@Override
-	public List<SpatialAttachment> attachments()
+	public @Unmodifiable List<SpatialAttachment> attachments()
 	{
 		return List.of(this.anchor);
 	}

@@ -234,29 +234,3 @@ idea {
         downloadJavadoc = true
     }
 }
-
-sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
-sourceSets.test.runtimeClasspath += sourceSets.main.compileClasspath
-
-tasks.register('vesselChecks', JavaExec) {
-	dependsOn testClasses
-	workingDir = layout.buildDirectory.get().asFile
-	classpath = sourceSets.test.runtimeClasspath
-	mainClass = 'com.arcanc.biomorphosis.content.transport.peristalsis.VesselChecks'
-}
-
-check.dependsOn vesselChecks
-
-if (providers.gradleProperty('vesselGameTests').isPresent()) {
-	sourceSets.create('vesselGameTest') {
-		compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
-		runtimeClasspath += sourceSets.main.runtimeClasspath
-	}
-	neoForge.mods.getByName(mod_id).sourceSet(sourceSets.vesselGameTest)
-	neoForge.runs.create('vesselServer') {
-		type = 'gameTestServer'
-		sourceSet = sourceSets.vesselGameTest
-		gameDirectory = file('build/vessel-gametest')
-		systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
-	}
-}

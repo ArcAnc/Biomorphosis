@@ -25,9 +25,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/**
- * Immutable, dimension-local state. Publish a replacement through the manager to change an object.
- */
 public interface WorldObject
 {
 	UUID id();
@@ -49,9 +46,6 @@ public interface WorldObject
 
 	interface Interactable extends Raytraceable
 	{
-		/**
-		 * Client-side input hint shared with the server. Authorization belongs in `canInteract`.
-		 */
 		boolean accepts(Action action);
 
 		default boolean accepts(Action action, ItemStack held)
@@ -102,12 +96,10 @@ public interface WorldObject
 		}
 	}
 
-	/** Repairs are coalesced and run on the level thread outside block change callbacks. */
 	interface Adaptive extends SupportDependent
 	{
 		boolean intersects(AABB box);
 
-		/** Return false for a delayed retry, or register a chunk wait and return true. */
 		boolean repair(ObjectContext context);
 
 		@Override

@@ -24,7 +24,8 @@ public record ShellProfile(double capacity,
 						   double strength,
 						   double elasticity,
 						   boolean permeable,
-						   double resistance, boolean portal)
+						   double resistance,
+						   boolean portal)
 {
 	public static final ResourceLocation STANDARD = Database.rl("standard");
 	public static final Codec<ShellProfile> CODEC = RecordCodecBuilder.create(instance -> instance.group(

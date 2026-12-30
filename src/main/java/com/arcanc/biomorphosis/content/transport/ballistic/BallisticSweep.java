@@ -77,7 +77,6 @@ public final class BallisticSweep
 		return Optional.of(sweep);
 	}
 
-	// Model coordinates in sixteenths of a block, measured from the base.
 	static final double BARREL_LENGTH = (14.35 - 7.6) / 16;
 
 	public static Vec3 pivot(BlockPos pos)
@@ -118,7 +117,6 @@ public final class BallisticSweep
 		}
 	}
 
-	/** Predict the first impact in loaded terrain. Moving actors and other flights can still intercept a shot. */
 	public static List<Vec3> preview(Level level, BlockPos launcher, Vec3 velocity, boolean phase,
 									 Function<AABB, List<WorldObjectSnapshot>> objects)
 	{

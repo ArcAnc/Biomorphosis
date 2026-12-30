@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.UUID;
 
-/** The medium supplies only local candidates exposed to one another at this position. */
 public record InteractionContact(UUID space, TransportLocation location, TransportMedium<?> medium, Vec3 axis,
 								 Environment environment, List<InteractionParticipant> participants, VesselProfiles.Exchange exchange)
 {

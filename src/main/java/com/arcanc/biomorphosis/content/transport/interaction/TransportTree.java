@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** A nearby trunk is distinct from physical block contact. Proximity must never activate ordinary tool use. */
 public record TransportTree(BlockPos pos, BlockState state) implements InteractionParticipant
 {
 	private static final double REACH = 1;
@@ -94,7 +93,6 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 				candidate.getOptionalValue(BlockStateProperties.AXIS).orElse(Direction.Axis.Y) == Direction.Axis.Y;
 	}
 
-	/** Follow just the rooted column. Never flood-fill across touching crowns or into beams. */
 	@Nullable
 	Cut plan(ServerLevel level, ItemStack axe)
 	{
@@ -143,8 +141,6 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 		return false;
 	}
 
-	// Vanilla support reaches six face-connected leaves. A competing log can be up to
-	// twelve steps away from our trunk, so inspect the outer leaves before removing any.
 	private static final int LEAF_REACH = 6;
 	private static final int MAX_LEAF_VISITS = 1024;
 
@@ -187,7 +183,6 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 			}
 		}
 
-		// Shared leaves stay with the standing tree on ties. Never cross a gap in the canopy.
 		queue.addAll(other.keySet());
 		while (!queue.isEmpty())
 		{
@@ -243,7 +238,6 @@ public record TransportTree(BlockPos pos, BlockState state) implements Interacti
 				for (InteractionParticipant.BlockView log : this.logs)
 					if (!log.present(level))
 						return false;
-				// Do not emit loot until the entire prepared cut has succeeded.
 				for (int i = 0; i < this.logs.size(); i++)
 				{
 					InteractionParticipant.BlockView log = this.logs.get(i);

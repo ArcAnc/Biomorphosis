@@ -18,7 +18,6 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Accounting identity, never a grant of permissions. */
 public record TransportDomain(ResourceLocation type, UUID id)
 {
 	public static final TransportDomain NEUTRAL = new TransportDomain(Database.rl("neutral"), new UUID(0, 0));

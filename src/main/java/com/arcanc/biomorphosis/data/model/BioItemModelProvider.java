@@ -44,8 +44,7 @@ public class BioItemModelProvider extends ItemModelProvider
 		basicItem(ItemReg.INFESTOR_STING.get());
 		basicItem(ItemReg.SWARMLING_HEAD.get());
 		basicItem(ItemReg.ZIRIS_WING.get());
-		withExistingParent(ItemReg.SQUAD_COMMANDER.getId().getPath(), Database.mineRl("item/generated")).
-				texture("layer0", Database.rl("item/antennas"));
+		basicItem(ItemReg.SQUAD_COMMANDER.get());
 		basicItem(ItemReg.WRENCH.get()).
 				texture("layer1", Database.rl("item/wrench_mode"));
 		basicItem(ItemReg.RECEPTOR_FILTER.get());
@@ -103,9 +102,13 @@ public class BioItemModelProvider extends ItemModelProvider
 
 	private void createFluidCapsule()
 	{
-		withExistingParent(itemPrefix(ItemReg.CAPSULE_RESIDUE), "minecraft:item/generated").
-				texture("layer0", Database.rl("item/fluid_capsule"));
-		withExistingParent(itemPrefix(ItemReg.FLUID_CAPSULE), Database.rl(itemPrefix("base_capsule"))).
+		createFluidCapsule(ItemReg.CAPSULE_RESIDUE, "base_capsule_residue");
+		createFluidCapsule(ItemReg.FLUID_CAPSULE, "base_capsule");
+	}
+
+	private void createFluidCapsule(DeferredHolder<Item, ? extends Item> item, String parent)
+	{
+		withExistingParent(itemPrefix(item), Database.rl(itemPrefix(parent))).
 				customLoader(DynamicFluidContainerModelBuilder :: begin).
 				fluid(Fluids.EMPTY).
 				applyFluidLuminosity(true).

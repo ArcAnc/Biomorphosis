@@ -22,7 +22,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-/** An owned cargo value. Changes replace the authoritative record for its UUID. */
 public record TransportCargo(UUID id, TransportResource resource, Origin origin, Optional<TransportEndpoint> recipient,
 							 TransportLocation position, int priority, boolean returning, List<Checkpoint> history,
 							 Optional<TransportMedium.State> movement, List<Exposure> exposures)
@@ -61,7 +60,6 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 		this(id, resource, origin, recipient, position, priority, returning, history, movement, List.of());
 	}
 
-	/** Preserve treatment of a remainder, but never apply it to a new variant or newly merged material. */
 	public TransportCargo revise(TransportResource resource, Optional<TransportEndpoint> recipient, TransportLocation position,
 								 boolean returning, Optional<TransportMedium.State> movement)
 	{
@@ -75,7 +73,6 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 		return this.exposures.stream().filter(entry -> entry.reaction().equals(reaction)).findFirst();
 	}
 
-	/** Only one observation per reaction and tick, even across adjoining blocks or a reload. */
 	public Optional<Exposure> sampleExposure(ResourceLocation reaction, long now, int threshold, double decay)
 	{
 		TransportCargo.Exposure previous = exposure(reaction).orElse(null);
@@ -136,7 +133,6 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 				this.returning, this.history, Optional.empty(), this.exposures);
 	}
 
-	/** Records a return waypoint without discarding older history when the limit is reached. */
 	public Optional<TransportCargo> rememberPosition()
 	{
 		if (this.history.size() == MAX_HISTORY)
@@ -178,7 +174,6 @@ public record TransportCargo(UUID id, TransportResource resource, Origin origin,
 						new Origin(position, endpoint, owner, domain.orElseGet(() -> TransportDomain.forOwner(owner)))));
 	}
 
-	/** The medium can preserve the exact traversed section and orientation in this snapshot. */
 	public record Checkpoint(TransportLocation position, Optional<TransportMedium.State> movement)
 	{
 		private static final Codec<Checkpoint> CODEC = RecordCodecBuilder.create(instance -> instance.group(

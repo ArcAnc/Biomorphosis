@@ -177,7 +177,6 @@ public final class ReceptorScreen extends Screen
 
 	private void openSources()
 	{
-		// Keep the order stable while toggling rows, including saved endpoints outside the current view.
 		LinkedHashSet<BlockTransportEndpoint> options = new LinkedHashSet<>(this.sources);
 		for (BlockTransportEndpoint endpoint : this.view.endpoints())
 			if (this.recipient.filter(endpoint :: sameFace).isEmpty())
@@ -480,7 +479,6 @@ public final class ReceptorScreen extends Screen
 			{
 				case FIRST ->
 				{
-					// The highlighted top row is the first matching slot.
 					graphics.fill(5, 4, 15, 6, color);
 					graphics.fill(5, 9, 15, 11, MUTED);
 					graphics.fill(5, 14, 15, 16, MUTED);

@@ -71,7 +71,6 @@ public record S2CVesselFlow(ResourceLocation dimension, List<Appearance> palette
 				Pulse :: new);
 	}
 
-	/** Distances are measured from the first point of the vessel path. */
 	public record Motion(float from, float to, float strength, float volume)
 	{
 		private static final StreamCodec<ByteBuf, Motion> STREAM_CODEC = StreamCodec.composite(

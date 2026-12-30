@@ -26,7 +26,6 @@ public final class WorldObjectRenderers
 	{
 	}
 
-	/** Register during enqueued client setup work. */
 	public static <T extends WorldObject> void register(WorldObjectType<T> type, Class<T> objectClass, Renderer<T> renderer)
 	{
 		if (RENDERERS.putIfAbsent(type, (object, context) -> renderer.render(objectClass.cast(object), context)) != null)

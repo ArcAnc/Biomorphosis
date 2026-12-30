@@ -1,6 +1,7 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "biomorphosis:item/fluid_capsule"
-  }
+  "parent": "biomorphosis:item/base_capsule_residue",
+  "apply_fluid_luminosity": true,
+  "apply_tint": true,
+  "fluid": "minecraft:empty",
+  "loader": "neoforge:fluid_container"
 }

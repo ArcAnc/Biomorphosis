@@ -16,7 +16,6 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Tracks only chunks already sent to each observer. */
 final class WorldObjectTracking<P>
 {
 	private final Map<P, Set<Long>> watchedByPlayer = new HashMap<>();

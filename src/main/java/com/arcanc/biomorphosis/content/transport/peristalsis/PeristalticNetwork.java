@@ -46,6 +46,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
 import java.util.function.BooleanSupplier;
@@ -54,7 +55,6 @@ import java.util.function.Function;
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.EXECUTE;
 import static com.arcanc.biomorphosis.content.transport.TransportEndpoint.Action.SIMULATE;
 
-/** One authoritative peristaltic cargo store per dimension. */
 public final class PeristalticNetwork
 {
 	private static final ResourceLocation HEATING = Database.rl("heat");
@@ -158,7 +158,6 @@ public final class PeristalticNetwork
 			network.topology.organChanged(pos);
 	}
 
-	/** All coordinates are prepared before the world object batch can become visible. */
 	public Optional<Runnable> prepareRepair(VesselObject old, VesselObject replacement, VesselPathRemap map)
 	{
 		return prepareMovement(old, replacement, replacement,
@@ -207,7 +206,7 @@ public final class PeristalticNetwork
 		return this.topology.terminal(endpoint).isPresent() && endpoint.available(this.level);
 	}
 
-	public List<TransportCargo> heldCargo()
+	public @Unmodifiable List<TransportCargo> heldCargo()
 	{
 		return this.data.shipments.values().stream().map(PeristalticData.Shipment :: cargo).
 				filter(cargo -> cargo.movement().isEmpty()).toList();
@@ -356,7 +355,6 @@ public final class PeristalticNetwork
 		index(shipment);
 		this.data.setDirty();
 
-		// Take custody of the EXECUTE result before rechecking the actual resource.
 		try
 		{
 			TransportResource extracted = created.resource();
@@ -432,7 +430,6 @@ public final class PeristalticNetwork
 		return Optional.of(new Admission(state, new TransportLocation(this.level.dimension(), first.point(state.leg(), 0)), power, demand));
 	}
 
-	// Estimate one normal tick of travel. Actual movement is still billed by distance.
 	private double admissionDemand(VesselTopology.Edge edge, TransportResource resource)
 	{
 		return Math.max(VesselProfiles.peristalsis(this.level).admissionPower(),
@@ -627,7 +624,6 @@ public final class PeristalticNetwork
 			return new TransportMedium.Step<>(state, List.of(cargo.position().position()), false);
 		power.spend(cost * Math.abs(distance - state.distance()));
 
-		// The cached cargo position is authoritative at the start of the sweep.
 		ArrayList<Vec3> points = new ArrayList<>(sweep.points());
 		points.set(0, cargo.position().position());
 		PeristalticMedium.State next = state.at(state.cursor(), distance);
@@ -802,7 +798,6 @@ public final class PeristalticNetwork
 		return true;
 	}
 
-	/** Places an already owned free product in a vessel. A rejected insertion leaves ownership with the caller. */
 	public Optional<UUID> enqueueFree(UUID vessel, double distance, boolean forward, TransportResource resource,
 									 TransportCargo.Origin origin, int priority)
 	{
@@ -948,7 +943,6 @@ public final class PeristalticNetwork
 	{
 		if (component == null)
 			return Optional.empty();
-		// Jade requests can arrive before the next simulation step. Never reset or claim the tick budget here.
 		PeristalticNetwork.Power budget = this.powerTick == this.lastTick ? this.power.get(component) : null;
 		if (budget != null)
 			return Optional.of(new PowerStatus(budget.generated, budget.maintenance, budget.remaining));
@@ -967,7 +961,6 @@ public final class PeristalticNetwork
 		return this.reactions.probe(cargo, edge, before, step.state().distance() - before.distance(), limit);
 	}
 
-	/** Only current legs count, including returns and stopped cargo. Reservations also cover future legs. */
 	public S2CVesselContents contents(VesselObject vessel, Vec3 hit)
 	{
 		EnumSet<S2CVesselContents.Condition> conditions = PeristalticContacts.conditions(this.level, vessel, hit);
@@ -1110,7 +1103,6 @@ public final class PeristalticNetwork
 		if (!this.data.writable() || size > PeristalticData.MAX_SHIPMENTS)
 			return false;
 
-		// Check the whole product batch before a pickup can remove anything from the world.
 		double demand = 0;
 		Set<UUID> ids = new HashSet<>();
 		for (PeristalticData.Shipment product : products)
@@ -1306,7 +1298,6 @@ public final class PeristalticNetwork
 				TransportResource reserved = this.data.shipments.get(id).cargo().resource();
 				if (reserved.type() != resource.type())
 					continue;
-				// Other faces may expose the same slots in a different order.
 				if (side != endpoint.side())
 					return 0;
 				reservations.add(reserved);
@@ -1315,7 +1306,6 @@ public final class PeristalticNetwork
 		return endpoint.capacity(this.level, resource, requested, reservations);
 	}
 
-	/** Reads only the inspected receptor and its indexed deliveries. Never starts a route search. */
 	public S2CReceptorStatus inspect(ReceptorObject object, long revision)
 	{
 		ReceptorMode mode = object.configuration().mode();

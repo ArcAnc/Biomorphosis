@@ -22,7 +22,6 @@ import net.minecraft.resources.ResourceLocation;
 
 import java.util.Optional;
 
-/** Inspects immutable observations only. Use CODEC for nested predicates. */
 public interface InteractionPredicate
 {
 	Codec<InteractionPredicate> CODEC = new PredicateCodec<>(Dispatch :: new);
@@ -69,7 +68,6 @@ public interface InteractionPredicate
 		@Override
 		public <T> DataResult<T> encode(InteractionPredicate input, DynamicOps<T> ops, T prefix)
 		{
-			// Keep an explicit resource wrapper when the two registries share a predicate ID.
 			if (input instanceof Resource resource && Optional.ofNullable(TransportReg.PREDICATES.getKey(resource.predicate().type())).
 					filter(InteractionTypeReg.PREDICATES :: containsKey).isEmpty())
 				return ResourcePredicate.CODEC.encode(resource.predicate(), ops, prefix);

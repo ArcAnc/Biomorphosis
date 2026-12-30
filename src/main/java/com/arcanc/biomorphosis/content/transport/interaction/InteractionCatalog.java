@@ -81,7 +81,6 @@ public final class InteractionCatalog
 			Optional<ResourceLocation> variant = exactVariant(definition);
 			if (variant.isPresent())
 				this.byVariant.computeIfAbsent(variant.get(), ignored -> new ArrayList<>()).add(entry);
-			// Keep discovery of all participant types, but scan each fallback definition just once.
 			for (InteractionReaction.Role role : definition.participants())
 			{
 				indexed.computeIfAbsent(role.type(), ignored -> new ArrayList<>());
@@ -96,7 +95,6 @@ public final class InteractionCatalog
 		this.byType = Map.copyOf(indexed);
 	}
 
-	// One exact role is a necessary condition. Binding still checks all roles and components.
 	private static Optional<ResourceLocation> exactVariant(InteractionReaction reaction)
 	{
 		for (InteractionReaction.Role role : reaction.participants())
@@ -147,7 +145,6 @@ public final class InteractionCatalog
 		return this.wallGroups;
 	}
 
-	/** Merge disjoint, priority-sorted indexes without restarting a truncated scan. */
 	Candidates candidates(InteractionContact contact)
 	{
 		Candidates result = new Candidates();
@@ -210,7 +207,6 @@ public final class InteractionCatalog
 		{
 			if (wall.mode() == VesselWall.Mode.OPEN || this.group != null)
 				return true;
-			// An ungrouped tissue reaction may only act on the enclosing vessel.
 			for (InteractionParticipant actor : roles.values())
 				if (actor instanceof InteractionParticipant.ObjectView view && !view.id().equals(space))
 					return false;

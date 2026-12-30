@@ -28,6 +28,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.*;
 
@@ -60,7 +61,6 @@ final class VesselTopology
 	{
 		void availability(UUID vessel, boolean ready);
 
-		/** Positive component sequence, or zero when the edge leaves the graph. */
 		void assigned(UUID vessel, long component);
 	}
 
@@ -89,7 +89,6 @@ final class VesselTopology
 					old.contacts().equals(vessel.contacts()) && old.anchors().equals(vessel.anchors()) && old.topologyVersion() == vessel.topologyVersion() &&
 					old.tissue().equals(vessel.tissue()))
 			{
-				// Refresh the edge snapshot without retiring the component or its routes.
 				if (!old.wall().equals(vessel.wall()) && !this.changes.contains(vessel.id()))
 				{
 					this.vessels.put(vessel.id(), vessel);
@@ -174,7 +173,6 @@ final class VesselTopology
 		updateRoutes();
 	}
 
-	/** Vertices share one reference so retirement can release the graph without walking it. */
 	private static final class Membership
 	{
 		private @Nullable Component component;
@@ -228,7 +226,6 @@ final class VesselTopology
 		Edge old = this.edges.get(id);
 		Edge replacement = null;
 		boolean ready = now == null || loaded(now);
-		// Missing and invalid edges must reach normal validation instead of waiting forever.
 		if (this.listener != null)
 			this.listener.availability(id, ready);
 		if (now != null && ready)
@@ -332,7 +329,7 @@ final class VesselTopology
 		}
 	}
 
-	private static Set<Long> chunks(VesselObject vessel)
+	private static @Unmodifiable Set<Long> chunks(VesselObject vessel)
 	{
 		AABB bounds = vessel.bounds();
 		int minX = Mth.floor(bounds.minX) >> 4;
@@ -473,6 +470,7 @@ final class VesselTopology
 		return Optional.empty();
 	}
 
+	@Unmodifiable
 	List<Leg> outgoing(Vertex vertex, UUID incoming)
 	{
 		return this.adjacency.getOrDefault(vertex, Map.of()).values().stream().
@@ -523,7 +521,6 @@ final class VesselTopology
 			VesselTopology.Component owner = indexed(other);
 			if (owner == component)
 				continue;
-			// Concurrent floods met. Only the older one continues across the shared graph.
 			if (owner != null)
 			{
 				if (owner.sequence < component.sequence)
@@ -736,7 +733,6 @@ final class VesselTopology
 	{
 	}
 
-	/** A sleeping shipment must not retain a retired graph or its search frontier. */
 	static final class RouteProgress
 	{
 		private boolean active = true;

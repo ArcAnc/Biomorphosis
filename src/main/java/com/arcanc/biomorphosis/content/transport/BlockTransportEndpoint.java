@@ -30,6 +30,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,7 +52,6 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		return new BlockTransportEndpoint(block, side, TransportReg.BLOCK_FLUID.get());
 	}
 
-	/** Compares the physical attachment face regardless of the storage adapter. */
 	public boolean sameFace(BlockTransportEndpoint other)
 	{
 		return this.block.equals(other.block) && this.side == other.side;
@@ -65,7 +65,7 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 	}
 
 	@Override
-	public Set<TransportResourceType<?>> resourceTypes()
+	public @Unmodifiable Set<TransportResourceType<?>> resourceTypes()
 	{
 		return Set.of(this.adapter.resourceType.get());
 	}
@@ -106,7 +106,6 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 		return this.adapter.insert(level, this, resource, action);
 	}
 
-	/** Distinct extractable variants in output order, respecting the same side and batch limit as extraction. */
 	public List<TransportResource> variants(ServerLevel level, ResourcePredicate predicate, int limit)
 	{
 		return limit <= 0 ? List.of() : variants(level, this.adapter, predicate, limit);
@@ -134,7 +133,6 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 				orElseGet(() -> new VariantPage(List.of(), 0));
 	}
 
-	/** Counts visible stock on the selected side, including insert-only receivers. */
 	public int stock(ServerLevel level, ResourcePredicate predicate, int limit, boolean input)
 	{
 		return limit <= 0 ? 0 : this.adapter.stock(level, this, predicate, limit, input);
@@ -207,7 +205,6 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 					group.add(candidate);
 					variants.add(candidate);
 				}
-				// Keep scanning after each simulated extraction.
 				return false;
 			};
 		}
@@ -353,7 +350,6 @@ public record BlockTransportEndpoint(GlobalPos block, Direction side, BlockAdapt
 			List<ItemStackHolder> holders = handler instanceof ItemStackSidedStorage sided ? sided.getHoldersForAccess(FaceMode.INPUT) : null;
 			int slots = holders == null ? handler.getSlots() : holders.size();
 			HashMap<Integer, TransportResource> occupied = new HashMap<Integer, TransportResource>();
-			// Replay in delivery order against a virtual overlay. SIMULATE always sees the original slot.
 			for (int index = 0; index <= reservations.size(); index++)
 			{
 				boolean offer = index == reservations.size();

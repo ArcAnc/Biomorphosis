@@ -132,7 +132,6 @@ public final class VesselRenderers
 					new Mesh(context, TRANSLUCENT_TISSUE));
 	}
 
-	/** Gold chevrons point toward increasing path distance, independent of any cargo. */
 	public static void direction(VesselObject vessel, Vec3 hit, WorldObjectRenderers.Context context)
 	{
 		if (VesselToolClient.previewing())
@@ -150,7 +149,6 @@ public final class VesselRenderers
 		}
 	}
 
-	/** Small diagnostic marks alongside the direction arrows, fixed to path distances. */
 	private static void pores(Mesh mesh, VesselPath path, double center, boolean selective)
 	{
 		double radius = path.radius();
@@ -247,7 +245,6 @@ public final class VesselRenderers
 		}
 	}
 
-	/** Dotted guides identify configured faces even when there is no active cargo. */
 	private static void link(Mesh mesh, ClientLevel level, Vec3 origin, Face face, int color, double phase)
 	{
 		BlockPos pos = face.pos();
@@ -345,7 +342,6 @@ public final class VesselRenderers
 		VesselRenderers.Mesh mesh = new Mesh(context);
 		Vec3 axis = object.radial();
 		double lift = geometry.radius() * open * 0.23;
-		// Grow outwards so the base of the lens stays embedded in the vessel.
 		sphere(geometry.center().add(axis.scale(lift)), geometry.radius() + lift, axis, rim, lens, mesh);
 		if (open > 0)
 			petals(mesh, geometry.center(), axis, geometry.radius(), open, color, lens);
@@ -356,7 +352,6 @@ public final class VesselRenderers
 		Vec3 direction = SpatialAttachment.Frame.oriented(center, axis, 0).up();
 		Vec3 root = center.add(axis.scale(radius * 0.36));
 		Vec3 shoulder = center.add(axis.scale(radius * (0.55 + 0.22 * open)));
-		// The tips rise over the lens before spreading sideways.
 		Vec3 crown = center.add(axis.scale(radius * (0.84 + open * (1.9 - 2.22 * open))));
 		double spread = radius * (0.18 + 1.72 * open);
 		double width = radius * 0.56 * open;

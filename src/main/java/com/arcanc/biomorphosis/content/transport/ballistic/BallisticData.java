@@ -128,7 +128,6 @@ final class BallisticData extends SavedData
 		return this.arrivalTick == tick && this.portalArrivals.contains(id);
 	}
 
-	/** Called on the server thread after both portal positions have been checked. */
 	boolean transferTo(BallisticData target, TransportCargo cargo, TransportLocation exit, int tick)
 	{
 		UUID id = cargo.id();
@@ -192,7 +191,6 @@ final class BallisticData extends SavedData
 		return removed;
 	}
 
-	/** Take a bounded snapshot before capabilities can add or remove organs. */
 	List<BlockPos> serviceBatch(long time)
 	{
 		LinkedHashSet<BlockPos> due = phase(time);

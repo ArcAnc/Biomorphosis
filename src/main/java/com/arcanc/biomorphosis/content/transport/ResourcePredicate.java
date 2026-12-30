@@ -16,7 +16,6 @@ import com.mojang.serialization.MapCodec;
 
 import java.util.function.Predicate;
 
-/** A pure resource query. Recursive extensions should use CODEC for their children. */
 public interface ResourcePredicate extends Predicate<TransportResource>
 {
 	Codec<ResourcePredicate> CODEC = new PredicateCodec<>(() ->

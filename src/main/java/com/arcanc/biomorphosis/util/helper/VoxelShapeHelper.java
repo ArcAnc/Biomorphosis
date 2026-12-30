@@ -11,7 +11,6 @@ package com.arcanc.biomorphosis.util.helper;
 
 import com.arcanc.biomorphosis.mixin.OctahedralGroupAccessor;
 import com.arcanc.biomorphosis.mixin.SymmetricGroup3Expander;
-import com.google.common.annotations.VisibleForTesting;
 import com.google.common.collect.Maps;
 import com.mojang.math.OctahedralGroup;
 import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
@@ -78,8 +77,7 @@ public class VoxelShapeHelper
 		}
 	}
 
-	@VisibleForTesting
-	static DoubleList flipAxisIfNeeded(DoubleList newAxis, boolean flip, double newRelative, double oldRelative)
+	private static DoubleList flipAxisIfNeeded(DoubleList newAxis, boolean flip, double newRelative, double oldRelative)
 	{
 		if (!flip && newRelative == oldRelative)
 			return newAxis;

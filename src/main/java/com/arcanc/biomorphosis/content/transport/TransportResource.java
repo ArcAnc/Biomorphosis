@@ -23,7 +23,6 @@ import net.minecraft.server.level.ServerLevel;
 
 import java.util.Optional;
 
-/** An immutable, nonempty quantity of one resource variant. */
 public interface TransportResource
 {
 	Codec<TransportResource> CODEC = Codec.lazyInitialized(() -> TransportReg.RESOURCES.byNameCodec().
@@ -61,7 +60,6 @@ public interface TransportResource
 
 	int maxAmount();
 
-	/** Returns an independent value of the same variant, with 1 <= amount <= maxAmount(). */
 	TransportResource withAmount(int amount);
 
 	boolean sameVariant(TransportResource other);
@@ -76,7 +74,6 @@ public interface TransportResource
 		return DataComponentMap.EMPTY;
 	}
 
-	/** Applies a patch to an independent resource value, if the type supports it. */
 	default Optional<TransportResource> withComponents(DataComponentPatch patch)
 	{
 		return Optional.empty();
@@ -123,10 +120,6 @@ public interface TransportResource
 		return canRelease() && location.isAvailable(level);
 	}
 
-	/**
-	 * Releases a quantity into the world and returns the quantity actually released. The owner
-	 * deducts exactly that quantity, keeping any remainder. Call only on the server thread.
-	 */
 	default int release(ServerLevel level, TransportLocation location)
 	{
 		return 0;
