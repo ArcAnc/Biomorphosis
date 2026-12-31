@@ -858,6 +858,8 @@ public class Database
 		public static final ResourceLocation S2C_RECIPE_RESPONSE = rl("s2c_recipe_response");
 		public static final ResourceLocation S2C_SPIKE = rl("s2c_spike");
 		public static final ResourceLocation S2C_SPIKE_BARRAGE_CAST = rl("s2c_spike_barrage_cast");
+		public static final ResourceLocation S2C_ASTRAL_COLUMN = rl("s2c_astral_column");
+		public static final ResourceLocation S2C_ELUSIVE_STAR = rl("s2c_elusive_star");
 		public static final ResourceLocation S2C_SPIKE_IMPACT = rl("s2c_spike_impact");
 		public static final ResourceLocation S2C_SQUAD_CONTROL = rl("s2c_squad_control");
 		public static final ResourceLocation S2C_UNLOCKED_ABILITIES = rl("s2c_unlocked_abilities");

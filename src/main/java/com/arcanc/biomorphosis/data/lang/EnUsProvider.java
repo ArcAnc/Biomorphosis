@@ -224,6 +224,14 @@ public class EnUsProvider extends LanguageProvider
 		this.addEntity(EntityReg.MOB_SWARMLING, "Swarmling", Database.GUI.Sounds.SWARMLING, "stridulates");
 		this.addEntity(EntityReg.MOB_WORKER,"Worker", Database.GUI.Sounds.WORKER, "stridulates");
 		this.addEntity(EntityReg.MOB_MELON_MAW, "Melonmaw", Database.GUI.Sounds.MELONMAW, "screeches" );
+		this.addEntityType(EntityReg.COLLAPSE.getEntityHolder(), "Collapse");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.COLLAPSE.location()), "%1$s was consumed by %2$s's Collapse");
+		this.addEntityType(EntityReg.FORETELLING.getEntityHolder(), "Foretelling");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.FORETELLING.location()), "%1$s fell to %2$s's Foretelling");
+		this.addEntityType(EntityReg.STAR_LANCE.getEntityHolder(), "Star Lance");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.STAR_LANCE.location()), "%1$s was pierced by %2$s's Star Lance");
+		this.addEntityType(EntityReg.MOB_SEER.getEntityHolder(), "Seer");
+		this.addItem(EntityReg.MOB_SEER.getEggHolder(), "Seer Spawn Egg");
 		this.addEntity(EntityReg.MOB_BASE_SOLDIER,"Soldier", Database.GUI.Sounds.SOLDIER, "yawns");
 		this.addEntity(EntityReg.MOB_BASE_SERGEANT,"Sergeant", Database.GUI.Sounds.SERGEANT, "yawns");
 		this.addEntity(EntityReg.MOB_BASE_CAPTAIN,"Captain", Database.GUI.Sounds.CAPTAIN, "yawns");

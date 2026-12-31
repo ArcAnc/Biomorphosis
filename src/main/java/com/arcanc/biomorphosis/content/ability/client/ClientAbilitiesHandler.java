@@ -25,5 +25,6 @@ public class ClientAbilitiesHandler
 		WaveClientHandler.init(modEventBus);
 		HookClientHandler.init(modEventBus);
 		SpikeBarrageClientHandler.init(modEventBus);
+		AstralVisuals.register();
 	}
 }

@@ -26,6 +26,12 @@ public interface IAbility
 		return 0;
 	}
 
+	/** Total NPC gesture duration including recovery. Zero keeps the immediate mob path. */
+	default int getMobGestureTicks()
+	{
+		return 0;
+	}
+
 	default ResourceLocation getCastAnimationId()
 	{
 		return AbilityCastAnimations.NONE;

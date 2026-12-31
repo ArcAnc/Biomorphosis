@@ -46,7 +46,7 @@ public final class AbilityAcquisitionHandler
 		AbilityLoadout loadout = AbilityHelper.getLoadout(player);
 		AbilityLoadout updatedLoadout = loadout;
 		List<ResourceLocation> newlyUnlockedAbilities = new ArrayList<>();
-		Set<ResourceLocation> abilities = AbilityHelper.getInnateAbilities(event.getEntity());
+		Set<ResourceLocation> abilities = AbilityHelper.getAbilitiesGrantedOnKill(event.getEntity());
 		for (ResourceLocation abilityId : abilities)
 			if (!updatedLoadout.hasAbility(abilityId))
 			{

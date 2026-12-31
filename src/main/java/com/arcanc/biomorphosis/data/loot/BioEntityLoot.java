@@ -140,6 +140,7 @@ public class BioEntityLoot extends EntityLootSubProvider
 				when(LootItemKilledByPlayerCondition.killedByPlayer())).
 				withPool(LootPool.lootPool()));
 
+		this.add(EntityReg.MOB_SEER.getEntityHolder().get(), LootTable.lootTable());
 		this.add(EntityReg.MOB_BASE_SOLDIER.getEntityHolder().get(), LootTable.lootTable());
 		this.add(EntityReg.MOB_BASE_SERGEANT.getEntityHolder().get(), LootTable.lootTable());
 		this.add(EntityReg.MOB_BASE_CAPTAIN.getEntityHolder().get(), LootTable.lootTable());

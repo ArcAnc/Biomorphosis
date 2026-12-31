@@ -9,6 +9,8 @@
 
 package com.arcanc.biomorphosis.data.lang;
 
+import com.arcanc.biomorphosis.content.registration.DamageTypeReg;
+import com.arcanc.biomorphosis.content.registration.EntityReg;
 import com.arcanc.biomorphosis.util.Database;
 import net.minecraft.data.PackOutput;
 import net.neoforged.neoforge.common.data.LanguageProvider;
@@ -23,6 +25,14 @@ public final class RuRuProvider extends LanguageProvider
 	@Override
 	protected void addTranslations()
 	{
+		this.addEntityType(EntityReg.COLLAPSE.getEntityHolder(), "Коллапс");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.COLLAPSE.location()), "%1$s погибает в Коллапсе %2$s");
+		this.addEntityType(EntityReg.FORETELLING.getEntityHolder(), "Предначертание");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.FORETELLING.location()), "%1$s погибает от Предначертания %2$s");
+		this.addEntityType(EntityReg.STAR_LANCE.getEntityHolder(), "Звёздное копьё");
+		this.add(Database.GUI.DeathMessages.key(DamageTypeReg.STAR_LANCE.location()), "%1$s поражён Звёздным копьём %2$s");
+		this.addEntityType(EntityReg.MOB_SEER.getEntityHolder(), "Прорицательница");
+		this.addItem(EntityReg.MOB_SEER.getEggHolder(), "Яйцо призыва Прорицательницы");
 		this.add("biomorphosis.ballistics.limits_title", "Метатель · пороги выстрела");
 		this.add("biomorphosis.ballistics.limits_no_items", "Нет предметов");
 		this.add("biomorphosis.ballistics.limits_no_fluid", "Нет жидкости");

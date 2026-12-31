@@ -30,5 +30,13 @@
   "biomorphosis.ballistics.limits_saved": "Пороги метателя сохранены.",
   "biomorphosis.ballistics.limits_stats": "Масса %s   Скорость %s   Энергия %s",
   "biomorphosis.ballistics.limits_title": "Метатель · пороги выстрела",
-  "biomorphosis.ballistics.limits_wait": "Ожидание подходящей порции"
+  "biomorphosis.ballistics.limits_wait": "Ожидание подходящей порции",
+  "biomorphosis.death.attack.collapse": "%1$s погибает в Коллапсе %2$s",
+  "biomorphosis.death.attack.foretelling": "%1$s погибает от Предначертания %2$s",
+  "biomorphosis.death.attack.star_lance": "%1$s поражён Звёздным копьём %2$s",
+  "biomorphosis.entity.collapse": "Коллапс",
+  "biomorphosis.entity.foretelling": "Предначертание",
+  "biomorphosis.entity.seer": "Прорицательница",
+  "biomorphosis.entity.star_lance": "Звёздное копьё",
+  "biomorphosis.item.spawning_egg_seer": "Яйцо призыва Прорицательницы"
 }

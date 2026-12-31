@@ -72,6 +72,8 @@ public class NetworkEngine
 		registerMessage(registrar, S2CWave.STREAM_CODEC, S2CWave.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CHook.STREAM_CODEC, S2CHook.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CSpike.STREAM_CODEC, S2CSpike.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CAstralColumn.STREAM_CODEC, S2CAstralColumn.TYPE, PacketFlow.CLIENTBOUND);
+		registerMessage(registrar, S2CElusiveStar.STREAM_CODEC, S2CElusiveStar.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CSpikeImpact.STREAM_CODEC, S2CSpikeImpact.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CSpikeBarrageCast.STREAM_CODEC, S2CSpikeBarrageCast.TYPE, PacketFlow.CLIENTBOUND);
 		registerMessage(registrar, S2CAbilityCast.STREAM_CODEC, S2CAbilityCast.TYPE, PacketFlow.CLIENTBOUND);

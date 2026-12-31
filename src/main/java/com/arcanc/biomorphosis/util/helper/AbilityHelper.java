@@ -22,6 +22,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.event.entity.living.LivingEvent;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -53,14 +54,28 @@ public final class AbilityHelper
 		return getLoadout(player).getSlot(slot).flatMap(AbilityHelper :: getAbility);
 	}
 
-	public static Set<ResourceLocation> getInnateAbilities(LivingEntity entity)
+	private static Optional<EntityAbilityDefinition> definition(LivingEntity entity)
 	{
 		ResourceKey<EntityAbilityDefinition> definitionKey = ResourceKey.create(
 				AbilityReg.ENTITY_ABILITY_KEY, EntityType.getKey(entity.getType()));
 		return entity.registryAccess().lookup(AbilityReg.ENTITY_ABILITY_KEY).
 				flatMap(registry -> registry.get(definitionKey)).
-				map(Holder.Reference :: value).
-				map(definition -> definition.abilities().stream().
+				map(Holder.Reference :: value);
+	}
+
+	public static Set<ResourceLocation> getInnateAbilities(LivingEntity entity)
+	{
+		return registeredAbilities(definition(entity));
+	}
+
+	public static Set<ResourceLocation> getAbilitiesGrantedOnKill(LivingEntity entity)
+	{
+		return registeredAbilities(definition(entity).filter(EntityAbilityDefinition :: grantOnKill));
+	}
+
+	private static Set<ResourceLocation> registeredAbilities(Optional<EntityAbilityDefinition> entry)
+	{
+		return entry.map(definition -> definition.abilities().stream().
 						map(ResourceKey :: location).
 						filter(abilityId -> AbilityReg.ABILITY_REGISTRY.containsKey(abilityId)).
 						collect(Collectors.toUnmodifiableSet())).
@@ -69,7 +84,8 @@ public final class AbilityHelper
 
 	public static <A extends IAbility> Optional<A> getInnateAbility(LivingEntity entity, ResourceLocation abilityId, Class<A> abilityClass)
 	{
-		if (!getInnateAbilities(entity).contains(abilityId))
+		ResourceKey<IAbility> key = ResourceKey.create(AbilityReg.ABILITY_KEY, abilityId);
+		if (definition(entity).filter(value -> value.abilities().contains(key)).isEmpty())
 			return Optional.empty();
 
 		return getAbility(abilityId).filter(abilityClass :: isInstance).map(abilityClass :: cast);
@@ -157,10 +173,33 @@ public final class AbilityHelper
 		if (!ability.getType().value().tryActivate(context))
 			return false;
 
-		AbilityLoadout loadout = getLoadout(player);
-		long cooldownEnd = player.level().getGameTime() + ability.getCooldownTicks();
-		player.setData(DataAttachmentsReg.ABILITY_LOADOUT, loadout.withCooldown(abilityId, cooldownEnd));
+		startCooldown(player, abilityId, ability);
 		return true;
+	}
+
+	public static boolean tryReact(ServerPlayer player, ResourceLocation abilityId, LivingEvent trigger)
+	{
+		AbilityLoadout loadout = getLoadout(player);
+		if (trigger.getEntity() != player || !loadout.hasAbility(abilityId) || !loadout.slots().containsValue(abilityId) ||
+				loadout.isOnCooldown(abilityId, player.level().getGameTime()))
+			return false;
+
+		IAbility ability = getAbility(abilityId).orElse(null);
+		if (ability == null || !(ability.getType().value() instanceof IMobReactiveAbilityType<?> type) ||
+				!type.tryReact(trigger, ability))
+			return false;
+
+		startCooldown(player, abilityId, ability);
+		AbilityCastingState state = player.getData(DataAttachmentsReg.ABILITY_CASTING);
+		if (state.isCasting())
+			cancelCast(player, state);
+		return true;
+	}
+
+	private static void startCooldown(ServerPlayer player, ResourceLocation abilityId, IAbility ability)
+	{
+		long cooldownEnd = player.level().getGameTime() + ability.getCooldownTicks();
+		player.setData(DataAttachmentsReg.ABILITY_LOADOUT, getLoadout(player).withCooldown(abilityId, cooldownEnd));
 	}
 
 	private static void sendCastState(ServerPlayer player, AbilityCastingState state, boolean active)

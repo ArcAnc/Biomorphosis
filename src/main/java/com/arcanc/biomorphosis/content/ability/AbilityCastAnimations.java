@@ -18,6 +18,11 @@ public final class AbilityCastAnimations
 	public static final ResourceLocation WAVE = Database.rl("wave");
 	public static final ResourceLocation HOOK = Database.rl("hook");
 	public static final ResourceLocation SPIKE_BARRAGE = Database.rl("spike_barrage");
+	public static final ResourceLocation STAR_LANCE = Database.rl("star_lance");
+	public static final ResourceLocation CONSTELLATION = Database.rl("constellation");
+	public static final ResourceLocation COLLAPSE = Database.rl("collapse");
+	public static final ResourceLocation FORETELLING = Database.rl("foretelling");
+	public static final ResourceLocation ELUSIVE_STAR = Database.rl("elusive_star");
 
 	private AbilityCastAnimations()
 	{

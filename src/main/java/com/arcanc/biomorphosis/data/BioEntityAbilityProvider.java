@@ -32,6 +32,9 @@ public final class BioEntityAbilityProvider extends BioRegistryData
 	@Override
 	protected void addContent()
 	{
+		addDefinition(EntityReg.MOB_SEER.getEntityHolder().get(), false,
+				AbilityReg.STAR_LANCE.getId(), AbilityReg.CONSTELLATION.getId(), AbilityReg.COLLAPSE.getId(),
+				AbilityReg.FORETELLING.getId(), AbilityReg.ELUSIVE_STAR.getId());
 		addDefinition(EntityReg.MOB_QUEEN.getEntityHolder().get(),
 				AbilityReg.WAVE.getId());
 		addDefinition(EntityReg.MOB_QUEEN_GUARD.getEntityHolder().get(),
@@ -42,10 +45,15 @@ public final class BioEntityAbilityProvider extends BioRegistryData
 
 	private void addDefinition(EntityType<?> entityType, ResourceLocation... abilities)
 	{
+		addDefinition(entityType, true, abilities);
+	}
+
+	private void addDefinition(EntityType<?> entityType, boolean grantOnKill, ResourceLocation... abilities)
+	{
 		Set<ResourceKey<IAbility>> abilityKeys = Arrays.stream(abilities).
 				map(abilityId -> ResourceKey.create(AbilityReg.ABILITY_KEY, abilityId)).
 				collect(Collectors.toUnmodifiableSet());
-		this.definitions.put(EntityType.getKey(entityType), new EntityAbilityDefinition(abilityKeys));
+		this.definitions.put(EntityType.getKey(entityType), new EntityAbilityDefinition(abilityKeys, grantOnKill));
 	}
 
 	@Override

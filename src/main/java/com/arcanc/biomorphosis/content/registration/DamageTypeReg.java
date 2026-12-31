@@ -17,6 +17,9 @@ import net.minecraft.world.damagesource.DamageType;
 public class DamageTypeReg
 {
 	public static final ResourceKey<DamageType> ACID = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("acid"));
+	public static final ResourceKey<DamageType> COLLAPSE = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("collapse"));
+	public static final ResourceKey<DamageType> FORETELLING = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("foretelling"));
+	public static final ResourceKey<DamageType> STAR_LANCE = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("star_lance"));
 	public static final ResourceKey<DamageType> SPIKE_BARRAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("spike_barrage"));
 	public static final ResourceKey<DamageType> CAPSULE = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("capsule"));
 	public static final ResourceKey<DamageType> TURRET_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, Database.rl("turret"));

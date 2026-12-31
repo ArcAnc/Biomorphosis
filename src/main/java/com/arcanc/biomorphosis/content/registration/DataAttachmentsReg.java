@@ -12,6 +12,7 @@ package com.arcanc.biomorphosis.content.registration;
 import com.arcanc.biomorphosis.content.ability.AbilityCastingState;
 import com.arcanc.biomorphosis.content.ability.AbilityLoadout;
 import com.arcanc.biomorphosis.content.ability.MobAbilityCaster;
+import com.arcanc.biomorphosis.content.ability.astral.ConstellationState;
 import com.arcanc.biomorphosis.content.effect.AcidEffect;
 import com.arcanc.biomorphosis.content.mutations.GenomeInstance;
 import com.arcanc.biomorphosis.content.mutations.PausedMutation;
@@ -50,6 +51,12 @@ public class DataAttachmentsReg
 			"swarm_owner",
 			() -> AttachmentType.builder(() -> Util.NIL_UUID).
 					serialize(UUIDUtil.CODEC).
+					build());
+
+	public static final DeferredHolder<AttachmentType<?>, AttachmentType<ConstellationState>> CONSTELLATION = TYPES.register(
+			"constellation",
+			() -> AttachmentType.builder(() -> ConstellationState.EMPTY).
+					sync(ConstellationState.STREAM_CODEC).
 					build());
 
 	public static final DeferredHolder<AttachmentType<?>, AttachmentType<MobAbilityCaster>> MOB_ABILITY_CASTS = TYPES.register(

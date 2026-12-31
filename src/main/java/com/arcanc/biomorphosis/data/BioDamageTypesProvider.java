@@ -44,6 +44,12 @@ public class BioDamageTypesProvider extends BioRegistryData
 				0.0f,
 				DamageEffects.HURT,
 				DeathMessageType.DEFAULT));
+		addDamageType(new DamageType(DamageTypeReg.COLLAPSE.location().toString(),
+				DamageScaling.NEVER, 0.0f, DamageEffects.HURT, DeathMessageType.DEFAULT));
+		addDamageType(new DamageType(DamageTypeReg.FORETELLING.location().toString(),
+				DamageScaling.NEVER, 0.0f, DamageEffects.HURT, DeathMessageType.DEFAULT));
+		addDamageType(new DamageType(DamageTypeReg.STAR_LANCE.location().toString(),
+				DamageScaling.NEVER, 0.0f, DamageEffects.HURT, DeathMessageType.DEFAULT));
 		addDamageType(new DamageType(DamageTypeReg.SPIKE_BARRAGE.location().toString(),
 				DamageScaling.NEVER,
 				0.0f,

@@ -1,0 +1,10 @@
+{
+  "abilities": [
+    "biomorphosis:collapse",
+    "biomorphosis:constellation",
+    "biomorphosis:elusive_star",
+    "biomorphosis:foretelling",
+    "biomorphosis:star_lance"
+  ],
+  "grant_on_kill": false
+}

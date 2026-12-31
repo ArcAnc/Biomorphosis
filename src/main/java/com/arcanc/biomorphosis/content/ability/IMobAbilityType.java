@@ -16,15 +16,15 @@ public interface IMobAbilityType<A extends IAbility> extends IAbilityType<A>
 		return true;
 	}
 
+	default boolean canCast(MobAbilityCastContext context)
+	{
+		return this.supports(context.ability()) && this.canCast(context, this.getAbilityClass().cast(context.ability()));
+	}
+
 	boolean cast(MobAbilityCastContext context, A ability);
 
 	default boolean tryCast(MobAbilityCastContext context)
 	{
-		IAbility untypedAbility = context.ability();
-		if (!this.supports(untypedAbility))
-			return false;
-
-		A ability = this.getAbilityClass().cast(untypedAbility);
-		return this.canCast(context, ability) && this.cast(context, ability);
+		return this.canCast(context) && this.cast(context, this.getAbilityClass().cast(context.ability()));
 	}
 }

@@ -28,6 +28,7 @@ import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockChrys
 import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockMorpherRenderer;
 import com.arcanc.biomorphosis.content.block.multiblock.renderer.MultiblockTurretRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.InfestorRenderer;
+import com.arcanc.biomorphosis.content.entity.renderer.srf.SeerRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.KsiggRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.LarvaRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.MelonMawRenderer;
@@ -82,6 +83,7 @@ public final class BioPulseLibClientPlugin implements IPulseClientPlugin
 		MultiblockMorpherRenderer.registerTextures(registrar);
 		MultiblockTurretRenderer.registerTextures(registrar);
 		InfestorRenderer.registerTextures(registrar);
+		SeerRenderer.registerTextures(registrar);
 		KsiggRenderer.registerTextures(registrar);
 		LarvaRenderer.registerTextures(registrar);
 		QueenGuardRenderer.registerTextures(registrar);

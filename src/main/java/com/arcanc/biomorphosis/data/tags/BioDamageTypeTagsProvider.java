@@ -36,6 +36,8 @@ public class BioDamageTypeTagsProvider extends DamageTypeTagsProvider
 		this.tag(Tags.DamageTypes.IS_ENVIRONMENT).
 				add(DamageTypeReg.TURRET_DAMAGE);
 		this.tag(DamageTypeTags.NO_KNOCKBACK).
+				add(DamageTypeReg.COLLAPSE).
+				add(DamageTypeReg.FORETELLING).
 				add(DamageTypeReg.TURRET_DAMAGE);
 
 
@@ -43,7 +45,11 @@ public class BioDamageTypeTagsProvider extends DamageTypeTagsProvider
 				add(DamageTypeReg.ACID).
 				add(DamageTypeReg.IMPOSSIBLE_MUTATION).
 				add(DamageTypeReg.INFESTATION);
+		this.tag(DamageTypeTags.IS_PROJECTILE).
+				add(DamageTypeReg.STAR_LANCE);
 		this.tag(DamageTypeTags.BYPASSES_COOLDOWN).
+				add(DamageTypeReg.FORETELLING).
+				add(DamageTypeReg.STAR_LANCE).
 				add(DamageTypeReg.ACID).
 				add(DamageTypeReg.SPIKE_BARRAGE);
 		this.tag(DamageTypeTags.BYPASSES_INVULNERABILITY).

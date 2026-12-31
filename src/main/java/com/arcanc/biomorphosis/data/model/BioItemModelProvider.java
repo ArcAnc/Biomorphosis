@@ -79,6 +79,7 @@ public class BioItemModelProvider extends ItemModelProvider
 		spawnEggItem(EntityReg.MOB_WORKER.getEggHolder().get());
 		spawnEggItem(EntityReg.MOB_MELON_MAW.getEggHolder().get());
 
+		spawnEggItem(EntityReg.MOB_SEER.getEggHolder().get());
 		spawnEggItem(EntityReg.MOB_BASE_SOLDIER.getEggHolder().get());
 		spawnEggItem(EntityReg.MOB_BASE_SERGEANT.getEggHolder().get());
 		spawnEggItem(EntityReg.MOB_BASE_CAPTAIN.getEggHolder().get());

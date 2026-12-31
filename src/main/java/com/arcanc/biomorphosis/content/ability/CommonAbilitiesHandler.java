@@ -10,6 +10,9 @@
 package com.arcanc.biomorphosis.content.ability;
 
 
+import com.arcanc.biomorphosis.content.ability.astral.ConstellationState;
+import com.arcanc.biomorphosis.content.ability.astral.ElusiveStarAbilityType;
+import com.arcanc.biomorphosis.content.ability.astral.StarLance;
 import com.arcanc.biomorphosis.content.ability.hook.HookHandler;
 import com.arcanc.biomorphosis.content.ability.spike.SpikeBarrageHandler;
 import com.arcanc.biomorphosis.content.ability.wave.WaveHandler;
@@ -25,5 +28,8 @@ public class CommonAbilitiesHandler
 		WaveHandler.register();
 		HookHandler.register();
 		SpikeBarrageHandler.register();
+		ConstellationState.register();
+		StarLance.register();
+		ElusiveStarAbilityType.register();
 	}
 }

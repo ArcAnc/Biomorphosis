@@ -57,6 +57,12 @@ public class AbstractPalladin extends PathfinderMob
 		return data;
 	}
 
+	@Override
+	public boolean isAlliedTo(Entity other)
+	{
+		return other instanceof AbstractPalladin || super.isAlliedTo(other);
+	}
+
 	public BlockPos getGuardPos()
 	{
 		return this.guardPos != null ? this.guardPos : this.blockPosition();

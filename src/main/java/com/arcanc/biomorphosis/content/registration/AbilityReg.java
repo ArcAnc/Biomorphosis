@@ -10,16 +10,24 @@
 package com.arcanc.biomorphosis.content.registration;
 
 import com.arcanc.biomorphosis.content.ability.Ability;
+import com.arcanc.biomorphosis.content.ability.AbilityCastAnimations;
 import com.arcanc.biomorphosis.content.ability.AbilityType;
 import com.arcanc.biomorphosis.content.ability.EntityAbilityDefinition;
 import com.arcanc.biomorphosis.content.ability.IAbility;
 import com.arcanc.biomorphosis.content.ability.IAbilityType;
+import com.arcanc.biomorphosis.content.ability.astral.AstralAbility;
+import com.arcanc.biomorphosis.content.ability.astral.AstralAbilityType;
+import com.arcanc.biomorphosis.content.ability.astral.ConstellationState;
+import com.arcanc.biomorphosis.content.ability.astral.ElusiveStarAbilityType;
+import com.arcanc.biomorphosis.content.ability.astral.StarLance;
 import com.arcanc.biomorphosis.content.ability.hook.HookAbility;
 import com.arcanc.biomorphosis.content.ability.hook.HookAbilityType;
 import com.arcanc.biomorphosis.content.ability.spike.SpikeBarrageAbility;
 import com.arcanc.biomorphosis.content.ability.spike.SpikeBarrageAbilityType;
 import com.arcanc.biomorphosis.content.ability.wave.WaveAbility;
 import com.arcanc.biomorphosis.content.ability.wave.WaveAbilityType;
+import com.arcanc.biomorphosis.content.entity.CollapseEntity;
+import com.arcanc.biomorphosis.content.entity.ForetellingEntity;
 import com.arcanc.biomorphosis.util.Database;
 
 import java.util.function.Supplier;
@@ -50,6 +58,16 @@ public class AbilityReg
 			"hook", HookAbilityType :: new);
 	public static final DeferredHolder<IAbilityType<?>, IAbilityType<SpikeBarrageAbility>> SPIKE_BARRAGE_TYPE = registerType(
 			"spike_barrage", SpikeBarrageAbilityType :: new);
+	public static final DeferredHolder<IAbilityType<?>, IAbilityType<AstralAbility>> STAR_LANCE_TYPE = registerType(
+			"star_lance", () -> new AstralAbilityType(32, StarLance :: cast));
+	public static final DeferredHolder<IAbilityType<?>, IAbilityType<AstralAbility>> CONSTELLATION_TYPE = registerType(
+			"constellation", () -> new AstralAbilityType(ConstellationState.RANGE, ConstellationState :: cast));
+	public static final DeferredHolder<IAbilityType<?>, IAbilityType<AstralAbility>> COLLAPSE_TYPE = registerType(
+			"collapse", () -> new AstralAbilityType(24, CollapseEntity :: castNear));
+	public static final DeferredHolder<IAbilityType<?>, IAbilityType<AstralAbility>> FORETELLING_TYPE = registerType(
+			"foretelling", () -> new AstralAbilityType(ForetellingEntity.RANGE, ForetellingEntity :: cast));
+	public static final DeferredHolder<IAbilityType<?>, IAbilityType<AstralAbility>> ELUSIVE_STAR_TYPE = registerType(
+			"elusive_star", ElusiveStarAbilityType :: new);
 
 	public static final DeferredHolder<IAbility, WaveAbility> WAVE = register(
 			"wave", () -> new WaveAbility(WAVE_TYPE));
@@ -57,6 +75,16 @@ public class AbilityReg
 			"hook", () -> new HookAbility(HOOK_TYPE));
 	public static final DeferredHolder<IAbility, SpikeBarrageAbility> SPIKE_BARRAGE = register(
 			"spike_barrage", () -> new SpikeBarrageAbility(SPIKE_BARRAGE_TYPE));
+	public static final DeferredHolder<IAbility, AstralAbility> STAR_LANCE = register(
+			"star_lance", () -> new AstralAbility(STAR_LANCE_TYPE, 40, 16, 24, AbilityCastAnimations.STAR_LANCE));
+	public static final DeferredHolder<IAbility, AstralAbility> CONSTELLATION = register(
+			"constellation", () -> new AstralAbility(CONSTELLATION_TYPE, 400, 20, 36, AbilityCastAnimations.CONSTELLATION));
+	public static final DeferredHolder<IAbility, AstralAbility> COLLAPSE = register(
+			"collapse", () -> new AstralAbility(COLLAPSE_TYPE, 240, 16, 30, AbilityCastAnimations.COLLAPSE));
+	public static final DeferredHolder<IAbility, AstralAbility> FORETELLING = register(
+			"foretelling", () -> new AstralAbility(FORETELLING_TYPE, 160, 20, 32, AbilityCastAnimations.FORETELLING));
+	public static final DeferredHolder<IAbility, AstralAbility> ELUSIVE_STAR = register(
+			"elusive_star", () -> new AstralAbility(ELUSIVE_STAR_TYPE, 4800, 0, 20, AbilityCastAnimations.ELUSIVE_STAR));
 
 	public static <A extends IAbility> DeferredHolder<IAbilityType<?>, IAbilityType<A>> registerType(
 			String name, Supplier<? extends IAbilityType<A>> type)

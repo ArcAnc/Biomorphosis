@@ -16,6 +16,9 @@ import com.arcanc.biomorphosis.content.entity.MelonMaw;
 import com.arcanc.biomorphosis.content.entity.Queen;
 import com.arcanc.biomorphosis.content.entity.QueenGuard;
 import com.arcanc.biomorphosis.content.entity.Swarmling;
+import com.arcanc.biomorphosis.content.entity.StarLanceProjectile;
+import com.arcanc.biomorphosis.content.entity.CollapseEntity;
+import com.arcanc.biomorphosis.content.entity.ForetellingEntity;
 import com.arcanc.biomorphosis.content.entity.TurretProjectile;
 import com.arcanc.biomorphosis.content.entity.Worker;
 import com.arcanc.biomorphosis.content.entity.Ziris;
@@ -28,6 +31,9 @@ import com.arcanc.biomorphosis.content.entity.renderer.MelonMawRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.QueenGuardRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.QueenRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.SwarmlingRenderer;
+import com.arcanc.biomorphosis.content.entity.renderer.CollapseRenderer;
+import com.arcanc.biomorphosis.content.entity.renderer.ForetellingRenderer;
+import com.arcanc.biomorphosis.content.entity.renderer.StarLanceRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.TurretProjectileRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.WorkerRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.ZirisProjectileRenderer;
@@ -35,10 +41,12 @@ import com.arcanc.biomorphosis.content.entity.renderer.ZirisRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.BlacksmithRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.CaptainRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.SergeantRenderer;
+import com.arcanc.biomorphosis.content.entity.renderer.srf.SeerRenderer;
 import com.arcanc.biomorphosis.content.entity.renderer.srf.SoldierRenderer;
 import com.arcanc.biomorphosis.content.entity.srf.Blacksmith;
 import com.arcanc.biomorphosis.content.entity.srf.Captain;
 import com.arcanc.biomorphosis.content.entity.srf.Sergeant;
+import com.arcanc.biomorphosis.content.entity.srf.Seer;
 import com.arcanc.biomorphosis.content.entity.srf.Soldier;
 import com.arcanc.biomorphosis.content.item.BioSpawnEgg;
 import com.arcanc.biomorphosis.util.Database;
@@ -286,6 +294,47 @@ public class EntityReg
 					rendererProvider(FMLLoader.getDist().isClient() ? MelonMawRenderer::new : null),
 			itemProps -> itemProps.rarity(RarityExtension.BIO_ULTRA_RARE.getValue()));
 
+	public static final EntityEntry<CollapseEntity> COLLAPSE = makeEntityType(
+			"collapse",
+			CollapseEntity.class,
+			CollapseEntity :: new,
+			MobCategory.MISC,
+			builder -> builder.
+					sized(1.0f, 1.0f).
+					noSave().
+					noSummon().
+					clientTrackingRange(6).
+					updateInterval(20).
+					rendererProvider(FMLLoader.getDist().isClient() ? CollapseRenderer::new : null),
+			null);
+
+	public static final EntityEntry<ForetellingEntity> FORETELLING = makeEntityType(
+			"foretelling",
+			ForetellingEntity.class,
+			ForetellingEntity :: new,
+			MobCategory.MISC,
+			builder -> builder.
+					sized(0.96f, 0.1f).
+					noSummon().
+					clientTrackingRange(6).
+					updateInterval(20).
+					rendererProvider(FMLLoader.getDist().isClient() ? ForetellingRenderer::new : null),
+			null);
+
+	public static final EntityEntry<StarLanceProjectile> STAR_LANCE = makeEntityType(
+			"star_lance",
+			StarLanceProjectile.class,
+			StarLanceProjectile :: new,
+			MobCategory.MISC,
+			builder -> builder.
+					sized(0.16f, 0.16f).
+					noSave().
+					noSummon().
+					clientTrackingRange(6).
+					updateInterval(1).
+					rendererProvider(FMLLoader.getDist().isClient() ? StarLanceRenderer::new : null),
+			null);
+
 	public static final EntityEntry<TurretProjectile> PROJECTILE_TURRET = makeEntityType(
 			"projectile_turret",
 			TurretProjectile.class,
@@ -311,6 +360,26 @@ public class EntityReg
 					updateInterval(20).
 					rendererProvider(FMLLoader.getDist().isClient() ? ZirisProjectileRenderer::new : null),
 			null);
+
+	public static final EntityEntry<Seer> MOB_SEER = makeEntityType(
+			"seer",
+			Seer.class,
+			Seer :: new,
+			MobCategory.CREATURE,
+			builder -> builder.
+					canSpawnFarFromPlayer().
+					clientTrackingRange(4).
+					eyeHeight(1.62f).
+					sized(0.6f, 1.9f).
+					backgroundSpawnEggColor(MathHelper.ColorHelper.color(42, 34, 73)).
+					highlightSpawnEggColor(MathHelper.ColorHelper.color(235, 194, 99)).
+					attributeProvider(() -> PathfinderMob.createMobAttributes().
+							add(Attributes.MAX_HEALTH, 36).
+							add(Attributes.FOLLOW_RANGE, 32).
+							add(Attributes.MOVEMENT_SPEED, 0.25f).
+							add(Attributes.ARMOR, 2)).
+					rendererProvider(FMLLoader.getDist().isClient() ? SeerRenderer::new : null),
+			itemProps -> itemProps.rarity(RarityExtension.BIO_ULTRA_RARE.getValue()));
 
 	public static final EntityEntry<Soldier> MOB_BASE_SOLDIER = makeEntityType(
 			"soldier",
